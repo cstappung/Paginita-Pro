@@ -130,3 +130,21 @@ export async function fichas() {
     g.drawImage(await original(Math.floor(i / 54), i % 54), (i % 18) * 128, Math.floor(i / 18) * 128);
   return hoja;
 }
+
+// Para el primer plano del duelo se conserva la resolución original del retrato.
+export async function guardianes() {
+  const hoja = lienzo(8 * 160, 3 * 160);
+  const g = hoja.getContext('2d');
+  const { preparar } = await import('/poses-rivales.mjs');
+  for (let m = 0; m < 3; m++) {
+    const render = preparar(despiece(await original(m, 3), 2), 3, m);
+    for (let k = 0; k < 8; k++) {
+      g.save();
+      g.translate(k * 160 + 16, m * 160 + 16);
+      g.scale(2, 2);
+      render(g, k, 0);
+      g.restore();
+    }
+  }
+  return hoja;
+}

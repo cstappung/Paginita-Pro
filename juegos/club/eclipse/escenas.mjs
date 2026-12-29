@@ -1,9 +1,9 @@
 import { prologos } from './cronicas.mjs';
-import { heroe, rival } from './fotogramas.mjs';
+import { heroe, primerPlano } from './fotogramas.mjs';
 import { icono } from './iconos.mjs';
 import { capacidad, favores, rareza, rarezas, reliquias, tonos } from './botin.mjs';
 import { heroes, mapas, guardianes } from './motor.mjs';
-import { paisaje, retrato } from './arte.mjs';
+import { paisaje } from './arte.mjs';
 import { partituraEscena, detener, sonido } from './sonido.mjs';
 
 const tramo = (t, inicio, duracion) => Math.min(1, Math.max(0, (t - inicio) / duracion));
@@ -299,6 +299,145 @@ function prologo(g, j, t, color, margen) {
   g.fillStyle = '#fff4da';
   prologos[j.h].forEach((linea, i) => g.fillText(linea, 180, y + 38 + i * 16, 346));
 }
+// La misma firma que rompe el reloj durante el prólogo alcanza al guardián.
+function golpeDeEntrada(g, h, u, color) {
+  const avance = abrir(Math.min(1, u * 1.85)),
+    largo = 172 * avance;
+  const blanco = '#fff8d7';
+  g.save();
+  g.translate(104, 101);
+  g.rotate(-0.184);
+  g.globalAlpha = 1 - u ** 2;
+  g.lineJoin = 'round';
+  destello(g, largo, 0, 48, color);
+  function trazo(ancho) {
+    g.strokeStyle = color;
+    g.lineWidth = ancho + 4;
+    g.stroke();
+    g.strokeStyle = blanco;
+    g.lineWidth = ancho;
+    g.stroke();
+  }
+  if (h === 0) {
+    // Arcos fracturados con ramificaciones que cambian a cada descarga.
+    for (let k = -1; k <= 1; k++) {
+      g.beginPath();
+      g.moveTo(0, 0);
+      for (let n = 1; n <= 14; n++) {
+        const dy = Math.sin(n * 32.5 + Math.floor(u * 9) * 13 + k * 3);
+        g.lineTo((n * largo) / 14, (dy * 13 + k * 20) * Math.sin((n * Math.PI) / 14));
+      }
+      trazo(k ? 1 : 3);
+    }
+  } else if (h === 1) {
+    g.translate(largo, 0);
+    const r = 6 + Math.sin(Math.PI * u) * 27;
+    g.fillStyle = '#0b071b';
+    g.beginPath();
+    g.arc(0, 0, r, 0, 2 * Math.PI);
+    g.fill();
+    trazo(2);
+    for (let k = -1; k <= 1; k++) {
+      g.beginPath();
+      g.ellipse(0, 0, 2 * r, r * 0.3, u * 0.9 + k * 0.42, 0, Math.PI);
+      trazo(1);
+    }
+  } else if (h === 2) {
+    for (let k = -2; k <= 2; k++) {
+      g.beginPath();
+      for (let x = 0; x < largo; x += 3) g.lineTo(x, k * 6 + Math.sin(x / 22 - u * 6) * 11);
+      g.strokeStyle = color;
+      g.lineWidth = 1;
+      g.stroke();
+    }
+    g.fillStyle = blanco;
+    for (let x = largo; x > 0; x -= 38) {
+      const y = Math.sin(x / 22 - u * 6) * 11;
+      g.beginPath();
+      g.ellipse(x, y, 7, 4, -0.6, 0, 6.284);
+      g.fill();
+      g.fillRect(x + 4, y - 21, 2, 21);
+    }
+  } else if (h === 3) {
+    for (const k of [-1, 1]) {
+      g.globalAlpha = (1 - u) * 0.75;
+      heroe(g, h, 2, Math.floor(u * 8), largo - 16, k * 34, 69);
+    }
+    g.globalAlpha = 1 - u * u;
+    g.fillStyle = '#cd373a';
+    g.fillRect(0, -5, largo, 10);
+    g.fillStyle = '#ffdc61';
+    for (let x = largo - 7; x > 0; x -= 31) g.fillRect(x, -7, 7, 14);
+    g.fillStyle = blanco;
+    g.fillRect(0, -4, largo, 2);
+  } else if (h === 4) {
+    g.translate(largo, 0);
+    for (let k = 0; k < 3; k++) {
+      g.rotate(2.094);
+      g.beginPath();
+      g.ellipse(0, 0, 48, 15, 0, 0, 6.284);
+      trazo(1);
+      const x = 48 * Math.cos(u * 10),
+        y = 15 * Math.sin(u * 10);
+      g.fillStyle = blanco;
+      g.fillRect(x - 3, y - 3, 7, 7);
+    }
+    g.fillStyle = '#1b182c';
+    g.beginPath();
+    g.arc(0, 0, 14, 0, 6.284);
+    g.fill();
+    g.fillStyle = '#b1ff5f';
+    for (let k = 0; k < 3; k++) {
+      g.rotate(2.094);
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, 11, 0, 1.047);
+      g.fill();
+    }
+  } else if (h === 5) {
+    for (let i = 0; i < 3; i++) {
+      const x = 82 + i * 46,
+        y = -134 + 172 * abrir(tramo(u, i * 0.073, 0.46));
+      g.beginPath();
+      g.moveTo(x, y - 115);
+      g.lineTo(x, y);
+      g.moveTo(x - 14, y - 53);
+      g.lineTo(x + 14, y - 53);
+      trazo(4);
+    }
+  } else if (h === 6) {
+    for (const lado of [-1, 1]) {
+      g.beginPath();
+      let y = 0;
+      for (let x = 0; x <= largo; x += 2) {
+        y = lado * Math.sin(x / 19 - u * 6) * 17;
+        g.lineTo(x, y);
+      }
+      trazo(2);
+      g.fillStyle = color;
+      g.beginPath();
+      g.ellipse(largo, y, 12, 7, 0, 0, 6.284);
+      g.fill();
+      g.fillStyle = blanco;
+      g.fillRect(largo + 4, y - 4, 3, 3);
+      g.fillRect(largo + 5, y + 5, 2, 6);
+    }
+  } else {
+    for (let i = -1; i <= 1; i++) {
+      g.save();
+      g.rotate(i * 0.18);
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(largo, 0);
+      g.moveTo(largo - 12, -7);
+      g.lineTo(largo, 0);
+      g.lineTo(largo - 12, 7);
+      trazo(2);
+      g.restore();
+    }
+  }
+  g.restore();
+}
 function duelo(g, j, t, color) {
   const entra = abrir(tramo(t, 0.04, 0.75)),
     choque = tramo(t, 1.06, 0.57);
@@ -311,28 +450,14 @@ function duelo(g, j, t, color) {
   destello(g, jefe, 78, 96, '#ff3e5c');
   g.translate(jefe, 80);
   g.scale(-1, 1);
-  g.scale(3.5, 3.5);
-  if (!rival(g, j.m, 3, Math.floor(t * 11) % 8)) g.drawImage(retrato(j.m, 3), -20, -20, 40, 40);
+  primerPlano(g, j.m, Math.floor(t * 11) % 8);
   g.restore();
   destello(g, x, y, 96, color);
   const pose = entra < 1 ? 1 : regreso < 1 ? 3 : 0;
   const celda = pose === 3 ? Math.floor(7 * tramo(t, 0.77, 0.69)) : Math.floor(t * 13) % 8;
   heroe(g, j.h, pose, celda, x, y, 105 + 26 * regreso);
-  const corte = tramo(t, 0.93, 0.49);
-  if (corte > 0 && corte < 1) {
-    g.save();
-    g.translate(105, 108);
-    g.rotate(-0.23);
-    g.globalAlpha = 1 - corte;
-    for (const [ancho, c] of [
-      [23, color],
-      [7, '#fff9dd'],
-    ]) {
-      g.fillStyle = c;
-      g.fillRect(0, -ancho / 2, 315 * abrir(corte), ancho);
-    }
-    g.restore();
-  }
+  const corte = tramo(t, 0.81, 0.75);
+  if (corte > 0 && corte < 1) golpeDeEntrada(g, j.h, corte, color);
   explosion(g, 258, 76, choque, color, 135);
 }
 function caida(g, j, t, color) {
@@ -388,7 +513,9 @@ export function secuencia(j, tipo, continuar) {
   const titulo = cofre
     ? 'Tesoro del cofre'
     : fin
-      ? j.bajas.toLocaleString('es-CL') + ' bajas'
+      ? j.bajas === 1
+        ? '1 baja'
+        : j.bajas.toLocaleString('es-CL') + ' bajas'
       : revive
         ? 'Lira de Eurídice'
         : mapas[j.m][0];
@@ -450,7 +577,7 @@ export function secuencia(j, tipo, continuar) {
     }
   };
   dialogo.showModal();
-  partituraEscena(tipo, j.m, rango);
+  partituraEscena(tipo, j.m, rango, j.h);
   if (intro) sonido('poder', j.h);
   const inicio = performance.now();
   function dibujar(ahora) {

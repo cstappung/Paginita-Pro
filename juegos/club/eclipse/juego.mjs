@@ -336,7 +336,7 @@ function pausa() {
       ronda(j.t) +
       ' · ' +
       j.bajas +
-      ' bajas · Nv. ' +
+      (j.bajas === 1 ? ' baja · Nv. ' : ' bajas · Nv. ') +
       j.nivel +
       ' · ' +
       heroes[h][0] +
@@ -534,6 +534,7 @@ $('#ranking').onclick = () => {
   if (parent !== window && tabla) modal.insertBefore(tabla, modal.lastChild);
 };
 const consejosDeCombate = {
+  salva: ['Salva de flanco', 'Busca el hueco verde o atraviesa la fila con tu evasión.'],
   sello: ['Sello del tiempo', 'Cruza el aro violeta siguiendo las luces verdes o esquiva su cierre.'],
   cerco: ['Cerco', 'Sal del círculo rojo antes de que se cierre.'],
   corte: ['Corte', 'Cruza la franja roja de lado antes de que las líneas se junten.'],
@@ -571,13 +572,13 @@ function final() {
       medalla ? 'Medalla de supervivencia' : 'Fin de la partida',
       (record ? '¡Récord personal! ' : '') +
         j.bajas +
-        ' bajas en ' +
+        (j.bajas === 1 ? ' baja en ' : ' bajas en ') +
         tiempo(j.t) +
         ' · Nivel ' +
         j.nivel +
         ' · ' +
         (j.perfectas || 0) +
-        ' esquivas perfectas' +
+        (j.perfectas === 1 ? ' esquiva perfecta' : ' esquivas perfectas') +
         (enviable ? '' : ' · Récord solo local por el límite de la tabla.'),
       [
         ['Reintentar', () => jugar(true)],
@@ -651,6 +652,7 @@ function avanzar() {
     jefe = false,
     amenaza = false,
     proximo = Infinity;
+  if (j.flanco?.inicio === j.t) sonido('alarma', 0, -Math.cos(j.flanco.a));
   if (j.selloTiempo?.inicio === j.t) sonido('sello');
   if (j.herida === j.t) sonido(j.bloqueado ? 'bloqueo' : 'herida');
   else if (j.mira?.inicio === j.t) sonido('alarma');
@@ -787,7 +789,10 @@ function actualizar() {
     sonido('reflejo');
   }
   j.leccion = j.ventana === 2 && j.t < j.leccionHasta ? (tactil ? '¡Esquiva!' : '¡Shift!') : '';
-  $('#rodar b').textContent = j.leccion ? '¡YA!' : '>>';
+  if (boton.classList.contains('leccion') !== !!j.leccion) {
+    boton.classList.toggle('leccion', !!j.leccion);
+    $('#rodar b').textContent = j.leccion ? '¡YA!' : '>>';
+  }
   $('#rodar').classList.toggle('aviso', alerta);
   $('#rodar').classList.toggle('exacta', j.ventana === 2);
   $('#rodar').classList.toggle('listo', j.recarga <= 1);
@@ -798,16 +803,25 @@ function actualizar() {
   detalle.classList.toggle('largo', j.bajas >= 100000 || j.nivel >= 1000);
   detalle.textContent =
     j.bajas.toLocaleString('es-CL') +
-    (espera > 0 || j.bajas >= 10000 || j.nivel >= 100 ? ' · Nv ' : ' bajas · Nv ') +
+    (espera > 0 || j.bajas >= 10000 || j.nivel >= 100
+      ? ' · Nv '
+      : j.bajas === 1
+        ? ' baja · Nv '
+        : ' bajas · Nv ') +
     j.nivel;
   $('#siguiente').textContent = espera > 0 ? '↑ ' + espera + 's' : '';
   $('#barra').max = j.meta;
   $('#barra').value = j.xp;
   boton.classList.toggle('listo', j.carga >= 100);
+  boton.classList.toggle('protege', j.carga >= 100 && !(j.proximaProteccion > j.t + 1));
   boton.querySelector('span').textContent =
     j.carga >= 100 ? (tactil ? 'Poder' : 'Espacio') : Math.floor(j.carga) + '%';
   if (j.mira && j.mira.fin > j.t) {
     $('#aviso').textContent = '¡Sal del círculo! · ' + ((j.mira.fin - j.t) / 30).toFixed(1) + ' s';
+    return;
+  }
+  if (j.flanco) {
+    $('#aviso').textContent = 'Salva · Busca el hueco verde';
     return;
   }
   if (j.selloTiempo) {

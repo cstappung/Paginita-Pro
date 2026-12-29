@@ -224,3 +224,32 @@ export function ventanaEvasion(j) {
   if (j.inv > 0 || j.recarga > 1 || j.fin || !alLimite(j, 12, j.t + 1)) return 0;
   return alLimite(j, 4, j.t + 1) ? 2 : 1;
 }
+
+// Salvas de flanco. La Luna gira entre ataques, Jade cambia de orilla
+// y Ceniza deja caer dos frentes diagonales. El pasillo viaja con la fila.
+export function flanco(j, disparar) {
+  if (j.t < 10800) return;
+  const fase = j.t % 600;
+  const turno = Math.floor(j.t / 600);
+  const segunda = fase === 134 && j.t >= 18000;
+  if (fase === 48 || segunda) {
+    const a = [
+      ((turno % 8) * Math.PI) / 4 + (segunda ? Math.PI / 2 : 0),
+      (turno % 2 ? Math.PI : 0) + (segunda ? Math.PI : 0),
+      ((segunda ? 3 : 1) * Math.PI) / 4,
+    ][j.m];
+    const hueco = (turno + Number(segunda)) % 2 ? 3 : -3;
+    j.flanco = { x: j.x, y: j.y, inicio: j.t, fin: j.t + 24, a, hueco };
+  }
+  const fila = j.flanco;
+  if (!fila || fila.fin !== j.t) return;
+  const dx = Math.cos(fila.a),
+    dy = Math.sin(fila.a);
+  for (let k = -12; k <= 12; k++) {
+    if (Math.abs(k - fila.hueco) <= 1) continue;
+    const origen = { x: fila.x - dx * 140 - dy * k * 15, y: fila.y - dy * 140 + dx * k * 15 };
+    const p = disparar('mal', origen, fila.a, 3.5, 84, 23, 8);
+    p.salva = true;
+  }
+  j.flanco = null;
+}

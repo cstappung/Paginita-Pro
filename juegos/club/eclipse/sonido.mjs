@@ -397,7 +397,7 @@ export function sonido(evento, h = 0, pan = 0, peso = 1) {
 
 // Una cadencia breve con la tónica de la isla. Al saltar la escena se
 // cancelan también las notas futuras, sin adelantar el compás de la partida.
-export function partituraEscena(tipo, m, rango) {
+export function partituraEscena(tipo, m, rango, h = 0) {
   if (!despertar()) return;
   detener(true);
   portada = false;
@@ -435,8 +435,19 @@ export function partituraEscena(tipo, m, rango) {
   if (tipo === 'inicio') {
     for (const n of [0, 7, 12])
       instrumento('cuerdas', base + n, 1.9, 0.043, (n - 6) / 12, t + 1.85, false, musical);
-    [0, 7, 12, 19, 22, 24, 31, 36].forEach((n, i) =>
-      instrumento('madera', base + n, 0.48, 0.103, 0, t + 2.85 + i * 0.18, false, musical),
+    const motivos = [
+      [0, 12, 7, 19, 24, 19, 31, 36],
+      [12, 10, 7, 3, 0, 7, 19, 24],
+      [12, 19, 15, 19, 24, 31, 27, 36],
+      [0, 7, 10, 12, 19, 22, 24, 31],
+      [0, 3, 12, 15, 7, 19, 24, 36],
+      [0, 7, 12, 19, 22, 24, 31, 36],
+      [12, 13, 19, 20, 19, 13, 12, 24],
+      [24, 19, 15, 12, 19, 24, 31, 36],
+    ];
+    const timbre = ['pulso', 'cuerda', 'koto', 'madera', 'cristal', 'cuerdas', 'flauta', 'koto'][h];
+    motivos[h].forEach((n, i) =>
+      instrumento(timbre, base + n, 0.48, 0.09, 0, t + 2.85 + i * 0.18, false, musical),
     );
     voz(185, 1.21, 0.093, 'pulso', t + 2.84, 52, efectos);
     soplo(t + 2.74, 0.39, 280, 3840, 0.16);

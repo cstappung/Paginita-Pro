@@ -87,11 +87,15 @@ function recortar(atlas, lado) {
       }
     cuadros.push(new Int32Array(puntos));
   }
+  if (cache.size >= 2) cache.delete(cache.keys().next().value);
   cache.set(lado, cuadros);
   return cuadros;
 }
 let campo, escena, datos, destino;
-export const agrupable = (e) => e.horda || (e.especie < 3 && !e.carrera && !e.elite);
+export const agrupable = (e, masivo) =>
+  e.horda ||
+  (e.especie < 3 && !e.carrera && !e.elite) ||
+  (masivo && e.tipo !== 3 && !e.mini && e.rango < 3 && e.tamano <= 48);
 export function dibujarTropa(g, j, zoom, x, y, soldado, bailes) {
   const { width: w, height: h } = g.canvas;
   if (!campo || campo.width !== w || campo.height !== h) {
@@ -107,13 +111,22 @@ export function dibujarTropa(g, j, zoom, x, y, soldado, bailes) {
     tipos = [];
   destino.fill(0);
   for (const e of j.enemigos) {
-    if (!agrupable(e)) continue;
+    if (!agrupable(e, j.enemigos.length > 600)) continue;
     const dx = Math.round((x + e.x) / zoom) - lado / 2,
       dy = Math.round((y + e.y) / zoom) - lado / 2;
     if (dx <= -lado || dy <= -lado || dx >= w || dy >= h) continue;
     const id = e.especie;
-    const cuadros = (tipos[id * 100 + e.tamano] ??= recortar(soldado(m, id, e.tamano), lado));
-    const fase = e.hielo > t ? 0 : Math.floor((t * 8) / bailes[m][id].ritmo + e.id * 8) % 8;
+    const accion = e.carrera > t || t - e.ultimoAtaque < 8;
+    const clave = id * 200 + e.tamano * 2 + Number(accion);
+    const cuadros = (tipos[clave] ??= recortar(soldado(m, id, e.tamano, accion), lado));
+    const fase =
+      e.hielo > t
+        ? 0
+        : accion
+          ? e.carrera > t
+            ? 3 - Math.min(3, Math.floor((e.carrera - t) / 5))
+            : 4 + Math.floor((t - e.ultimoAtaque) / 2)
+          : Math.floor((t * 8) / bailes[m][id].ritmo + e.id * 8) % 8;
     const puntos = cuadros[fase + (e.x > j.x ? 8 : 0)];
     const inicio = dy * w + dx;
     if (dx >= 0 && dx + lado <= w && dy >= 0 && dy + lado <= h) {

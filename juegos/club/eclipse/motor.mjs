@@ -10,7 +10,7 @@ import {
 } from './progresion.mjs';
 import { cruzar } from './travesia.mjs';
 import { expediciones, avanzar } from './regiones.mjs';
-import { Rejilla, oleada, alLimite, trayectoria, esquirla, abanico } from './horda.mjs';
+import { Rejilla, flanco, oleada, alLimite, trayectoria, esquirla, abanico } from './horda.mjs';
 import { cuerpo, rangos, niveles, esMini, siguienteEspecie, rotarPatrulla } from './rangos.mjs';
 import { legiones, guion } from './legiones.mjs';
 export const evasiones = [
@@ -634,7 +634,7 @@ export function paso(j, entrada) {
         !j.rodar &&
         !(j.nube > t) &&
         !(j.esquiva + 13 > t) &&
-        !(j.proximaProteccion - 15 > t)
+        !((j.finProteccion ?? j.proximaProteccion - 15) > t)
       )
     )
       return;
@@ -692,6 +692,7 @@ export function paso(j, entrada) {
     j.tiros.push(disparo);
     return disparo;
   };
+  if (j.version >= 8) flanco(j, tiro);
   const sello = j.selloTiempo;
   if (sello && (distancia(j, sello) >= sello.r ** 2 || t === sello.fin)) {
     j.selloTiempo = null;
@@ -988,7 +989,11 @@ export function paso(j, entrada) {
     if (piezas[3] === 3) for (let i = 0; i < 12; i++) tiro('chispa', j, i * 0.5236, 8, 26, 48, 12);
     if (!nuevo || t >= (j.proximaProteccion || 0)) {
       j.inv = Math.max(j.inv, item.eclipse ? 88 : 28);
-      j.proximaProteccion = t + j.inv + 15;
+      // La ofensiva se puede encadenar. Para encadenar inmunidad hay que
+      // alternar el poder con evasiones, incluso al recuperar carga sin pausa.
+      j.finProteccion = t + j.inv;
+      j.proximaProteccion =
+        j.finProteccion + 15 + (j.version >= 8 ? 3 * Math.min(10, Math.floor(t / 1800)) : 0);
     }
     if (piezas[11] >= 2) j.iman = t + 75;
     if (piezas[11] === 3) zona('negro', j, 145, 54);
@@ -1455,7 +1460,7 @@ export function paso(j, entrada) {
         continue;
       }
       if (distancia(j, p) < p.r * p.r) {
-        sufrir(p.n, 'proyectil');
+        sufrir(p.n, p.salva ? 'salva' : 'proyectil');
         p.d = 0;
       }
     } else

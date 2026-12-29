@@ -1868,3 +1868,43 @@ dialog .filtros button {
   color:#ffac76;
   margin-bottom:4px;
 }
+
+/* El dorado queda reservado a la esquiva durante su demostración. */
+#activar.listo.leccion {
+  color: #c7c8eb;
+  border-color: #9995c1;
+  background: #251c44;
+  box-shadow: none;
+}
+#activar.listo.leccion canvas {
+  filter: invert(1);
+}
+.manual {
+  text-align: left;
+  background: #19132f;
+  border: 2px solid #594376;
+  margin: 10px 0;
+  color: #ffdf88;
+  font: 15px Negra;
+}
+.manual summary {
+  cursor: pointer;
+  padding: 12px;
+  min-height: 44px;
+}
+.manual summary:focus-visible {outline: 2px solid #ffdf88}
+.manual details {border-top: 1px solid #594376}
+.manual details summary {color: #b5eafa; font-size: 13px; padding: 8px}
+.manual canvas {width: 26px; height: 26px; vertical-align: middle; margin-right: 8px}
+.manual p {color: #ede6ff; font: 15px/1.4 system-ui; margin: 0 14px 12px}
+#activar.protege:not(.leccion)::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  top: 7px;
+  width: 12px;
+  height: 14px;
+  background: linear-gradient(90deg,#174569 0 15%,#9afaff 15% 50%,#47b4ff 50% 85%,#174569 85%);
+  border-block: 2px solid #174569;
+  clip-path: polygon(0 0,100% 0,100% 65%,50% 100%,0 65%);
+}

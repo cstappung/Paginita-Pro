@@ -1303,3 +1303,63 @@ test('El sello de Jade evita los obstáculos que atraviesa la horda', async () =
   assert.ok(ruta?.length);
   for (const p of ruta) assert.ok(!j.objetos.some((o) => o.r && Math.hypot(o.x - p.x, o.y - p.y) < o.r + 2));
 });
+
+test('Las salvas anticipan el flanco, dejan tres carriles libres y cambian al segundo ciclo', async () => {
+  const { flanco } = await import('../../juegos/club/eclipse/horda.mjs');
+  for (const m of [0, 1, 2]) {
+    const j = { m, t: 10248, x: -73, y: 81 };
+    const tiros = [];
+    function disparar(tipo, p, a, v, d, n, r) {
+      const bala = { tipo, ...p, a, v, d, n, r };
+      tiros.push(bala);
+      return bala;
+    }
+    flanco(j, disparar);
+    assert.ok(!j.flanco);
+    j.t = 10848;
+    flanco(j, disparar);
+    assert.equal(j.flanco.fin - j.t, 24);
+    const { a, hueco } = j.flanco;
+    j.t += 23;
+    flanco(j, disparar);
+    assert.equal(tiros.length, 0);
+    j.t++;
+    flanco(j, disparar);
+    assert.equal(tiros.length, 22);
+    assert.equal(j.flanco, null);
+    const rumbo = tiros.map((p) => Math.round(((p.y - j.y) * Math.cos(a) - (p.x - j.x) * Math.sin(a)) / 15));
+    assert.ok(rumbo.includes(0));
+    assert.ok(rumbo.every((k) => Math.abs(k - hueco) > 1));
+    j.t = 10934;
+    flanco(j, disparar);
+    assert.ok(!j.flanco);
+    j.t = 18134;
+    flanco(j, disparar);
+    assert.ok(j.flanco);
+  }
+});
+
+test('Se puede atacar durante la recarga de protección sin volverse invulnerable', async () => {
+  const { crear, paso } = await motor;
+  for (const [version, ronda, demora] of [
+    [7, 12, 15],
+    [8, 1, 15],
+    [8, 7, 33],
+    [8, 12, 45],
+    [8, 100, 45],
+  ]) {
+    const j = crear(1, 1, 55, 'proteccion', version);
+    Object.assign(j, { t: (ronda - 1) * 1800 + 484, proximaRuna: 1e9, meta: 1e9 });
+    paso(j, 32);
+    assert.equal(j.proximaProteccion - j.finProteccion, demora);
+    const listo = j.proximaProteccion;
+    Object.assign(j, { t: listo - 2, inv: 0, carga: 100 });
+    paso(j, 32);
+    assert.equal(j.ultimoPoder, j.t);
+    assert.ok(j.inv <= 0);
+    j.carga = 100;
+    paso(j, 32);
+    assert.equal(j.ultimoPoder, listo);
+    assert.ok(j.inv > 0);
+  }
+});

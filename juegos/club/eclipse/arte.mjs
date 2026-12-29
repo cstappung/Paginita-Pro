@@ -118,8 +118,8 @@ export function paisaje(m, w, h) {
 }
 // Dos orientaciones y ocho fases de cada tropa, con la misma coreografía del bestiario.
 const atlas = new Map();
-function soldado(m, id, z) {
-  const llave = m * 4096 + id * 100 + z;
+function soldado(m, id, z, accion = false) {
+  const llave = m * 16384 + id * 200 + z * 2 + Number(accion);
   if (atlas.has(llave)) return atlas.get(llave);
   const c = lienzo(8 * 56, 112),
     g = c.getContext('2d');
@@ -134,6 +134,7 @@ function soldado(m, id, z) {
     g.beginPath();
     g.ellipse(0, z * 0.29, z * 0.33, 3, 0, 0, 6.284);
     g.fill();
+    e.fotograma = (accion ? 8 : 0) + (i % 8);
     animar(g, m === 2 ? perfilar(sprite) : sprite, m, e, ritmo * (1 + (i % 8) / 8), z);
     g.restore();
   }
@@ -314,7 +315,12 @@ export function pintar(c, j, mueve) {
   if (agrupar) dibujarTropa(g, j, zoom, x, y, soldado, bailes);
   for (const e of j.enemigos) {
     if (fuera(e, 55)) continue;
-    if (agrupar && agrupable(e)) {
+    if (agrupar && agrupable(e, j.enemigos.length > 600)) {
+      if (e.elite || e.rango > 0 || e.marca >= 0) {
+        const alto = e.y - e.tamano * 0.58;
+        r(e.x - 4, alto - 2, 9, 4, tinta);
+        r(e.x - 3, alto - 1, 7, 2, e.marca >= 0 ? marcas[e.marca][1] : e.elite ? oro : tonos[e.rango]);
+      }
       if (e.flash > t || e.hielo > t || e.veneno > t || e.dosis)
         r(e.x - 2, e.y - 4, 5, 5, e.flash > t ? luz : e.hielo > t ? '#81daff' : '#baff57');
       continue;
@@ -657,6 +663,28 @@ export function pintar(c, j, mueve) {
       r(z.x - 1, z.y - 6, 3, 7, '#ff725b');
       r(z.x - 1, z.y + 3, 3, 2, luz);
     }
+  if (j.flanco) {
+    const { x, y, a, inicio, hueco } = j.flanco;
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    const px = -148 + ((t - inicio) % 8);
+    for (let i = -12; i <= 12; i++) {
+      if (Math.abs(i - hueco) <= 1) continue;
+      for (const lado of [-1, 1]) {
+        l(px, 15 * i + lado * 4, px + 6, 15 * i, tinta, 5);
+        l(px, 15 * i + lado * 4, px + 6, 15 * i, '#ff6576', 2);
+      }
+    }
+    for (let k = 0; k <= 10; k++) {
+      const x = -140 + k * 16;
+      for (const lado of [-1, 1]) {
+        r(x, hueco * 15 + lado * 21 - 2, 9, 4, tinta);
+        r(x + 1, hueco * 15 + lado * 21 - 1, 7, 2, '#6dffb7');
+      }
+    }
+    g.restore();
+  }
   for (const p of j.tiros)
     if (p.tipo === 'mal' && !fuera(p, 22)) {
       if (p.forma) {

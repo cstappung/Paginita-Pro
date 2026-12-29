@@ -1,26 +1,39 @@
 // Las hojas están precalculadas. El combate y el atlas seleccionan celdas
 // sin recortar piezas ni crear lienzos por individuo.
-let reparto;
+let reparto, primerosPlanos;
 const rivales = [];
-async function cargar(url) {
+async function cargar(url, alto) {
   const img = new Image();
   img.src = url;
   await img.decode();
-  return img;
+  // Dividir al cargar evita volver a decodificar WebP de más de 4096 px
+  // y mantiene cada textura dentro del tamaño admitido en móviles.
+  const hojas = [];
+  for (let y = 0; y < img.height; y += alto) {
+    const hoja = document.createElement('canvas');
+    hoja.width = img.width;
+    hoja.height = Math.min(alto, img.height - y);
+    hoja.getContext('2d').drawImage(img, 0, -y);
+    hojas.push(hoja);
+  }
+  return hojas;
 }
 export async function cargarPoses() {
-  reparto = await cargar('heroes.webp');
+  [reparto, [primerosPlanos]] = await Promise.all([
+    cargar('heroes.webp', 768),
+    cargar('guardianes.webp', 480),
+  ]);
 }
 const cargas = [];
 export function cargarRivales(m) {
-  return (cargas[m] ??= cargar('rivales' + m + '.webp').then((img) => (rivales[m] = img)));
+  return (cargas[m] ??= cargar('rivales' + m + '.webp', 1280).then((img) => (rivales[m] = img)));
 }
 export function heroe(g, h, accion, k, x, y, lado) {
   if (!reparto) return;
   g.drawImage(
-    reparto,
+    reparto[h],
     128 * k,
-    (h * 6 + accion) * 128,
+    accion * 128,
     128,
     128,
     Math.round(x - lado / 2),
@@ -44,6 +57,10 @@ export function pose(j, mueve) {
 export function rival(g, m, id, fase) {
   const img = rivales[m];
   if (!img) return false;
-  g.drawImage(img, 80 * fase, 80 * id, 80, 80, -25, -25, 50, 50);
+  g.drawImage(img[id >> 4], 80 * fase, 80 * (id % 16), 80, 80, -25, -25, 50, 50);
   return true;
+}
+
+export function primerPlano(g, m, fase) {
+  g.drawImage(primerosPlanos, 160 * fase, 160 * m, 160, 160, -80, -80, 160, 160);
 }
