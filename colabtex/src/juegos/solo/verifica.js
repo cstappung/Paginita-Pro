@@ -49,6 +49,10 @@ export const VERIFICADORES = {minas, snake, tetris, sortem, bbtan, sopa, sudoku,
 /* Lo que ocupa una prueba como texto, como mucho. La regla de
    `soloPruebas` pide lo mismo. */
 export const PRUEBA_MAX = 200000;
+/* Las que necesitan más: «Sin fin» de FILO puede durar una hora o más. La regla
+   de `soloPruebas` tiene el mismo número. */
+export const PRUEBA_MAX_DE = {'club-filo-sinfin': 1600000};
+export const pruebaMax = categoria => PRUEBA_MAX_DE[categoria] || PRUEBA_MAX;
 
 /* El juego al que pertenece una categoría (`club-tetris-sprint` → tetris). */
 export const juegoDeCategoria = c => {
@@ -96,7 +100,7 @@ export async function verificaClub(juego, dato, prueba, ctx = {}) {
   if (DE_INVITADO.has(juego) && prueba && typeof prueba === 'object' && prueba.u === UID_INVITADO) ctx = Object.assign({}, ctx, { uid: UID_INVITADO });
   const texto = textoPrueba(pruebaGuardable(juego, prueba));
   if (texto === null) return 'La prueba de la partida no se puede leer.';
-  if (texto.length > PRUEBA_MAX) return 'La prueba de la partida es demasiado grande.';
+  if (texto.length > pruebaMax(dato && dato.categoria)) return 'La prueba de la partida es demasiado grande.';
   if (v.PRUEBA > 0 && !texto) return 'La partida llegó sin prueba (¿una versión vieja del juego? recarga la página).';
   try {
     const motivo = await v.verifica(dato, texto ? JSON.parse(texto) : null, ctx || {});

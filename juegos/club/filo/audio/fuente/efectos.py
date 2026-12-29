@@ -1,6 +1,6 @@
 """Efectos y ambientes de FILO.
 
-  python efectos.py [efectos|pistola|lluvia|techo|ciudad]   escribe ../efectos.mp3 (una sola tira) y efectos.json,
+  python efectos.py [efectos|pistola|martillo|fundicion|lluvia|techo|ciudad]   escribe ../efectos.mp3 (una sola tira) y efectos.json,
                                  y los lazos ../lluvia.mp3, ../techo.mp3, ../ciudad.mp3
 
 Que no suene a maquinita: nada de pitidos que suben o bajan, campanitas ni
@@ -603,7 +603,7 @@ E.update(gatillo=(gatillo, -17), despierta=(despierta, -18), golpea=(golpea, -14
          medalla=(medalla, -17), trueno1=(trueno_lejos, -20), trueno2=(trueno_medio, -18), sirena=(sirena, -24))
 # Los del nivel con pistola van en su propia tira, que solo baja ese nivel (pistola.py).
 PISTOLA = {}
-LAZOS = ('roce', 'zumba', 'hondo', 'rasca', 'frota')
+LAZOS = ('roce', 'zumba', 'hondo', 'rasca', 'frota', 'vuelo', 'canal', 'horno')
 
 
 def fuerza(y):
@@ -645,6 +645,7 @@ def tira(tmp, nombre='efectos', claves=None):
         y += [x, np.zeros(int(.035 * SR))]
         t += (x.size + int(.035 * SR)) / SR
     y = np.concatenate(y)
+    Path(f'{tmp}/{nombre}.wav').parent.mkdir(parents=True, exist_ok=True)
     guarda_wav(f'{tmp}/{nombre}.wav', np.stack([y, y]))
     mp3(f'{tmp}/{nombre}.wav', nombre, 80, mono=True)
     (AQUI.parent / f'{nombre}.json').write_text('{\n' + ',\n'.join(f' "{k}": {json.dumps(v)}' for k, v in idx.items()) + '\n}\n')
@@ -734,6 +735,24 @@ if __name__ == '__main__':
         MARTILLO = maza(globals())
         PISTOLA.update(MARTILLO)
         print('martillo', round(tira(tmp, 'martillo', MARTILLO), 1), 's')
+    if 'canales' in q:                            # una zona de «Sin fin»: su tira vive con ella, en zonas/
+        from canales import arma as zona
+        CANALES = zona(globals())
+        PISTOLA.update(CANALES)
+        Path('/tmp/zonas').mkdir(exist_ok=True)
+        print('canales', round(tira(tmp, '../zonas/canales', CANALES), 1), 's')
+    if 'fundicion' in q:                          # una zona de «Sin fin»: su tira vive con ella, en zonas/
+        from fundicion import arma as nave
+        FUNDICION = nave(globals())
+        PISTOLA.update(FUNDICION)
+        Path('/tmp/zonas').mkdir(exist_ok=True)
+        print('fundicion', round(tira(tmp, '../zonas/fundicion', FUNDICION), 1), 's')
+    if 'corona' in q:                             # la zona de los 20.000 m: queda junto a su ficha
+        from corona import arma as corona
+        CORONA = corona(globals())
+        PISTOLA.update(CORONA)
+        LAZOS += ('viento', 'cortina', 'peso')
+        print('corona', round(tira(tmp, '../zonas/corona', CORONA), 1), 's')
     for k, f, kb in (('lluvia', lluvia, 112), ('techo', techo, 80), ('ciudad', ciudad, 80)):
         if k in q:
             sinte.rng = np.random.default_rng(len(k))

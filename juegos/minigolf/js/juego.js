@@ -1736,6 +1736,7 @@
     est = M.reducir(G.jugadas, G.js, G.o);
     ver = est;
     avisadas = ver.lanzadas.length;
+    enviado = -1; // el último golpe de la partida anterior ya no cuenta como «enviándose»
     poniendo = abierta = "";
     punto = null;
     anim = bot = apunta = null;

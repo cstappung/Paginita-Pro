@@ -44,7 +44,7 @@ export function crea(ctx) {
     }
   }
   return {
-    reinicia(est) { n = -1; pasa = 0; G.visible = false; if (est.inf) pon(est); },
+    G, reinicia(est) { n = -1; pasa = 0; G.visible = false; if (est.inf) pon(est); },
     evento(ev, est) { if (ev[0] === 'arma') pasa = .001; else if (ev[0] === 'tramo') pon(est); },
     cuadro(est, dt) { if (!G.visible) return; E3.uT.value = (E3.uT.value + dt) % 600; if (pasa > 0) pasa = Math.min(1, pasa + dt * 1.6); E3.uPasa.value = pasa; },
     calienta(si) { if (si) { const d = ctx.camara.getWorldDirection(new THREE.Vector3()); G.position.copy(ctx.camara.position).addScaledVector(d, 9); G.position.y -= 2.4; } G.visible = si || n >= 0; for (const k in L) L[k].visible = si || k === cual; },

@@ -51,7 +51,8 @@ const REGLAS = [
   ["Tres vidas", "Caer cuesta una y vuelves al comienzo del tramo."],
   ["Recuperarlas cuesta", "Cuatro tramos limpios llenan el rombo ámbar y te dan otra. Limpio es sin caer y sin dejar a nadie en pie. Si caes, el rombo se vacía."],
   ["El arma cambia", "Cada tres tramos: katana, mazo o pistola."],
-  ["El Apagón", "La ciudad se apaga detrás de ti. No te quedes esperando."]
+  ["El Apagón", "La ciudad se apaga detrás de ti. No te quedes esperando."],
+  ["Cada 5.000 m, otra zona", "Cambian el mapa, los rivales y la forma de moverte. Llegar da una vida."]
 ];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const moneda = (m, texto) => `<span class="fi-med ${m || "no"}"${texto ? "" : ' aria-hidden="true"'}><i></i>${texto ? `<span>${texto}</span>` : ""}</span>`;
@@ -63,6 +64,7 @@ export function crea(ctx) {
      muestra igual, con las medallas de su trazado. */
   const ofrece = ctx.niveles.filter(n => !n.oculto && !(nivelFilo(n.id) || {}).enObra), NIVELES = (ofrece.length ? ofrece : ctx.niveles).map((t, i) => nivelFilo(t.id) ||
     (t.tramos ? { ...SINFIN_FILO } : { id: t.id, n: i + 1, sector: "Los Techos", nombre: t.nombre, medallas: { oro: t.medallas[0] * 1000, plata: t.medallas[1] * 1000, bronce: t.medallas[2] * 1000 } }));
+  const ZONAS = (ctx.niveles.find(n => n.tramos) || {}).zonas?.filter(Boolean) || [];
   const info = id => NIVELES.find(n => n.id === id) || NIVELES[0];
   const medalla = (n, ms) => ms && n.medallas ? MEDALLAS_FILO.find(k => ms <= n.medallas[k]) || "" : "";
   const aj = () => ctx.ajustes || {};
@@ -143,7 +145,7 @@ export function crea(ctx) {
   }
   function pintaFicha() {
     const n = info(elegido), m = marcas.de(elegido);
-    if (n.infinito) { $(".fi-ficha").innerHTML = `<p class="fi-donde">${esc(n.sector)}</p><h2>${esc(n.nombre)}</h2><ul class="fi-reglas">${REGLAS.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join("")}</ul>`; return; }
+    if (n.infinito) { const Z = ZONAS.filter(z => z.desde && z.desde <= (m.m || 0)); $(".fi-ficha").innerHTML = `<p class="fi-donde">${esc(n.sector)}</p><h2>${esc(n.nombre)}</h2><ul class="fi-reglas">${REGLAS.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join("")}</ul>${Z.length ? `<div class="fi-ensayo"><b>Practicar una zona a la que ya llegaste</b><small>No cuenta para tu marca ni para la clasificación.</small><div class="fi-fila">${Z.map(z => `<button type="button" class="fi-b" data-ensayo="${z.desde}">${esc(z.nombre)} · ${metros(z.desde)}</button>`).join("")}</div></div>` : ""}`; return; }
     $(".fi-ficha").innerHTML = `<p class="fi-donde">${esc(n.sector)}</p><h2>${esc(n.nombre)}</h2>${n.enseña ? `<p class="fi-ensena">Este nivel enseña ${n.enseña}, paso a paso.</p>` : ""}
       <ul class="fi-metas">${metas(n, m.ms)}</ul>`;
   }
@@ -261,7 +263,7 @@ export function crea(ctx) {
   /* El final de «Sin fin»: cuántos metros aguantaste y qué hiciste en el camino. */
   function pintaFinal(r, n, p) {
     p.dataset.medalla = ""; $(".fi-donde", p).textContent = `${n.nombre} · Se acabaron las vidas`; $(".fi-tiempo", p).textContent = metros(r.metros);
-    $(".fi-dif", p).innerHTML = r.tranquilo ? "En modo tranquilo los metros no compiten." : r.record && r.antes ? `Récord tuyo por <b translate="no">${metros(r.vale - r.antes)}</b>` : r.record ? "Tu primera marca" : r.vale === r.antes ? "Igualaste tu récord" : `A <b translate="no">${metros(r.antes - r.vale)}</b> de tu récord`;
+    $(".fi-dif", p).innerHTML = r.ensayo ? "Fue una práctica: no cuenta para tu marca ni para la clasificación." : r.tranquilo ? "En modo tranquilo los metros no compiten." : r.record && r.antes ? `Récord tuyo por <b translate="no">${metros(r.vale - r.antes)}</b>` : r.record ? "Tu primera marca" : r.vale === r.antes ? "Igualaste tu récord" : `A <b translate="no">${metros(r.antes - r.vale)}</b> de tu récord`;
     $(".fi-dif", p).classList.toggle("si", !!r.record); $(".fi-metas", p).innerHTML = ""; const tr = $(".fi-tramos", p); tr.hidden = true; tr.innerHTML = "";
     $(".fi-datos", p).innerHTML = [["Rivales", r.bajas], ["Tramos", r.tramos], ["Tramos limpios", r.limpios], ["Tiempo", relojFilo(r.ms)]].map(([k, v]) => `<div><dt>${k}</dt><dd translate="no">${v || 0}</dd></div>`).join("");
     avisa(r.vale < r.metros ? `Fue tan larga que en la clasificación cuentan los primeros ${metros(r.vale)}.` : ""); $("[data-a=siguiente]", p).hidden = true; $("[data-a=reinicia]", p).classList.add("fi-ir");
@@ -316,6 +318,7 @@ export function crea(ctx) {
     suena("elige");
     if (b.dataset.cal) { for (const x of b.parentNode.children) x.setAttribute("aria-pressed", String(x === b)); pide("ajuste", { calidad: b.dataset.cal }); return; }
     if (b.dataset.tecla) { if (!espera) aguarda(b.dataset.tecla, +b.dataset.lugar); return; }
+    if (b.dataset.ensayo) { pide("ensayo", +b.dataset.ensayo); return; }
     const a = b.dataset.a;
     if (!a && b.dataset.nivel) { elige(b.dataset.nivel, true); return; }
     if (a === "juega") pide("juega", elegido);

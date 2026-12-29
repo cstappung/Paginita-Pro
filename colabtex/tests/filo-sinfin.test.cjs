@@ -129,7 +129,7 @@ test('los portones caben: sin tapar un rival ni una caja, con fachada a cada lad
 });
 test('puede durar mucho sin crecer: cajas, ruta y rivales tienen techo', () => {
   let cajas = 0; const { e } = juega(11, { seg: 200, op: { inmune: true }, mira: q => { cajas = Math.max(cajas, q.cajas.length); } }), malos = e.malos.length;
-  assert.ok(cajas < 260, 'cajas: ' + cajas); assert.equal(malos, M.infinito.RANURAS.reduce((s, q) => s + q[1], 0)); assert.ok(e.inf.puestos.length === 4 && e.inf.n > 12);
+  assert.ok(cajas < 260, 'cajas: ' + cajas); assert.equal(malos, [...M.infinito.RANURAS, ...require(path.join(J, 'zonas/indice.js')).flatMap(z => z?.cuerpos || [])].reduce((s, q) => s + q[1], 0)); assert.ok(e.inf.puestos.length === 4 && e.inf.n > 12);
 });
 test('los dos motores nuevos no usan reloj, azar ni cuentas que cambien de un equipo a otro', () => {
   for (const f of ['motor-martillo.js', 'motor-infinito.js']) assert.doesNotMatch(fs.readFileSync(path.join(J, f), 'utf8'), /Math\.(sin|cos|tan|atan2?|hypot|pow|exp|log|random)|Date|performance/, f);
@@ -138,16 +138,16 @@ test('los dos motores nuevos no usan reloj, azar ni cuentas que cambien de un eq
 /* ---------- la tabla ---------- */
 const mod = f => { const m = { exports: {} }; new Function('module', 'exports', require('esbuild').buildSync({ entryPoints: [path.join(__dirname, '..', f)], bundle: true, write: false, format: 'cjs' }).outputFiles[0].text)(m, m.exports); return m.exports; };
 const V = mod('src/juegos/solo/verifica/filo.js'), F = mod('src/juegos/solo/filo-niveles.js');
-test('la tabla acepta la carrera y rechaza metros, semilla, cuenta o reloj cambiados', () => {
-  const { dato, prueba } = juega(6, { graba: true, seg: 200 }), v = (d, p, uid = 'ana') => V.verifica({ ...dato, ...d }, { ...prueba, ...p }, { uid });
-  assert.equal(v(), null); assert.equal(V.sospecha(dato.categoria, dato), null);
-  for (const [d, p, uid] of [[{ puntos: dato.puntos + 1 }], [{ puntos: 1.5 }], [{ puntos: 0 }], [{ tiempo: dato.tiempo - 100 }], [{}, { o: { semilla: 7 } }], [{}, { o: {} }], [{}, { o: { semilla: 6, inmune: true } }], [{}, {}, 'beto'], [{}, { a: dato.tiempo / 2 }], [{}, { l: 'techos1' }]]) assert.ok(v(d, p, uid), JSON.stringify([d, p, uid]).slice(0, 90));
+test('la tabla acepta la carrera y rechaza metros, semilla, cuenta o reloj cambiados', async () => {
+  const { dato, prueba } = juega(6, { graba: true, seg: 200 }), v = async (d, p, uid = 'ana') => V.verifica({ ...dato, ...d }, { ...prueba, ...p }, { uid });
+  assert.equal(await v(), null); assert.equal(V.sospecha(dato.categoria, dato), null);
+  for (const [d, p, uid] of [[{ puntos: dato.puntos + 1 }], [{ puntos: 1.5 }], [{ puntos: 0 }], [{ tiempo: dato.tiempo - 100 }], [{}, { o: { semilla: 7 } }], [{}, { o: {} }], [{}, { o: { semilla: 6, inmune: true } }], [{}, {}, 'beto'], [{}, { a: dato.tiempo / 2 }], [{}, { l: 'techos1' }]]) assert.ok(await v(d, p, uid), JSON.stringify([d, p, uid]).slice(0, 90));
   assert.ok(V.sospecha(dato.categoria, { puntos: 90000, tiempo: 60000 }));
 });
-test('una parte de una carrera larga también vale: los metros solo suben', () => {
+test('una parte de una carrera larga también vale: los metros solo suben', async () => {
   const T = M.infinito.trazado(SF), o = { semilla: 9 }, e = M.crea(T, o), r = R.crea(e.trazado), g = REP.graba(); for (let i = 0; i < 120 * 12; i++) { M.paso(e, g.paso(r.lee(e))); if (hay(e.ev, 'tramo').length) r.ubica(e); }
   const n = g.n, j = g.texto(), ms = REP.msDe(n); assert.ok(!e.fin);
-  assert.equal(V.verifica({ categoria: 'club-filo-sinfin', puntos: Math.floor(e.inf.metros), tiempo: ms }, { v: M.VERSION, l: 'sinfin', o, u: 'ana', n, j, k: REP.sello('ana', 'sinfin', n, j), r: ms + 9, a: ms + 9, w: ms + 9 }, { uid: 'ana' }), null);
+  assert.equal(await V.verifica({ categoria: 'club-filo-sinfin', puntos: Math.floor(e.inf.metros), tiempo: ms }, { v: M.VERSION, l: 'sinfin', o, u: 'ana', n, j, k: REP.sello('ana', 'sinfin', n, j), r: ms + 9, a: ms + 9, w: ms + 9 }, { uid: 'ana' }), null);
 });
 test('las distancias pagan una vez cada una y la marca se lee en metros', () => {
   const c = 'club-filo-sinfin'; assert.deepEqual([0, 249, 250, 600, 99999].map(p => F.monedasFilo(c, 60000, p)), [0, 0, 30, 80, 280]);
