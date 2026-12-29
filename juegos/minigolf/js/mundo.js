@@ -241,7 +241,7 @@
       if (Z.sup === "metal") for (let x = Math.floor(b0[0] / celda); x * celda < b0[2]; x++) for (let y = Math.floor(b0[1] / celda); y * celda < b0[3]; y++) { const p = proy(x * celda, y * celda, hz(x * celda, y * celda)); el(c, p[0], p[1], 0.02, 0.02, "#7f8fe0"); }
       if (Z.sup === "hielo") { c.globalAlpha = 0.5; for (let i = 0; i < 40; i++) { const x = b0[0] + r() * (b0[2] - b0[0]), y = b0[1] + r() * (b0[3] - b0[1]), p = proy(x, y, hz(x, y)); lin(c, [p, [p[0] + 0.25, p[1] - 0.12]], "#fff", 0.025); } c.globalAlpha = 1; }
       if (Z.sup === "pasto") { c.globalAlpha = 0.16; const n = (b0[2] - b0[0]) * (b0[3] - b0[1]) * 9; for (let i = 0; i < n; i++) { const x = b0[0] + r() * (b0[2] - b0[0]), y = b0[1] + r() * (b0[3] - b0[1]), p = proy(x, y, hz(x, y)); c.fillStyle = i & 1 ? "#fff" : "#000"; c.fillRect(p[0], p[1], 0.02, 0.02); } c.globalAlpha = 1; }
-      if (!Z.puente) incrusta(c, Z, mios, hz);
+      if (!Z.puente && !(Z.sin && Z.sup === "madera")) incrusta(c, Z, mios, hz);
       /* manchas de otras superficies */
       if (!Z.puente) for (const s of H.sup) { if (!(s.bb[2] < b0[0] || s.bb[0] > b0[2] || s.bb[3] < b0[1] || s.bb[1] > b0[3])) mancha(c, Z, s); }
       /* luces y sombras del relieve + flechitas cuesta abajo */
