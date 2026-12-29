@@ -25,6 +25,14 @@ test('el gancho solo agarra lo que se mira y te suelta volando hacia arriba', ()
   const T = con({}, { ...sola, robot: null }), salta = giro => { const e = nueva(T); let v = null; const ev = corre(e, 5, q => hay(q.ev, 'suelta').length && (v = [q.vx, q.vy, q.vz]) || q.suelo && q.z < -27, (q, i) => ({ az: -1, giro: q.suelo && q.z > -25 ? 0 : giro, salta: q.z < -24.8 && q.suelo || !q.suelo && q.vy < 3 && !q.antSalta })); return [ev, v]; };
   const [a, v] = salta(0); assert.equal(hay(a, 'engancha').length, 1); assert.ok(v && v[1] >= G.saleY && Math.hypot(v[0], v[2]) >= G.saleV - .1, JSON.stringify(v)); assert.equal(hay(salta(2048)[0], 'engancha').length, 0, 'dando la espalda no');
 });
+test('nadie queda colgando: aunque se enganche quieto o yendo hacia atrás, sale hacia donde mira', () => {
+  for (const vz of [0, 9]) { const T = con({ entrada: Z.tramos.findIndex(t => t.id === 'cables') }, { ...sola, robot: null }), e = nueva(T); corre(e, .1, null, () => ({ desliza: true })); const a = e.can.argollas[2]; e.x = a.x; e.y = a.y - 4; e.z = a.z + 3; e.vx = e.vy = 0; e.vz = vz; e.suelo = false;
+    let v = null; const ev = corre(e, 4, q => hay(q.ev, 'suelta').length && (v = -q.vz), (q, i) => ({ az: -1, salta: i % 6 < 3 && !q.can.en })); assert.ok(hay(ev, 'engancha').length, 'se engancha'); assert.ok(v >= G.saleV - .5, `sale hacia adelante (${v})`); }
+});
+test('cada muerte propia tiene su texto y su consejo, y los sonidos que pide la pantalla existen', () => {
+  const b = { salta: 'Espacio', corta: 'clic' }; for (const k of ['agua', 'arpon', 'rayo', 'onda', 'apagon']) { assert.equal(typeof Z.causas[k], 'string'); const c = Z.consejos[k], x = typeof c === 'function' ? c(b) : c; assert.ok(x && !/undefined|</.test(x), k + ': ' + x); }
+  const src = require('node:fs').readFileSync(path.join(__dirname, '../src/filo/zonas/canales.js'), 'utf8'), T = Z.audio.efectos; for (const [, n] of src.matchAll(/(?:suena|S\.lazo)\('(\w+)'/g)) assert.ok(T[n] || T[n + 1], 'falta el sonido ' + n);
+});
 test('una barca aguanta medio segundo, se hunde con quien se queda y vuelve a flotar', () => {
   const T = con({ entrada: 1 }, { ...sola, robot: null }), e = nueva(T), b = e.can.barcas[0]; e.x = b.x; e.z = b.z; e.y = .01; const ev = corre(e, 6, q => q.muertes, (q, i) => ({ desliza: i < 2 })); assert.ok(hay(ev, 'barca').length === 1 && hay(ev, 'muere')[0][1] === 'agua'); corre(e, .5, null, () => ({})); assert.equal(b.y, 0);
 });

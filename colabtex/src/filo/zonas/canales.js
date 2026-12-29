@@ -31,7 +31,7 @@ export function crea(ctx, zona) {
     const e = !est.suelo && !est.muro && !c.en ? apunta(est) : null, va = c.en || e; cual = va; let n = 0; const o = ctx.camara.position;
     for (const r of c.argollas) {
       const d = Math.hypot(r.x - o.x, r.y - o.y, r.z - o.z); if (d > 75 || n >= ARGOLLAS) continue; const p = aros[n++], si = va === r, col = c.en === r;
-      p.q.visible = true; p.q.position.set(r.x, r.y, r.z); r.mueve = (r.mueve || 0) + ((col ? 1 : 0) - (r.mueve || 0)) * (1 - Math.exp(-w * 8)); a.set(est.x - r.x, 0, est.z - r.z); p.q.rotation.set(r.mueve * lim(-a.z * .08, -.7, .7) + .05 * Math.sin(reloj * 1.3 + r.z), 0, r.mueve * lim(a.x * .08, -.7, .7) + .04 * Math.sin(reloj * 1.7 + r.x)); p.q.geometry = d < 14 ? p.M.cerca : p.M.lejos;
+      p.q.visible = true; p.q.position.set(r.x, r.y, r.z); r.mueve = (r.mueve || 0) + ((col ? 1 : 0) - (r.mueve || 0)) * (1 - Math.exp(-w * 8)); a.set(est.x - r.x, 0, est.z - r.z); p.q.rotation.set(r.mueve * lim(-a.z * .08, -.7, .7) + .05 * Math.sin(reloj * 1.3 + r.z), 0, r.mueve * lim(a.x * .08, -.7, .7) + .04 * Math.sin(reloj * 1.7 + r.x)); p.q.geometry = d < 8 ? p.M.cerca : p.M.lejos;
       const f = si ? 2.4 + .8 * Math.sin(reloj * 16) : 1; p.u.uAro.value.setRGB((si ? 1.5 : .18) * f, 1.5 * f, (si ? .55 : 1.7) * f); p.u.uLejos.value = .5; ilumina(p.u, r.x, r.y, r.z, 1, 1);
       // de lejos se reconoce por la forma: un aro que respira; el dorado, como siempre, quiere decir «ahora»
       const R = .62 * Math.max(1, d / 13) * (1 + .06 * Math.sin(reloj * 4)); if (!col && d > 3) D().brillo(r.x, r.y, r.z, si ? R * (1.25 + .15 * Math.sin(reloj * 16)) : R, si ? 3 : .10, si ? 2.1 : .75, si ? .5 : .85, -1);
@@ -53,7 +53,7 @@ export function crea(ctx, zona) {
     let n = 0; const o = ctx.camara.position;
     for (const r of c.barcas) {
       const d = Math.hypot(r.x - o.x, r.z - o.z); if (d > 80 || n >= BARCAS) continue; const p = botes[n++], h = lim(r.hunde / K.hondo, 0, 1), t = lim(r.pisada / K.aguanta, 0, 1), f = Math.sin(reloj * 1.1 + r.z);
-      p.q.visible = true; p.q.position.set(r.x, r.y + (r.pisada ? 0 : .02 * f), r.z); p.q.scale.set(r.w / 3.6, 1, r.d / 5.6); p.q.rotation.set(.012 * f + h * .16, r.giro || 0, .014 * Math.sin(reloj * .9 + r.x) - h * .10); p.q.geometry = d < 20 ? p.M.cerca : p.M.lejos;
+      p.q.visible = true; p.q.position.set(r.x, r.y + (r.pisada ? 0 : .02 * f), r.z); p.q.scale.set(r.w / 3.6, 1, r.d / 5.6); p.q.rotation.set(.012 * f + h * .16, r.giro || 0, .014 * Math.sin(reloj * .9 + r.x) - h * .10); p.q.geometry = d < 11 ? p.M.cerca : p.M.lejos;
       const par = r.pisada ? .55 + .45 * Math.sin(reloj * 34) : 1; p.u.uOjo.value.setRGB(r.pisada ? 5.5 * par : .12, r.pisada ? .7 * par * (1 - t) + .1 : 1.7, r.pisada ? .1 : 1.8); const v = 1 - .85 * sm(h * 1.6); p.u.uAro.value.setRGB(2.6 * v, 1.35 * v, .5 * v); ilumina(p.u, r.x, r.y - .8, r.z, 1, 1); p.u.uLejos.value = .15;
       if (r.pisada > K.aguanta && h > .01 && h < .98) { if (Math.random() < w * 40) FX.salta(r.x + (Math.random() - .5) * r.w, H2O + .1, r.z + (Math.random() - .5) * r.d, 3, 1.1, 2.8, .06); if ((r.ola = (r.ola || 0) - w) <= 0) { r.ola = .35; A.salpica(r.x, r.z, .8); } }
     }
@@ -91,7 +91,7 @@ export function crea(ctx, zona) {
       else if (k === 'asoma' && m) { A.salpica(m.x, m.z, 1.5); FX.salta(m.x, H2O + .1, m.z, 40, 2.6, 8, .08); suena('asoma', { de: m, est }); }
       else if (k === 'lanza' && m) { suena('lanza', { de: m, est }); if (C.boca(x, a)) D().brillo(a.x, a.y, a.z, .9, 6, 3, .8, 1.4); }
       else if (k === 'arpon') { suena('arpon'); ctx.pista?.('¡Golpea! Cortas la cuerda y sale volando hacia ti', 1.6); }
-      else if (k === 'arranca' && m) { A.salpica(m.x, m.z, 1.4); FX.salta(m.x, m.y, m.z, 36, 3, 6, .07); suena('arranca', { de: m, est }); ctx.dice?.('Al agua no'); }
+      else if (k === 'arranca' && m) { A.salpica(m.x, m.z, 1.4); FX.salta(m.x, m.y, m.z, 36, 3, 6, .07); suena('arranca', { de: m, est }); ctx.dice?.('¡Pescado!'); }
       else if (k === 'cayo' && m) { suena('cayo', { de: m, est }); enseña('buzo', 'Quedó tirado: remátalo', 1.6); }
       else if (k === 'avisa' && m && ['buzo', 'libelula', 'raya'].includes(m.tipo)) { voces[x] = suena({ buzo: 'arma_arpon', libelula: 'carga', raya: 'infla' }[m.tipo], { de: m, est, g: 1.25, lejos: 16, mueve: true }); if (m.tipo === 'raya') enseña('raya', q => `Salta con ${q.salta} cuando llegue la onda`, 1.8, 3); else if (m.tipo === 'libelula') enseña('rayo', 'Sal del círculo antes de que caiga', 1.6); }
       else if (k === 'fija') suena('fija', { de: { x, y, z }, est });
