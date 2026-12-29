@@ -35,7 +35,7 @@ function carta(icono, color, nombre, tipo, detalle, pie) {
   const marco = nodo('div', 'marco');
   marco.append(copiaIcono(icono));
   const cuerpo = nodo('div', 'cuerpo');
-  cuerpo.append(nodo('small', '', tipo), nodo('strong', '', nombre), nodo('p', '', detalle));
+  cuerpo.append(nodo('small', '', tipo), nodo('strong', '', nombre), nodo('p', '', detalle.replace(/(\d) (s|PV)\b/g, '$1\u00a0$2')));
   if (pie) cuerpo.append(nodo('span', 'vinculo', pie));
   b.append(marco, cuerpo);
   return b;

@@ -1976,3 +1976,7 @@ dialog .filtros button {
   #modal.tienda .saldo {margin:2px}
   #modal.tienda .opciones {margin-top:3px}
 }
+
+/* Mientras se mueven los rodillos solo se muestra el saldo de la máquina. */
+body:has(.tragaperras[open]) #marcador {visibility:hidden}
+.tienda .cuerpo p {text-wrap:pretty}
