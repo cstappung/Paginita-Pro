@@ -23,7 +23,7 @@ const AGUA = -3.4;
 const G = {
   // gancho
   cerca: 2.4, lejos: 17.5, cono: 0.5, sobre: 1, alto: 13, mano: 1.5, bufer: 0.24, pie: 0.7,
-  recoge: 11, g: 25, empuja: 13, lado: 13, entra: 12.5, tope: 19.5, dura: 1.7, minimo: 0.22, sale: 0.58, saleV: 13, saleTope: 18.5, saleY: 6,
+  recoge: 11, g: 25, empuja: 13, lado: 13, entra: 12.5, tope: 19.5, dura: 2.4, remonta: 30, minimo: 0.22, sale: 0.58, saleV: 13, saleTope: 18.5, saleY: 6,
   tira: 34, tiraCono: 0.72, tiraLejos: 16, tiraLlega: 1.7, rebote: 8.8, reboteV: 11.5,
   // barcas
   aguanta: 0.55, hunde: 2.6, flota: 1.9, hondo: 4.4,
@@ -37,7 +37,7 @@ const G = {
 const calma = e => e.op && e.op.tranquilo ? 1.45 : 1;
 
 // ---------- lo que hay puesto ----------
-function inicia(e) { e.can = { argollas: [], barcas: [], arpones: [], ondas: [], rayos: [], en: null, L: 0, t: 0, buf: 0, golpe: 0, tira: null, salio: 0 }; }
+function inicia(e) { e.can = { argollas: [], barcas: [], arpones: [], ondas: [], rayos: [], en: null, L: 0, t: 0, buf: 0, golpe: 0, tira: null, salio: 0, deja: null }; }
 function pone(e, p, t) {
   const c = e.can, D = t.datos || {};
   for (const a of D.argolla || []) c.argollas.push({ n: p.n, x: p.x + a.x, y: p.y + a.y, z: p.z + a.z, brazo: a.brazo || 0 });
@@ -57,6 +57,7 @@ function apunta(e, U) {
   const c = e.can, fx = -seno(e.giro), fz = -coseno(e.giro), y = e.y + G.mano; let mejor = null, nota = -9;
   const libre = (X, Y, Z) => !U.tapado(e, e.x, y, e.z, X, Y, Z);
   for (const a of c.argollas) {
+    if (a === c.deja && c.salio > 0) continue;
     const X = a.x - e.x, Y = a.y - y, Z = a.z - e.z, h = largo(X, Z), d = sqrt(h * h + Y * Y), q = h > 0.5 ? (X * fx + Z * fz) / h : 1;
     if (d < G.cerca || d > G.lejos || Y < G.sobre || Y > G.alto || h < 1.5 || q < G.cono || q - d * 0.02 < nota || !libre(a.x, a.y - 0.4, a.z)) continue;
     nota = q - d * 0.02; mejor = a;
@@ -91,7 +92,9 @@ function mueve(e, en, dt) {
   const s = seno(e.giro), co = coseno(e.giro), wx = co * en.ax + s * en.az, wz = -s * en.ax + co * en.az, a = c.en;
   let X = e.x - a.x, Y = e.y + G.mano - a.y, Z = e.z - a.z, d = sqrt(X * X + Y * Y + Z * Z) || 1; X /= d; Y /= d; Z /= d;
   e.vy -= G.g * dt; e.vx += wx * G.lado * dt; e.vz += wz * G.lado * dt;
-  const v = largo(e.vx, e.vz); if (v > 1) { e.vx += e.vx / v * G.empuja * dt; e.vz += e.vz / v * G.empuja * dt; }
+  const v = largo(e.vx, e.vz), atras = -e.vx * s - e.vz * co < 0;
+  if (atras) { e.vx -= s * G.remonta * dt; e.vz -= co * G.remonta * dt; }      // si el columpio vuelve, la empuja hacia donde mira: nadie queda colgando
+  else if (v > 1) { e.vx += e.vx / v * G.empuja * dt; e.vz += e.vz / v * G.empuja * dt; }
   /* La cuerda se recoge hasta que los pies pasan sobre la cubierta. */
   const corta = max(2.6, a.y - G.mano - G.pie); if (c.L > corta) c.L = max(corta, c.L - G.recoge * dt);
   if (d > c.L) { const vr = e.vx * X + e.vy * Y + e.vz * Z, q = max(0, vr) + min(16, (d - c.L) * 14); e.vx -= X * q; e.vy -= Y * q; e.vz -= Z * q; }
@@ -99,11 +102,12 @@ function mueve(e, en, dt) {
   const suelo = desplaza(e, dt, wx, wz), h = largo(e.vx, e.vz), va = e.vx * (e.x - a.x) + e.vz * (e.z - a.z);
   e.suelo = false;
   if (suelo) { c.en = null; e.suelo = true; e.ev.push(['cae', 2]); }
-  else if (c.t > G.dura || en.desliza || (pide && c.t > 0.1) || (c.t > G.minimo && va > 0 && e.vy > G.sale * h)) suelta(e, !en.desliza);
+  else if (c.t > G.dura || en.desliza || (pide && c.t > 0.1) || (c.t > G.minimo && !atras && va > 0 && e.vy > G.sale * h)) suelta(e, !en.desliza);
   e.antSalta = !!en.salta; return true;
 }
 function suelta(e, vuela) {
-  const c = e.can; c.en = null; c.salio = 0.4; e.suelo = false;
+  const c = e.can, s = seno(e.giro), co = coseno(e.giro); c.deja = c.en; c.en = null; c.salio = 0.4; e.suelo = false;
+  if (vuela && -e.vx * s - e.vz * co < 0) { e.vx = -s * G.saleV; e.vz = -co * G.saleV; }
   if (vuela) { const h = largo(e.vx, e.vz) || 1, q = max(G.saleV, min(G.saleTope, h * 1.06)) / h; e.vx *= q; e.vz *= q; e.vy = max(G.saleY, min(10, e.vy)); }
   e.ev.push(['suelta', vuela ? 1 : 0]);
 }

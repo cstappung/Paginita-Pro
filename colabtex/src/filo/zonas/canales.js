@@ -16,7 +16,7 @@ const ARGOLLAS = 9, BARCAS = 7, ARPONES = 3, PEGA = .075;       // PEGA: lo que 
 export function crea(ctx, zona) {
   const H2O = zona.agua, G = new THREE.Group(), A = agua.crea(ctx, H2O), FX = efectos.crea(ctx, G), ilumina = luces(ctx), C = cuerpos.crea(ctx, G, H2O, FX, A.salpica); G.add(A.G); G.visible = false; ctx.escena.add(G);
   const D = () => ctx.destellos, a = V(), b = V(), dir = V(), mano = FX.soga(), sogas = Array.from({ length: ARPONES }, FX.soga), marcas = [FX.marca(), FX.marca(), FX.marca()], ondas = [FX.onda(), FX.onda(), FX.onda()];
-  let aros = [], botes = [], dardos = [], garfio = null, listos = false, tibio = false, reloj = 0, tuve = { k: 0, x: 0, y: 0, z: 0 }, cual = null, rayo = null; const veces = {}, mats = [];
+  let aros = [], botes = [], dardos = [], garfio = null, listos = false, tibio = false, reloj = 0, tuve = { k: 0, x: 0, y: 0, z: 0 }, cual = null, rayo = null; const voces = []; const veces = {}, mats = [];
   const una = (M, hueso, o) => { const m = material(ctx, M, o), q = new THREE.Mesh(M.cerca, m), u = m.userData.u; q.frustumCulled = false; q.visible = false; G.add(q); mats.push(m); M.huesos.forEach((h, i) => u.uH.value[i].copy(!hueso || h.n === hueso ? UNO : NULA)); return { q, u, M }; };
   const listo = Promise.all([C.listo, trae(ctx, 'aparejo'), trae(ctx, 'barca')]).then(([, ap, ba]) => {
     aros = Array.from({ length: ARGOLLAS }, () => una(ap, 'argolla')); dardos = Array.from({ length: ARPONES }, () => una(ap, 'arpon')); garfio = una(ap, 'garfio'); botes = Array.from({ length: BARCAS }, () => ({ ...una(ba, null, { reflejo: 1.6 }), mece: Math.random() * 6 }));
@@ -72,24 +72,28 @@ export function crea(ctx, zona) {
     if (rayo) { rayo.t -= w; const f = Math.max(0, rayo.t / .22), z = rayo; for (let i = 0; i < 3; i++) { let x0 = z.ax, y0 = z.ay, z0 = z.az; for (let j = 1; j <= 11; j++) { const t = j / 11, s = (j < 11 ? .7 : 0) * (i ? 1.7 : .7), h = v => { const q = Math.sin(v * 91.7 + Math.floor(rayo.t * 60) * 7.3) * 4375.8; return q - Math.floor(q) - .5; }, x1 = z.ax + (z.x - z.ax) * t + h(i * 9 + j) * s, y1 = z.ay + (z.y - z.ay) * t, z1 = z.az + (z.z - z.az) * t + h(i * 13 + j + 40) * s; D().hilo(x0, y0, z0, x1, y1, z1, i ? .03 : .10, 3 * f, 9 * f, 11 * f); x0 = x1; y0 = y1; z0 = z1; } } D().brillo(z.x, z.y + .1, z.z, 1.4 * f + .3, 2 * f, 6 * f, 7 * f, 1.6); if (rayo.t <= 0) rayo = null; }
   }
 
+  /* El canal se oye siempre; el aleteo, según lo cerca que esté la libélula. */
+  function ambiente(est) {
+    const S = ctx.sonido; if (!S?.lazo) return; S.lazo('canal', .55, 1); let d = 99; for (const m of est.malos) if (m.vivo && m.tipo === 'libelula') d = Math.min(d, Math.hypot(m.x - est.x, m.y - est.y, m.z - est.z)); S.lazo('vuelo', d < 26 ? .8 * (1 - d / 26) ** 1.5 : 0, 1);
+  }
+
   return {
     listo,
     cuadro(est, dt) {
-      A.cuadro(est, dt, ctx.camara); const c = est.can; if (!listos || !c || tibio) return; const w = dt * (est.lento ? .22 : 1) * (est.congela > 0 ? .08 : 1); reloj = (reloj + w) % 3600;
+      A.cuadro(est, dt, ctx.camara); ambiente(est); const c = est.can; if (!listos || !c || tibio) return; const w = dt * (est.lento ? .22 : 1) * (est.congela > 0 ? .08 : 1); reloj = (reloj + w) % 3600;
       argollas(est, c, w); cuerda(est, c, w); barcas(est, c, w); C.cuadro(est, dt); ataques(est, c, w); FX.cuadro(w);
     },
     evento(ev, est) {
-      if (!listos) return; const [k, x, y, z, i] = ev, m = est.malos[x]; C.evento(ev, est);
+      if (!listos) return; const [k, x, y, z, i] = ev, m = est.malos[x]; C.evento(ev, est); if (voces[x] && (k === 'corta' || k === 'arranca' || k === 'descoloca')) { ctx.sonido?.calma?.(voces[x]); voces[x] = null; }
       if (k === 'agua' || k === 'barca') { const f = k === 'agua' ? 1.6 : .7; A.salpica(x, z, f); FX.salta(x, H2O + .05, z, k === 'agua' ? 46 : 18, k === 'agua' ? 3 : 2.4, k === 'agua' ? 7 : 3, .08); suena(k === 'agua' ? 'zambullida' : 'barca', { g: 1 }); if (k === 'barca') enseña('barca', 'Se hunde: sigue saltando', 1.6); }
-      else if (k === 'engancha') { D().chispas(x, y, z, 26, { v: 6, tono: 1, piso: y - 6 }); suena('engancha'); }
+      else if (k === 'engancha') { D().chispas(x, y, z, 26, { v: 6, tono: 1, piso: y - 6 }); suena('engancha' + (1 + (Math.random() * 2 | 0))); }
       else if (k === 'suelta') suena('suelta');
       else if (k === 'asoma' && m) { A.salpica(m.x, m.z, 1.5); FX.salta(m.x, H2O + .1, m.z, 40, 2.6, 8, .08); suena('asoma', { de: m, est }); }
       else if (k === 'lanza' && m) { suena('lanza', { de: m, est }); if (C.boca(x, a)) D().brillo(a.x, a.y, a.z, .9, 6, 3, .8, 1.4); }
       else if (k === 'arpon') { suena('arpon'); ctx.pista?.('¡Golpea! Cortas la cuerda y sale volando hacia ti', 1.6); }
       else if (k === 'arranca' && m) { A.salpica(m.x, m.z, 1.4); FX.salta(m.x, m.y, m.z, 36, 3, 6, .07); suena('arranca', { de: m, est }); ctx.dice?.('Al agua no'); }
       else if (k === 'cayo' && m) { suena('cayo', { de: m, est }); enseña('buzo', 'Quedó tirado: remátalo', 1.6); }
-      else if (k === 'avisa' && y === 'raya') enseña('raya', q => `Salta con ${q.salta} cuando llegue la onda`, 1.8, 3);
-      else if (k === 'avisa' && y === 'libelula') enseña('rayo', 'Sal del círculo antes de que caiga', 1.6);
+      else if (k === 'avisa' && m && ['buzo', 'libelula', 'raya'].includes(m.tipo)) { voces[x] = suena({ buzo: 'arma_arpon', libelula: 'carga', raya: 'infla' }[m.tipo], { de: m, est, g: 1.25, lejos: 16, mueve: true }); if (m.tipo === 'raya') enseña('raya', q => `Salta con ${q.salta} cuando llegue la onda`, 1.8, 3); else if (m.tipo === 'libelula') enseña('rayo', 'Sal del círculo antes de que caiga', 1.6); }
       else if (k === 'fija') suena('fija', { de: { x, y, z }, est });
       else if (k === 'rayo') { if (!C.foco(i, a)) a.set(x, y + 5, z); rayo = { ax: a.x, ay: a.y, az: a.z, x, y, z, t: .22 }; ctx.mundo.destello(x, y + .6, z, [.3, .95, 1], 14); D().chispas(x, y + .1, z, 40, { v: 9, tono: 1, piso: y, dir: { x: 0, y: .8, z: 0 }, abre: 1.6 }); if (y <= H2O + .1) A.salpica(x, z, 1.4); suena('rayo', { de: { x, y, z }, est }); }
       else if (k === 'onda' && m) { ctx.mundo.destello(m.x, m.y + .5, m.z, [.2, .9, 1], 8); FX.salta(m.x, m.y + .1, m.z, 22, 4, 2.4, .05); suena('onda', { de: m, est }); }

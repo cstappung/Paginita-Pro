@@ -99,13 +99,14 @@ tramo('astillero', 'El astillero', 94, [-14, 0], 5, p => { F(p);
 module.exports = zona({
   id: 'canales', nombre: 'Los Canales', lema: 'La ciudad baja quedó bajo el agua', color: [0.16, 0.86, 0.8], entrada: 0, alto: 0, cruces: false, reglas, agua: reglas.AGUA,
   cuerpos: [['buzo', 4], ['libelula', 4], ['raya', 4]], letras: { b: 'buzo', l: 'libelula', y: 'raya' }, salen: { v: 0, b: 1, l: 2, y: 3, m: 2, e: 5, r: 6 },
-  causas: {
-    agua: ['Te llevó la corriente', 'En el aire, salta otra vez mirando una argolla: te cuelgas de ella'],
-    arpon: ['El buzo te arrastró al agua', 'Con el arpón encima, golpea: cortas la cuerda y sale volando hasta ti'],
-    rayo: ['Te cayó el rayo de la libélula', 'Cuando el círculo se marca en el piso, sal de ahí. Salta hacia ella y salta otra vez: la enganchas'],
-    onda: ['Te alcanzó la onda de la raya', 'Salta cuando la onda llega. Después queda volcada: córtala, o cáele encima'],
-    apagon: ['Te alcanzó la crecida', 'El agua sube detrás de ti. No te quedes esperando'],
+  causas: { agua: 'Te llevó la corriente', arpon: 'El buzo te arrastró al agua', rayo: 'Te cayó el rayo de la libélula', onda: 'Te alcanzó la onda de la raya', apagon: 'Te alcanzó la crecida' },
+  consejos: {
+    agua: b => `En el aire, ${b.salta} otra vez mirando una argolla: te cuelgas de ella`,
+    arpon: b => `Con el arpón encima, ${b.corta}: cortas la cuerda y sale volando hasta ti`,
+    rayo: b => `Sal del círculo. O salta hacia ella y ${b.salta} otra vez: la enganchas`,
+    onda: b => `${b.salta} cuando llega la onda. Después queda volcada: córtala`,
+    apagon: 'El agua sube detrás de ti: no te quedes esperando',
   },
-  consejos: ['Saltar de nuevo en pleno columpio te suelta antes: sales más bajo y más rápido.', 'Las barcas aguantan medio segundo. Písalas y sigue.', 'Si te cuelgas mientras un buzo te arrastra, la cuerda se corta sola.'],
+  audio: { archivo: '../zonas/canales', efectos: require('./canales.json'), lluvia: 0.75 },
   pistas: b => [`En el aire, <b>${b.salta}</b> otra vez mirando una argolla: te cuelgas y sales volando.`, 'Las barcas se hunden al pisarlas. El agua no perdona.', 'Lo que te amarra, córtalo. A lo que vuela, engánchate. Lo que va por el piso, sáltalo.'],
 });
