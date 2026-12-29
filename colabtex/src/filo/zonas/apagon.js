@@ -8,6 +8,11 @@ import { crea as cuerpos, AMBAR } from './apagon-cuerpos.js';
 import reglas from '../../../../juegos/club/filo/zonas/apagon.motor.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lim = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
+const ESTILO = document.createElement('style'); ESTILO.textContent = `
+.pen-ojo{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:6px 14px 6px 10px;border-radius:99px;background:#0a0f1ecc;color:#a9bbe6;font-size:15px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .3s,background .15s,color .15s;z-index:4}
+.pen-ojo[hidden]{display:none}.pen-ojo.va{opacity:1}.pen-ojo svg{width:32px;height:19px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;overflow:visible}
+.pen-ojo .iris{fill:currentColor;stroke:none}.pen-ojo:not(.ve) .iris,.pen-ojo:not(.ve) .borde,.pen-ojo.ve .cierra{opacity:0}.pen-ojo.ve{background:#ffb04a;color:#241300}
+@media (max-height:460px){.pen-ojo{font-size:13px;padding:4px 11px 4px 8px}.pen-ojo svg{width:26px;height:16px}}`;
 const HUMOS = { baja: 90, media: 180, alta: 260 }, CONOS = 14, TABLEROS = 3;
 
 export function crea(ctx, zona) {
@@ -50,7 +55,7 @@ export function crea(ctx, zona) {
 
   // ---------- «te ven» ----------
   const ojo = document.createElement('div'); ojo.className = 'pen-ojo'; ojo.hidden = true; ojo.setAttribute('aria-hidden', 'true');
-  ojo.innerHTML = '<svg viewBox="0 0 48 28"><path class="borde" d="M2 14C10 3 38 3 46 14C38 25 10 25 2 14Z"/><circle class="iris" cx="24" cy="14" r="6.5"/><path class="cierra" d="M4 15C13 23 35 23 44 15M12 20l-3 5M24 22v5M36 20l3 5"/></svg><span></span>'; const dice = ojo.lastChild; ctx.caja.append(ojo); let lee = '';
+  ojo.innerHTML = '<svg viewBox="0 0 48 28"><path class="borde" d="M2 14C10 3 38 3 46 14C38 25 10 25 2 14Z"/><circle class="iris" cx="24" cy="14" r="6.5"/><path class="cierra" d="M4 15C13 23 35 23 44 15M12 20l-3 5M24 22v5M36 20l3 5"/></svg><span></span>'; const dice = ojo.lastChild; ctx.caja.append(ojo, ESTILO.cloneNode(true)); let lee = '';
 
   const C = cuerpos(ctx, luz);
   const FL = { k: 0, r: 1 }, fila = {}; let onda = 0;
@@ -65,7 +70,7 @@ export function crea(ctx, zona) {
   const Y0 = {
     listo: C.listo, cuerpos: C,
     /* Entra o sale la zona. */
-    ve(si) { dentro = G.visible = si; ojo.hidden = !si; if (si) for (const q of [ctx.mundo.lluvia, ctx.mundo.salpica]) if (q) q.visible = false; if (!si) { U.uFlashK.value = 0; for (const q of U.uFoco.value) q.w = 0; } },
+    ve(si) { dentro = G.visible = si; ojo.hidden = !si; if (!si) { U.uFlashK.value = 0; for (const q of U.uFoco.value) q.w = 0; } },
     reinicia(e) { est = e; for (const h of HU) h.t = 0; for (const k in fila) delete fila[k]; FL.k = 0; C.reinicia(); },
     calidad(q) { C.calidad(q); }, cambia(e) { ojo.classList.toggle('va', e === 'juega'); },
     evento(ev, e) {
@@ -89,7 +94,7 @@ export function crea(ctx, zona) {
       const t = p.tu ? 'Te ven' : 'A oscuras'; if (t !== lee) { lee = t; dice.textContent = t; ojo.classList.toggle('ve', p.tu); }
     },
     calienta(si) { C.calienta(si); if (si) { this._g = G.visible; G.visible = true; for (const o of TAB) { o.g.visible = true; const d = ctx.camara.getWorldDirection(V()); o.g.position.copy(ctx.camara.position).addScaledVector(d, 6); } CG.instanceCount = 1; conos.visible = true; } else { G.visible = dentro; for (const o of TAB) o.g.visible = false; } },
-    suelta() { escena.remove(G); ojo.remove(); C.suelta(); for (const c of cosas) c.dispose(); },
+    suelta() { escena.remove(G); ojo.nextSibling?.remove(); ojo.remove(); C.suelta(); for (const c of cosas) c.dispose(); },
   };
   const smf = e => Math.min(1, e * 6) * (1 - e) * (1 - e);
   return Y0;

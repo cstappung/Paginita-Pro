@@ -33,7 +33,7 @@
     // tablero
     tabla: 2.7, empuja: 26, ciegaTablero: 2.2,
   };
-  const abs = Math.abs, min = Math.min, max = Math.max, largo = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
+  const round = Math.round, abs = Math.abs, min = Math.min, max = Math.max, largo = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
   // ---------- la luz ----------
   /* des, desT, desR: lo que queda del destello, lo que duraba y su radio. tu: te ven.
      prendidos: tramos (por su número) con la cuadra ya encendida. */
@@ -310,13 +310,21 @@
   /* Impulso para encandilar a la sombra que tiene delante; con el martillo y la
      pistola, el primer golpe alumbra y el segundo mata. */
   function robot(e, en, m) {
+    if (e.arma === 'pistola') return;
     if (e.arma === 'martillo' && !e.suelo && U.pisoEn(e, e.x, e.z, e.y, 3, 0) === null) en.tajo = false;      // un mazazo hacia el vacío es una caída
-    if (e.arma === 'pistola' || !e.suelo || e.dashC > 0) return;
+    let humo = false, abierta = null, cerca = 8;
     for (const q of e.malos) {
-      if (!q.vivo || q.tipo !== 'sombra' || q.abierto > 0 || q.luz || abs(q.y - e.y) > 1.5) continue;
-      const X = q.x - e.x, Z = q.z - e.z, d = largo(X, 0, Z); if (d > 6.5 || d < 2 || (-X * seno(e.giro) - Z * coseno(e.giro)) / d < 0.7) continue;
-      if (hayPiso(e, -seno(e.giro), -coseno(e.giro))) { en.impulso = true; en.tajo = false; } return;
+      if (!q.vivo || q.tipo !== 'sombra' || abs(q.y - e.y) > 2) continue;
+      const X = q.x - e.x, Z = q.z - e.z, d = largo(X, 0, Z), da = (-X * seno(m.giro) - Z * coseno(m.giro)) / (d || 1);
+      if (q.abierto > 0) { if (d < cerca && da > -0.2) { cerca = d; abierta = [X, Z, d, da]; } continue; }
+      if (q.estado === 'salta' && d < 2.6 && da > 0.4 && e.arma === 'katana') { if (!m.espera) { en.tajo = true; m.espera = 14; } return; }
+      if (d < 4 && !q.luz) humo = true;
+      if (d < 6.5 && d > 1.6 && da > 0.7 && e.suelo && e.dashC <= 0 && hayPiso(e, -seno(m.giro), -coseno(m.giro))) { en.impulso = true; en.tajo = false; return; }
     }
+    if (abierta && e.arma === 'katana') {       // se da vuelta hacia la que encandiló y vuela a cortarla
+      const [X, Z, d, da] = abierta, lado = -X * coseno(m.giro) + Z * seno(m.giro); if (da < 0.985) m.giro = (m.giro + (lado > 0 ? 1 : -1) * min(48, 12 + 60 * (1 - da)) + 4096) % 4096; en.giro = round(m.giro) & 4095;
+      en.tajo = (da > 0.93 && e.dash <= 0 || d < 2.8 && da > 0.6) && !m.espera; if (en.tajo) m.espera = 12;
+    } else if (humo && e.arma === 'katana' && !e.malos.some(q => q.vivo && q.tipo !== 'sombra' && largo(q.x - e.x, 0, q.z - e.z) < 3.2) && !e.balas.length) en.tajo = false;      // al humo no se le pega
   }
   const hayPiso = (e, fx, fz) => { for (let k = 1; k < 5; k++) if (U.pisoEn(e, e.x + fx * k * 1.6, e.z + fz * k * 1.6, e.y, 0.6, 0) === null) return false; return true; };
 

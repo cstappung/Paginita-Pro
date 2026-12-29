@@ -20,7 +20,7 @@ const humoMat = nH => new THREE.ShaderMaterial({ transparent: true, depthWrite: 
   uniforms: { uH: { value: Array.from({ length: nH }, () => new THREE.Matrix4()) }, uT: { value: 0 }, uK: { value: 1 }, uAp: { value: 0 }, uL: { value: 0 } },
   vertexShader: `attribute vec4 hueso; uniform mat4 uH[${nH}]; uniform float uT, uK; varying vec3 vN, vP, vL; varying float vB;
     void main() { mat4 m = uH[int(hueso.x + .5)] * (hueso.z / 255.) + uH[int(hueso.y + .5)] * (1. - hueso.z / 255.); vec3 p = (m * vec4(position, 1.)).xyz, n = normalize(mat3(m) * normal.xyz);
-      float a = sin(p.y * 9. - uT * 5. + p.x * 6.) + sin(p.y * 17. - uT * 8.3 + p.z * 11.); float baja = smoothstep(1.3, .1, p.y); if (hueso.w < .5) p += n * a * (.010 + .055 * baja); p.x += sin(p.y * 6. - uT * 4.) * .05 * baja;
+      float a = sin(p.y * 9. - uT * 5. + p.x * 6.) + sin(p.y * 17. - uT * 8.3 + p.z * 11.); float baja = smoothstep(1.3, .1, p.y); if (hueso.w < .5) p += n * a * (.006 + .050 * baja); p.x += sin(p.y * 6. - uT * 4.) * .05 * baja;
       vB = hueso.w; vL = p; vec4 w = modelViewMatrix * vec4(p, 1.); vP = w.xyz; vN = normalMatrix * n; gl_Position = projectionMatrix * w; }`,
   fragmentShader: `uniform float uT, uK, uAp, uL; varying vec3 vN, vP, vL; varying float vB;
     float az(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -28,14 +28,14 @@ const humoMat = nH => new THREE.ShaderMaterial({ transparent: true, depthWrite: 
     void main() { if (vB > 1.5) { gl_FragColor = vec4(mix(vec3(2.6, 3.4, 4.2), vec3(5.2, 1.5, .8), uAp) * uK, 1.); return; }
       float borde = 1. - abs(dot(normalize(vN), normalize(vP))); vec3 q = vL * vec3(7., 4., 7.) - vec3(0., uT * 2.2, 0.); float n = ru(q) * .65 + ru(q * 2.3) * .35, baja = smoothstep(1.25, .15, vL.y);
       float a = uK * smoothstep(borde * .55 + baja * .55 - .06, borde * .55 + baja * .55 + .16, n + .28); if (a < .04) discard;
-      vec3 c = vec3(.004, .005, .010) + vec3(.10, .15, .30) * pow(borde, 2.2) * (.7 + .9 * n) * (1. + uL) + vec3(1.5, .12, .05) * uAp * pow(borde, 2.); gl_FragColor = vec4(c, a * .96); }` });
+      vec3 c = vec3(.0025, .003, .006) + vec3(.05, .08, .17) * pow(borde, 4.) * (.6 + n) * (1. + uL * 1.6) + vec3(.9, .05, .02) * uAp * pow(borde, 4.5); gl_FragColor = vec4(c, a); }` });
 
 /* La luz del foco en el aire: un abanico de aire claro que muere a lo lejos. */
-const conoMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uC: { value: V(1, .7, .35) }, uK: { value: 0 }, uT: { value: 0 } },
+const conoMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uC: { value: V(1, .7, .35) }, uK: { value: 0 }, uT: { value: 0 }, uDen: { value: 0 } },
   vertexShader: 'varying vec3 vW, vN; varying float vU; void main() { vU = uv.y; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: `uniform vec3 uC; uniform float uK, uT; varying vec3 vW, vN; varying float vU;
+  fragmentShader: `uniform vec3 uC; uniform float uK, uT, uDen; varying vec3 vW, vN; varying float vU;
     void main() { vec3 v = normalize(cameraPosition - vW); float f = pow(abs(dot(v, normalize(vN))), 1.6), l = vU; float po = .8 + .2 * sin(vW.x * 1.7 + uT * .6) * sin(vW.z * 1.3 - uT * .5 + vW.y * 2.);
-      float k = uK * f * po * (.30 * exp(-l * 3.2) + .05 * (1. - l)) * smoothstep(1., .75, l) * smoothstep(.6, 2.2, length(cameraPosition - vW)); gl_FragColor = vec4(uC * k, 1.); }` });
+      float k = uK * f * po * (.30 * exp(-l * 3.2) + .05 * (1. - l)) * smoothstep(1., .75, l) * smoothstep(1.2, 7., length(cameraPosition - vW)); gl_FragColor = vec4(uC * k * mix(1., .10, uDen), 1.); }` });
 
 export function crea(ctx, luz, zona) {
   const { escena, trazado: T } = ctx, cosas = [];
@@ -80,7 +80,7 @@ export function crea(ctx, luz, zona) {
     P.g[n.cabeza].setFromEuler(E.set(lim(c.alza, -.7, .7) + .10 + .38 * vel * (1 - ag) + .30 * ag + .55 * sa - .75 * ab, .35 * ab, .16 * Math.sin(reloj * 1.7 + c.i) + .3 * ab)); P.resuelve(n.cabeza);
     const tira = .15 + 1.0 * vel + .75 * sa + .1 * ag; for (const [k, f] of [['manto1', .32], ['manto2', .42], ['manto3', .52]]) { P.g[n[k]].setFromEuler(E.set(-(tira * f) + .14 * Math.sin(reloj * 5.2 - f * 9 + c.i) + .25 * ab * f, .10 * Math.sin(reloj * 3.1 - f * 7 + c.i), .12 * Math.sin(reloj * 4.1 - f * 8 + c.i * 2))); P.resuelve(n[k]); }
     for (const s of [1, -1]) {   // brazos: colgando atrás, abiertos para saltar, estirados en el aire, tapándose los ojos con la luz
-      const B = [s * (.42 + .1 * vel), .86, .10 + .38 * vel], A = [s * .72, 1.18, -.42], S = [s * .24, 1.36, -.92], O = [s * .13, 1.62 + t, -.34]; q.set(...B); q.lerp(r.set(...A), ag); q.lerp(r.set(...S), sa); q.lerp(r.set(...O), ab); q.y += .04 * Math.sin(reloj * 2.2 + s + c.i);
+      const B = [s * (.42 + .1 * vel), .86, .10 + .38 * vel], A = [s * .50, 1.34, -.50], S = [s * .24, 1.36, -.92], O = [s * .13, 1.62 + t, -.34]; q.set(...B); q.lerp(r.set(...A), ag); q.lerp(r.set(...S), sa); q.lerp(r.set(...O), ab); q.y += .04 * Math.sin(reloj * 2.2 + s + c.i);
       brazo(c, s, q.clone(), r.set(s * .8, -.5 + .5 * sa, .5));
     }
     P.vuelca(c.u);
@@ -122,7 +122,7 @@ export function crea(ctx, luz, zona) {
   function ilumina(c, x, y, z, est) {
     const D = c.u.uLd.value, C = c.u.uLc.value, w = est.pen; D[0].copy(LUNA); C[0].setRGB(.52, .66, 1).multiplyScalar(.85); C[1].setRGB(0, 0, 0); C[2].setRGB(0, 0, 0);
     let mejor = 0; for (const l of w.faroles) { if (!reglas.prendido(est, l)) continue; const a = l.x - x, b = l.z - z, d = Math.hypot(a, b); if (d > l.r * 1.5 || Math.abs(y - l.y) > 5) continue; const k = 2.6 * sm((l.r * 1.4 - d) / (l.r * .6)); if (k > mejor) { mejor = k; D[1].set(a, l.y + 3.9 - y, b).normalize(); C[1].setRGB(...AMBAR).multiplyScalar(k); } }
-    const des = w.des > 0 ? lim(w.des / w.desT, 0, 1) : 0; if (des > 0) { const a = X - x, b = Z - z, d = Math.hypot(a, b); if (d < w.desR * 1.5) { D[2].set(a, Y + 1.4 - y, b).normalize(); C[2].setRGB(.85, .95, 1.15).multiplyScalar(5 * des * sm((w.desR * 1.4 - d) / w.desR)); } }
+    const des = w.des > 0 ? lim(w.des / w.desT, 0, 1) : 0; if (des > 0) { const a = X - x, b = Z - z, d = Math.hypot(a, b); if (d < w.desR * 1.5) { D[2].set(a, Y + 1.4 - y, b).normalize(); C[2].setRGB(.85, .95, 1.15).multiplyScalar(2.1 * des * sm((w.desR * 1.4 - d) / w.desR)); } }
     for (const f of focos) { if (f.c === c) continue; const a = x - f.x, b = z - f.z, d = Math.hypot(a, b) || 1; if (d > LAR || (a * f.fx + b * f.fz) / d < reglas.P.bAbre) continue; const k = 2.4 * f.k * (1 - d / LAR); if (k > C[2].r) { D[2].set(-a, f.y - y, -b).normalize(); C[2].setRGB(...AMBAR).multiplyScalar(k); } }
   }
 
@@ -150,17 +150,17 @@ export function crea(ctx, luz, zona) {
 
   function verSombra(c, m, d, w, k, D) {
     c.carne += ((m.luz || m.abierto > 0 ? 1 : 0) - c.carne) * k(m.luz ? 24 : 5); const e = c.carne, h = c.humo; c.u.uVer.value = e > .97 ? 1 : e; c.malla.visible = e > .03; h.visible = e < .97;
-    if (h.visible) { h.position.copy(c.malla.position); h.rotation.y = c.g; h.geometry = c.malla.geometry; const U = c.hm.uniforms; U.uT.value = reloj + c.i * 7; U.uK.value = 1 - e; U.uAp.value = m.ap; U.uL.value = sm((d - 6) / 14) * 1.6; }
+    if (h.visible) { h.position.copy(c.malla.position); h.rotation.y = c.g; h.geometry = c.malla.geometry; const U = c.hm.uniforms; U.uT.value = reloj + c.i * 7; U.uK.value = 1 - e; U.uAp.value = m.ap; U.uL.value = sm((d - 7) / 16) * 1.3; }
     if (w > 0 && e < .6 && d < 40) { c.bota = (c.bota || 0) + w * (5 + c.v * 2.2); while (c.bota > 1) { c.bota--; luz.humo(m.x + (Math.random() - .5) * .5, m.y + .2 + Math.random() * .9, m.z + (Math.random() - .5) * .5, m.vx * .15, .25, m.vz * .15, .34, .75); } }
     if (m.abierto > 0 && w > 0 && Math.random() < w * 26) luz.humo(m.x + (Math.random() - .5) * .4, m.y + .4 + Math.random() * 1.3, m.z + (Math.random() - .5) * .4, 0, 1.1, 0, .16, .6);
     if (e > .5) sombraDe(m, D, .62); const s = Math.max(1, d / 9); // los ojos se ven siempre
-    p.set(0, .10, -.20).applyMatrix4(c.P.w[c.P.n.cabeza]).applyMatrix4(c.malla.matrixWorld); if (e < .6) D.brillo(p.x, p.y, p.z, .16 * s, .42 + 1.6 * m.ap, .62 + .1 * m.ap, .95 - .5 * m.ap, .5);
+    p.set(0, .19, -.16).applyMatrix4(c.P.w[c.P.n.cabeza]).applyMatrix4(c.malla.matrixWorld); if (e < .6) D.brillo(p.x, p.y, p.z, .12 * s, .30 + 1.5 * m.ap, .46 + .1 * m.ap, .72 - .4 * m.ap, .5);
   }
   function verBuho(c, m, d, w, k, D, est) {
     const roto = m.abierto > 0, parp = m.estado === 'apunta' && m.t > reglas.P.bApunta - .28 ? .55 + .45 * Math.sin(reloj * 70) : 1; c.foco += ((roto ? 0 : 1) - c.foco) * k(roto ? 30 : 6); const f = c.foco * parp;
     p.set(0, .16, -.16).applyMatrix4(c.P.w[c.P.n.cabeza]).applyMatrix4(c.malla.matrixWorld); c.lx = p.x; c.ly = p.y; c.lz = p.z; c.u.uBrillo.value = .1 + f;
-    const o = c.cono, a = c.apu * (m.estado === 'apunta' ? 1 : .35); o.visible = f > .02; o.position.copy(p); o.rotation.set(-.055 + c.alza * .5 * c.apu, c.g, 0); c.cm.uniforms.uK.value = f * (1 + .5 * a); c.cm.uniforms.uT.value = reloj; c.cm.uniforms.uC.value.set(1, .66 - .46 * a, .30 - .24 * a);
-    const X1 = X - p.x, Z1 = Z - p.z, l = Math.hypot(X1, Z1) || 1, da = Math.max(0, (X1 * -Math.sin(c.g) + Z1 * -Math.cos(c.g)) / l); D.brillo(p.x, p.y, p.z, (.22 + .9 * Math.pow(da, 14)) * Math.max(1, d / 16) * (.4 + .6 * f), 2.6 * f, (1.7 - 1.2 * a) * f, (.75 - .55 * a) * f, .9);
+    const o = c.cono, a = c.apu * (m.estado === 'apunta' ? 1 : .35); o.visible = f > .02; o.position.copy(p); o.rotation.set(-.055 + c.alza * .5 * c.apu, c.g, 0); c.cm.uniforms.uK.value = f * (1 + .5 * a); c.cm.uniforms.uT.value = reloj; c.cm.uniforms.uDen.value = c.den || 0; c.cm.uniforms.uC.value.set(1, .66 - .46 * a, .30 - .24 * a);
+    const X1 = X - p.x, Z1 = Z - p.z, l = Math.hypot(X1, Z1) || 1, da = Math.max(0, (X1 * -Math.sin(c.g) + Z1 * -Math.cos(c.g)) / l); c.den = sm((da - reglas.P.bAbre + .03) / .03); D.brillo(p.x, p.y, p.z, (.22 + .9 * Math.pow(da, 14)) * Math.max(1, d / 16) * (.4 + .6 * f), 2.6 * f, (1.7 - 1.2 * a) * f, (.75 - .55 * a) * f, .9);
     sombraDe(m, D, .7);
   }
   function verFarsante(c, m, d, w, D, est) {
@@ -169,7 +169,7 @@ export function crea(ctx, luz, zona) {
   }
   const sombraDe = (m, D, r, n = 0) => { const s = m.estado === 'salta' ? destellos.piso(ctx.est || { cajas: ctx.trazado.cajas }, m.x, m.y, m.z) : m.y; if (s !== null) for (let i = 0; i <= n; i++) D.sombra(m.x, s, m.z, r - .15 * i); };
   /* La sombra larga del verdadero: del lado contrario a la luz que le pega. */
-  function larga(c, m, D) { const l = c.u.uLc.value[2].r > c.u.uLc.value[1].r ? c.u.uLd.value[2] : c.u.uLd.value[1], h = Math.hypot(l.x, l.z) || 1, t = Math.min(1.5, .35 + h / Math.max(.2, l.y) * .8); for (let i = 1; i < 6; i++) D.sombra(m.x - l.x / h * t * i / 5, m.y, m.z - l.z / h * t * i / 5, i === 5 ? .34 : .42); }
+  function larga(c, m, D) { const l = c.u.uLc.value[2].r > c.u.uLc.value[1].r ? c.u.uLd.value[2] : c.u.uLd.value[1], h = Math.hypot(l.x, l.z) || 1, t = Math.min(1.5, .35 + h / Math.max(.2, l.y) * .8); for (let i = 1; i < 6; i++) for (let j = 0; j < 2; j++) D.sombra(m.x - l.x / h * t * i / 5, m.y, m.z - l.z / h * t * i / 5, i === 5 ? .36 : .46); }
 
   /* Los mismos signos de siempre: aro dorado = córtalo ahora; aro rojo que se cierra = viene. */
   function avisos(c, m, d, D, est) {
@@ -183,7 +183,7 @@ export function crea(ctx, luz, zona) {
       const b = r.set(0, .012, -.80).applyMatrix4(c.P.w[c.P.n.cosa]).applyMatrix4(c.malla.matrixWorld), k = .5 + 2.2 * e; D.brillo(c.lx, c.ly, c.lz, Math.min((.28 + .80 * (1 - sm(e))) * Math.max(1, d / 16), tope), 2.6 * k, .22 * k, .08 * k, -1);
       q.set(X, Y + 1.05, Z).sub(b); const l = q.length(), f = .35 + 2.6 * e * e, n = Math.max(.5, l - 1.7) / l; if (m.ve) D.hilo(b.x, b.y, b.z, b.x + q.x * n, b.y + q.y * n, b.z + q.z * n, .010 * (1 - .6 * e) + .002, 1.6 * f, .10 * f, .04 * f); if (e > .74) { const z = (e - .74) / .26; D.brillo(b.x, b.y, b.z, (.25 + .55 * z) * Math.max(1, d / 14), 7 * z, 2.4 * z, .8 * z, 1.4); } return;
     }
-    const falta = m.t * (1 / Math.max(.02, e) - 1), ya = c.tipo === 'sombra' ? 0 : lim(((c.tipo === 'buho' ? .30 : .24) - falta) / .10, 0, 1), k = .6 * (1 + .8 * e), aro = (x, z) => D.brillo(x + m.fx * .4, m.y + 1.2, z + m.fz * .4, Math.min(tope * .9, (1.45 - .85 * sm(e)) * Math.max(1, d / 12)), (1.5 + ya * 1.4) * k, (.14 + ya) * k, (.05 + ya * .3) * k, -1);
+    const falta = m.t * (1 / Math.max(.02, e) - 1), ya = c.tipo === 'sombra' ? 0 : lim(((c.tipo === 'buho' ? .30 : .24) - falta) / .10, 0, 1), k = .6 * (1 + .8 * e), aro = (x, z) => D.brillo(x + m.fx * .4, m.y + 1.2, z + m.fz * .4, Math.min(tope * .62, (1.15 - .65 * sm(e)) * Math.max(1, d / 12)), (1.5 + ya * 1.4) * k, (.14 + ya) * k, (.05 + ya * .3) * k, -1);
     aro(m.x, m.z); if (c.dos) for (const o of c.dos) if (o.malla.visible) aro(o.malla.position.x, o.malla.position.z);
   }
 

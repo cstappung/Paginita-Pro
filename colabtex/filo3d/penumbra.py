@@ -11,7 +11,7 @@ import math, random
 from malla import uni
 
 FOSFO = (.20, 1., .66); FAROL = (1., .60, .24)
-MUNDO = dict(fuerza=1.5, luna=(-.36, .62, -.70), luna_fuerza=.95, luna_color=(.52, .66, 1.),
+MUNDO = dict(fuerza=2.3, luna=(-.36, .62, -.70), luna_fuerza=1.6, luna_color=(.52, .66, 1.),
              cielo=[(0, (.020, .026, .040)), (.46, (.050, .070, .115)), (.60, (.034, .050, .100)), (1, (.018, .026, .062))])
 
 def viste_penumbra(T):
@@ -52,6 +52,27 @@ def viste_penumbra(T):
             (M.fila if f.get('fila') else M.luces).append(L); V['faroles'].append([x, y, z, r, 1 if f.get('fila') else 0, y+H-.05])
             if not f.get('fila'): V['halos'].append([x, y+H-.06, z, *FAROL, 1.1])
         V['ranf'].append(len(V['faroles']))
+        # --- lo que hay suelto en la calle
+        for c in t['cajas']:
+            q = c[6].get('papel'); x, z = (c[0]+c[3])/2+dx, (c[2]+c[5])/2; w, h, d = c[3]-c[0], c[4]-c[1], c[5]-c[2]; y = c[1]
+            if q == 'biombo':      # muro de propaganda: marco de acero, chapas de colores y afiches a medio arrancar
+                for sx in (-1, 1):
+                    for sz in (-1, 1): M.caja(x+sx*(w/2-.02), y, z+sz*(d/2-.02), .13, h+.10, .13, 'acero', dens=.6)
+                M.caja(x, y+h-.02, z, w+.10, .10, d+.10, 'chapa', dens=.6, tinte=(.45, .47, .50)); M.caja(x, y+.02, z, w+.06, .14, d+.06, 'chapa', dens=.6, tinte=(.45, .47, .50))
+                for sz in (-1, 1):
+                    n = 4
+                    for i in range(n): T_ = R.choice([(.72, .22, .16), (.26, .60, .62), (.85, .64, .20), (.58, .60, .66), (.24, .38, .66)]); M.caja(x-w/2+.10+(i+.5)*(w-.2)/n, y+.18, z+sz*(d/2+.015), (w-.24)/n, h-.30, .05, 'chapa', dens=.6, tinte=T_, giro=R.uniform(-.01, .01))
+                    for i in range(3): a = R.uniform(.5, .72); M.caja(x-w/2+.50+i*(w-1.)/2, y+R.uniform(.55, .85), z+sz*(d/2+.045), a, a*1.38, .012, 'revoque', dens=.7, tinte=R.choice([(1.1, 1.05, .92), (.95, .30, .20), (1.1, .85, .25), (.36, .66, .74)]), giro=0)
+                    M.tubo((x-w/2, y+h*.55, z+sz*(d/2+.05)), (x+w/2, y+h*.55, z+sz*(d/2+.05)), .028, 'acero', 6, .5)
+            elif q == 'grada':     # graderías de tabla sobre fierro
+                n = 3
+                for i in range(n): zz = z-d/2+(i+.5)*d/n; M.caja(x, y+h, zz, w+.06, .055, d/n-.10, 'madera', dens=.7, tinte=(.62, .40, .26)); M.caja(x, y+.12+i*.22, z+(d/2+.03), w+.02, .13, .05, 'madera', dens=.7, tinte=(.52, .34, .22))
+                for i in range(6): xx = x-w/2+.05+i*(w-.10)/5; M.tubo((xx, y, z+d/2+.07), (xx, y+h+.02, z+d/2+.07), .032, 'acero', 7, .6); M.tubo((xx, y+h, z-d/2-.03), (xx, y+h+.95, z-d/2-.03), .026, 'acero', 6, .5)
+                for e in (.50, .95): M.tubo((x-w/2, y+h+e, z-d/2-.03), (x+w/2, y+h+e, z-d/2-.03), .024, 'acero', 6, .5)
+            elif q == 'pilar':     # columnas de la galería: zócalo de azulejo, zunchos y cables
+                M.caja(x, y, z, w+.12, .95, d+.12, 'mosaico', dens=.8, tinte=(.20, .50, .50)); M.caja(x, y+.95, z, w+.16, .07, d+.16, 'hormigon', dens=.6); M.caja(x, y+h-.32, z, w+.20, .30, d+.20, 'hormigon', dens=.6)
+                for hh in (1.7, 2.5, 3.3): M.caja(x, y+hh, z, w+.05, .06, d+.05, 'acero', dens=.5)
+                sx = -1 if x-dx > 0 else 1; M.tubo((x+sx*(w/2+.04), y+.95, z+.18), (x+sx*(w/2+.04), y+h, z+.18), .026, 'chapa', 6, .5); M.caja(x+sx*(w/2+.05), y+1.35, z+.18, .10, .26, .18, 'chapa', dens=.6, tinte=(.45, .46, .48))
         # --- tablero: la caja donde se golpea
         for b in dat.get('tablero') or []:
             s = -1 if b['x'] > 0 else 1; x = b['x']+dx; y = b['y']-1.35; z = b['z']

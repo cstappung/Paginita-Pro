@@ -110,9 +110,10 @@ void main(){
  esp+=am*Fe*mix(1.+arriba*.4,2.3,ch);
  for(int i=0;i<2;i++){vec3 l=uDesP[i].xyz-vW;float d=length(l);if(d<uDesP[i].w){l/=d;float k=1.-d/uDesP[i].w;k*=k/(1.+d*d*.35);float nl=max(dot(N,l),0.);dif+=uDesC[i]*k*nl;esp+=uDesC[i]*k*ggx(N,V,l,max(ru,.12))*(F0+.05);}}
 #ifdef FILA
+ dif+=vec3(.085,.122,.205)*(.62+.38*N.y)*ao;esp+=vec3(.10,.14,.24)*Fe*(.35+.65*arriba)*.5; // luna repartida: a oscuras también se tiene que ver el piso
  /* El mismo abanico y el mismo círculo con que el motor decide si te ven: se dibujan con su borde. */
  for(int i=0;i<3;i++){if(uFoco[i].w<.01)continue;vec3 l=uFoco[i].xyz-vW;vec2 e=-l.xz;float d=length(e);if(d>27.)continue;float co=dot(e/max(d,.01),uFocoD[i].xy);float k=smoothstep(.9805,.9835,co)*smoothstep(27.,19.,d)*smoothstep(4.5,1.5,abs(l.y+1.-min(d*.10,1.8)))*uFoco[i].w;if(k<.004)continue;l/=max(length(l),.01);vec3 q=mix(vec3(1.,.70,.36),vec3(1.,.22,.08),uFocoD[i].z)*k*(1.5/(1.+d*.05));dif+=q*(.42+.58*max(dot(N,l),0.));esp+=q*ggx(N,V,l,max(ru,.22))*(F0+.04)*1.4;}
- if(uFlashK>.004){vec3 l=uFlash.xyz+vec3(0.,.7,0.)-vW;float d=length(vec3(l.x,l.y*.6,l.z));float k=smoothstep(uFlash.w,uFlash.w*.86,d)*uFlashK*(1.-.55*d/uFlash.w);l/=max(length(l),.01);vec3 q=vec3(.80,.92,1.15)*k;dif+=q*(.40+.60*max(dot(N,l),0.))*1.7;esp+=q*ggx(N,V,l,max(ru,.25))*(F0+.04);}
+ if(uFlashK>.004){vec3 l=uFlash.xyz+vec3(0.,.7,0.)-vW;float d=length(vec3(l.x,l.y*.6,l.z));float k=smoothstep(uFlash.w,uFlash.w*.86,d)*uFlashK*(1.-.55*d/uFlash.w);l/=max(length(l),.01);vec3 q=vec3(.80,.92,1.15)*k;dif+=q*(.40+.60*max(dot(N,l),0.))*4.2;esp+=q*ggx(N,V,l,max(ru,.25))*(F0+.04);}
 #endif
  // sobre el tren: los postes de la vía pasan y su luz barre el techo. uFarol: x izquierda, x derecha, alto, corrimiento
  if(uTren>.5)for(int i=0;i<2;i++){float dz=mod(vW.z-uFarol.w+20.,20.)-10.;vec3 l=vec3((i==0?uFarol.x:uFarol.y)-vW.x,uFarol.z-vW.y,-dz);float d2=dot(l,l);l/=sqrt(d2);vec3 k=vec3(.80,.88,1.)*40./(3.+d2)*(.25+.75*l.y)*smoothstep(10.,6.,abs(dz));dif+=k*max(dot(N,l),0.);esp+=k*ggx(N,V,l,max(ru,.10))*(F0+.05)*2.;}
