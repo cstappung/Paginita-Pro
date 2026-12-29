@@ -17,7 +17,7 @@ was reviewed by map-only critics; keep that bar when adding one.
 | `js/motor.js` | UMD `MinigolfMotor`: physics, rules, the draw (`recorrido`), the reducer |
 | `js/bots.js` | `MinigolfBots.plan1`: tries shots with the real physics, then adds the error of its level |
 | `js/mundo.js` | `MinigolfMundo`: draws course, scenery and pieces on the canvas |
-| `js/sonido.js` | `MinigolfSonido`: effects and generative music, all synthesized |
+| `js/sonido.js` | `MinigolfSonido`: effects and composed songs (`MUS`), all synthesized |
 | `js/juego.js` | The screen: camera, aiming, bots' turns, HUD, menu, score card, the talk with the room |
 | `colabtex/src/juegos/minigolf.js` | The room postman: `limpia` whitelists each move, signs it and dates it |
 
