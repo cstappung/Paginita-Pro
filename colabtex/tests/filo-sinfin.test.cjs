@@ -129,7 +129,7 @@ test('los portones caben: sin tapar un rival ni una caja, con fachada a cada lad
 });
 test('puede durar mucho sin crecer: cajas, ruta y rivales tienen techo', () => {
   let cajas = 0; const { e } = juega(11, { seg: 200, op: { inmune: true }, mira: q => { cajas = Math.max(cajas, q.cajas.length); } }), malos = e.malos.length;
-  assert.ok(cajas < 260, 'cajas: ' + cajas); assert.equal(malos, M.infinito.RANURAS.reduce((s, q) => s + q[1], 0)); assert.ok(e.inf.puestos.length === 4 && e.inf.n > 12);
+  assert.ok(cajas < 260, 'cajas: ' + cajas); assert.equal(malos, [...M.infinito.RANURAS, ...SF.zonas.flatMap(z => z?.cuerpos || [])].reduce((s, q) => s + q[1], 0)); assert.ok(e.inf.puestos.length === 4 && e.inf.n > 12);
 });
 test('los dos motores nuevos no usan reloj, azar ni cuentas que cambien de un equipo a otro', () => {
   for (const f of ['motor-martillo.js', 'motor-infinito.js']) assert.doesNotMatch(fs.readFileSync(path.join(J, f), 'utf8'), /Math\.(sin|cos|tan|atan2?|hypot|pow|exp|log|random)|Date|performance/, f);

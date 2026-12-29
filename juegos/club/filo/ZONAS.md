@@ -8,7 +8,7 @@ queda fija y la carrera sigue. `J` = `juegos/club/filo/`, `S` = `colabtex/src/fi
 |---|---|---|---|
 | 0 | `sinfin` | `J/niveles/tramos.js` (Los Techos) | base |
 | 5.000 | `canales` | `J/zonas/canales.*` | hilo 5–10 |
-| 10.000 | `fundicion` | `J/zonas/fundicion.*` | hilo 10–15 |
+| 10.000 | `fundicion` (La Fundición) | `J/zonas/fundicion.*`; léase `J/zonas/FUNDICION.md` | hilo 10–15 |
 | 15.000 | `apagon` (en pantalla, otro nombre: «el Apagón» ya es lo que persigue) | `J/zonas/apagon.*` | hilo 15–20 |
 | 20.000 | `corona`, sigue sin fin | `J/zonas/corona.*` | hilo 20–25 |
 
