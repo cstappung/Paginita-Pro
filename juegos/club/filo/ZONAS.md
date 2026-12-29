@@ -106,6 +106,7 @@ en su `.json`. Se baja 1.500 m antes. Menos de 6 MB por zona; en pantalla, los l
 - `tests/filo-zona-<id>.test.cjs`: el robot cruza cada tramo con cada arma; cada
   rival mata si no haces nada y muere si haces lo que pide; la semilla repetida da lo mismo.
 - Publicadas las cuatro el 29 dic 2026 con `motor.VERSION` 3: desde ahí, cambiar un tramo o una regla pide subirlo.
+- Empezar de nuevo desde otra zona: `zonas.reinicia` vuelve a acomodar los tramos (si no, no se ve el piso). Mirarlo tras tocar `mundo.js` o `zonas.js`.
 - `filo-zonas.test.cjs` cruza las cuatro compuertas de verdad, una tras otra: ahí se ve lo que una zona sola no muestra.
 
 ## La marca no tiene tope de 13 minutos

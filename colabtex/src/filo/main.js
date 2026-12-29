@@ -172,7 +172,7 @@ function cuadro(t) {
   requestAnimationFrame(cuadro);
   const ms = t - ult; ult = t; if (!M || !est || estado === 'carga' || window.__filo.para) return;
   const dt = Math.min(.1, ms / 1000 || .016);
-  if (cruce && M.zonas.tapado) return;
+  if (cruce && M.zonas.tapado || M.zonas?.armando) return;
   if (estado === 'juega' && !cruce) vuelta > 0 ? espera1(ms / 1000) : pasos(dt);
   if (M) { cuadroDe(dt, estado === 'juega' && !vuelta ? acc / DT : 1); if (!cruce) vigila(ms); }
 }
