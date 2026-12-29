@@ -19,7 +19,7 @@
 export const TP = {
   L: 1200, W: 760,
   R: 40, RA: 47, RP: 25,         // radio de la tapa, del arquero y de la pelota
-  ARCO: 250, FONDO: 106, PALO: 9, // ancho y fondo del arco, radio del palo
+  ARCO: 250, FONDO: 134, PALO: 9, // ancho y fondo del arco, radio del palo
   ESQ: 80,                       // las esquinas van cortadas: ahí la pelota se quedaba sin salida
   DT: 1 / 240,
   V: 2400,                       // rapidez con la fuerza al máximo
@@ -111,7 +111,7 @@ export const tpClona = m => ({ q: m.q.map(b => ({ ...b })), gol: m.gol, tg: m.tg
    Una tapa también cabe adentro del arco; la pelota quieta, no. */
 function falta(x, y, r) {
   if (r > TP.RP && (x < r || x > TP.L - r) && y > Y0 + r - 2 && y < Y1 - r + 2) {
-    const a = TP.R - TP.FONDO, b = TP.L - a;
+    const a = HONDO, b = TP.L - a;
     return [x < a ? a - x : x > b ? b - x : 0, y < Y0 + r ? Y0 + r - y : y > Y1 - r ? Y1 - r - y : 0];
   }
   let fx = x < r ? r - x : x > TP.L - r ? TP.L - r - x : 0, fy = y < r ? r - y : y > TP.W - r ? TP.W - r - y : 0;
@@ -178,6 +178,9 @@ export function tpGolpe(m, t) {
 }
 
 const TRAGA = 170;
+/* Hasta dónde llega el centro de una tapa en la red (hunde un poco la malla).
+   Tiene que ser menos que −(RA + 2·RP): si no, una al fondo impide el gol. */
+const HONDO = TP.R - TP.FONDO - 6;
 const RAIZ = 0.7071067811865476;
 const Y0 = TP.W / 2 - TP.ARCO / 2, Y1 = TP.W / 2 + TP.ARCO / 2;
 /* Los palos, justo detrás de la línea y por fuera de la boca del arco. */
@@ -217,21 +220,25 @@ export function tpPaso(m, ev) {
     /* La red frena mucho más que el pasto. */
     const enRed = m.gol >= 0 && (b.x < -34 || b.x > TP.L + 34);
     const n = v - ((i === 12 ? TP.FP : TP.FT) + TP.AIRE * v + (enRed ? 2600 : 0)) * DT;
-    const traga = i === 12 && m.gol >= 0 && !enRed && (b.x < 0 || b.x > TP.L);
+    const traga = i === 12 && !enRed && (b.x < 0 || b.x > TP.L);
     if (n <= 1 && !traga) { b.vx = 0; b.vy = 0; continue; }
     vivo = true;
     if (n > 0) { b.vx = b.vx * (n / v); b.vy = b.vy * (n / v); }
-    /* Ya fue gol: la red la termina de tragar, para que una pelota lenta no
-       se quede a la vista justo sobre la línea. */
-    if (traga) { if (b.x < 0 && b.vx > -TRAGA) b.vx = -TRAGA; else if (b.x > TP.L && b.vx < TRAGA) b.vx = TRAGA; }
+    /* Pasado el centro, la red la termina de tragar: una pelota lenta se
+       quedaba sobre la línea, donde ninguna tapa la alcanza, y el partido no
+       podía seguir. Si unas tapas trabadas no la dejan pasar entera en un
+       segundo, sale de nuevo a la cancha; y si tampoco puede salir, es gol. */
+    if (traga) {
+      const T = m.tiro, n = T && m.gol < 0 ? (T.tr = (T.tr || 0) + 1) : 0, s = (b.x < 0 ? -1 : 1) * (n > 240 ? -1 : 1);
+      if (b.vx * s < TRAGA) b.vx = TRAGA * s;
+    }
     b.x += b.vx * DT; b.y += b.vy * DT;
     let golpe = 0;
     if (b.y < r) { b.y = r; if (b.vy < 0) { golpe = -b.vy; b.vy = -b.vy * TP.EB; raspa(b, r, 0, 1, golpe); } }
     else if (b.y > TP.W - r) { b.y = TP.W - r; if (b.vy > 0) { golpe = b.vy; b.vy = -b.vy * TP.EB; raspa(b, r, 0, -1, golpe); } }
     /* Al arco entran la pelota y también las tapas (lo pidió el dueño). Para
        que dos metidas en la red no lo sellen, el arco es tan hondo que una
-       tapa al fondo no alcanza la línea, y el gol vale al cruzarla el centro
-       de la pelota. Del saque se cierra solo para la pelota. */
+       tapa al fondo deja que la pelota pase entera, que es cuando vale el gol. Del saque se cierra solo para la pelota. */
     const frente = b.y > Y0 && b.y < Y1, boca = frente && !(i === 12 && m.tiro && m.tiro.cierra);
     if (frente && !boca && ev && (b.x < r || b.x > TP.L - r)) ev("cerrado", i, -1, 0);
     if (!boca) {
@@ -249,7 +256,7 @@ export function tpPaso(m, ev) {
       /* Adentro del arco: la malla de los lados y la del fondo. */
       if (b.y < Y0 + r) { b.y = Y0 + r; if (b.vy < 0) b.vy = -b.vy * 0.3; }
       else if (b.y > Y1 - r) { b.y = Y1 - r; if (b.vy > 0) b.vy = -b.vy * 0.3; }
-      const h = i === 12 ? r : TP.R, f = b.x < 0 ? h - TP.FONDO : TP.L + TP.FONDO - h;   // el arquero hunde un poco la malla
+      const h = i === 12 ? r - TP.FONDO : HONDO, f = b.x < 0 ? h : TP.L - h;
       if (b.x < f === b.x < 0 && b.x !== f) {
         const c = b.x < 0 ? -b.vx : b.vx; b.x = f;
         if (c > 0) { b.vx = -b.vx * 0.25; if (i < 12 && ev) ev("malla", i, -1, c); }
@@ -312,7 +319,7 @@ export function tpPaso(m, ev) {
   }
   if (m.gol < 0) {
     const x = Q[12].x;
-    if (x < 0 || x > TP.L) { m.gol = x < 0 ? 1 : 0; if (ev) ev("gol", m.gol, 0, 0); }
+    if (x < -TP.RP || x > TP.L + TP.RP || (m.tiro && m.tiro.tr > 960)) { m.gol = x < 0 ? 1 : 0; if (ev) ev("gol", m.gol, 0, 0); }
   } else {
     m.tg++;
     if (m.tg * DT >= TP.TRAS_GOL) return false;

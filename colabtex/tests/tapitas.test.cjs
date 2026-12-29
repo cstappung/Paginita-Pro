@@ -123,17 +123,25 @@ test('tapitas: se saca con toda la fuerza, y del saque no hay gol de ninguna man
 test('tapitas: las tapas se meten en el arco, no lo atraviesan y salen de nuevo',()=>{
  const g=rng(5);let adentro=0,salen=0;
  for(let n=0;n<300;n++){const m=tpMesa(n%6,(n*5)%6),i=Math.floor(g()*12),q=m.q[i];q.y=300+g()*160;q.x=i<6?120:TP.L-120;tpSimula(m,{i,dx:i<6?-1:1,dy:0,f:.3+g()*.7});
-  m.q.slice(0,12).forEach((b,k)=>{const r=tpRadio(k);assert.ok(b.x>=TP.R-TP.FONDO-6&&b.x<=TP.L+TP.FONDO-TP.R+6,'tapa '+k+' '+b.x);
+  m.q.slice(0,12).forEach((b,k)=>{const r=tpRadio(k);assert.ok(b.x>=TP.R-TP.FONDO-12&&b.x<=TP.L+TP.FONDO-TP.R+12,'tapa '+k+' '+b.x);
    if(b.x<0||b.x>TP.L){adentro++;assert.ok(Math.abs(b.y-380)<=TP.ARCO/2-r+6,'por el costado '+b.y);
     const c=tpClona(m);c.q.forEach((o,z)=>{if(z!==k){o.x=600;o.y=60+z*52}});tpSimula(c,{i:k,dx:b.x<0?1:-1,dy:0,f:.35});if(c.q[k].x>r&&c.q[k].x<TP.L-r)salen++}});}
  assert.ok(adentro>40,'entran '+adentro);assert.equal(salen,adentro,'todas pueden salir');
 });
 test('tapitas: con tres tapas metidas al fondo del arco igual entra el gol',()=>{
  for(let y=280;y<=480;y+=10){const m=tpMesa(0,0);m.q.forEach((b,i)=>{b.x=100+(i%6)*90;b.y=i<6?700:60});
-  [7,8,9].forEach((i,k)=>{m.q[i].x=TP.L+TP.FONDO-TP.R;m.q[i].y=297+k*83});Object.assign(m.q[12],{x:1000,y});Object.assign(m.q[1],{x:900,y});
+  [6,8,9].forEach((i,k)=>{m.q[i].x=TP.L+TP.FONDO-TP.R+6;m.q[i].y=[302,390,464][k]});Object.assign(m.q[12],{x:1000,y});Object.assign(m.q[1],{x:900,y});
   assert.equal(tpSimula(m,{i:1,dx:1,dy:0,f:.5}).toque>=0&&m.gol,0,'a la altura '+y)}
 });
 
+test('tapitas: el gol vale solo cuando la pelota pasó entera',()=>{
+ const g=rng(11);let goles=0;
+ for(let n=0;n<400;n++){const m=tpMesa(n%6,(n*5)%6);for(const i of [6,7,8,9])if(g()<.6){m.q[i].x=TP.L+20+g()*70;m.q[i].y=300+(i-6)*52}
+  Object.assign(m.q[12],{x:1000,y:300+g()*160});Object.assign(m.q[1],{x:900,y:m.q[12].y});tpGolpe(m,{i:1,dx:1,dy:(g()-.5)*.1,f:.15+g()*.6,p:0});let z=0,x=0;
+  while(tpPaso(m,k=>{if(k==='gol')x=m.q[12].x})&&++z<TP.MAX);assert.ok(z<TP.MAX,'no queda trabada');
+  if(m.gol<0)assert.ok(m.q[12].x<=TP.L+1&&m.q[12].x>=-1,'quieta sobre la línea '+m.q[12].x);else{goles++;if(m.tiro.tr<=960)assert.ok(x>TP.L+TP.RP||x<-TP.RP,'entera '+x)}}
+ assert.ok(goles>60,'goles '+goles);
+});
 function sala4(extra={}){const p=sala(2,{cupo:4,...extra});p.jugadores.u2={nombre:'C',orden:2};p.jugadores.u3={nombre:'D',orden:3};return p}
 test('tapitas: dos contra dos, los bandos se alternan y cada pareja se turna',()=>{
  const p=sala4({pareja:2});assert.equal(cupoDe(p),4);assert.equal(vm.runInContext('minimoDe',context)(p),4);

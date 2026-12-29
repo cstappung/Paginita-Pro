@@ -29,9 +29,10 @@ Pruebas: `tests/tapitas.test.cjs`.
   la lista entera, nunca en medio.
 - **Las tapas se meten en el arco** (lo pidió el dueño) y se quedan ahí; desde
   adentro se tiran como cualquiera. Para que dos en la red no lo sellen, como
-  pasó la primera vez, `FONDO` (106) es tan hondo que una tapa al fondo no
-  alcanza la línea, y el gol vale cuando **el centro** de la pelota la cruza.
-  Si se achica `FONDO` o se cambia el radio, eso se rompe (hay prueba).
+  pasó la primera vez, `FONDO` (134) es tan hondo que con una tapa al fondo la
+  pelota igual pasa **entera**, que es cuando vale el gol (lo pidió el dueño).
+  Si se achica `FONDO` o crece un radio, eso se rompe (hay prueba). Si unas
+  tapas trabadas la dejan a medias, vuelve a la cancha (`tiro.tr`).
 - **Del saque no hay gol, y se saca con toda la fuerza** (las dos cosas las
   pidió el dueño): la mesa parte siempre igual y un tiro aprendido era gol. En
   ese tiro (`t.s` = 1) los arcos están cerrados y la pelota rebota en la línea
