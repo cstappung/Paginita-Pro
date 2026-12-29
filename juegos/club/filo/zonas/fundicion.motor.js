@@ -30,7 +30,7 @@
     // Yunque
     yunVe: 22, ondaV: 11, ondaR: 12, ondaAlto: 0.42, ondaAncho: 0.35, yunTope: 1.2, yunSalta: 3.1, yunPaso: 2.8, yunCerca: 2.6, yunAlto: 1.1, yunSobre: 0.55,
     // Laminadora
-    lamVe: 34, lamCerca: 4.5, lamLanza: 1, barraV: 15, barraL: 36, barraW: 3.3, bajaAlto: 0.55, altaDe: 1.05, altaA: 1.85, barraGrosor: 0.22, lamBoca: 0.55,
+    lamVe: 34, lamCerca: 7, lamLanza: 1, barraV: 15, barraL: 36, barraW: 3.3, bajaAlto: 0.55, altaDe: 1.05, altaA: 1.85, barraGrosor: 0.22, lamBoca: 0.55,
   };
   const LEJOS = -9000;
   const min = Math.min, max = Math.max, abs = Math.abs, floor = Math.floor;
@@ -209,24 +209,33 @@
   };
   function robot(e, en, m) {
     const q = e.compas; if (!q) return; const v = largo(e.vx, e.vz), vc = max(v, 9.5), arranca = v < 6 ? 0.2 : 0, T = TIEMPO;
-    let alto = false; const encima = q.cosas.some(c => c.tipo === 'placa' && c.hay && e.x > c.c0[0] && e.x < c.c0[3] && e.z > c.c0[2] && e.z < c.c0[5]);
+    let alto = false, atras = false, corre = false, calla = false; const encima = q.cosas.some(c => c.tipo === 'placa' && c.hay && e.x > c.c0[0] && e.x < c.c0[3] && e.z > c.c0[2] && e.z < c.c0[5]);
     for (const c of q.cosas) {
       if (encima && c.tipo === 'placa') continue;
-      const b = c.c0, a = e.z - b[5] - 0.5, s = e.z - b[2] + 0.5; if (s < 0 || a > 5) continue; if (c.pie === undefined) c.pie = e.y;
+      const b = c.c0;
+      if (c.hacia === 'z') {                  // llamas de un muro: se espera antes de saltar a él
+        const a = b[0] - e.x - 0.5, s = b[3] - e.x + 0.5, w = 11.6; if (e.suelo && a > 7 && a < 20.5 && abs(e.z - b[2]) < 7 && !(libre(c, q.u + (a / w + arranca) / T) && libre(c, q.u + (s / w + arranca) / T)) && a > 7.4) alto = true; continue;
+      }
+      const a = e.z - b[5] - 0.5, s = e.z - b[2] + 0.5; if (s < 0 || a > 7.5) continue; if (c.pie === undefined) c.pie = e.y;
       if (c.tipo !== 'placa' && c.tipo !== 'persiana' && (e.x < b[0] - 0.5 || e.x > b[3] + 0.5)) continue;
       if (c.tipo === 'prensa' && b[1] > e.y + 0.9 && a < 2.5) en.desliza = true;
       if (a < 0.2 || !e.suelo && c.tipo !== 'soplo') continue;
       const ta = a / vc + arranca, tb = s / vc + arranca, ok = c.tipo === 'persiana' ? libre(c, q.u + (ta + 0.1) / T) && libre(c, q.u + (ta + 0.9) / T) : libre(c, q.u + ta / T) && libre(c, q.u + (ta + tb) / 2 / T) && libre(c, q.u + tb / T);
-      if (!ok && a < (v > 5 ? 3 : 2)) alto = true;
+      if (!ok && a < (e.desl ? 7 : v > 5 ? 3 : 2)) alto = true;
     }
-    for (const b of q.barras) { const X = e.x - b.x, Z = e.z - b.z, a = X * b.dx + Z * b.dz; if (a > 0 && a < 6) { if (b.alta) en.desliza = true; else if (a < 3.6 && e.suelo) en.salta = !m.anteS; } }
+    for (const b of q.barras) { const X = e.x - b.x, Z = e.z - b.z, a = X * b.dx + Z * b.dz; if (a > -1 && a < 6) { if (b.alta) en.desliza = true; else if (a > 0 && a < 3.6 && e.suelo) en.salta = !m.anteS; } }
     for (const o of q.ondas) { const d = largo(e.x - o.x, e.z - o.z) - o.r; if (d > 0 && d < 2.6 && o.r < o.R - 1 && e.suelo) en.salta = !m.anteS; }
     for (const r of e.malos) {
       if (!r.vivo || !r.propio || !r.activo) continue; const X = r.x - e.x, Z = r.z - e.z, D = largo(X, Z), ve = D < 9 && abs(r.y0 - e.y) < 4;
-      if (r.tipo === 'fogonero' && ve && r.abierto <= 0 && D < 6.2 && Z < 0) alto = true;
+      if (r.tipo === 'fogonero' && Z < 0 && D < 16 && abs(r.y0 - e.y) < 4) {
+        const lejos = e.arma === 'pistola', alcanza = r.abierto > (lejos ? 0.05 : (D - 3) / 10 + 0.06);
+        if (alcanza) { if (!lejos && D < 9) corre = true; if (e.arma === 'martillo' && D < 9) en.tajo = D < 3.4 && !m.anteT; }
+        else { if (D < 8.4 && (r.abierto > 0 || D < 7)) alto = true; if (D < F.fogLargo + 0.6) atras = true; if (D < 12) calla = true; if (q.u > 2 && D < 9) en.impulso = false; }
+      }
       if (r.tipo === 'yunque' && ve && D < 4.2 && Z < 1) { if (e.suelo && r.estado === 'golpe' && D > 1.2 && q.u > 0.35 && q.u < 2.7) en.salta = !m.anteS; en.tajo = !e.suelo && e.y > r.y0 + F.yunSobre + 0.1 && D < 3 && !m.anteT; if (e.suelo) en.tajo = false; }
     }
-    if (alto && e.suelo) { en.ax = 0; en.az = v > 2 ? 1 : 0; en.salta = false; if (m.salta >= 0 && m.i > 0) m.salta = 0; m.quieto = true; } else if (m.quieto && e.suelo) m.quieto = false;
+    if (corre) alto = false; else if (calla) en.tajo = false;
+    if (alto && e.suelo) { en.ax = 0; en.az = atras || v > 2 ? 1 : 0; en.salta = false; if (m.salta >= 0 && m.i > 0) m.salta = 0; m.quieto = true; } else if (m.quieto && e.suelo) m.quieto = false;
     m.anteS = en.salta; m.anteT = en.tajo;
   }
 
