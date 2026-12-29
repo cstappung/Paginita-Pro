@@ -120,10 +120,18 @@ test('tapitas: se saca con toda la fuerza, y del saque no hay gol de ninguna man
   tpGolpe(m,t);let n=0;while(tpPaso(m,x=>{if(x==='cerrado')llega++})&&++n<4000);assert.equal(m.gol,-1);assert.ok(m.q[12].x>=TP.RP-1&&m.q[12].x<=TP.L-TP.RP+1)}
  assert.ok(llega>5,'alguna llegó a la línea: '+llega);
 });
-test('tapitas: al arco solo entra la pelota',()=>{
- const g=rng(5);
- for(let n=0;n<250;n++){const m=tpMesa(n%6,(n*5)%6),i=Math.floor(g()*12),q=m.q[i];q.y=300+g()*160;q.x=i<6?120:TP.L-120;tpSimula(m,{i,dx:i<6?-1:1,dy:0,f:1});
-  m.q.slice(0,12).forEach((b,k)=>assert.ok(b.x>=tpRadio(k)-6&&b.x<=TP.L-tpRadio(k)+6,'tapa '+k+' en la red '+b.x));}
+test('tapitas: las tapas se meten en el arco, no lo atraviesan y salen de nuevo',()=>{
+ const g=rng(5);let adentro=0,salen=0;
+ for(let n=0;n<300;n++){const m=tpMesa(n%6,(n*5)%6),i=Math.floor(g()*12),q=m.q[i];q.y=300+g()*160;q.x=i<6?120:TP.L-120;tpSimula(m,{i,dx:i<6?-1:1,dy:0,f:.3+g()*.7});
+  m.q.slice(0,12).forEach((b,k)=>{const r=tpRadio(k);assert.ok(b.x>=TP.R-TP.FONDO-6&&b.x<=TP.L+TP.FONDO-TP.R+6,'tapa '+k+' '+b.x);
+   if(b.x<0||b.x>TP.L){adentro++;assert.ok(Math.abs(b.y-380)<=TP.ARCO/2-r+6,'por el costado '+b.y);
+    const c=tpClona(m);c.q.forEach((o,z)=>{if(z!==k){o.x=600;o.y=60+z*52}});tpSimula(c,{i:k,dx:b.x<0?1:-1,dy:0,f:.35});if(c.q[k].x>r&&c.q[k].x<TP.L-r)salen++}});}
+ assert.ok(adentro>40,'entran '+adentro);assert.equal(salen,adentro,'todas pueden salir');
+});
+test('tapitas: con tres tapas metidas al fondo del arco igual entra el gol',()=>{
+ for(let y=280;y<=480;y+=10){const m=tpMesa(0,0);m.q.forEach((b,i)=>{b.x=100+(i%6)*90;b.y=i<6?700:60});
+  [7,8,9].forEach((i,k)=>{m.q[i].x=TP.L+TP.FONDO-TP.R;m.q[i].y=297+k*83});Object.assign(m.q[12],{x:1000,y});Object.assign(m.q[1],{x:900,y});
+  assert.equal(tpSimula(m,{i:1,dx:1,dy:0,f:.5}).toque>=0&&m.gol,0,'a la altura '+y)}
 });
 
 function sala4(extra={}){const p=sala(2,{cupo:4,...extra});p.jugadores.u2={nombre:'C',orden:2};p.jugadores.u3={nombre:'D',orden:3};return p}

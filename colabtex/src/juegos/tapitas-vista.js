@@ -118,7 +118,7 @@ export function pintaRedes(g, T, golpe) {
     const a = TP.W / 2 - TP.ARCO / 2 - TP.PALO, cy = golpe ? golpe.y : 0;
     const emp = (px, py) => inf ? inf * Math.exp(-((py - cy) ** 2) / 2600) * Math.min(1, Math.abs(px) / 40) : 0;
     g.beginPath();
-    for (let i = 0; i <= 6; i++) for (let y = a; y <= a + TP.ARCO + 20; y += 12) { const px = i * 13, X = x - s * (px + emp(px, y)); y === a ? g.moveTo(X, y) : g.lineTo(X, y); }
+    for (let i = 0; i <= TP.FONDO / 13; i++) for (let y = a; y <= a + TP.ARCO + 20; y += 12) { const px = i * 13, X = x - s * (px + emp(px, y)); y === a ? g.moveTo(X, y) : g.lineTo(X, y); }
     for (let y = a + 6; y < a + TP.ARCO + 18; y += 13) { g.moveTo(x, y); g.lineTo(x - s * f, y); }
     g.stroke(); g.restore();
     trazoArco(g, x, s, f); g.strokeStyle = "#0008"; g.lineWidth = 8; g.stroke(); g.strokeStyle = "#e9eff1"; g.lineWidth = 5; g.stroke();

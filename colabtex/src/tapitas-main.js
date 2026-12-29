@@ -166,7 +166,7 @@ function robot() {
    el teléfono no lo pierde. */
 /* La Copa se guarda aparte: así jugar otra cosa no borra un partido que se va perdiendo. */
 /* El 2 es la física del pase pegado: un partido a medias de antes no se puede seguir. */
-const dondeVa = c => (c ? ".partidoCopa" + (c.t || op.copaT) : ".partido") + "_3";
+const dondeVa = c => (c ? ".partidoCopa" + (c.t || op.copaT) : ".partido") + "_4";
 function guarda() { try { p && p.reto ? 0 : p && !p.fin && est.tiros ? localStorage.setItem(LL + dondeVa(p.copa), JSON.stringify({ op, p })) : localStorage.removeItem(LL + dondeVa(p && p.copa)); } catch (e) { /* nada */ } }
 function guardado(c) { try { const x = JSON.parse(localStorage.getItem(LL + dondeVa(c))); if (c && x && (!copa || !x.p.copa || x.p.copa.r !== copa.r || !!x.p.copa.u !== !!copa.u)) return null; return x && x.p && Array.isArray(x.p.lista) && x.p.jugadores.yo ? x : null; } catch (e) { return null; } }
 /* `con`: un partido guardado; `mismos`: la revancha, con los equipos de recién. */

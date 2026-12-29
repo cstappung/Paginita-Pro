@@ -233,7 +233,7 @@ const REGLAS = {
         "Si la metes en tu propio arco, el gol es del rival.",
         "Después de un gol todos vuelven a su formación y <b>saca quien lo recibió</b>.",
         "<b>Del saque no vale el gol</b>: en ese tiro los arcos están cerrados y la pelota rebota. Puedes sacar con toda la fuerza.",
-        "Al arco solo entra la pelota: tus tapas pueden defender la línea, pero no meterse adentro."
+        "<b>Las tapas también pueden meterse en el arco</b>, y desde ahí se pueden tirar. Para que valga el gol basta que el centro de la pelota cruce la línea."
       ])],
       ["El reloj", "La sala puede dar 15, 25 o 40 segundos por tiro. Si se acaban, pierdes el turno; con <b>tres turnos seguidos</b> sin tirar pierdes el partido."],
       ["Si se alarga", "Hay un máximo de tiros: 70 si juegan a 2 goles, 90 a 3 y 120 a 5. Ahí gana quien vaya arriba. Si van empatados sigue con <b>gol de oro</b>, y 40 tiros después es empate."],
