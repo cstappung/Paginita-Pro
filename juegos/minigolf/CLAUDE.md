@@ -91,3 +91,24 @@ edit, `npm run build`.
 - Fullscreen: alone it asks the browser; in a room it asks the postman
   (`pleno`), which uses the site's immersive mode. It is in `MARCOS` of
   `ajuste-pantalla.js`. ⛶ hides where the browser has no such thing (iPhone).
+
+## Ritmo, carga y red (reglas que dejó la crítica)
+
+- **Bots**: el nivel automático nunca pasa de Aficionado (Pro hace unos 1,5
+  golpes bajo el par por hoyo experto). «⏭ Mi turno» (`salta`) adelanta el
+  reloj del mundo hasta el instante que eligió el bot; solo existe sin conexión.
+- **Hoyo siguiente**: se pinta por partes mientras se mira la tarjeta
+  (`adelanta` → `V.porPartes`). `previo` se bota si cambia el tamaño.
+- **Capa fija**: nunca más de 4.096 px de lado ni 8 Mpx en pantallas táctiles.
+  `vigila` baja la resolución sola si los cuadros pasan de 27 ms.
+- **Jugada que no se escribió**: el cartero manda `rechazada` y el marco deja
+  repetir el golpe. Sin eso el turno quedaba trabado 45 s.
+- **`enLinea`** (sala y marco, los dos): el `r` del golpe tiene que calzar con
+  su `at` (±12 s). Si uno lo lleva y el otro no, las pantallas se separan.
+- **Memoria de golpes**: tiene que caber la partida más larga (936); con 600
+  cada repintado volvía a simular todo.
+- **Botones del HUD**: sueltan el foco tras un clic; si no, Espacio no pega.
+- **Música** (`MUS` en sonido.js): canciones escritas en grados de la escala,
+  forma A-A-B-A. Un mundo nuevo necesita la suya.
+- El código va formateado con prettier (ancho 140, `--arrow-parens avoid
+  --trailing-comma none`); `campos.js` no, porque son datos.

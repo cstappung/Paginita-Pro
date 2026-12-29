@@ -8,7 +8,7 @@ const js=n=>Array.from({length:n},(_,i)=>({uid:'u'+i,nombre:'J'+i}));
 /* Una partida entera jugada por bots; `corta(est)` puede meter otra jugada. */
 function juega(o,n,corta){const J=js(n),l=[{t:'arranca',uid:'u0',at:1000}],az=M.rng(o.semilla+9);let e=M.reducir(l,J,o),at=1000,g=0;
  while(e.fase!=='fin'&&g++<400){at+=9000;const x=corta&&corta(e,at,g);if(x){l.push(x);e=M.reducir(l,J,o);continue;}
-  const H=M.prepara(e.H.campo,e.H.idx),i=e.bolaT,t=B.plan1(H,e.fis.map((b,q)=>({...b,en:b.en||q===i})),e.mundo,i,g*700,'facil',az);
+  const H=M.prepara(e.H.campo,e.H.idx),i=e.bolaT,t=B.plan1(H,e.fis.map((b,q)=>({...b,en:b.en||q===i})),e.mundo,i,at*M.HZ/1000,'facil',az);
   l.push({t:'tiro',uid:e.turno,dx:t.dx,dy:t.dy,f:t.f,r:t.k,at});e=M.reducir(l,J,o);}
  return{l,e,J};}
 
@@ -100,6 +100,11 @@ test('expulsar por votación es abandonar, y el registro llega intacto',()=>{
  const o={semilla:12,campo:'gira',hoyos:3},{l}=juega(o,3),c=l.slice(0,4),p=mesa(c,o,3);
  p.jugadas['0100']={t:'voto',uid:'u0',contra:'u1',at:9};p.jugadas['0101']={t:'voto',uid:'u2',contra:'u1',at:10};
  const x=sala.reducir(p);assert.ok(x.fuera.u1);assert.equal(x.movs,3,'los golpes de antes siguen contando');
+});
+test('en línea no se puede elegir el instante del mundo: `r` calza con la hora del golpe',()=>{
+ const o={semilla:12,campo:'gira',hoyos:3,enLinea:true},J=js(2),at=1780000000000,k=Math.floor(at*M.HZ/1000)%207360000,z={t:'tiro',uid:'u0',dx:0,dy:1,f:.3,at};
+ const n=r=>M.reducir([{t:'arranca',uid:'u0',at:at-5000},{...z,r}],J,o).movs;
+ assert.equal(n(k),1);assert.equal(n(k-5*M.HZ),1,'el atraso visual se perdona');assert.equal(n(k+60*M.HZ),0);assert.equal(n(k-60*M.HZ),0);
 });
 test('el cartero deja pasar los golpes de verdad y nada más',()=>{
  for(const j of juega({semilla:2,campo:'pirata',hoyos:3},2).l){const {uid,at,...r}=j;assert.deepEqual({...sala.limpia(r)},r);}

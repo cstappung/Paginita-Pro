@@ -44,6 +44,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe14d;outline-offse
 /* abajo */
 #pie{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;justify-content:center;padding:6px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));pointer-events:none;min-height:46px}
 #pie button{pointer-events:auto}
+#pie #b-salta{width:auto;padding:0 14px;font-size:14px;font-weight:750;white-space:nowrap;background:#ffe14d;color:#26210a}
+#pie #b-salta:hover{background:#ffea85}
+#pie [hidden]{display:none}
 #estado{background:var(--v);border-radius:999px;padding:6px 16px;font-weight:650;font-size:14px;font-variant-numeric:tabular-nums;max-width:70vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* mapita de los hoyos grandes */
@@ -103,6 +106,7 @@ h1 em{font-style:normal;color:#ffe14d}
 .pieles [aria-checked=true]{border-color:#ffe14d}
 .panel footer{padding:12px 22px 16px}
 .pri{background:#ffe14d!important;color:#26210a;font-weight:850}
+.resumen{margin:0 0 8px;font-size:13px;line-height:1.35;color:#c9d6e6;text-align:center}
 .panel .pri{width:100%;min-height:54px;border-radius:16px;font-size:20px;transition:transform .1s,filter .15s}
 .pri:hover{filter:brightness(1.07)}
 .pri:active{transform:scale(.98)}
@@ -140,6 +144,7 @@ tr.ido{opacity:.5}
 .datos div{background:#1d2940;border-radius:12px;padding:7px 2px;display:grid}
 .datos b{font-size:18px}
 .datos small{font-size:11.5px;color:#c9d6e6;line-height:1.2}
+.tw .fin{position:sticky;right:0;background:#1d2940;box-shadow:-10px 0 12px -8px #000a}
 .cuenta{position:absolute;left:0;bottom:0;height:4px;width:100%;background:#ffe14d;transform-origin:left;animation:gasta 6s linear forwards}
 @keyframes gasta{to{transform:scaleX(0)}}
 .sw{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 0;font-weight:600;border-bottom:1px solid #2c3c58;cursor:pointer}

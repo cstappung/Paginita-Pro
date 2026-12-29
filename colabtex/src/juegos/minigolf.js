@@ -59,7 +59,7 @@ export function crearMinigolf({ uid, jugar, terminar, mirando, ahora, inmersivo,
     if (configurado) { enviar("jugadas", { lista, desfase: desfase() }); return; }
     configurado = true;
     enviar("config", { yo: uid, mirando: !juego(), desfase: desfase(), lista,
-      o: { semilla: partida.semilla >>> 0, campo: partida.campo, hoyos: partida.hoyos, variante: partida.variante, dificultad: partida.dificultad },
+      o: { semilla: partida.semilla >>> 0, campo: partida.campo, hoyos: partida.hoyos, variante: partida.variante, dificultad: partida.dificultad, enLinea: true },
       jugadores: est.jugadores.map(j => ({ uid: j.uid, nombre: j.nombre || "Jugador" })) });
   }
   function mensaje(e) {
@@ -70,7 +70,10 @@ export function crearMinigolf({ uid, jugar, terminar, mirando, ahora, inmersivo,
     if (d.tipo === "pleno") { if (inmersivo) inmersivo(!enPleno()); return; }
     if (!juego() || d.tipo !== "jugar" || partida?.fin) return;
     const j = limpia(d.j);
-    if (j) Promise.resolve(jugar(Object.assign(j, { uid, at: ahora() }))).catch(err => console.warn("[minigolf] no se pudo escribir la jugada", j.t, err));
+    if (!j) return;
+    /* Si la jugada no llegó a la base, el marco tiene que saberlo: si no, se queda esperando un golpe que nadie anotó. */
+    const falla = err => { console.warn("[minigolf] no se pudo escribir la jugada", j.t, err || ""); enviar("rechazada", { t: j.t }); };
+    Promise.resolve(jugar(Object.assign(j, { uid, at: ahora() }))).then(ok => { if (ok === false) falla(); }, falla);
   }
   function pintaAviso() {
     if (!aviso || !est) return;

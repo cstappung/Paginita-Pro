@@ -1604,7 +1604,7 @@ export function redMinigolf(p, js = jugadoresDe(p), listos = true) {
   const MG = globalThis.MinigolfMotor;
   if (!listos || !MG) return { fase: "espera", turno: "", ganador: null, motivo: "" };
   const { semilla, campo, hoyos, variante, dificultad } = p;   // solo lo suyo: `pista` a mano es para las pruebas
-  return MG.reducir(jugadasDe(p), js.map(j => ({ uid: j.uid })), { semilla, campo, hoyos, variante, dificultad });
+  return MG.reducir(jugadasDe(p), js.map(j => ({ uid: j.uid })), { semilla, campo, hoyos, variante, dificultad, enLinea: true });
 }
 /* Para `ganoEn`: rojo los asientos pares, azul los impares. */
 export function equiposMinigolf(p) {
