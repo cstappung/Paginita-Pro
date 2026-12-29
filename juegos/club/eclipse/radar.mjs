@@ -26,7 +26,7 @@ export function radar(canvas, j, grande = false) {
   const x = (n) => Math.round(centro + (n - cx) * escala),
     y = (n) => Math.round(centro + (n - cy) * escala);
   g.setTransform(canvas.width / ancho, 0, 0, canvas.height / ancho, 0, 0);
-  g.imageSmoothingEnabled = false;
+  g.imageSmoothingEnabled = true;
   const fondo = ['#102f54', '#0b3846', '#762927'][j.m];
   const costa = ['#77adc3', '#71ccb7', '#ffb551'][j.m];
   const espuma = ['#20496d', '#105361', '#d74721'][j.m];

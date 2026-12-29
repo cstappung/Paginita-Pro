@@ -230,7 +230,7 @@ export function mostrarEleccion(modal, j, elegir, tactil) {
       ? 'Sustituye a ' + runa(j.runas[0].id)[0]
       : 'Elige una runa · ' + j.runas.length + '/4'
     : j.reto
-      ? 'Rompe sus escudos con una voltereta. Cada guardián deja un cofre.'
+      ? 'Rompe sus escudos con una secundaria. Cada guardián deja un cofre.'
       : j.forja
         ? 'Elige un arma · ' + j.armas.filter(Boolean).length + '/3 equipadas'
         : !p
@@ -386,10 +386,10 @@ export function inventario(modal, j, volver) {
   for (const [icono, titulo, ...pistas] of [
     [
       'era108',
-      'Esquiva y contraataca',
-      'Usa Shift, el clic derecho o el botón >>. Las flechas ámbar avisan del peligro. Cuando se vuelvan doradas, esquiva para duplicar tu cadencia durante 1,5 s.',
-      'La evasión rompe escudos. Su recarga mínima es de 0,6 s y de 0,87 s con Nube. El escudo azul indica que tu poder también te protegerá. Tras cada protección espera 0,5 s más 0,1 s por ronda superada, hasta 1,5 s. Puedes seguir usando el poder para atacar.',
-      'Desde el segundo 20, permanecer 4 s en la misma zona activa un cerco rojo. Sigue la flecha verde para salir y esquiva las balas. Cada golpe será más fuerte.',
+      'Secundaria y contraataque',
+      'Activa tu secundaria con Shift, clic derecho o su botón. Solo Rayo, Carga y Giro te impulsan. Las flechas ámbar avisan del peligro. Cuando se vuelvan doradas, esquiva para duplicar tu cadencia durante 1,5 s.',
+      'Tu secundaria rompe escudos al contacto. La recarga mínima es de 1 s. El escudo azul indica que tu poder también te protegerá. Tras cada protección espera 0,5 s más 0,1 s por ronda superada, hasta 1,5 s. Puedes seguir usando el poder para atacar.',
+      'Si avanzas en línea recta, la horda puede anticipar tu ruta. Frena o gira cuando aparezca el círculo delante de ti. Desde el segundo 20, permanecer 4 s en la misma zona activa un cerco rojo. Sigue la flecha verde para salir y esquiva las balas. Cada golpe será más fuerte.',
       'Con 25, 75 y 150 bajas seguidas, y cada 150 más, esquiva mientras veas el aro dorado para atraer cristales y recuperar 15 de poder.',
     ],
     [
@@ -397,7 +397,7 @@ export function inventario(modal, j, volver) {
       'Cofres y reliquias',
       'Rompe cajas al pasar por encima. Acércate a los cofres para gastar el oro de tus bajas. Las llaves de las cajas abren un cofre o arca gratis. Un dado cambia la oferta. Puedes vetar dos objetos por partida. La mochila no tiene límite. Cada copia suma un atributo sin repetir la activación inicial.',
       'Común · Raro · Épico · Mítico · Legendario. Los ocho héroes pueden conseguir 159 reliquias de cofre y 6 exclusivas de tienda. Las primeras doce activan un sello distinto cada una.',
-      'Los mercaderes cambian de mercancía cada 30 s. Puedes comprar una vez por puesto y ronda. Busca objetos exclusivos y piezas para completar tu colección.',
+      'La probabilidad base de legendaria es del 3 % por carta. Cada guardián garantiza una. Los mercaderes ofrecen una exclusiva en rotación y dos cartas normales cada 30 s. Puedes comprar una vez por puesto y ronda. Busca objetos exclusivos y piezas para completar tu colección.',
       'Busca 777 en el mapa. Cada giro cuesta 7 de oro y cada máquina acepta cinco. Una pareja paga 4, un trío 35 y el 777 paga 77. Los tríos dan daño extra durante 7 s. Suerte mejora la probabilidad de 777.',
       'Cada ronda dura 30 s. El minijefe llega a los 10 s y el guardián a los 22 s. Los cofres de pago garantizan dos opciones raras o mejores y las arcas una épica. Los altares cuestan vida. Las puertas de duelo invocan uno o dos guardianes. Cada uno deja un cofre gratis con opción legendaria.',
       'Solo puedes revivir una vez por partida, incluso si combinas objetos, Renacer y Umbría.',
@@ -517,9 +517,9 @@ export function inventario(modal, j, volver) {
         if (r > 0) badge.textContent += ' · ' + niveles[r].vida + ' PV base';
         if (r === 4) badge.textContent += ' · +1 dado';
         const lienzo = el.querySelector('canvas');
-        lienzo.width = lienzo.height = 96;
+        lienzo.width = lienzo.height = 192;
         const ctx = lienzo.getContext('2d');
-        ctx.imageSmoothingEnabled = false;
+        ctx.scale(2, 2);
         const actor = { especie: k, id: 0, rango: r };
         lienzo.repintar = (t) => {
           ctx.clearRect(0, 0, 96, 96);
@@ -592,7 +592,7 @@ export function inventario(modal, j, volver) {
           (18 * Math.min(b[11], 12) + (a.s2 ? 12 : 0) + (a.era103 ? 90 : 0)) +
           '% · Crítico ' +
           tasaCritica(j) +
-          '% · Legendaria ' +
+          '% · Legendaria por carta ' +
           Math.min(100, Math.round(probabilidad(j) * 100)) +
           '% · Oleadas +' +
           b[12] * 20 +

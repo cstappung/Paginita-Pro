@@ -1,4 +1,4 @@
-import { salidaSello } from './mundo.mjs';
+import { salidaSello, baldosa } from './mundo.mjs';
 import { rotarPatrulla } from './rangos.mjs';
 // Índice transitorio. Las celdas son de 32 unidades, la isla mide menos de 512 celdas.
 const clave = (x, y) => Math.floor(x / 32) + 512 * Math.floor(y / 32);
@@ -270,4 +270,39 @@ export function flanco(j, disparar) {
     p.salva = true;
   }
   j.flanco = null;
+}
+
+// Un enemigo de mando puede cortar una trayectoria sostenida. Se mide el
+// desplazamiento real, incluida la deriva junto a una pared. La marca queda
+// fija desde el aviso y esperar en el origen siempre evita ese ataque.
+export function interceptar(j, antes) {
+  const dx = j.x - antes.x, dy = j.y - antes.y;
+  const paso = Math.hypot(dx, dy);
+  const rumbo = j.marcha;
+  if (j.rodar || j.nube > j.t || paso < 0.5 || paso > 7) {
+    j.marcha = null;
+    return;
+  }
+  if (!rumbo || dx * rumbo.x + dy * rumbo.y < paso * Math.hypot(rumbo.x, rumbo.y) * 0.93) {
+    j.marcha = { x: dx, y: dy, pasos: 1 };
+    return;
+  }
+  rumbo.x += (dx - rumbo.x) * 0.2;
+  rumbo.y += (dy - rumbo.y) * 0.2;
+  rumbo.pasos++;
+  if (j.t < 360 || rumbo.pasos < 21 || j.t < j.proximoCorte || j.flanco || j.selloTiempo) return;
+  const mando = j.enemigos.find((e) =>
+    (e.tipo === 3 || e.mini) && e.hp > 0 && !(e.hielo > j.t) &&
+    (e.x - j.x) ** 2 + (e.y - j.y) ** 2 < 185 ** 2);
+  if (!mando && j.t < 900) return;
+  const jefe = mando?.tipo === 3;
+  const aviso = jefe ? 26 : 30;
+  const radio = jefe ? 27 : mando ? 23 : 19;
+  const x = j.x + aviso * rumbo.x, y = j.y + aviso * rumbo.y;
+  if (Math.hypot(x - j.x, y - j.y) < radio + 7 || !baldosa(x, y, j.terreno)) return;
+  j.zonas.push({
+    tipo: 'riesgo', x, y, r: radio, inicio: j.t, fin: j.t + aviso,
+    extra: jefe ? 14 : mando ? 8 : 2, intercepcion: true,
+  });
+  j.proximoCorte = j.t + (jefe ? 89 : mando ? 117 : 153);
 }

@@ -12,7 +12,7 @@ new Function(
   }).outputFiles[0].text,
 )(mod, mod.exports);
 const motor = import('../../juegos/club/eclipse/motor.mjs');
-async function juega(h, m, v = 11) {
+async function juega(h, m, v = 12) {
   const { grabadora } = await import('../../juegos/club/eclipse/repeticion.mjs');
   const registro = grabadora();
   const { crear, paso, categoria } = await motor;
@@ -606,7 +606,7 @@ test('Se conserva la reproducción de la segunda versión', async () => {
   for (let m = 0; m < 3; m++) {
     const j = crear(1, m, 303, 'galeria');
     paso(j, 0);
-    assert.equal(j.version, 11);
+    assert.equal(j.version, 12);
     const nuevos = j.enemigos.filter((e) => e.especie >= 34);
     assert.equal(nuevos.length, 2);
     assert.ok(nuevos.every((e) => e.rango === 0 && !e.mini));
@@ -1613,6 +1613,7 @@ test('Las rondas de 30 s alternan minijefes y conservan los encuentros grabados 
     [9, 900, 300, 660],
     [10, 900, 300, 660],
     [11, 900, 300, 660],
+    [12, 900, 300, 660],
   ]) {
     for (const i of [0, 1, 10, 101]) {
       const t = i * duracion;
@@ -1903,4 +1904,137 @@ test('Juana gana escudo una sola vez por embestida acertada o esquiva perfecta t
   assert.equal(cargar(11, 930, 2, false), 8);
   assert.equal(cargar(11, 930, 0, true), 8);
   assert.equal(cargar(11, 930, 2, true), 8);
+});
+
+test('Las hojas UHD cubren todas las islas, animaciones e ilustraciones de combate', async () => {
+  const { readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  const { grabados, laminas } = await import('../../juegos/club/eclipse/iconos.mjs');
+  const { armas } = await import('../../juegos/club/eclipse/arsenal.mjs');
+  const { reliquias } = await botin;
+  const { heroes, mejoras } = await motor;
+  function dimensiones(nombre) {
+    const archivo = readFileSync(join(__dirname, '../../juegos/club/eclipse', nombre + '.webp'));
+    assert.equal(archivo.toString('ascii', 8, 12), 'WEBP');
+    assert.equal(archivo.readUInt32LE(4) + 8, archivo.length);
+    if (archivo.toString('ascii', 12, 16) === 'VP8X')
+      return [archivo.readUIntLE(24, 3) + 1, archivo.readUIntLE(27, 3) + 1];
+    assert.equal(archivo.toString('ascii', 12, 16), 'VP8 ');
+    return [archivo.readUInt16LE(26), archivo.readUInt16LE(28)];
+  }
+  for (let m = 0; m < 3; m++) {
+    assert.deepEqual(dimensiones('detalle' + m), [16 * 160, 53 * 160]);
+    assert.deepEqual(dimensiones('vista' + m), [1536, 1024]);
+  }
+  assert.deepEqual(dimensiones('titanes'), [3 * 724, 724]);
+  assert.deepEqual(dimensiones('materiales'), [3 * 418, 3 * 418]);
+  for (const i of [0, 1]) assert.deepEqual(dimensiones('viajeros' + i), [1254, 1254]);
+  for (const i of grabados.keys()) assert.ok(Math.min(...dimensiones('grabados' + i)) >= 1200);
+  const ilustrados = new Set([...laminas.flat(), ...grabados.flat(2)]);
+  for (let i = 0; i < 108; i++) ilustrados.add('era' + i);
+  for (const r of reliquias) assert.ok(ilustrados.has(r[2]), r[0]);
+  for (const arma of armas) assert.ok(ilustrados.has(arma[4]), arma[0]);
+  for (const i of heroes.keys()) assert.ok(ilustrados.has('poder' + i));
+  for (const i of mejoras.keys()) assert.ok(ilustrados.has(i === 4 ? 'vital' : i));
+});
+
+test('Solo Rayo, Carga y Giro fuerzan movimiento. Las demás secundarias permiten dirigir al héroe', async () => {
+  const { crear, paso } = await motor;
+  const { pose } = await import('../../juegos/club/eclipse/fotogramas.mjs');
+  for (let h = 0; h < 8; h++) {
+    const j = crear(h, 0, 77, 'x');
+    const vieja = crear(h, 0, 77, 'x', 11);
+    const impulso = [0, 5, 7].includes(h);
+    for (let i = 0; i < 9; i++) {
+      paso(j, i ? 0 : 64);
+      paso(vieja, i ? 0 : 64);
+      assert.equal(pose(j, false)[0], impulso || h === 3 ? 4 : 3);
+    }
+    assert.ok(vieja.x > 65 && vieja.inv > 0);
+    assert.ok(impulso ? j.x > 40 && j.x < 55 : j.x === 0);
+    assert.ok(j.inv <= 0);
+    if (h === 1) assert.ok(j.zonas.some((z) => z.tipo === 'pozo' && z.x > 40));
+    if (h === 3) assert.ok(j.nube > j.t);
+    if (h === 4) assert.equal(j.zonas.filter((z) => z.tipo === 'radio').length, 3);
+    if (h === 6) assert.ok(j.zonas.some((z) => z.aspid));
+    const giro = crear(h, 0, 77, 'x');
+    paso(giro, 65);
+    paso(giro, 5);
+    assert.equal(giro.y > 0, !impulso);
+  }
+});
+
+test('Los mandos ganan vida, barrera y velocidad en las tres islas desde la v12', async () => {
+  const { crear, paso } = await motor;
+  for (let m = 0; m < 3; m++) {
+    for (const t of [299, 659, 1199, 1559]) {
+      const [viejo, actual] = [11, 12].map((v) => {
+        const j = crear(0, m, 77, 'x', v);
+        j.t = t;
+        paso(j, 0);
+        return j.enemigos.find((e) => e.mini || e.tipo === 3);
+      });
+      assert.ok(actual.max >= viejo.max * 1.6);
+      assert.ok(actual.barrera >= viejo.barrera + 2);
+      assert.ok(actual.v > viejo.v);
+    }
+  }
+});
+
+test('La intercepción anuncia un punto fijo. Mantener la diagonal recibe daño y girar lo evita', async () => {
+  const { crear, paso } = await motor;
+  for (let m = 0; m < 3; m++) {
+    for (const girar of [true, false]) {
+      const j = crear(0, m, 742, 'x');
+      Object.assign(j, { t: 900, x: -69, y: -69, lugares: [] });
+      const avanzar = (d) => {
+        if (j.opciones) paso(j, 0);
+        paso(j, d);
+      };
+      for (let i = 0; i < 21; i++) avanzar(3);
+      const aviso = j.zonas.find((z) => z.intercepcion);
+      assert.equal(aviso.fin - j.t, 30);
+      const { x, y } = aviso;
+      for (let i = 0; i < 30; i++) avanzar(girar ? 11 : 3);
+      assert.equal(aviso.x, x);
+      assert.equal(aviso.y, y);
+      assert.equal(j.vida < j.max, !girar);
+    }
+  }
+});
+
+test('La afinidad y el vendedor respetan la rareza por carta. Los guardianes garantizan legendaria', async () => {
+  const { crear } = await motor;
+  const { ofrece, rareza, explorar } = await botin;
+  const j = crear(0, 0, 56, 'x');
+  j.piezas[0] = 1;
+  let cofres = 0, tiendas = 0;
+  for (let k = 0; k < 1500; k++) {
+    ofrece(j, { tipo: 'cofre' });
+    if (j.opciones.some((id) => rareza(id) === 4)) cofres++;
+    ofrece(j, { tipo: 'jefe' });
+    assert.equal(rareza(j.opciones[0]), 4);
+    j.oferta = j.opciones = j.tienda = null;
+    j.inicio = Math.imul(k + 1, 2654435761) >>> 0;
+    j.lugares = [{ tipo: 'mercader', x: 0, y: 0 }];
+    explorar(j, () => {});
+    // El exclusivo de la primera posición tiene su propia rotación.
+    if (j.opciones.slice(2).some((id) => rareza(id) === 4)) tiendas++;
+  }
+  assert.ok(cofres > 80 && cofres < 180, String(cofres));
+  assert.ok(tiendas > 45 && tiendas < 130, String(tiendas));
+});
+
+test('La representación de XP agrupa miles de cristales sin alterar recogida, valor ni posición', async () => {
+  const { agruparGemas } = await import('../../juegos/club/eclipse/recompensas.mjs');
+  const gemas = Array.from({ length: 3000 }, (_, i) => Object.freeze({ x: i % 10, y: 2, n: 1 + i % 3 }));
+  gemas.push({ x: -1, y: 2, n: 3 }, { x: 900, y: 0, n: 15 });
+  const grupos = agruparGemas(Object.freeze(gemas), 0, 0, 533, 300, new Map());
+  assert.equal(grupos.size, 2);
+  assert.equal(grupos.get(0).n, 6000);
+  assert.equal(grupos.get(0).cantidad, 3000);
+  assert.equal(grupos.get(-1).n, 3);
+  agruparGemas(gemas, 900, 0, 533, 300, grupos);
+  assert.equal(grupos.size, 1);
+  assert.equal([...grupos.values()][0].n, 15);
 });

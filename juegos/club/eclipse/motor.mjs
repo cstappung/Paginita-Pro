@@ -12,17 +12,17 @@ import {
 } from './progresion.mjs';
 import { cruzar } from './travesia.mjs';
 import { expediciones, avanzar } from './regiones.mjs';
-import { Rejilla, flanco, oleada, alLimite, trayectoria, esquirla, abanico } from './horda.mjs';
+import { Rejilla, interceptar, flanco, oleada, alLimite, trayectoria, esquirla, abanico } from './horda.mjs';
 import { cuerpo, rangos, niveles, esMini, siguienteEspecie, rotarPatrulla } from './rangos.mjs';
 import { legiones, guion } from './legiones.mjs';
 export const evasiones = [
-  ['Rayo', 'Impulso que electrifica el punto de salida.'],
-  ['Pliegue', 'Atrae enemigos al punto del que escapas.'],
-  ['Vals', 'Tres pulsos musicales durante la evasión.'],
-  ['Nube', 'Vuelo breve sobre enemigos y obstáculos terrestres.'],
-  ['Isótopo', 'Deja un rastro que acumula radiación.'],
+  ['Rayo', 'Impulso corto que electrifica el punto de salida.'],
+  ['Pliegue', 'Abre un pozo delante de ti y borra las balas cercanas.'],
+  ['Vals', 'Tres pulsos musicales a tu alrededor mientras te mueves.'],
+  ['Nube', 'Dirige la nube en un vuelo breve sobre obstáculos terrestres.'],
+  ['Isótopo', 'Siembra tres focos de radiación mientras caminas.'],
   ['Carga', 'Gana 8 de escudo. Desde la ronda 2, acierta o esquiva perfectamente para ganarlo.'],
-  ['Áspid', 'Esquiva dejando una nube venenosa.'],
+  ['Áspid', 'Crea una nube venenosa que ralentiza a la horda.'],
   ['Giro', 'Rueda disparando tres flechas hacia atrás.'],
 ];
 import { potencia, tecnicas, crecimiento } from './reliquias.mjs';
@@ -60,9 +60,9 @@ export const mapas = [
 ];
 export const guardianes = ['Ciervo del ocaso', 'Coloso de jade', 'Dragón de magma'];
 export const objetivos = [
-  'Usa tu evasión junto a una campana para aturdir a los zorros y borrar proyectiles. Los faroles y magos vuelan sobre el río.',
+  'Usa tu secundaria junto a una campana para aturdir a los zorros y borrar proyectiles. Los faroles y magos vuelan sobre el río.',
   'Los lotos te curan y atrapan enemigos. Las orquídeas lanzan esporas. Cruza por los puentes para escapar del coloso.',
-  'Los cráteres entran en erupción. Usa tu evasión sobre uno para sellarlo, ganar escudo y quemar enemigos. El dragón y los diablos vuelan.',
+  'Los cráteres entran en erupción. Usa tu secundaria sobre uno para sellarlo, ganar escudo y quemar enemigos. El dragón y los diablos vuelan.',
 ];
 export const categoria = (m) => 'club-eclipse-' + mapas[m][2];
 export const mejoras = [
@@ -190,7 +190,7 @@ export const heroes = [
     15,
   ],
 ];
-export function crear(h, m, semilla, u, version = 11) {
+export function crear(h, m, semilla, u, version = 12) {
   let s = semilla;
   for (const c of u) s = Math.imul(s ^ c.charCodeAt(0), 16777619);
   const azar = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -314,6 +314,9 @@ export function paso(j, entrada) {
     j.efectos.push({ tipo, x: p.x, y: p.y, r, d, fin: t + d, q: { x: q.x, y: q.y } });
   j.efectos = j.efectos.filter((e) => e.fin > t);
   const dir = entrada & 31;
+  // La ventana de la secundaria sigue activando las reliquias y los portales.
+  // Solo Rayo, Carga y Giro bloquean el rumbo durante la maniobra.
+  const impulso = j.version < 12 || h === 0 || h === 5 || h === 7;
   if (nuevo) {
     relieve(j);
     if (item.sandalias && dir && j.pasosBotin % 180 === 179) j.oro += 5;
@@ -350,7 +353,7 @@ export function paso(j, entrada) {
         fx('pulso', j, 50, 11);
         for (const e of lista) if (e.tipo !== 3 && distancia(e, j) <= 50 ** 2) e.hielo = t + 30;
       }
-      j.minEsquiva = t + (h === 3 ? 26 : 18);
+      j.minEsquiva = t + (j.version >= 12 ? 30 : h === 3 ? 26 : 18);
       j.recarga = Math.max(j.recarga, j.minEsquiva - t);
       j.rodar = 9;
       j.salida = { x: j.x, y: j.y };
@@ -359,10 +362,11 @@ export function paso(j, entrada) {
         if (j.cargaConEscudo) j.escudo = Math.min(60, j.escudo + 8);
       }
       if (h === 3) {
-        j.nube = t + 21;
-        j.inv = Math.max(j.inv, 21);
+        j.nube = t + (j.version >= 12 ? 15 : 21);
+        if (j.version < 12) j.inv = Math.max(j.inv, 21);
       }
-      j.inv = Math.max(j.inv, 13);
+      const proteccion = j.version < 12 ? 13 : j.perfecta === t ? 10 : impulso || h === 3 ? 8 : 5;
+      j.inv = Math.max(j.inv, proteccion);
       if (masivo && j.premioRacha > t) {
         j.premioRacha = 0;
         j.impulso = t;
@@ -374,16 +378,19 @@ export function paso(j, entrada) {
       j.esquiva = t;
     }
     if (j.rodar) {
-      fx('estela', j, j.rodar, 9);
+      if (impulso) fx('estela', j, j.rodar, 9);
       if (item.espuelas && j.rodar % 3 === 0)
         j.zonas.push({ tipo: 'llamas', x: j.x, y: j.y, r: 21, inicio: t, fin: t + 50 });
-      mover(j, j, punto(j, j.direccion, [1.22, 1, 0.9, 1.27, 1, 1.16, 1.04, 1][h] * (5 + j.rodar * 0.74)));
+      if (impulso) {
+        const factor = j.version < 12 ? [1.22, 1, 0.9, 1.27, 1, 1.16, 1.04, 1][h] : h === 0 ? 0.68 : h === 5 ? 0.61 : 0.54;
+        mover(j, j, punto(j, j.direccion, factor * (5 + j.rodar * 0.74)));
+      }
     }
   }
   if (dir) {
     if (dir !== 5 && dir !== 13) j.izquierda = dir > 5 && dir < 13;
     if (t % 3 === 0) fx('huella', j, 2, 10);
-    if (!j.rodar)
+    if (!j.rodar || !impulso)
       mover(
         j,
         j,
@@ -391,6 +398,7 @@ export function paso(j, entrada) {
           j,
           ((dir - 1) * Math.PI) / 8,
           heroes[h][7] *
+            (j.version >= 12 && j.nube > t ? 1.4 : 1) *
             (item.marcha || 1) *
             (item.era114 && j.perfecta + 90 > t ? 1.35 : 1) *
             (item.era57 && j.carga >= 100 ? 1.2 : 1) *
@@ -405,9 +413,10 @@ export function paso(j, entrada) {
       j.zonas.push({ tipo: 'nube', x: j.x, y: j.y, r: 38, inicio: t, fin: t + 95 });
     j.pasos = Math.min(36, j.pasos + 1);
   }
-  if (nuevo && !j.rodar && !(j.nube > t)) chocar(j);
+  if (nuevo && !(impulso && j.rodar) && !(j.nube > t)) chocar(j);
   if (j.version >= 7) cruzar(j, fx, mensaje);
   if (nuevo) navegar(j);
+  if (j.version >= 12) interceptar(j, antes);
   if (j.version >= 8) {
     // Los sellos reaparecen al final de los avances. Los tres segundos
     // disponibles permiten recorrer la ruta incluso con una reliquia pesada.
@@ -734,8 +743,14 @@ export function paso(j, entrada) {
   if (nuevo) {
     if (j.rodar === 9) {
       if (h === 0) zona('bobina', j.salida, 78, 28);
-      if (h === 1) zona('pozo', j.salida, 53, 24);
-      if (h === 6) zona('nube', j.salida, 69, 90);
+      if (h === 1) {
+        zona('pozo', j.version >= 12 ? punto(j.salida, j.direccion, 46) : j.salida, 53, 24);
+        if (j.version >= 12) j.tiros = j.tiros.filter((p) => p.tipo !== 'mal' || distancia(j, p) > 48 ** 2);
+      }
+      if (h === 6) {
+        zona('nube', j.salida, 69, 90);
+        if (j.version >= 12) j.zonas.at(-1).aspid = true;
+      }
       if (h === 7) for (const e of cerca(j, 64)) e.lento = t + 45;
       if (h === 7)
         for (let k = -1; k <= 1; k++) tiro('aguja', j, j.direccion + Math.PI + k * 0.35, 8, 33, 22, 10, 3);
@@ -848,7 +863,10 @@ export function paso(j, entrada) {
       }
       origen = tierra(origen, j.terreno);
     }
-    const salud = horda ? Math.ceil(hp * 0.32) : hp;
+    const mando = j.version >= 12 && (tipo === 3 || mini);
+    const salud = mando
+      ? Math.ceil(hp * (mini ? 1.85 : 1.6) * (1 + Math.floor(t / duracion) * 0.09))
+      : horda ? Math.ceil(hp * 0.32) : hp;
     const e = {
       x: origen.x,
       y: origen.y,
@@ -887,6 +905,10 @@ export function paso(j, entrada) {
       id: t + azar(),
     };
     if (j.version >= 6) e.v *= escala.velocidad;
+    if (mando) {
+      e.v *= mini ? 1.35 : 1.2;
+      e.barrera += mini ? 2 : 3;
+    }
     if (j.version >= 8) e.aproxima = true;
     lista.push(e);
     j.rejilla?.mover(e);
@@ -1264,7 +1286,10 @@ export function paso(j, entrada) {
         if (edad % 8 === 0) area(z, 21, 9, 'fuego');
         break;
       case 'nube':
-        if (edad % 10 === 0) for (const e of cerca(z, z.r)) e.veneno = t + 60;
+        if (edad % 10 === 0) for (const e of cerca(z, z.r)) {
+          e.veneno = t + 60;
+          if (z.aspid) e.lento = Math.max(e.lento || 0, t + 22);
+        }
         break;
       case 'radio':
         if (edad % 12 === 0)
@@ -1314,10 +1339,18 @@ export function paso(j, entrada) {
     // velocidad otra vez cuando el héroe se aleja.
     const destacado = j.version >= 9 && (e.tipo === 3 || e.mini);
     if (e.aproxima && distancia(e, j) < (destacado ? 165 : 195) ** 2) e.aproxima = false;
-    const entradaRapida = e.aproxima ? (destacado ? 3.5 : 2.35) : 1;
+    // Recuperan distancia al quedar atrás, pero frenan antes del contacto.
+    const persigue = j.version >= 12 && destacado && !e.aproxima;
+    const persecucion = persigue ? Math.max(0, Math.min(1, (Math.sqrt(distancia(e, j)) - 80) / 80)) : 0;
+    const entradaRapida = e.aproxima ? (destacado ? 3.5 : 2.35) : 1 + 1.8 * persecucion;
     if (e.horda && t % 600 >= 480) {
       e.hp = 0;
       continue;
+    }
+    if (j.version >= 12 && destacado && e.hielo > t) {
+      // La congelación ralentiza a los mandos sin inmovilizarlos indefinidamente.
+      e.lento = Math.max(e.lento || 0, e.hielo);
+      e.hielo = 0;
     }
     if (e.hielo > t) continue;
     // El primer contacto enseña a moverse antes de superponer habilidades.
@@ -1439,7 +1472,7 @@ export function paso(j, entrada) {
       if (m === 0 && t % 121 === 0)
         j.zonas.push({ tipo: 'corte', x: j.x, y: j.y, a, inicio: t, fin: t + 34 });
     }
-    if (e.tipo === 3 && t % [51, 33, 24][m] === 0) {
+    if (e.tipo === 3 && t % (j.version >= 12 ? [42, 29, 22] : [51, 33, 24])[m] === 0) {
       // Luna dispara en círculo, Jade rota sus aspas y Ceniza apunta en abanico.
       const n = [10, 6, 5][m];
       for (let i = 0; i < n; i++)
@@ -1447,9 +1480,9 @@ export function paso(j, entrada) {
           'mal',
           e,
           m === 2 ? a + (i - 2) * 0.24 : (m === 1 ? t * 0.022 : a) + (i * 6.283) / n,
-          [1.86, 2, 2.3][m],
+          (j.version >= 12 ? [2.48, 2.6, 2.97] : [1.86, 2, 2.3])[m],
           115,
-          15,
+          j.version >= 12 ? 20 : 15,
           8,
         );
     }

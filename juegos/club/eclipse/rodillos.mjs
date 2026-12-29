@@ -9,7 +9,7 @@ const reposo = [1, 4, 0];
 function pintar(c, signos, t, breve, anterior = reposo) {
   const g = c.getContext('2d');
   g.setTransform(c.width / 180, 0, 0, c.height / 86, 0, 0);
-  g.imageSmoothingEnabled = false;
+  g.imageSmoothingEnabled = true;
   const r = (x, y, w, h, k) => {
     g.fillStyle = k;
     g.fillRect(x, y, w, h);
@@ -89,7 +89,7 @@ export function mostrarMaquina(modal, j, entrada, salir, breve) {
   modal.className = 'tragaperras';
   modal.innerHTML = `<h2>Fortuna <b>777</b></h2>
     <div class="saldo"></div>
-    <button class="palanca" aria-label="Tirar de la palanca"><canvas width="540" height="258"></canvas></button>
+    <button class="palanca" aria-label="Tirar de la palanca"><canvas width="1080" height="516"></canvas></button>
     <output aria-live="polite">Prueba tu suerte</output>
     <p>Pareja +4 · Trío +35 · 777 +77 oro<br>Daño 7 s · Trío +50% · 777 ×2</p>
     <div class="mandos"><button class="primario tirar">Girar · ${costeGiro} oro</button><button class="retirar">Salir</button></div>`;

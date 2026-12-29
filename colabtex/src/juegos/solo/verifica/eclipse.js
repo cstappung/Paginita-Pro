@@ -5,7 +5,7 @@ import {
   maxBajasClub,
 } from '../../../../../juegos/club/eclipse/repeticion.mjs';
 import { crear, paso, categoria, turnoFinal } from '../../../../../juegos/club/eclipse/motor.mjs';
-export const PRUEBA = 11;
+export const PRUEBA = 12;
 export function sospecha(cat, fila) {
   return fila.puntos > maxBajasClub || fila.tiempo > maxTiempoClub
     ? 'Fuera de los límites de PRO HordaBonk'
@@ -13,7 +13,7 @@ export function sospecha(cat, fila) {
 }
 export async function verifica(dato, p, { uid } = {}) {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(p?.v) ||
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(p?.v) ||
     typeof p.u !== 'string' ||
     !p.u ||
     p.u.length > 128 ||

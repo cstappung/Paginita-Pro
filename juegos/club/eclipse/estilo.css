@@ -492,7 +492,7 @@ dialog .club-ranking h2 {
   background: linear-gradient(#ffffff 0 4%, var(--acento) 4% 88%, #ecf7ff 88% 93%, #494064 93%);
 }
 #activar:not(.listo) canvas {
-  filter: invert(1);
+  filter: drop-shadow(0 0 3px var(--acento));
 }
 #activar canvas {
   width: 33px;
@@ -899,9 +899,8 @@ dialog.coleccion {
   color: #bfb0ce;
   border-color: #786f97;
 }
-#rodar b {
-  font: 22px Negra;
-}
+#rodar canvas {width:29px;height:29px;image-rendering:auto}
+#rodar:not(.listo) canvas {opacity:0.55}
 #rodar.listo {
   color: #8cfeff;
   border-color: #67dae9;
@@ -1878,7 +1877,7 @@ dialog .filtros button {
   box-shadow: none;
 }
 #activar.listo.leccion canvas {
-  filter: invert(1);
+  filter: drop-shadow(0 0 3px var(--acento));
 }
 .manual {
   text-align: left;
@@ -2088,4 +2087,50 @@ dialog .ranura {
   .botin .cuerpo strong {font-size:14px}
   .botin .marco {width:40px;height:40px}
   .botin .acciones button {min-height:34px}
+}
+
+/* La interfaz crece con el escritorio. El mundo tiene su propia cámara
+   y se pinta directamente sobre los píxeles físicos del panel. */
+#figura canvas, #activar canvas, #radar canvas, .cartografia canvas, .palanca canvas,
+#cine canvas, #mundo, #elenco canvas { image-rendering: auto; }
+#figura canvas { filter: drop-shadow(0 3px 1px #130d2599); }
+#elenco canvas { padding: 4%; }
+#elenco .activo {
+  background: radial-gradient(ellipse at 50% 95%, color-mix(in srgb, var(--acento) 38%, #251334), #171128);
+}
+@media (min-width: 1560px) and (min-height: 880px) and (orientation: landscape) {
+  #menu { grid-template-columns: minmax(0, 1fr) min(36vw, calc(540px * var(--interfaz))); }
+  #ficha, #mapa, #hud > :not(#palanca), .scorebar, .club-volver,
+  #menu [data-i18n-selector], #modal, #cine #saltar { zoom: var(--interfaz); }
+  #ficha { gap: 19px; padding-inline: 34px; }
+  #elenco button { min-width: 0; }
+  #elenco canvas { max-height: 108px; }
+  #modal[open], #modal.botin[open] { max-height: calc(94dvh / var(--interfaz)); }
+  #aviso { max-width: calc(100vw / var(--interfaz) - 460px); }
+  header > div { font-size: min(1.1vw, 1.9vh); padding: .27em .62em; }
+  h1 { font-size: min(7.85vw, 12vh); }
+  #mapa { border-color: #bb9382; background: #130f2bf0; }
+  #mapa button { border-color: #987495; }
+  #figura { bottom: 22%; width: min(43%, 38vh); }
+}
+
+#vitales {display:none}
+@media (min-width:1000px) and (min-height:580px) and (orientation:landscape) {
+  #marcador {width:288px;grid-template-columns:74px 1fr;column-gap:10px}
+  #marcador #info {font-size:15px}
+  #vitales {
+    display:grid;
+    grid-row:1 / 5;
+    grid-template-rows:minmax(0,1fr) 7px 14px;
+    place-items:center;
+    height:100%;
+    min-height:0;
+    background:radial-gradient(ellipse at 50% 75%,color-mix(in srgb,var(--acento) 28%,#191431),transparent 78%);
+    color:#defbff;
+    font:12px Negra;
+  }
+  #rostro {height:100%;width:auto;image-rendering:auto}
+  #salud {accent-color:#50edaa;width:100%;height:7px}
+  #salud.critica {accent-color:#ff4e67}
+  #aviso {max-width:calc(100vw / var(--interfaz, 1) - 624px)}
 }

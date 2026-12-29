@@ -1,12 +1,14 @@
+import { cargarVista, ilustrar, astrolabio } from './laminas.mjs';
 import { mostrarMaquina, mostrarPortatil } from './rodillos.mjs';
 import { ventanaEvasion } from './horda.mjs';
 import { consejos } from './costas.mjs';
 import { grabadora, maxSimbolos, maxTiempoClub, maxBajasClub } from './repeticion.mjs';
 import { legendarias } from './gloria.mjs';
 import { secuencia } from './escenas.mjs';
-import { cargarRivales } from './fotogramas.mjs';
+import { cargarRivales, detalleRivales, uhd } from './fotogramas.mjs';
 import { calendario, cambioRonda, ronda, intervaloNivel } from './progresion.mjs';
 let registro;
+import { doblon } from './recompensas.mjs';
 import { evasiones } from './motor.mjs';
 import { rareza, disponible } from './botin.mjs';
 import { camara, ajustarLienzo, plano as planoDeDibujo } from "./resolucion.mjs";
@@ -14,7 +16,7 @@ import { baldosa, extension, orientar, trazar, muestra, isla } from './mundo.mjs
 import { armas, evolucion, refuerzoAutomatico } from './arsenal.mjs';
 import { radar } from './radar.mjs';
 import { inventario, mostrarEleccion } from './inventario.mjs';
-import { copiaIcono } from './iconos.mjs';
+import { copiaIcono, icono, emblemaSecundaria } from './iconos.mjs';
 import {
   heroes,
   guardianes,
@@ -88,6 +90,7 @@ let vista, cuadrosLentos = 0, ahorro = false;
 // Solo el campo de batalla reduce su resolución ante retrasos sostenidos.
 // Las cartas, el HUD y las cinemáticas conservan su resolución original.
 function adaptarCarga(intervalo) {
+  if (uhd()) return;
   if (!ahorro) {
     cuadrosLentos = j.enemigos.length > 600 && intervalo > 38 ? cuadrosLentos + 1 : Math.max(0, cuadrosLentos - 1);
     if (cuadrosLentos < 12) return;
@@ -100,9 +103,12 @@ function adaptarCarga(intervalo) {
 }
 function dimension() {
   const w = Math.max(1, innerWidth), y = Math.max(1, innerHeight);
+  const interfaz = Math.max(1, Math.min(2.5, w / 1680, y / 940));
+  document.documentElement.style.setProperty('--interfaz', interfaz);
   cuadrosLentos = 0;
   ahorro = false;
   ajustarLienzo(mundo, w, y);
+  if (uhd() && modo !== 'menu') detalleRivales(m);
   if (modo === 'menu') {
     const rect = $('#escena').getBoundingClientRect();
     const ancho = Math.max(1, Math.round(rect.width * mundo.width / w));
@@ -113,29 +119,27 @@ function dimension() {
     g.clearRect(0, 0, mundo.width, mundo.height);
     g.drawImage(fondo, 0, 0);
   } else {
+    fondo = null;
     vista = camara(w, y);
     pintar(mundo, j, false, vista);
   }
 }
 addEventListener('resize', dimension);
 function seleccionar(i) {
+  // Devuelve el retrato a la ficha anterior antes de animar la siguiente.
+  const anterior = sprites[h];
+  const ctx = planoDeDibujo(anterior, anterior.width, anterior.height);
+  ctx.imageSmoothingEnabled = true;
+  ctx.clearRect(0, 0, anterior.width, anterior.height);
+  ilustrar(ctx, h, anterior.width / 2, anterior.height / 2, anterior.width);
   h = i;
-  const icono = boton.querySelector('canvas').getContext('2d');
-  const runas = [
-    [60, 120, 240, 480, 1022, 508, 56, 112, 96, 192, 128],
-    [0, 248, 260, 514, 594, 546, 594, 514, 260, 248, 0],
-    [0, 126, 126, 66, 66, 66, 78, 462, 462, 448, 0],
-    [0, 7, 15, 30, 60, 120, 240, 480, 960, 896, 0],
-    [0, 910, 910, 396, 136, 32, 0, 112, 248, 248, 0],
-    [32, 112, 112, 112, 112, 112, 112, 1022, 32, 32, 112],
-    [248, 508, 910, 682, 910, 508, 112, 32, 48, 24, 248],
-    [32, 112, 248, 476, 910, 32, 32, 32, 112, 112, 168],
-  ];
-  icono.clearRect(0, 0, 11, 11);
-  icono.fillStyle = '#26183c';
-  runas[i].forEach((n, y) => {
-    for (let x = 0; x < 11; x++) if (n & (1 << x)) icono.fillRect(10 - x, y, 1, 1);
-  });
+  const retrato = $('#rostro').getContext('2d');
+  retrato.clearRect(0, 0, 192, 192);
+  ilustrar(retrato, h, 96, 128, 248);
+  const insignia = boton.querySelector('canvas');
+  const pincel = insignia.getContext('2d');
+  pincel.clearRect(0, 0, insignia.width, insignia.height);
+  pincel.drawImage(icono('poder' + i), 0, 0, insignia.width, insignia.height);
   const [n, color, arma, detalle, poder, desc, hp] = heroes[i];
   document.documentElement.style.setProperty('--acento', color);
   $('#nombre').textContent = n;
@@ -144,6 +148,8 @@ function seleccionar(i) {
   $('#detalle').textContent = detalle;
   $('#magia').textContent = 'Especial · ' + poder;
   $('#descripcion').textContent = desc;
+  emblemaSecundaria($('#rodar canvas'), i, color);
+  $('#rodar').title = evasiones[i].join(' · ');
   $('#rodar').setAttribute('aria-label', evasiones[i].join(' · '));
   $('#ayuda').textContent =
     (tactil ? 'Arrastra · ' : 'WASD · Shift · ') +
@@ -152,8 +158,9 @@ function seleccionar(i) {
     (tactil ? 'Toca Poder' : 'Espacio poder · Tab mapa');
 
   const g = planoDeDibujo($('#figura canvas'), 256, 256);
+  g.imageSmoothingEnabled = true;
   g.clearRect(0, 0, 256, 256);
-  g.drawImage(sprites[i], 0, 0, 256, 256);
+  ilustrar(g, h, 128, 128, 249);
   [...$('#elenco').children].forEach((el, k) => {
     el.classList.toggle('activo', i === k);
     el.setAttribute('aria-pressed', i === k);
@@ -223,14 +230,16 @@ function mapa(i) {
     jugar.textContent = 'Carga ' + Math.floor(progreso() * 0.9) + '%';
     requestAnimationFrame(estado);
   }
-  Promise.all([listo, cargarRivales(m)])
+  Promise.all([listo, cargarVista(m), cargarRivales(m)])
     .then(() => {
       pendiente = false;
       if (actual !== m) return;
+      if (uhd()) detalleRivales(m);
       jugar.disabled = false;
       $('#atlas').disabled = false;
       jugar.textContent = 'Jugar >';
       seleccionar(h);
+      $('#dinero').replaceChildren(doblon(), oroTexto);
       dimension();
     })
     .catch(() => {
@@ -248,13 +257,12 @@ function mapa(i) {
   $('#region').textContent = mapas[m][0];
   $('#clima').textContent = ['Media luna · Portales', 'Delta · Corrientes', 'Espiral · Erupciones'][m];
   $('#zona').textContent = 'Mapa 0' + (m + 1) + ' / 03';
-  dimension();
 }
 $('#antes').onclick = () => mapa(m - 1);
 $('#despues').onclick = () => mapa(m + 1);
 $('#ayuda').textContent = tactil
-  ? 'Arrastra para moverte · Toca para esquivar'
-  : 'WASD · Shift rodar · Espacio poder · Tab mapa · P pausa';
+  ? 'Arrastra para moverte · Toca tu secundaria'
+  : 'WASD · Shift secundaria · Espacio poder · Tab mapa · P pausa';
 function soltar() {
   teclas.clear();
   rumbo = especial = 0;
@@ -354,7 +362,7 @@ function pausa() {
     'Pausa',
     mapas[m][0] +
       ' · Ronda ' +
-      ronda(j.t,j.version) +
+      ronda(j.t, j.version) +
       ' · ' +
       j.bajas +
       (j.bajas === 1 ? ' baja · Nv. ' : ' bajas · Nv. ') +
@@ -424,7 +432,7 @@ function ampliar() {
   );
   modal.className = 'cartografia';
   const plano = document.createElement('canvas');
-  plano.width = plano.height = 960;
+  plano.width = plano.height = uhd() ? 1920 : 960;
   const descripcion = modal.querySelector('p');
   const titulo = modal.querySelector('h2');
   const proximo = document.createElement('button');
@@ -554,7 +562,7 @@ $('#atlas').onclick = () => {
   inventario(modal, null, () => modal.close());
 };
 const oroTexto = document.createElement('span');
-$('#dinero').append(copiaIcono('doblon'), oroTexto);
+$('#dinero').append(doblon(), oroTexto);
 
 modal.oncancel = (e) => {
   if (modo === 'radar') {
@@ -677,14 +685,15 @@ function entrada(n) {
   registro.agregar(n);
   paso(j, n);
 }
-// Una vitrina ya revelada no vuelve a interrumpir al regresar a la tienda.
+// Las tiendas celebran la compra. Los cofres solo revelan una vez cada oferta.
 const reveladas = new WeakMap();
 function mostrarOferta() {
   modo = 'mejora';
   mostrarEleccion(modal, j, elegir, tactil);
 }
 function presentarOferta() {
-  const puesto = j.tienda || j.oferta;
+  if (j.tienda) return mostrarOferta();
+  const puesto = j.oferta;
   const ids = legendarias(j).join(',');
   if (!ids || reveladas.get(puesto) === ids) {
     mostrarOferta();
@@ -697,6 +706,7 @@ function presentarOferta() {
 }
 function elegir(n) {
   recuperarSalida();
+  const vendedor = j.tienda;
   const antesEquipo = j.equipo.length;
   const dejar = j.oferta && n === 4;
   const antes = j.armas.map((_, i) => evolucion(j, i));
@@ -714,8 +724,15 @@ function elegir(n) {
     return;
   }
   modal.close();
-  if (j.equipo.length > antesEquipo && rareza(j.equipo.at(-1)) === 4) sonido('legendaria');
-  else if (!dejar && mejora < 0) sonido('elegir');
+  if (j.equipo.length > antesEquipo && rareza(j.equipo.at(-1)) === 4) {
+    if (vendedor) {
+      actualizar();
+      modo = 'cine';
+      secuencia({ ...j, tienda: vendedor, opciones: [j.equipo.at(-1)] }, 'hallazgo', reanudar);
+      return;
+    }
+    sonido('legendaria');
+  } else if (!dejar && mejora < 0) sonido('elegir');
   actualizar();
   reanudar();
 }
@@ -881,7 +898,7 @@ function actualizar() {
   const enfriando = j.descanso > j.t;
   oroTexto.textContent = oro + (enfriando ? ' · ' + Math.ceil((j.descanso - j.t) / 30) + 's' : ' oro');
   const asedio = j.t % 18000 >= 16200;
-  $('#reloj').textContent = tiempo(j.t) + ' · R' + ronda(j.t,j.version) + (asedio ? ' ⚔' : '');
+  $('#reloj').textContent = tiempo(j.t) + ' · R' + ronda(j.t, j.version) + (asedio ? ' ⚔' : '');
   $('#reloj').classList.toggle('asedio', asedio);
   j.ventana = ventanaEvasion(j);
   const alerta = j.ventana > 0;
@@ -890,16 +907,13 @@ function actualizar() {
     j.leccionHasta = j.t + 4;
     sonido('reflejo');
   }
-  j.leccion = j.ventana === 2 && j.t < j.leccionHasta ? (tactil ? '¡Esquiva!' : '¡Shift!') : '';
-  if (boton.classList.contains('leccion') !== !!j.leccion) {
-    boton.classList.toggle('leccion', !!j.leccion);
-    $('#rodar b').textContent = j.leccion ? '¡YA!' : '>>';
-  }
+  j.leccion = j.ventana === 2 && j.t < j.leccionHasta ? (tactil ? '¡' + evasiones[h][0] + '!' : '¡Shift!') : '';
+  boton.classList.toggle('leccion', !!j.leccion);
   $('#rodar').classList.toggle('aviso', alerta);
   $('#rodar').classList.toggle('exacta', j.ventana === 2);
   $('#rodar').classList.toggle('listo', j.recarga <= 1);
   $('#rodar span').textContent =
-    j.recarga > 1 ? (Math.ceil(j.recarga / 3) / 10).toFixed(1) + ' s' : tactil ? evasiones[h][0] : 'Shift';
+    j.leccion ? '¡YA!' : j.recarga > 1 ? (Math.ceil(j.recarga / 3) / 10).toFixed(1) + ' s' : tactil ? evasiones[h][0] : 'Shift';
   const espera = j.xp >= j.meta ? Math.ceil((intervaloNivel(j) + (j.ultimaEleccion ?? 0) - j.t) / 30) : 0;
   const detalle = $('#info');
   detalle.classList.toggle('largo', j.bajas >= 100000 || j.nivel >= 1000);
@@ -912,6 +926,9 @@ function actualizar() {
         : ' bajas · Nv ') +
     j.nivel;
   $('#siguiente').textContent = espera > 0 ? '↑ ' + espera + 's' : '';
+  $('#salud').value = Math.max(0, j.vida) / j.max;
+  $('#salud').classList.toggle('critica', j.vida <= j.max * 0.3);
+  $('#puntos').textContent = Math.max(0, Math.ceil(j.vida)) + ' / ' + j.max;
   $('#barra').max = j.meta;
   $('#barra').value = j.xp;
   boton.classList.toggle('listo', j.carga >= 100);
@@ -955,7 +972,7 @@ function actualizar() {
     j.t < 630 &&
     !j.destino &&
     !(j.premioRacha > j.t) &&
-    (j.guiaVista || 0) < 80 &&
+    (j.guiaVista || 0) < 47 &&
     !(j.t - j.herida < 42) &&
     !j.zonas.some(
       (z) =>
@@ -982,7 +999,7 @@ function actualizar() {
               : j.premioRacha > j.t
                 ? '×' +
                   j.umbral +
-                  ' · Esquiva para atraer gemas · ' +
+                  ' · ' + evasiones[h][0] + ' para atraer XP · ' +
                   Math.ceil((j.premioRacha - j.t) / 30) +
                   's'
                 : j.t - j.impulso < 36
@@ -994,14 +1011,12 @@ function actualizar() {
                       : j.t - j.ultimoPoder < 30
                         ? heroes[h][4]
                         : tactil && j.t < 65
-                          ? 'Arrastra · ' + evasiones[h][0] + ' para esquivar'
+                          ? 'Arrastra · ' + evasiones[h][0] + ' para defenderte'
                           : j.t < 135 && !j.equipo.length
                             ? 'Acércate al cofre gratis'
                             : fase >= jefe && fase < jefe + 40
                               ? guardianes[m]
-                              : j.racha >= 10
-                                ? 'Racha x' + j.racha
-                                : '';
+                              : '';
 }
 const direccion = (x, y) => 1 + ((Math.round((Math.atan2(y, x) * 8) / Math.PI) + 16) % 16);
 addEventListener('keydown', (e) => {
@@ -1082,12 +1097,12 @@ hud.onlostpointercapture = (e) => {
 let ultimoFondo = 0;
 const reducir = matchMedia('(prefers-reduced-motion:reduce)').matches;
 function presentar(ahora) {
-  const g = planoDeDibujo($('#figura canvas'), 256, 256);
-  const k = Math.floor(ahora / 100) % 56;
-  const accion = k < 8 ? 2 : k >= 32 && k < 40 ? 3 : 0;
+  const fase = Math.floor(ahora / 100) % 56;
+  const accion = fase < 8 ? 2 : fase >= 32 && fase < 40 ? 3 : 0;
+  const g = planoDeDibujo(sprites[h], 256, 256);
+  g.imageSmoothingEnabled = true;
   g.clearRect(0, 0, 256, 256);
-  g.imageSmoothingEnabled = false;
-  retratoHeroe(g, h, accion, k % 8, 128, 128, 256);
+  retratoHeroe(g, h, accion, fase % 8, 128, 128, 290);
 }
 function ciclo(ahora) {
   if (modo === 'juego') {
@@ -1115,13 +1130,20 @@ function ciclo(ahora) {
     ultimoFondo = ahora;
     const g = mundo.getContext('2d');
     g.drawImage(fondo, 0, 0);
+    const colorHeroe = heroes[h][1];
     const w = fondo.width,
-      h = fondo.height;
+      alto = fondo.height;
     const unidad = mundo.width / Math.max(1,innerWidth);
+    g.save();
+    g.translate(w / 2, alto * 0.765);
+    g.scale(1, 0.165);
+    g.globalAlpha = 0.82;
+    astrolabio(g, Math.min(w * 0.29, alto * 0.34), ahora / 1000, colorHeroe);
+    g.restore();
     for (let i = 0; i < 42; i++) {
       const f = (i * 0.338 + ahora * (0.00007 + 0.000018 * (i % 4))) % 1;
       const x = w * ((i * 0.618 + 0.05 * Math.sin(i + f * 7) + 1) % 1);
-      const y = h * (m === 2 ? 1 - f : f);
+      const y = alto * (m === 2 ? 1 - f : f);
       g.fillStyle = ['#ffadce', '#96ffde', '#ffb23b'][m];
       g.globalAlpha = 0.68 * Math.sin(f * 3.1416);
       g.fillRect(Math.round(x), Math.round(y), (2 + (i % 3))*unidad, 2*unidad);

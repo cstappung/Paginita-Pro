@@ -119,7 +119,7 @@ export function dibujarTropa(g, j, zoom, x, y, soldado, bailes, vista) {
     const id = e.especie;
     const accion = e.carrera > t || t - e.ultimoAtaque < 8;
     const clave = id * 200 + e.tamano * 2 + Number(accion);
-    const cuadros = (tipos[clave] ??= recortar(soldado(m, id, e.tamano, accion), lado));
+    const cuadros = (tipos[clave] ??= recortar(soldado(m, id, Math.round(e.tamano * 0.84), accion), lado));
     const fase =
       e.hielo > t
         ? 0

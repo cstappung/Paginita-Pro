@@ -1,3 +1,4 @@
+import { doblon } from './recompensas.mjs';
 import { icono } from './iconos.mjs';
 import { disponible, precio, sacrificio, radioForja } from './botin.mjs';
 import { agua, trazar } from './mundo.mjs';
@@ -63,11 +64,11 @@ export function tesoros(g, j, w, h) {
     g.fillStyle = '#0c082690';
     g.fillRect(x - 9, y + 5, 19, 4);
     if (caja) {
-      g.drawImage(icono('caja'), x - 11, y - 11, 22, 22);
+      g.drawImage(icono('caja'), x - 9, y - 9, 18, 18);
       continue;
     }
     const salto = Math.round(2 * Math.sin(j.t * 0.11 + p.x));
-    if (forja) {
+    if (forja && (j.monolito === p || dist < (radioForja + 22) ** 2)) {
       g.beginPath();
       g.arc(x, y, radioForja, 0, 6.284);
       g.fillStyle = '#45eff416';
@@ -86,30 +87,22 @@ export function tesoros(g, j, w, h) {
         g.fillRect(x + Math.cos(a) * radioForja - 1, y + Math.sin(a) * radioForja - 1, 3, 3);
       }
     }
-    if (puede) {
-      g.fillStyle = color + '30';
-      g.fillRect(x - 11, y - 15, 22, 22);
-      for (let i = 0; i < 6; i++) {
-        g.fillStyle = color;
-        g.fillRect(x + (i % 2 ? 12 : -12) + (i % 3), y + 6 - ((j.t + i * 5) % 30), 1, 2);
+    if (puede && (gratis || dist < 72 ** 2)) {
+      g.fillStyle = color;
+      for (const k of [-1, 1]) {
+        const dy = (j.t + k * 7) % 27;
+        g.fillRect(x + 11 * k, y + 6 - dy, 1, 2);
       }
     }
     if (p.tipo === 'mercader') {
       g.drawImage(icono('mercader' + j.m), x - 18, y - 23, 36, 36);
-      if (puede) g.drawImage(icono('doblon'), x + 7, y - 24 + salto, 13, 13);
-    } else g.drawImage(icono(p.tipo), x - 15, y - 17 + salto, 30, 30);
-    if ((!gratis && !forja && dist > 125 ** 2) || (forja && j.monolito === p)) continue;
-    if (coste >= prioridad || dist < 32 ** 2 || p.omitido) continue;
+      if (puede) g.drawImage(doblon(), x + 7, y - 24 + salto, 13, 13);
+    } else g.drawImage(icono(p.tipo), x - 12, y - 14 + salto, 24, 24);
+    // Ningún rótulo sobre el héroe, los avisos de esquiva o su barra.
+    if (dist > (j.enemigos.length > 50 ? 46 : 78) ** 2 || dist < 32 ** 2 || (Math.abs(dx) < 48 && dy > -18 && dy < 55)) continue;
+    if (coste >= prioridad || p.omitido || (forja && j.monolito === p)) continue;
     prioridad = coste;
     rotulo = () => {
-      if (gratis) {
-        g.drawImage(icono(p.tipo), x - 15, y - 17 + salto, 30, 30);
-        g.fillStyle = '#fff8af';
-        for (const lado of [-1, 1]) {
-          g.fillRect(x + lado * 16 - 1, y - 9 + salto, 2, 10);
-          g.fillRect(x + lado * 16 - 3, y - 5 + salto, 6, 2);
-        }
-      }
       const texto =
         p.tipo === 'mercader'
           ? puede
@@ -130,7 +123,7 @@ export function tesoros(g, j, w, h) {
                       : precio(j, p.tipo) === 0
                         ? 'LLAVE'
                         : precio(j, p.tipo) + ' ORO';
-      g.font = '10px Negra';
+      g.font = '8px Negra';
       g.textAlign = 'center';
       const ancho = Math.ceil(g.measureText(texto).width / 2) + 3;
       g.fillStyle = '#100b26ed';

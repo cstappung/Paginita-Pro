@@ -2,11 +2,11 @@ import { crearOcaso, duracionOcaso } from './ocaso.mjs';
 import { gloria, legendarias, finRuleta, duracionGloria } from './gloria.mjs';
 import { epilogos, prologos } from './cronicas.mjs';
 import { ajustarLienzo, plano } from './resolucion.mjs';
-import { primerPlano } from './fotogramas.mjs';
+import { ilustrar, panoramica, contrincante, astrolabio } from './laminas.mjs';
 import { icono } from './iconos.mjs';
 import { rareza, rarezas, reliquias, tonos } from './botin.mjs';
 import { heroes, mapas, guardianes } from './motor.mjs';
-import { paisaje, retratoHeroe as heroe } from './arte.mjs';
+import { retratoHeroe as heroe } from './arte.mjs';
 import { partituraEscena, detener, sonido } from './sonido.mjs';
 
 const tramo = (t, inicio, duracion) => Math.min(1, Math.max(0, (t - inicio) / duracion));
@@ -88,6 +88,25 @@ function tesoro(g, t, color) {
   bloque(-32, -2, 64, 4, oro);
   bloque(-31, -3, 62, 2, luz);
   bloque(-28, 21, 56, 2, oro);
+  // Remaches, veta y esmalte del cierre, trazados a resolución de pantalla.
+  for (const lado of [-1, 1]) {
+    for (const y of [5, 18]) {
+      bloque(25 * lado - 1, y, 2.5, 2.5, '#843638');
+      bloque(25 * lado - 1, y, 1.5, 1.5, luz);
+    }
+    for (let k = 0; k < 4; k++) {
+      bloque(lado < 0 ? -20 : 8, 7 + 3.5 * k, 12, 0.5, '#8f242b');
+      bloque(lado < 0 ? -20 : 8, 7.5 + 3.5 * k, 12, 0.35, '#ff9755');
+    }
+    g.save();
+    g.translate(14 * lado, 13);
+    g.rotate(Math.PI / 4);
+    bloque(-3, -3, 6, 6, sombra);
+    bloque(-2.5, -2.5, 5, 5, oro);
+    bloque(-1.6, -1.6, 3.2, 3.2, color);
+    bloque(-1, -1, 1.3, 1.3, luz);
+    g.restore();
+  }
   if (vuelo < 0.46) {
     g.save();
     g.translate(vuelo * 23, -90 * vuelo);
@@ -215,15 +234,7 @@ function prologo(g, j, t, color, margen) {
   g.save();
   g.translate(180, 76);
   destello(g, 0, 0, 104, color);
-  g.save();
-  g.rotate(t * 0.25);
-  for (let i = 0; i < 12; i++) {
-    g.rotate(Math.PI / 6);
-    g.fillStyle = i === j.h ? '#fff9c7' : color;
-    g.fillRect(-1, -66, 3, 8);
-    g.fillRect(-2, -72, 5, 3);
-  }
-  g.restore();
+  astrolabio(g, 70 + 8 * final, t, color);
   // La firma del viajero rompe los doce sellos del reloj.
   for (let lado of [-1, 1]) {
     g.save();
@@ -286,7 +297,7 @@ function prologo(g, j, t, color, margen) {
     g.restore();
   }
   const tam = 134 + 25 * (1 - u);
-  heroe(g, j.h, t < 0.75 ? 3 : 0, Math.floor(t * 10) % 8, 0, 0, tam);
+  ilustrar(g, j.h, 0, -2, tam * 0.94);
   explosion(g, 0, 0, final, color, 218);
   g.restore();
   const y = 137 + Math.min(margen * 0.28, 35);
@@ -451,8 +462,7 @@ function duelo(g, j, t, color) {
   const jefe = 322 - 54 * entra + 65 * choque;
   destello(g, jefe, 78, 96, '#ff3e5c');
   g.translate(jefe, 80);
-  g.scale(-1, 1);
-  primerPlano(g, j.m, Math.floor(t * 11) % 8);
+  contrincante(g, j.m);
   g.restore();
   destello(g, x, y, 96, color);
   const pose = entra < 1 ? 1 : regreso < 1 ? 3 : 0;
@@ -487,7 +497,6 @@ export function secuencia(j, tipo, continuar) {
       : revive
         ? 'Vida completa · 3 s de protección'
         : heroes[j.h][0] + ' · ' + mapas[j.m][1];
-  const fondo = fin || tipo === 'hallazgo' ? null : paisaje(j.m, 722, 722);
   const mundo = document.querySelector('#mundo');
   const sonados = {};
   const dialogo = document.createElement('dialog');
@@ -506,7 +515,7 @@ export function secuencia(j, tipo, continuar) {
   encuadrar();
   addEventListener('resize', encuadrar);
   const g = pantalla.getContext('2d');
-  g.imageSmoothingEnabled = false;
+  g.imageSmoothingEnabled = true;
   const saltar = document.createElement('button');
   saltar.id = 'saltar';
   saltar.textContent = 'Saltar ›';
@@ -539,10 +548,11 @@ export function secuencia(j, tipo, continuar) {
     );
   if (intro)
     dialogo.setAttribute('aria-label', heroes[j.h][0] + '. ' + prologos[j.h].join(' ') + ' ' + titulo);
-  let raf,
+  let raf, limite,
     marca = false;
   function terminar() {
     if (!dialogo.open) return;
+    clearTimeout(limite);
     cancelAnimationFrame(raf);
     removeEventListener('resize', encuadrar);
     dialogo.close();
@@ -562,11 +572,17 @@ export function secuencia(j, tipo, continuar) {
     }
   };
   dialogo.showModal();
+  // Si el navegador deja de enviar fotogramas, se conserva la oferta
+  // original y se continúa una sola vez, incluso si ya pulsaron Saltar.
+  limite = setTimeout(terminar, duracion * 1000 + 450);
   partituraEscena(revelar && breve ? 'hallazgo' : tipo, j.m, rango, j.h, breve);
   if (intro) sonido('poder', j.h);
   const inicio = performance.now();
   function dibujar(ahora) {
-    const tiempo = (ahora - inicio) / 1000;
+    // El timestamp de RAF marca el comienzo del cuadro, que puede ser
+    // anterior a la apertura del diálogo dentro del mismo evento.
+    if (!dialogo.open) return;
+    const tiempo = Math.max(0, (ahora - inicio) / 1000);
     if (tiempo >= duracion) return terminar();
     const prefacio = intro && tiempo < 3;
     const t =
@@ -585,14 +601,14 @@ export function secuencia(j, tipo, continuar) {
             : tiempo;
     const paso = tiempo / duracion;
     const margen = (alto - 202) / 2;
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = true;
     if (fin || (revelar && tiempo >= momento)) {
       if (fin) ocaso(g, tiempo, alto);
       else gloria(g, especiales, tiempo - momento, breve, alto);
       raf = requestAnimationFrame(dibujar);
       return;
     }
-    g.drawImage(fondo, -Math.round(66 + (breve ? 0 : 20 * paso)), Math.floor((alto - 520) / 2), 520, 520);
+    panoramica(g, j.m, 360, alto, breve ? 0 : paso);
     if (revive) {
       const escala = Math.max(360 / mundo.width, alto / mundo.height) * (1 + 0.7 * abrir(tramo(t, 0, 0.84)));
       const w = mundo.width * escala,

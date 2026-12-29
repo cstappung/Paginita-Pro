@@ -1,6 +1,6 @@
 // Cada combinación tiene un identificador, una condición de activación y un efecto.
 export const disparadores = [
-  ['del vado', 'Al rodar', 'esquiva'],
+  ['del vado', 'Al usar la secundaria', 'esquiva'],
   ['de Alejandría', 'Al usar el poder', 'ultimoPoder'],
   ['del cazador', 'Cada 12 bajas', 'bajas', 12],
   ['de Tomoe', 'Cada 8 críticos', 'criticos', 8],

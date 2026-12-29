@@ -1,5 +1,4 @@
-// Miniaturas dibujadas sobre 24 × 24 píxeles. El contorno se calcula una
-// sola vez sobre la silueta completa para mantenerlo al cambiar de escala.
+// Las miniaturas de 24 px sirven de reserva durante la descarga del arte.
 const oro = '#ffbb42',
   crema = '#fff3bf',
   luz = '#fffdf3',
@@ -86,9 +85,74 @@ async function ilustraciones(ids, k) {
   }
   if (k === 2) cache.set('jefe', cache.get('arca'));
 }
+// Cada fila enumera los dibujos de izquierda a derecha. La fila de las
+// tres últimas mejoras es más ancha y se recorta con su propia división.
+export const grabados = [
+  [
+    ['ascua', 'polvora', 'copo', 'espejo'],
+    ['corona', 'espina', 'elixir', 'raiz'],
+    ['pluma', 'eco', 'astro', 'colmillo'],
+    ['mascara', 'hoz', 'cota', 'espuelas'],
+  ],
+  [
+    ['yunque', 'botas', 'concha', 'flecha'],
+    ['garra', 'cuarzo', 'lupa', 'prisma'],
+    ['rueda', 'pendulo', 'reloj', 'onix'],
+    ['portal', 'sandalias', 'contrato', 'vital'],
+  ],
+  [
+    ['balanza', 'caliz', 'carcaj', 'papel'],
+    ['linterna', 'aguijon', 'vial', 'era108'],
+    ['era109', 'era111', 'era112', 'era114'],
+    ['era115', 'era116', 'forja', 'altar'],
+  ],
+  [[0, 1, 2, 3], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15]],
+  [
+    ['mercader0', 'mercader1', 'mercader2', 'desafio'],
+    [null, null, null, null],
+    [null, 'bastion', null, 'llave'],
+    ['bolsa', 'siete', 'arcaDorada'],
+  ],
+  [
+    ['abanico', 'rosario', 'campana', 'serpiente'],
+    ['tridente', 'granada', 'martillo', 'brujula'],
+    ['poder0', 'poder1', 'poder2', 'poder3'],
+    ['poder4', 'poder5', 'poder6', 'poder7'],
+  ],
+];
+async function cargarGrabados(filas, k) {
+  const im = new Image();
+  im.src = 'grabados' + k + '.webp';
+  await im.decode();
+  // Algunos dibujantes apuran el margen. Los separadores caen en el
+  // espacio transparente para que no aparezcan trozos del icono contiguo.
+  const cortesY = [
+    [0, 312, 617, 930, 1254], [0, 311, 610, 923, 1254],
+    [0, 319, 625, 906, 1247], [0, 315, 620, 925, 1254],
+    [0, 318, 631, 930, 1254], [0, 316, 624, 925, 1254],
+  ][k];
+  for (const [y, fila] of filas.entries()) {
+    const alto = cortesY[y + 1] - cortesY[y];
+    const limites = y === 3 && k === 3 ? [0, 363, 817, 1254]
+      : y === 3 && k === 4 ? [0, 436, 790, 1254]
+      : y === 0 && k === 4 ? [0, 314, 627, 942, 1128]
+      : Array.from({ length: fila.length + 1 }, (_, x) => Math.round((x * im.width) / fila.length));
+    for (const [x, id] of fila.entries()) {
+      if (id == null) continue;
+      const ancho = limites[x + 1] - limites[x];
+      const lado = Math.max(ancho, alto);
+      const c = document.createElement('canvas');
+      c.width = c.height = lado;
+      c.getContext('2d').drawImage(im, limites[x], cortesY[y], ancho, alto,
+        (lado - ancho) / 2, (lado - alto) / 2, ancho, alto);
+      cache.set(id, c);
+    }
+  }
+}
 export async function cargarReliquias() {
   const hojas = ['reliquias.webp', 'reliquias2.webp'];
   await Promise.all([
+    ...grabados.map((filas, i) => cargarGrabados(filas, i).catch(() => {})),
     ...laminas.map((ids, i) => ilustraciones(ids, i).catch(() => {})),
     ...hojas.map(async (url, k) => {
       const im = new Image();
@@ -100,17 +164,18 @@ export async function cargarReliquias() {
       const ys = k ? [0, 170, 341, 510, 683, 855, 1024] : [0, 177, 352, 520, 678, 838, 1024];
       for (let i = 0; i < 54; i++) {
         const c = document.createElement('canvas');
-        c.width = c.height = 128;
+        c.width = c.height = 176;
         const g = c.getContext('2d');
         g.imageSmoothingQuality = 'high';
         const x = i % 9,
           y = Math.floor(i / 9);
-        g.drawImage(im, xs[x] + 1, ys[y] + 2, xs[x + 1] - xs[x] - 2, ys[y + 1] - ys[y] - 4, 0, 0, 128, 128);
+        g.drawImage(im, xs[x] + 1, ys[y] + 2, xs[x + 1] - xs[x] - 2, ys[y + 1] - ys[y] - 4, 0, 0, c.width, c.height);
         const id = 'era' + (54 * k + i);
         if (!cache.has(id)) cache.set(id, c);
       }
     }),
   ]);
+  if (cache.has('vital')) cache.set(4, cache.get('vital'));
 }
 export function icono(id) {
   if (id === 'idolo') id = 'trofeo';
@@ -1035,8 +1100,39 @@ export function icono(id) {
 export function copiaIcono(id) {
   const origen = icono(id),
     c = origen.cloneNode();
-  c.width = c.height = Math.min(160, origen.width);
+  c.width = c.height = Math.min(256, origen.width);
   c.getContext('2d').drawImage(origen, 0, 0, c.width, c.height);
   c.setAttribute('aria-hidden', 'true');
   return c;
+}
+
+// Siluetas propias a 16 unidades. Se trazan una vez por cambio de héroe.
+const defensas = [
+  'M8 0H15L10 6H14L3 16L6 9H2Z',
+  'M7 0H10V2H7ZM1 5L5 3L12 4L16 8L13 12L8 14L3 12L0 9L4 6L11 6L13 8L10 11L6 10L5 8L9 9V8H4L3 9L7 12L12 10L13 8L11 6L5 5L1 7Z',
+  'M5 3L14 1V12L12 14H9V11L12 10V5L7 6V14L5 16H1V13L3 12H5Z',
+  'M0 10V7H3V5H5V3H10V5H12V7H15V11H13V13H6L4 15H1L4 11H10V8H7V9H9V10H5V7H11V10H13V8H11V6H5V8H2V10Z',
+  'M6 7L3 2H6L8 5L10 2H13L10 7H15V10H10L13 14H10L8 11L6 14H3L6 10H1V7ZM7 7V10H9V7Z',
+  'M8 0L15 3V9L13 12L8 16L3 12L1 9V3ZM8 3L4 5V9L8 13Z',
+  'M6 1H13L15 4L13 7H10L8 5H12V4H6L4 6L6 8H12L14 10V13L12 15H3L1 13H10L11 11H5L1 8V5Z',
+  'M2 9V5L6 1H11L14 4V1L16 3V9H10L8 7H12L10 4H7L5 6V10L7 12H12L9 15H6L3 12Z',
+];
+export function emblemaSecundaria(canvas, h, color) {
+  const g = canvas.getContext('2d');
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.save();
+  g.scale(canvas.width / 18, canvas.height / 18);
+  g.translate(1,1);
+  const forma = new Path2D(defensas[h]);
+  const luz = g.createLinearGradient(0,2,0,16);
+  luz.addColorStop(0,'#ffffff');
+  luz.addColorStop(0.42,color);
+  luz.addColorStop(1,'#80bfff');
+  g.strokeStyle = '#0d0828';
+  g.lineWidth = 1.5;
+  g.lineJoin = 'round';
+  g.stroke(forma);
+  g.fillStyle = luz;
+  g.fill(forma,'evenodd');
+  g.restore();
 }

@@ -7,7 +7,7 @@ const lienzo = (w, h = w) => {
   return c;
 };
 const imagenes = new Map();
-async function original(m, id) {
+async function original(m, id, densidad = 1) {
   const hoja =
     m < 0
       ? 'elenco'
@@ -26,8 +26,9 @@ async function original(m, id) {
   }
   const im = imagenes.get(hoja),
     lado = m < 0 ? 256 : 128,
-    c = lienzo(lado),
+    c = lienzo(lado * densidad),
     g = c.getContext('2d');
+  g.scale(densidad, densidad);
   g.imageSmoothingQuality = 'high';
   if (m < 0) {
     const xs = [0, 312, 627, 933, 1254],
@@ -54,18 +55,18 @@ async function original(m, id) {
   }
   return c;
 }
-export async function dibujar(m) {
+export async function dibujar(m, densidad = 1) {
   const ocaso = m === -3,
     heroe = m < 0,
-    lado = heroe ? 128 : 80,
+    lado = (heroe ? 128 : 80) * densidad,
     cols = ocaso ? 12 : heroe ? 8 : 16,
     filas = ocaso ? 16 : heroe ? 48 : 53;
   const hoja = lienzo(cols * lado, filas * lado),
     g = hoja.getContext('2d');
   const { preparar } = await import(heroe ? '/poses-heroes.mjs' : '/poses-rivales.mjs');
   for (let i = 0; i < (heroe ? 8 : 53); i++) {
-    const base = await original(m, i);
-    const render = preparar(despiece(base, heroe ? 1 : 2), i, m);
+    const base = await original(m, i, densidad);
+    const render = preparar(despiece(base, (heroe ? 1 : 2) * densidad), i, m);
     for (let k = 0; k < (ocaso ? 24 : heroe ? 48 : 16); k++) {
       const x = (k % cols) * lado,
         y = (heroe ? i * (ocaso ? 2 : 6) + Math.floor(k / cols) : i) * lado;
@@ -74,7 +75,7 @@ export async function dibujar(m) {
       g.rect(x, y, lado, lado);
       g.clip();
       g.translate(x + lado / 2, y + lado / 2);
-      const s = heroe ? 0.375 : 1;
+      const s = (heroe ? 0.375 : 1) * densidad;
       g.scale(s, s);
       g.translate(heroe ? -128 : -32, heroe ? -128 : -32);
       if (ocaso) render(g, k, 6);
@@ -82,6 +83,8 @@ export async function dibujar(m) {
       g.restore();
     }
   }
+  // Los atlas UHD conservan la cobertura de cada borde para los giros.
+  if (densidad > 1) return hoja;
   // Limpiar píxeles translúcidos de los contornos para tamaños fraccionarios.
   const pix = g.getImageData(0, 0, hoja.width, hoja.height);
   for (let i = 3; i < pix.data.length; i += 4) pix.data[i] = pix.data[i] < 94 ? 0 : 255;
