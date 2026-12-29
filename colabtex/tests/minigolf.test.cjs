@@ -249,3 +249,9 @@ test('con trampas y obstáculos todos los hoyos se terminan igual y ninguna bola
  for(const [c,i] of HOYOS){const H=M.prepara(c,i),az=M.rng(i+77);for(let q=0;q<9;q++){const a=az(),S=M.simula(H,[M.bola(H.tee[0],H.tee[1],H.tz)],null,0,{dx:M.cos(a),dy:M.sen(a),f:.3+.7*az(),k:q*50,d:D[q%3]}),b=S.bolas[0];
   assert.ok(Number.isFinite(b.x+b.y+b.z)&&M.suelo(H,b.x,b.y,b.z+.1).ok,c+i+' '+D[q%3]);}}
 });
+
+test('el menú: «Más opciones» no repinta (eso anulaba la bajada), y el alto no depende solo de 100dvh',()=>{
+ const s=fs.readFileSync(D+'juego.js','utf8'),i=s.indexOf('$("menu").addEventListener("click"'),h=s.slice(i,s.indexOf('function empieza',i));
+ assert.ok(h.indexOf('contains("baja")')>0&&h.indexOf('contains("baja")')<h.indexOf('pintaMenu()'));assert.match(h,/scrollBy[\s\S]*?return;/);
+ assert.match(s,/visualViewport\.addEventListener\("resize", altoReal\)/);
+});

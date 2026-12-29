@@ -220,10 +220,11 @@ const REGLAS = {
       ])],
       ["Los turnos", "Un tiro cada uno. Cuando todo queda quieto le toca al otro, salvo que hayas dado un pase. No hay faltas: puedes empujar las tapitas del rival."],
       ["Los pases", lista([
-        "Si la pelota sale de una tapita tuya y llega a <b>otra tuya</b> sin que la toque el rival, es pase: <b>tiras de nuevo</b>. Tiene que viajar un poco: entre dos tapitas pegadas no cuenta.",
+        "Si la pelota sale de una tapita tuya y llega a <b>otra tuya</b> sin que la toque el rival, es pase: se le queda <b>pegada</b> y <b>tiras de nuevo</b>. Tiene que viajar un poco: entre dos tapitas pegadas no cuenta.",
+        "La que recibe <b>gira con la pelota</b> hasta mirar el arco. Al apuntar gira contigo, siempre con la pelota por delante, así que sale derecho hacia donde tiras. El siguiente tiro es de esa tapita.",
         "Puedes dar hasta <b>dos pases seguidos</b>; el tercer tiro es el último y después le toca al rival.",
         "En dos contra dos, después del pase tira <b>tu compañero</b>.",
-        "Con la guía, la tapita que va a recibir se marca con un <b>aro amarillo</b>. El saque no da pase."
+        "El saque no da pase."
       ])],
       ["El gol", lista([
         "Vale cuando la pelota cruza <b>entera</b> la línea.",

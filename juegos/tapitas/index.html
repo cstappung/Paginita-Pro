@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="../../i18n.js?v=202612291720"></script>
+<script src="../../i18n.js?v=202612291756"></script>
 <script src="../audio/mando.js?v=mando-2"></script>
 <script src="../audio/volumen.js?v=vol-2"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -90,7 +90,7 @@ body.llena.jugando #aMenu,body.llena.jugando header h1{display:none}body.llena.j
 @media(orientation:portrait) and (max-height:700px){#menu .jj{position:sticky;bottom:8px;z-index:2}.g{margin-bottom:7px!important}.g b{margin-bottom:3px!important}.g button{min-height:42px!important}}
 @media(orientation:landscape) and (max-height:520px){#hero h1{font-size:clamp(26px,4.3vw,40px)}}
 /* En pantallas bajas, goles y ayuda comparten fila: «Jugar» queda a la vista. */
-@media(max-height:400px) and (orientation:landscape),(max-height:700px) and (orientation:portrait),(min-width:761px) and (min-height:521px) and (max-height:720px) and (orientation:landscape){#op{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:0 10px}#op>*{grid-column:1/3}#op>.g:has(#o-goles){grid-column:1}#op>.g:has(#o-guia){grid-column:2}}
+@media(max-height:400px) and (orientation:landscape),(max-height:700px) and (orientation:portrait),(min-width:761px) and (min-height:521px) and (max-height:720px) and (orientation:landscape){#op{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:0 10px}#op>*{grid-column:1/3}}
 /* El parlante, con el mismo trazo que los demás íconos. */
 .vj-ctl button,.vj-pop button{font-size:0!important;position:relative!important}.vj-ctl button::before,.vj-pop button::before{content:"";position:absolute;inset:0;margin:auto;width:21px;height:21px;background:currentColor;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5V14.5H8L13 19V5L8 9.5Z'/%3E%3Cpath d='M16.5 9A4 4 0 0 1 16.5 15M19 6.5A8 8 0 0 1 19 17.5'/%3E%3C/svg%3E");-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .vj-ctl.mudo button::before,.vj-pop button[aria-pressed=true]::before{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5V14.5H8L13 19V5L8 9.5Z'/%3E%3Cpath d='M17 9.5L22 14.5M22 9.5L17 14.5'/%3E%3C/svg%3E")}
@@ -165,7 +165,7 @@ header .vj-ctl{box-sizing:border-box;height:44px}#nota[aria-pressed=false]{backg
 @media(min-width:1000px) and (min-height:521px){.llave li,.med small,.tn li,.como,#trof p,#finC span{font-size:14px!important}.med b{font-size:15.5px}.rl small{font-size:14.5px}#o-modo{grid-template-columns:1fr 1fr 1.1fr 1.32fr!important}#o-modo button{white-space:nowrap}#trof:has(.med)>div{width:min(980px,100%)}.med{grid-template-columns:repeat(3,1fr)}.med li,.tn li{padding-block:7px}#trof h3{margin-top:13px}}
 @media(min-width:1000px) and (min-height:521px) and (max-height:720px){#menu{min-height:0!important;align-content:center;height:calc(100vh - 72px)}.como{margin-top:10px}.como canvas{margin-bottom:3px}.como li{line-height:1.15}}
 .g[hidden],.b[hidden],#copaG[hidden]{display:none!important}#o-copaT button:disabled{opacity:.6;cursor:not-allowed}#o-copaT button:disabled::before{content:"";display:inline-block;width:12px;height:14px;margin-right:6px;vertical-align:-1px;background:currentColor;-webkit-mask:var(--cand) center/contain no-repeat;mask:var(--cand) center/contain no-repeat;--cand:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M3 12h18v14H3z'/%3E%3Cpath d='M7 12V8a5 5 0 0 1 10 0v4' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E")}
-#copaG{margin:0 0 10px;font-size:14px;color:var(--t2);text-align:center;display:block!important}#op.encopa>.g:has(#o-guia){grid-column:1/3!important}
+#copaG{margin:0 0 10px;font-size:14px;color:var(--t2);text-align:center;display:block!important}
 #finK.t1 svg{filter:hue-rotate(-20deg) saturate(.8) brightness(.85) drop-shadow(0 6px 10px #0005)}#finK.t2 svg{filter:grayscale(1) brightness(1.2) drop-shadow(0 6px 10px #0005)}
 @media(max-height:520px),(max-height:700px) and (orientation:portrait){#copaG{display:none!important}}
 #finEq[hidden]+*{grid-column:1/-1}
@@ -182,7 +182,6 @@ header .vj-ctl{box-sizing:border-box;height:44px}#nota[aria-pressed=false]{backg
   <div class="g" id="g-copa" hidden><b id="l5">Qué copa</b><div id="o-copaT" role="radiogroup" aria-labelledby="l5"></div></div>
   <div class="g" id="g-nivel"><b id="l1">Nivel del robot</b><div id="o-rival" role="radiogroup" aria-labelledby="l1"></div></div>
   <div class="g" id="g-goles"><b id="l2">Goles para ganar</b><div id="o-goles" role="radiogroup" aria-labelledby="l2"></div></div>
-  <div class="g" id="g-guia"><b id="l3">Ayuda de puntería</b><div id="o-guia" role="radiogroup" aria-labelledby="l3"></div></div>
   <button class="b" id="sigue" hidden></button>
   <div id="copaM" hidden></div><p id="copaG" hidden></p><div class="jj"><button class="p" id="jugar">Jugar</button><button id="retos" type="button"></button></div><button id="vit" type="button" aria-label="Tus trofeos"></button>
   <ol class="como">
@@ -197,6 +196,6 @@ header .vj-ctl{box-sizing:border-box;height:44px}#nota[aria-pressed=false]{backg
 <div id="trof" hidden role="dialog" aria-modal="true" aria-label="Tus trofeos"><div><div id="trofC"></div><button class="b" id="trofX">Listo</button></div></div>
 <div id="fin" hidden role="dialog" aria-modal="true" aria-labelledby="finT"><div id="lluvia" aria-hidden="true"></div><div><div id="finT"></div><div id="finK"></div><div id="finM"></div><div id="finC" hidden></div><div id="finN" hidden></div><ul id="finS"></ul><button class="p" id="otra">Jugar otra</button><div class="dos"><button class="b" id="finEq">Cambiar equipo</button><button class="b" id="finMenu">Menú</button></div></div></div>
 <script src="../audio/chip.js?v=snake-audio-1"></script>
-<script src="app.js?v=202612291720"></script>
+<script src="app.js?v=202612291756"></script>
 </body>
 </html>
