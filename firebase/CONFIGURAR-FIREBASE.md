@@ -1354,3 +1354,55 @@ de servicio** → **Guardar**. La llave de GitHub no cambia.
 Sin el secreto el flujo igual valida las reglas, pero termina con un aviso
 amarillo «Reglas sin publicar» y hay que publicarlas a mano como siempre.
 Para cortarlo, borra el secreto en GitHub o la clave en Google Cloud.
+
+## 7. Multicanal (una vez)
+
+El servidor de Multicanal (`functions-multicanal/`) se publica solo desde
+GitHub («Publicar servidor de Multicanal» en la pestaña Actions) cuando un
+cambio suyo llega a `main`. Va aparte del de Pro Kingdoms y usa la misma llave
+de la sección 6. Antes de la primera vez:
+
+1. Activa tres servicios de Google Cloud con
+   [este enlace](https://console.cloud.google.com/flows/enableapi?apiid=secretmanager.googleapis.com,cloudtasks.googleapis.com,cloudscheduler.googleapis.com&project=mi-pagina-pro)
+   (Secret Manager, Cloud Tasks y Cloud Scheduler).
+2. En [IAM](https://console.cloud.google.com/iam-admin/iam?project=mi-pagina-pro),
+   lápiz junto a `github-reglas@…` → **Agregar otro rol**, tres veces:
+   **Administrador de Secret Manager**, **Administrador de Cloud Tasks** y
+   **Administrador de Cloud Scheduler** → **Guardar**.
+3. Actions → «Publicar servidor de Multicanal» → **Run workflow** sobre `main`.
+   Al final revisa cada pieza. Si alguna sale en `false`, a la cuenta
+   `947244697252-compute@developer.gserviceaccount.com` le falta un permiso:
+   - `llave`: **Usuario con acceso a secretos de Secret Manager**.
+   - `archivos`: **Administrador de objetos de almacenamiento**.
+   - `trabajos`: **Encolador de Cloud Tasks** y **Usuario de cuentas de
+     servicio**.
+4. Registra **una app por red**: con ella conectan sus canales todos los
+   grupos, sin ver claves. En cada una agrega la dirección de redirección
+   `https://paginita-pro.cl/multicanal/conectar.html`. Después entra a
+   Multicanal con tu cuenta de administración → **Apps del sitio**
+   (`multicanal.html#/sitio`), pega las claves y guarda. Mientras «Abierta a
+   todos» esté sin marcar, solo tú puedes conectar; los demás ven
+   «Próximamente». No hay que publicar nada para abrir una red.
+   - **YouTube** (Google Cloud): activa YouTube Data API v3 y YouTube
+     Analytics API, publica la pantalla de consentimiento y pide la
+     [verificación](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification).
+     En modo de prueba entran 100 personas que tú agregas y el permiso vence
+     cada 7 días; publicada sin verificar, avisa y admite 100 en total.
+   - **TikTok**: app «Web» con Login Kit y Content Posting API. Hasta que la
+     aprueben, solo Sandbox (10 cuentas). Publicar directo en cuentas
+     públicas pide además una
+     [auditoría](https://developers.tiktok.com/docs/en/content-sharing-guidelines),
+     que rechaza herramientas de uso privado.
+   - **Meta** (Instagram y Facebook): acceso avanzado de cada permiso
+     (App Review) y
+     [verificación del negocio](https://developers.facebook.com/documentation/development/graph-api/overview/access-levels).
+     Antes, solo entran quienes tienen un rol en la app.
+
+La llave `MULTICANAL_LLAVE` la crea el flujo la primera vez y vive en Secret
+Manager. **No la borres ni la cambies**: con otra, los grupos tendrían que
+volver a conectar todas sus cuentas y pegar otra vez sus claves.
+
+**Costo**: con poco uso, casi todo cabe en la capa gratis (el reloj que corre
+cada minuto incluido). Lo que crece es subir videos: por eso hay topes de 3 GB
+diarios por grupo y 25 GB entre todos (`LIMITS` en
+`functions-multicanal/src/grupos.js`).

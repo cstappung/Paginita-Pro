@@ -1,0 +1,94 @@
+# Multicanal — notes for Claude
+
+Run several video channels (YouTube, TikTok, Instagram, Facebook) as a group:
+upload once to many, schedule, see the numbers together. Page in **Spanish**.
+It came from a desktop app of the owner; it is the site's **only app with a
+real server**, because platform tokens can never reach a browser.
+
+| Piece | Where |
+|---|---|
+| Page and sign-in | `multicanal.html`, `multicanal/estilo.css`, `colabtex/src/multicanal-main.js` |
+| Screens | `colabtex/src/multicanal/`: `app.js` (router, dashboard, posts, channels, brands), `claves.js` (site apps, a group's own keys), `grupos.js` (entry, invite, people), `compose.js` (publish), `subida.js`, `api.js`, `ui.js` (`h()`), `chart.js` |
+| Server | `functions-multicanal/` (ESM): `src/app.js` routes, `grupos.js` membership, `store.js` data + encryption, `publisher.js`, `sync.js`, `clock.js`, `platforms/*`, `buffer.js`, `salud.js` |
+| Public pages reviewed by TikTok/Google | `multicanal/index.html`, `condiciones.html`, `privacidad.html` |
+| Deploy | `firebase-multicanal.json`, `.github/workflows/multicanal-firebase.yml`; manual setup in `firebase/CONFIGURAR-FIREBASE.md` §7 |
+
+Words: a **grupo de canales** is the shared space; a **marca** is a filter of
+channels inside it (the desktop app called those «grupos»; never mix them).
+
+## Rules that must not regress
+
+- **The browser never touches the base.** `multicanal/` is closed in both rules
+  files; everything goes through the HTTP function with the Firebase ID token.
+  Guest (anonymous) sessions are refused. CORS lists the site's origins only.
+- **A group is an `AsyncLocalStorage` scope** (`inGroup(gid, fn)` in
+  `cloud.js`). `cloud.*` is that group's data and throws without one;
+  `shared.*` is global. Every route under `/g/<gid>` passes `groupFor`, which
+  answers 404 to outsiders. New data goes through `cloud.*`.
+- **Everybody in a group can do everything** (owner's request): upload, stats,
+  channels, keys, invites. Only `owner` removes people or deletes the group.
+  Owner leaves → the longest-standing member inherits. Kicking also voids the
+  invite link, otherwise the person walks back in. Links last 7 days.
+- **Secrets are write-only.** `state` says whether a secret is saved, never its
+  value. Tokens and keys are sealed with `MULTICANAL_LLAVE` (AES-GCM) and the
+  AAD carries group + place, so a copied row does not open elsewhere. The
+  workflow creates that key once, only on a 404: a new key loses everything.
+- **One app per network for the whole site** («como Buffer»): people press
+  «Conectar», log in and allow; they never see keys. A site admin
+  (`admins/<uid>`) saves them in `#/sitio` → `multicanal/sitio/<platform>`,
+  sealed. While `open` is false only admins can connect (for tests and the
+  review videos) and everyone else sees «Próximamente»: turning a network on
+  is a checkbox, not a deploy. Instagram and Facebook share the Meta app.
+- A group **may** paste its own keys («Claves», optional): `pickApp` prefers
+  them for new connections. **Each channel remembers its `app`** (`sitio` or
+  `grupo`) and renews with those keys only; a token never renews with another
+  app's. Changing the app id demands the secret again (`mergeKeys`).
+- YouTube allows **100 uploads a day per app**, now shared by every group:
+  `LIMITS.youtube` caps each one (`spendYoutube`).
+- **Connecting an account:** the platform returns to the static page
+  `multicanal/conectar.html` (registered at each platform: **do not move it**),
+  which hands the code to the app, and the app sends it with the session. Only
+  the person who started may finish, once, within 15 minutes; otherwise someone
+  could send their link and get a stranger's channel into their group.
+- **Documents are stored as JSON text** (`{ j, sort?, file_id?, at? }`): RTDB
+  drops nulls and empty arrays. Fields used in queries are copied outside and
+  need `.indexOn` in the rules.
+- `db.change(place, fn)` is a transaction: `fn` runs more than once, first
+  **blind with null**. No side effects in it, and treat null as «unknown».
+- **Never publish twice.** Tasks have `maxAttempts: 1`; a target that was cut
+  off ends in error with a warning, it is not retried alone.
+  `multicanal/agenda/<gid>~<post>` only wakes the clock; the post decides.
+- **Spending brakes** live in `LIMITS` (`grupos.js`): groups per person,
+  people, channels, brands, GB per group and per day. Uploads declare their
+  size first and the storage session accepts only that size. A group nobody
+  opened in 30 days stops syncing.
+- Function names are lowercase; `multicanaltrabajo` is invoked only by the
+  project's compute account. The TZ is Santiago: days would cut at 21:00.
+- **Two codebases, two configs.** Deploy with `--config
+  firebase-multicanal.json`; never add this one to `firebase.json`, or each
+  workflow would need the other's dependencies.
+- If what is stored, who sees it or for how long changes, **update
+  `privacidad.html` in the same PR**: TikTok and Google review it.
+- Text people wrote (channel, brand, group, file names, server errors that
+  quote them) needs `translate: 'no'`; `toast(msg, true)` for toasts.
+  In `h()`, `translate` is set as an attribute: as a property, `'no'` is true.
+
+## Testing
+
+```
+cd functions-multicanal && npm ci
+npm test              # memory cloud + fake platforms, ~6 s
+npm run prueba        # real emulators end to end (needs Java)
+```
+
+`colabtex/tests/multicanal.test.cjs` (in `test:juegos`) checks the page's
+wiring and the closed rules. To see the page with data: `npm run llave`, start
+the emulators with that config, `npm start` in `colabtex/`, and open the page
+with `window.__FIREBASE_EMU = { auth: "http://127.0.0.1:9099", db:
+["127.0.0.1", 9000], storage: ["127.0.0.1", 9199] }` set before it loads.
+`POST /g/<gid>/api/import` takes a desktop export: the easy way to seed
+channels with history. The console's «unsafe header "Range"» is only the
+Storage emulator.
+
+`GET /api/salud` (no session, cached 10 min) says which piece fails: `llave`,
+`archivos`, `sonido`, `trabajos`.

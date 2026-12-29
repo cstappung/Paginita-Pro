@@ -26,7 +26,8 @@ Read before touching `firebase/database.rules.json`, `storage.rules`, or adding 
   dozens of «debía denegarse» fail falsely). The storage emulator does not
   stop on a syntax error, it only prints `… storage.rules:<line>`; the
   workflow greps that.
-- **The only server code is `functions/`** (Cloud Function `prokingdoms`,
+- **Server code is `functions-multicanal/`** (Multicanal, `multicanal.md`: node
+  `multicanal/`, closed to the web) **and `functions/`** (Cloud Function `prokingdoms`,
   Blaze plan). `.github/workflows/funciones-firebase.yml` deploys it when
   `functions/`, `firebase.json` or a file copied by `prepara.js` changes on
   `main`, with the same secret as the rules plus the role «Usuario de cuentas

@@ -1,0 +1,107 @@
+import { openAsBlob } from 'node:fs';
+import { saveDaily, saveVideos, updateChannel, day } from '../store.js';
+import { call, qs, sleep, AppError } from '../http.js';
+import * as buffer from '../buffer.js';
+import * as instagram from './instagram.js';
+
+// Facebook usa la misma app de Meta y el mismo inicio de sesión que Instagram.
+export { isConfigured, authUrl, connect } from './instagram.js';
+
+const NAME = 'Facebook';
+const { API, tokenOf, endDay } = instagram;
+const VIDEO_API = API.replace('graph.', 'graph-video.');
+const WAIT = Number(process.env.MULTICANAL_POLL ?? 5000);
+
+export async function sync(channel) {
+  if (buffer.linkOf(channel)) return buffer.sync(channel);
+  const access_token = tokenOf(channel);
+  const id = channel.external_id;
+  const p = await call(NAME, qs(`${API}/${id}`, { fields: 'name,followers_count,picture{url}', access_token }));
+  await updateChannel(channel.id, { name: p.name, avatar: p.picture?.data?.url ?? null, followers: p.followers_count ?? null });
+
+  const rows = new Map();
+  // Cada consulta admite hasta 90 días. Meta solo entrega estadísticas de páginas con 100 o más me gusta: antes de eso no es un error, no hay datos.
+  const metric = async (name, use) => {
+    for (const [since, until] of [[-178, -89], [-89, 1]]) {
+      let r;
+      try { r = await call(NAME, qs(`${API}/${id}/insights`, { metric: name, period: 'day', since: day(since), until: day(until), access_token })); }
+      catch (e) { if (e.code === 100) return; throw e; }
+      for (const v of r.data?.[0]?.values ?? []) {
+        const date = endDay(v.end_time);
+        if (typeof v.value === 'number' && date < day()) use(rows.get(date) ?? rows.set(date, { date }).get(date), v.value);
+      }
+    }
+  };
+  await Promise.all([
+    metric('page_media_view', (r, v) => { r.views = v; }),
+    metric('page_post_engagements', (r, v) => { r.interactions = v; }),
+    metric('page_daily_follows_unique', (r, v) => { r.won = v; }),
+    metric('page_daily_unfollows_unique', (r, v) => { r.lost = v; }),
+  ]);
+  await saveDaily(channel.id, [...rows.values()].map((r) => ({ ...r, followersDelta: r.won == null ? null : r.won - (r.lost ?? 0) })));
+
+  const { data } = await call(NAME, qs(`${API}/${id}/videos`, {
+    type: 'uploaded', fields: 'id,title,description,permalink_url,picture,created_time,views,published,likes.limit(0).summary(true),comments.limit(0).summary(true)', limit: '25', access_token,
+  }));
+  await saveVideos(channel.id, data.filter((v) => v.published !== false).map((v) => ({
+    id: v.id, title: v.title || v.description?.split('\n')[0] || 'Sin texto', url: link(v.permalink_url), thumb: v.picture,
+    publishedAt: Date.parse(v.created_time), views: v.views, likes: v.likes?.summary?.total_count, comments: v.comments?.summary?.total_count,
+  })));
+}
+
+const link = (url) => (url ? new URL(url, 'https://www.facebook.com').href : null);
+
+export function validate(post, o, channel, bufferSettings) {
+  if (!['public', 'draft'].includes(o.visibility)) return 'Elige si el video se publica o queda como borrador en Facebook.';
+  if (!buffer.linkOf(channel)) return;
+  if (o.visibility === 'draft') return 'Esta página está conectada con Buffer, que no guarda borradores en Facebook. Elige publicar en la página.';
+  if ((o.text || post.description).length > 5000) return 'Con Buffer, el texto de Facebook admite hasta 5.000 caracteres.';
+  return buffer.validate(post, o, bufferSettings);
+}
+
+export async function publish({ channel, post, options, filePath, onProgress, onProcessing }) {
+  if (buffer.linkOf(channel)) return buffer.publish({ channel, post, options, filePath, onProgress, onProcessing });
+  const access_token = tokenOf(channel);
+  const headers = { Authorization: `OAuth ${access_token}` };
+  const url = `${VIDEO_API}/${channel.external_id}/videos`;
+  const send = (data) => {
+    const body = new FormData();
+    for (const [k, v] of Object.entries(data)) body.append(k, v);
+    return call(NAME, url, { method: 'POST', headers, body });
+  };
+  const start = await send({ upload_phase: 'start', file_size: String(post.size) });
+  const blob = await openAsBlob(filePath);
+  let from = Number(start.start_offset);
+  let to = Number(start.end_offset);
+  let failures = 0;
+  while (from < to) {
+    try {
+      const r = await send({ upload_phase: 'transfer', upload_session_id: start.upload_session_id, start_offset: String(from), video_file_chunk: blob.slice(from, to) });
+      from = Number(r.start_offset);
+      to = Number(r.end_offset);
+      failures = 0;
+      onProgress(Math.min(99, Math.round((from / post.size) * 100)));
+    } catch (e) {
+      if (e.code !== 'network' || ++failures > 5) throw e; // el mismo trozo se puede reenviar sin duplicarlo
+      await sleep(1000 * 2 ** failures);
+    }
+  }
+  const draft = options.visibility === 'draft';
+  await send({
+    upload_phase: 'finish', upload_session_id: start.upload_session_id, title: options.title || post.title, description: options.text || post.description || post.title,
+    published: String(!draft), ...(draft && { unpublished_content_type: 'DRAFT' }),
+  });
+  onProgress(100);
+  onProcessing();
+
+  // El video ya quedó entregado: desde aquí un problema de lectura no debe invitar a subirlo otra vez.
+  let permalink = null;
+  for (let i = 0; i < 60; i++) {
+    const v = await call(NAME, qs(`${API}/${start.video_id}`, { fields: 'permalink_url,status', access_token })).catch(() => ({}));
+    permalink = link(v.permalink_url) ?? permalink;
+    if (v.status?.video_status === 'error') throw new AppError('Facebook recibió el video, pero no pudo procesarlo. Revisa el formato.', 502);
+    if (v.status?.video_status === 'ready') return { url: permalink, note: draft ? 'Quedó como borrador en tu página. Publícalo desde Meta Business Suite.' : null };
+    await sleep(WAIT);
+  }
+  return { url: permalink, note: 'Facebook recibió el video y todavía lo está procesando.' };
+}
