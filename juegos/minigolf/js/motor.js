@@ -1,5 +1,5 @@
 /* ============================================================
-   MINIGOLF PRO — el motor (física, reglas y marcador)
+   PRO GOLFITO — el motor (física, reglas y marcador)
 
    Qué hace: decide TODO lo que pasa en una partida. No toca la pantalla ni
    la red, así que corre igual en el navegador, en la sala y en Node (tests).

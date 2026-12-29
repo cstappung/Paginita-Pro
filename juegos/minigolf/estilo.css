@@ -1,4 +1,4 @@
-/* MINIGOLF PRO — la piel de la interfaz. La pista se dibuja en el <canvas>;
+/* PRO GOLFITO — la piel de la interfaz. La pista se dibuja en el <canvas>;
    aquí van las barras, el menú y las tarjetas. Todo mide con 100dvh y las
    zonas seguras (`safe-area`) para que ninguna muesca tape un botón. */
 *{box-sizing:border-box;margin:0}
@@ -168,6 +168,8 @@ tr.ido{opacity:.5}
   #menu{padding:0;align-items:flex-end}
   .panel{width:100%;border-radius:24px 24px 0 0;max-height:min(86%,calc(100% - 56px - env(safe-area-inset-top)))}
   .panel header{padding:12px 18px 10px;display:flex;align-items:baseline;gap:10px}
+  .panel header h1{white-space:nowrap}
+  .panel header p{font-size:13px}
   h1{font-size:25px}
   .cuerpo{padding:2px 16px 10px}
   .panel footer{padding:10px 16px calc(12px + env(safe-area-inset-bottom))}

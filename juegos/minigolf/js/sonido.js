@@ -1,5 +1,5 @@
 /* ============================================================
-   MINIGOLF PRO — el sonido
+   PRO GOLFITO — el sonido
 
    Qué hace: fabrica todos los efectos y la música con WebAudio, sin bajar
    ningún archivo (por eso el juego pesa tan poco). Va después de volumen.js,

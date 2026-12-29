@@ -1234,7 +1234,7 @@ const REGLAS = {
     ]
   },
   minigolf: {
-    lema: "Mete la bola con menos golpes que nadie, en 54 mapas de seis mundos.",
+    lema: "Minigolf: mete la bola con menos golpes que nadie, en 54 mapas de seis mundos.",
     secciones: [
       ["El objetivo", "Lleva la bola de la salida al hoyo con la <b>menor cantidad de golpes</b>. Se juega por turnos: un golpe cada uno. Al final del recorrido gana quien suma menos. El <b>par</b> es lo que se espera de cada hoyo."],
       ["Cómo se pega", lista([
@@ -1250,11 +1250,11 @@ const REGLAS = {
       ])],
       ["Dificultad", "Elige <b>qué mapas salen</b>; la bola se comporta siempre igual." + lista([
         "<b>Fácil</b>: caminos anchos y pocos obstáculos a la vez.",
-        "<b>Normal</b>: atajos arriesgados, desniveles y piezas que se combinan.",
-        "<b>Experto</b>: mapas largos y angostos, bordes sin baranda y trampas en cadena.",
+        "<b>Normal</b>: recorridos por tramos, con atajos arriesgados y piezas que se combinan (viento sobre hielo, rampas que caen en barro).",
+        "<b>Experto</b>: los mapas más largos, con varios pisos, bifurcaciones, bordes sin baranda y trampas en cadena.",
         "<b>En subida</b>: parte con mapas fáciles y termina con los expertos."
       ])],
-      ["Los escenarios", "La <b>gira mundial</b> sortea hoyos de los seis mundos: Jardín del Molino, Isla Pirata, Volcán Perdido, Cumbre Nevada, Feria Nocturna y Estación Orbital. También se puede jugar uno solo: 3 hoyos de una dificultad, o hasta 9 en subida. Hay molinos, tubos, cañones, géiseres, hielo, cintas, topes de pinball, imanes y portales."],
+      ["Los escenarios", "La <b>gira mundial</b> sortea hoyos de los seis mundos: Jardín del Molino, Isla Pirata, Volcán Perdido, Cumbre Nevada, Feria Nocturna y Estación Orbital. También se puede jugar uno solo: 3 hoyos de una dificultad, o hasta 9 en subida. Hay molinos, tubos, cañones, géiseres, viento, hielo, barro, cintas, topes de pinball, imanes y portales."],
       ["Castigos y límites", lista([
         "Agua, lava o caerse de la pista: <b>un golpe más</b> y la bola vuelve a donde estaba.",
         "El máximo por hoyo es el <b>par más 5</b> golpes (y nunca menos de 8).",

@@ -1,4 +1,6 @@
-# Minigolf Pro — notes for Claude
+# PRO GOLFITO — notes for Claude
+
+Called «Minigolf Pro» until 2026-12-29; the id is still `minigolf`.
 
 Room game of Juegos (id `minigolf`, 2 to 8, individual or teams) plus a
 practice against bots or with friends on the same device. The shared

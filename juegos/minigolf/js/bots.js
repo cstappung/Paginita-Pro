@@ -1,5 +1,5 @@
 /* ============================================================
-   MINIGOLF PRO — los rivales automáticos
+   PRO GOLFITO — los rivales automáticos
 
    Qué hace: elige el golpe de un bot. Cómo: prueba muchos golpes en la MISMA
    física del juego (no adivina, simula), mira dónde quedaría la bola y se
@@ -23,8 +23,12 @@
   const PASO = 0.25;                        // tamaño del cuadro del mapa de distancias
 
   /* Mapa de distancias al hoyo (Dijkstra sobre una cuadrícula). Se guarda en el propio hoyo. */
-  function mapa(H) {
-    if (H.dist) return H.dist;
+  function mapa(H, pisados) {
+    /* cada puerta cerrada es un muro, y la meta pasa a ser su botón (que cuesta lo que falta desde ahí con la puerta abierta) */
+    const cerradas = H.cosas.filter(c => c.t === "puerta" && pisados && !pisados[c.id]), llave = cerradas.map(c => c.id).join() || "-";
+    const D0 = H.dist || (H.dist = {}); if (D0[llave]) return D0[llave];
+    const metas = [];
+    for (const c of cerradas) { const m = mapa(H, Object.assign({}, pisados, { [c.id]: 1 })); for (const b of H.cosas) if (b.t === "boton" && b.id === c.id) metas.push([m.D[m.idx(b.x, b.y)] + 1, b.x, b.y]); }
     const x0 = H.bb[0] - 0.5, y0 = H.bb[1] - 0.5, nx = Math.ceil((H.bb[2] - x0 + 0.5) / PASO), ny = Math.ceil((H.bb[3] - y0 + 0.5) / PASO);
     /* dos pisos por cuadro: el de arriba (0 .. N-1) y, donde pasa un puente, el que queda debajo (N .. 2N-1) */
     const N = nx * ny, D = new Float64Array(2 * N).fill(1e9), tipo = new Uint8Array(2 * N), alto = new Float64Array(2 * N), doble = new Uint8Array(N);
@@ -37,6 +41,11 @@
     }
     const R = H.rej, cerca = (x, y) => (R.c[Math.floor((y - R.y0) / R.G) * R.nx + Math.floor((x - R.x0) / R.G)] || { m: [] }).m, de = new Int32Array(2 * N).fill(-1);
     const cruza = (ax, ay, bx, by, h) => {  // ¿hay una baranda entre estos dos cuadros? (desde la altura `h`, una más baja se pasa por encima)
+      for (const c of cerradas) {
+        const rx = bx - ax, ry = by - ay, sx = c.b[0] - c.a[0], sy = c.b[1] - c.a[1], den = rx * sy - ry * sx; if (Math.abs(den) < 1e-12) continue;
+        const t = ((c.a[0] - ax) * sy - (c.a[1] - ay) * sx) / den, u = ((c.a[0] - ax) * ry - (c.a[1] - ay) * rx) / den;
+        if (t >= 0 && t <= 1 && u >= -0.05 && u <= 1.05) return true;
+      }
       const l1 = cerca(ax, ay), l2 = cerca(bx, by);          // solo las barandas de esos dos cuadros de la rejilla
       for (const m of l1 === l2 ? l1 : l1.concat(l2)) {
         if (m.circ || m.libre) continue;
@@ -51,6 +60,7 @@
     for (const c of H.cosas) if (c.t === "riel") (atajos[idx(c.sal.x, c.sal.y)] = atajos[idx(c.sal.x, c.sal.y)] || []).push([idx(c.x, c.y), 1.5]);
       else if (c.t === "salto" && c.ux != null) { const v = 2 * c.vz / H.G * 0.75 * c.v, a = idx(c.x + c.ux * v, c.y + c.uy * v); (atajos[a] = atajos[a] || []).push([idx(c.x, c.y), 1]); }
     const cola = [[0, idx(H.hoyo[0], H.hoyo[1])]]; D[cola[0][1]] = 0;
+    for (const [d, x, y] of metas.sort((a, b) => a[0] - b[0])) { const q = idx(x, y); if (d < D[q]) { D[q] = d; cola.push([d, q]); } }     // de menor a mayor: el montón queda bien armado
     while (cola.length) {                   // montón binario mínimo hecho a mano
       const top = cola[0], ult = cola.pop(); if (cola.length) { cola[0] = ult; let i = 0; for (;;) { let k = 2 * i + 1; if (k >= cola.length) break; if (k + 1 < cola.length && cola[k + 1][0] < cola[k][0]) k++; if (cola[i][0] <= cola[k][0]) break; [cola[i], cola[k]] = [cola[k], cola[i]]; i = k; } }
       const [d, q] = top; if (d > D[q]) continue;
@@ -69,24 +79,24 @@
     }
     /* el cuadro donde está una bola: bajo un puente cuenta el piso de abajo */
     const donde = (x, y, z) => { const q = idx(x, y); return doble[q] && z != null && z < alto[q] - 0.2 ? q + N : q; };
-    return (H.dist = { D, idx: donde, de, cx: q => cx(q % N % nx), cy: q => cy(Math.floor(q % N / nx)) });
+    return (D0[llave] = { D, idx: donde, de, cx: q => cx(q % N % nx), cy: q => cy(Math.floor(q % N / nx)) });
   }
   /* El punto que queda `l` pasos más adelante por el camino al hoyo: hacia allá mira la cámara. */
-  function adelante(H, x, y, l, z) {
-    const m = mapa(H); let q = m.idx(x, y, z); const d0 = m.D[q]; if (d0 > 1e8) return H.hoyo;
+  function adelante(H, x, y, l, z, pisados) {
+    const m = mapa(H, pisados); let q = m.idx(x, y, z); const d0 = m.D[q]; if (d0 > 1e8) return H.hoyo;
     while (m.de[q] >= 0 && d0 - m.D[q] < l) q = m.de[q];
     return [m.cx(q), m.cy(q)];
   }
   /* Distancia por la pista desde (x, y), afinada en línea recta cuando ya está al lado. */
-  function falta(H, x, y, z) {
-    const m = mapa(H), d = m.D[m.idx(x, y, z)], r = Math.sqrt((x - H.hoyo[0]) ** 2 + (y - H.hoyo[1]) ** 2);
+  function falta(H, x, y, z, pisados) {
+    const m = mapa(H, pisados), d = m.D[m.idx(x, y, z)], r = Math.sqrt((x - H.hoyo[0]) ** 2 + (y - H.hoyo[1]) ** 2);
     return r < 1.2 && d < 2.5 ? r : d > 1e8 ? 200 + r : d;
   }
 
   /* Va cediendo el paso (`yield`) y al final devuelve { dx, dy, f, k }. */
   function* plan(H, bolas, mundo, yo, k0, nivel, azar, equipo) {
     const N = NIVELES[nivel] || NIVELES.medio, b = bolas[yo], cands = [];
-    const parte = falta(H, b.x, b.y, b.z);
+    const parte = falta(H, b.x, b.y, b.z, mundo.b || {});
     const hx = H.hoyo[0] - b.x, hy = H.hoyo[1] - b.y, hd = Math.sqrt(hx * hx + hy * hy) || 1;
     /* direcciones interesantes: el hoyo, las bocas de los tubos, los botones y las piezas que lanzan */
     const miras = [[hx / hd, hy / hd]];
@@ -95,7 +105,7 @@
     const prueba = (dx, dy, f, k) => {
       const l = Math.sqrt(dx * dx + dy * dy); dx = Math.round(dx / l * 1e5) / 1e5; dy = Math.round(dy / l * 1e5) / 1e5; f = Math.round(Math.max(0.02, Math.min(1, f)) * 1000) / 1000;
       const S = M.simula(H, bolas, mundo, yo, { dx, dy, f, k }, M.HZ * 11), q = S.bolas[yo];
-      let v = q.d ? -10 : falta(H, q.x, q.y, q.z);                              // cuánto faltaría después de este golpe
+      let v = q.d ? -10 : falta(H, q.x, q.y, q.z, S.m.b);                              // cuánto faltaría después de este golpe
       if (q.out) v = parte + 4;                                            // al agua: golpe perdido y castigo
       if (!q.d) for (const c of H.cosas) if (c.t === "puerta") { if (!mundo.b[c.id] && S.m.b[c.id]) v -= 6; }
       if (S.m.e === yo && mundo.e < 0) v -= 0.6;                           // la estrella vale un poquito

@@ -1,4 +1,4 @@
-/* Minigolf Pro: un hoyo de verdad con cuatro bolas; la tarjeta es el molino
+/* PRO GOLFITO: un hoyo de verdad con cuatro bolas; la tarjeta es el molino
    del jardín y el banner, la Isla Pirata. Los golpes los da el propio juego. */
 const css = "#menu,#barra,#pie,#cartel,#pista-ayuda,#hoja,#estado,.i18n-flota{display:none!important}";
 const prepara = (campo, idx, zoom) => async s => {
@@ -20,4 +20,4 @@ const pega = s => s.ev(() => {
   __minigolf.pega(mejor);
 });
 const cuadro = (s, t, i) => i === 8 ? pega(s) : 0;
-module.exports = { minigolf: { url: "juegos/minigolf/index.html", vista: [800, 600], dpr: 1.2, dur: 5, foto: 1.2, css, prepara: prepara("jardin", 2), cuadro } };
+module.exports = { minigolf: { url: "juegos/minigolf/index.html", vista: [800, 600], dpr: 1.2, dur: 5, foto: 1.75, css, prepara: prepara("jardin", 2), cuadro } };

@@ -181,9 +181,9 @@ export const SOLOS = [
     url: "juegos/cantapollo/index.html", reglas: "cantapollo",
     lema: "Interroga a un pollo automático, o siéntate tú en la silla y aguanta.",
     modos: ["De detective", "De pollo"] },
-  { id: "bots-minigolf", tipo: "bots", juego: "minigolf", nombre: "Minigolf Pro · contra bots", genero: "Deporte", icono: "⛳", alta: "2026-12-29",
+  { id: "bots-minigolf", tipo: "bots", juego: "minigolf", nombre: "PRO GOLFITO · contra bots", genero: "Deporte", icono: "⛳", alta: "2026-12-29",
     url: "juegos/minigolf/index.html", reglas: "minigolf",
-    lema: "Seis mundos y 54 mapas, fáciles, normales y expertos, contra bots o con más gente en el mismo aparato.",
+    lema: "Minigolf en seis mundos y 54 mapas, fáciles, normales y expertos, contra bots o con más gente en el mismo aparato.",
     modos: ["Individual", "Mejor bola", "Una bola por equipo"] },
   /* Pro BoxHead solo: era una práctica sin tabla (bots-boxhead); desde la fase 2
      de la mega actualización es del Solo Club, con una tabla por mapa del nivel

@@ -1,5 +1,5 @@
 /* ============================================================
-   MINIGOLF PRO — el paisaje (Canvas 2D)
+   PRO GOLFITO — el paisaje (Canvas 2D)
 
    Qué hace: dibuja un hoyo visto desde arriba, un poco inclinado, de modo que
    las barandas, las rampas y los edificios tengan costado y sombra.

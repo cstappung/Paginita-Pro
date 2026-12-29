@@ -515,7 +515,7 @@ hora del servidor). No hay nodo nuevo: frases, dibujos (texto codificado, en
 `$otro`. Se publican solas al fusionar en `main` (workflow «Publicar reglas de
 Firebase»); sin eso, la sala no se puede crear.
 
-### ⚠ Minigolf Pro pide publicar otra vez (2026-12-29)
+### ⚠ PRO GOLFITO pide publicar otra vez (2026-12-29)
 
 `'minigolf'` entra en la lista del campo `juego` de `partidas`, en la de
 `logros` y en la de `jugadas/$n/at` (los 45 segundos por golpe se juzgan con la

@@ -1,4 +1,4 @@
-/* Minigolf Pro: el motor (juegos/minigolf/js/motor.js), los hoyos, los bots y
+/* PRO GOLFITO: el motor (juegos/minigolf/js/motor.js), los hoyos, los bots y
    el camino por la sala. La física tiene que dar LO MISMO en todas partes:
    de eso depende que dos pantallas vean la bola en el mismo sitio. */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),esbuild=require('esbuild');

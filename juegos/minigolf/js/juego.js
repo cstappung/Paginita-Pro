@@ -1,5 +1,5 @@
 /* ============================================================
-   MINIGOLF PRO — la pantalla
+   PRO GOLFITO — la pantalla
 
    Qué hace: junta las piezas. El motor (motor.js) dice qué pasa, mundo.js
    dibuja el hoyo, bots.js piensa por los rivales y sonido.js suena; este
@@ -68,7 +68,7 @@
     const bb = V.bb, f = cabe(bb), cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2;
     if (entera() || todo) { meta.q = Math.min(f, 112); meta.x = cx; meta.y = cy; }
     else {                                                                                // no cabe entera: se sigue la bola mirando hacia donde sigue el camino
-      meta.q = QMIN(); const b = foco(), p = V.proy(b.x, b.y, b.z), ad = B.adelante(H, b.x, b.y, 7, b.z), h = V.proy(ad[0], ad[1], M.suelo0(H, ad[0], ad[1])), W2 = libre.w / meta.q / 2, H2 = libre.h / meta.q / 2;
+      meta.q = QMIN(); const b = foco(), p = V.proy(b.x, b.y, b.z), ad = B.adelante(H, b.x, b.y, 7, b.z, mundo && mundo.b || {}), h = V.proy(ad[0], ad[1], M.suelo0(H, ad[0], ad[1])), W2 = libre.w / meta.q / 2, H2 = libre.h / meta.q / 2;
       const dx = h[0] - p[0], dy = h[1] - p[1]; let x = p[0] + lim(dx * 0.6, -W2 * 0.62, W2 * 0.62), y = p[1] + lim(dy * 0.6, -H2 * 0.62, H2 * 0.62);
       const m = 0.5; x = bb[2] - bb[0] + 2 * m < 2 * W2 ? cx : lim(x, bb[0] - m + W2, bb[2] + m - W2); y = bb[3] - bb[1] + 2 * m < 2 * H2 ? cy : lim(y, bb[1] - m + H2, bb[3] + m - H2);
       meta.x = x; meta.y = y;
@@ -380,7 +380,7 @@
   const DEF = { campo: "gira", hoyos: 6, variante: "individual", dificultad: "normal", bots: 2, amigos: 1, nivel: "auto", piel: 1 };
   let R = Object.assign({}, DEF, lee("receta", {}));
   const NIVEL_AUTO = { facil: "facil", normal: "medio", experto: "dificil", mixta: "medio" };
-  const DIFTXT = { facil: "Mapas amables: caminos anchos y uno o dos obstáculos a la vez.", normal: "Mapas con atajos arriesgados, desniveles y piezas que se combinan.", experto: "Mapas largos y angostos, con bordes sin baranda y trampas en cadena.", mixta: "Parte con mapas fáciles y termina con los expertos." };
+  const DIFTXT = { facil: "Mapas amables: caminos anchos y uno o dos obstáculos a la vez.", normal: "Recorridos por tramos: atajos arriesgados, desniveles, viento, hielo y barro combinados.", experto: "Los más largos: varios pisos, bifurcaciones, bordes sin baranda y trampas en cadena.", mixta: "Parte con mapas fáciles y termina con los expertos." };
   function menu() {
     olvida(); G = null; ver = est = null; anim = bot = apunta = null; fase = "menu"; app.dataset.vista = "menu"; $("hoja").hidden = true; $("cartel").className = ""; $("pista-ayuda").hidden = true; confeti.length = 0; estado(); pintaMenu(); escaparate();
   }
@@ -391,7 +391,7 @@
     const x = $("menu"), eq = R.variante !== "individual", tot = R.amigos + R.bots, mun = Object.entries(M.CAMPOS), topeH = M.largosDe(R); if (!topeH.includes(R.hoyos)) R.hoyos = topeH.includes(6) ? 6 : topeH[topeH.length - 1];
     const sc = (x.querySelector(".cuerpo") || {}).scrollTop || 0, foc = document.activeElement && x.contains(document.activeElement) ? document.activeElement.dataset : null;
     const paso = (k, t, a, b, s) => `<div class="paso"><span>${t}<small>${s}</small></span><button type="button" data-p="${k}" data-d="-1" aria-label="Menos" ${R[k] <= a ? "disabled" : ""}>−</button><b>${R[k]}</b><button type="button" data-p="${k}" data-d="1" aria-label="Más" ${R[k] >= b || tot >= 8 ? "disabled" : ""}>+</button></div>`;
-    x.innerHTML = `<div class="panel"><header><h1>Minigolf <em>Pro</em></h1><p>${mun.reduce((t, m) => t + m[1].hoyos.length, 0)} mapas en 6 mundos</p></header><div class="cuerpo"><div>
+    x.innerHTML = `<div class="panel"><header><h1 translate="no">PRO <em>GOLFITO</em></h1><p>${mun.reduce((t, m) => t + m[1].hoyos.length, 0)} mapas de minigolf en 6 mundos</p></header><div class="cuerpo"><div>
       <h3>Escenario</h3><div class="mundos" role="radiogroup">${[["gira", { icono: "🌍", nombre: "Gira mundial", color: "#f2b632", lema: "Un poco de cada mundo" }], ...mun].map(([id, m]) => `<button type="button" role="radio" aria-checked="${R.campo === id}" data-k="campo" data-v="${id}" style="--c:${m.color}" title="${esc(m.lema)}"><i>${m.icono}</i><b>${esc(m.nombre)}</b></button>`).join("")}</div>
       <h3>Dificultad</h3>${seg("dificultad", Object.entries(M.DIFICULTADES).map(([k, d]) => [k, { facil: "🟢 ", normal: "🟡 ", experto: "🔴 ", mixta: "📈 " }[k] + d.nombre]))}<p class="nota">${DIFTXT[R.dificultad]}</p>
       <h3>Hoyos</h3>${seg("hoyos", topeH.map(n => [n, n]))}

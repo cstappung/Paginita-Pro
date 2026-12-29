@@ -103,7 +103,7 @@ for (const page of PAGES) {
   console.log(`stamp-version: cantapollo?v=${sello}`);
 }
 
-/* Minigolf Pro: guiones sueltos, todos con la misma huella; además la dirección con que lo abre la práctica no cambia. */
+/* PRO GOLFITO: guiones sueltos, todos con la misma huella; además la dirección con que lo abre la práctica no cambia. */
 {
   const dir = path.join(ROOT, "juegos/minigolf"), file = path.join(dir, "index.html");
   const huella = require("crypto").createHash("sha1");

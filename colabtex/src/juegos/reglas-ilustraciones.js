@@ -534,7 +534,7 @@ export const pollo=etapa=>{
  else{c=ave(90,150,'mal')+globo(20,30,150,'«¡Ya, ya!»')+barra(56,'Ablande',1,0,'#ff8a4c')+rect(200,112,250,78,'#8cddb322',C.verde,10)+txt(325,142,'📼 PISTA SEGURA',16,C.verde,'middle')+txt(325,170,'«Está bajo techo: SÍ»',17,'#fff','middle');}
  return svg(nombre,c);
 };
-/* Minigolf Pro: 0 la honda, 1 el molino, 2 el hoyo que escupe. */
+/* PRO GOLFITO: 0 la honda, 1 el molino, 2 el hoyo que escupe. */
 export const minigolf=etapa=>{
  const nombre=['El dedo tira hacia abajo y la flecha apunta hacia arriba','La bola espera frente a un molino cuyo túnel está abierto','Una bola lenta cae en el hoyo y una rápida pasa de largo'][etapa];
  const pista=(x,y,w,h)=>rect(x-7,y-7,w+14,h+14,'#f3e3bd','#a9743f',16)+rect(x,y,w,h,'#3fae55','#2c7f3d',11);

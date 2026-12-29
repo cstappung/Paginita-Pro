@@ -171,8 +171,8 @@ export const JUEGOS = {
     alta: "2026-12-25"
   },
   minigolf: {
-    nombre: "Minigolf Pro",
-    lema: "54 mapas en seis mundos: molinos, cañones, volcanes y portales, solos o en equipos",
+    nombre: "PRO GOLFITO",
+    lema: "Minigolf en 54 mapas y seis mundos: molinos, cañones, viento, hielo y portales, solos o en equipos",
     color: "#2fae66",
     minimo: 2,
     cupo: 8,
@@ -1595,7 +1595,7 @@ export function redCantapollo(p, js = jugadoresDe(p), listos = true) {
   return CP.reducir(jugadasDe(p), js.map(j => ({ uid: j.uid })), { semilla: p.semilla, ritmo: p.ritmo });
 }
 
-/* ---------- Minigolf Pro ----------
+/* ---------- PRO GOLFITO ----------
    El motor vive en `juegos/minigolf/js/motor.js` y llega por
    `globalThis.MinigolfMotor`, que deja puesto `minigolf.js`. Cada golpe se
    vuelve a simular aquí (con memoria), así que nadie puede inventar dónde

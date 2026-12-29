@@ -4,7 +4,7 @@ import MGM from "../../../juegos/minigolf/js/motor.js";
 /* El reductor de la sala (`redMinigolf` en motor.js) lo busca aquí. */
 globalThis.MinigolfMotor = globalThis.MinigolfMotor || MGM;
 
-/* Minigolf Pro: el cartero entre la sala y el juego.
+/* PRO GOLFITO: el cartero entre la sala y el juego.
 
    El juego vive en `juegos/minigolf/` como documento propio (también se
    juega ahí solo contra bots) y entra aquí en un iframe, igual que Clue.
@@ -86,7 +86,7 @@ export function crearMinigolf({ uid, jugar, terminar, mirando, ahora, inmersivo,
     aviso = document.createElement("p");
     aviso.className = "jg-minigolf-aviso"; aviso.setAttribute("role", "status"); aviso.hidden = true;
     frame = document.createElement("iframe");
-    frame.title = "Minigolf Pro: partida en línea";
+    frame.title = "PRO GOLFITO: partida en línea";
     frame.className = "jg-yemas-marco jg-minigolf-marco";
     frame.allow = "autoplay; fullscreen; gamepad";
     window.addEventListener("message", mensaje); window.addEventListener("resize", avisaPleno);

@@ -1,5 +1,5 @@
 /* ============================================================
-   MINIGOLF PRO — los campos (6 mundos × 6 hoyos)
+   PRO GOLFITO — los campos (6 mundos × 9 hoyos)
 
    Qué hace: describe cada hoyo con unos pocos datos. El motor los convierte
    en física y mundo.js en paisaje, así que un hoyo se diseña UNA vez y se ve
@@ -304,7 +304,7 @@
       { t: "vaiven", piel: "meteoro", a: [-0.9, 10.1], b: [0.9, 10.1], rr: 0.24, P: s(3.6) },
       { t: "salto", piel: "geiser", x: -1.2, y: 17.2, r: 0.36, vz: 6.6, dir: [-0.62, 0.78], v: 5.2, P: s(3.2), abre: 0.5 },
       { t: "barra", piel: "cola", x: -1.9, y: 22.6, L: 0.7, rr: 0.1, P: s(5) }] },
-  { n: "Dos ríos de lava", par: 4, nv: 2, mec: "turbo", tee: [-2, 0.9], hoyo: [-2.6, 27], estrella: [3.6, 26],
+  { n: "Dos ríos de lava", par: 4, nv: 2, mec: "turbo", tee: [-2, 0.9], hoyo: [-2.6, 27], estrella: [3.5, 25.6],
     zonas: [
       { r: [-3.2, 0, -0.8, 6.2], abre: [2], rel: [rampa([-2, 4.5], [-2, 6.2], 0, 0.42, true)] },
       { r: [-1, 1.2, 3.9, 3.4], curva: 0.6 },
@@ -619,7 +619,7 @@
       { c: [4.6, 13, 1.5], n: 28 },
       { c: [-3.2, 22, 3.1], n: 44, rel: [loma(-3.4, 23.4, 1.7, 0.36), loma(-3.4, 23.4, 0.65, -0.2)] }],
     sup: [{ t: "hielo", p: [[-3.6, 5.2], [3, 7.6], [3.4, 10.4], [-4.4, 7.8]] }, { t: "hielo", p: [[0.6, 15.3], [2.4, 17], [1, 18.2], [-0.8, 16.2]] }],
-    bloques: [{ c: [-2.7, 21.6, 0.36], n: 8, alto: 0.5, tipo: "hielo" }, { c: [-4.6, 22, 0.32], n: 8, alto: 0.5, tipo: "hielo" }],
+    bloques: [{ c: [-2.6, 21.2, 0.36], n: 8, alto: 0.5, tipo: "hielo" }, { c: [-5.3, 21.2, 0.32], n: 8, alto: 0.5, tipo: "hielo" }],
     cosas: [
       { t: "viento", piel: "ventilador", x: 1, y: 5.6, zona: { p: [[-2.8, 5.6], [2, 7.3], [2, 9.9], [-2.8, 8.3]] }, dir: [-0.33, 0.94], f: 1.1, P: s(3), abre: 0.5, alterna: true },
       { t: "iman", piel: "planeta", x: 0.8, y: 13, r: 3.6, f: 2 },
@@ -665,7 +665,7 @@
       { t: "asoma", piel: "laser", x: 4.6, y: 9.8, L: 1, rr: 0.05, P: s(3), fase: 0.5, abre: 0.45 },
       { t: "viento", piel: "ventilador", x: -6.3, y: 8, zona: { r: [-5.6, 6, -3.6, 10] }, dir: [1, 0], f: 1.1, P: s(3), abre: 0.5, alterna: true },
       { t: "barra", x: 0, y: 14.6, L: 0.68, rr: 0.09, P: s(5) }] },
-  { n: "Agujero negro", par: 6, nv: 3, mec: "iman", tee: [0, 0.9], hoyo: [-1.8, 37], estrella: [8.4, 5.8],
+  { n: "Agujero negro", par: 6, nv: 3, mec: "iman", tee: [0, 0.9], hoyo: [-1.8, 37], estrella: [8.4, 6.1],
     zonas: [
       { cam: [[0, 0], [0, 8, 2.2], [7, 8]], w: 2.2, curva: 0.5 },
       { c: [8.4, 8, 2.4], n: 40 },
@@ -696,17 +696,17 @@
       { c: [0, 9, 2.5], n: 40 },
       { cam: [[-2.1, 9], [-7, 9, 1.8], [-7, 13.4]], w: 2, curva: 0.4 },
       { c: [-7, 14.8, 1.8], n: 32 },
-      { r: [2.2, 8.05, 3.4, 9.95] },
-      { r: [3.2, 8.05, 5.4, 9.95], sin: true },
-      { c: [6.2, 9, 1.3], n: 28 },
+      { r: [2.2, 8.05, 3.8, 9.95] },
+      { r: [3.6, 8.05, 5.2, 9.95], sin: true },
+      { c: [6.4, 9, 1.6], n: 30 },
       { r: [-1, 11.2, 1, 14.6] },
       { c: [2.2, 16.2, 3], n: 44 },
       { r: [4.9, 15.4, 9.2, 17.4], rel: [rampa([5.4, 16.4], [8.8, 16.4], 0, 0.5)] },
       { cam: [[9, 16.4], [11, 16.4, 1.7], [11, 22]], w: 2, z: 0.5, curva: 0.4 },
       { c: [11, 23.6, 2.1], n: 40, z: 0.5 },
-      { r: [7.6, 22.5, 9.4, 24.7], z: 0.5 },
-      { r: [4.8, 22.5, 7.8, 24.7], z: 0.5, sin: true },
-      { r: [3, 22.5, 5, 24.7], z: 0.5 },
+      { r: [7, 22.5, 9.4, 24.7], z: 0.5 },
+      { r: [5, 22.5, 7.2, 24.7], z: 0.5, sin: true },
+      { r: [3, 22.5, 5.2, 24.7], z: 0.5 },
       { c: [1.4, 23.6, 2.1], n: 40, z: 0.5 },
       { r: [-4.4, 22.6, -0.3, 24.6], rel: [rampa([-0.8, 23.6], [-4.2, 23.6], 0.5, 0)] },
       { cam: [[-4.2, 23.6], [-6.6, 23.6, 1.7], [-6.6, 27.6]], w: 2, curva: 0.4 },
@@ -720,7 +720,7 @@
       { t: "asoma", piel: "laser", x: -7, y: 11.6, L: 1, rr: 0.05, P: s(3), abre: 0.45 },
       { t: "riel", piel: "portal", tono: 2, x: -7, y: 15.9, re: 0.36, vel: 26, sal: { x: 0, y: 7.4, dir: [0, 1], v: 2.4 } },
       { t: "boton", id: "a", x: 6.6, y: 9, r: 0.4 },
-      { t: "vaiven", piel: "asteroide", a: [4, 8.3], b: [4, 9.7], rr: 0.26, P: s(2.8) },
+      { t: "vaiven", piel: "asteroide", a: [4.4, 8.3], b: [4.4, 9.7], rr: 0.24, P: s(3.4) },
       { t: "viento", piel: "ventilador", x: 12.9, y: 19.7, zona: { r: [10, 18, 12, 21.4] }, dir: [-1, 0], f: 0.9, P: s(3), abre: 0.4, alterna: true },
       { t: "orbita", piel: "asteroide", x: 6.2, y: 23.6, ro: 0.75, rr: 0.22, P: s(5), alto: 0.9 },
       { t: "riel", piel: "tubo", tono: 1, x: 1.8, y: 25, re: 0.3, pts: [[1.4, 26, 1.2], [-2, 28.6, 1]], sal: { x: -4.8, y: 29.4, dir: [-1, 0], v: 1.6 } },
