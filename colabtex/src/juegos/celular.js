@@ -17,7 +17,7 @@ export const CEL_PROPIO = new Set(["tetris", "bt3", "mkw"]);
 export const GIRA = new Set([]);
 /* Salas que en partida se reparten solas el alto que queda (html.jg-cel-lleno,
    sección «Tableros» de juegos/celular.css): ajuste-pantalla.js no las escala. */
-export const LLENO = new Set(["reversi", "cuadritos", "gato", "cadena", "orbita", "escondite", "cartas", "ajedrez", "pool", "catan", "pokemon"]);
+export const LLENO = new Set(["reversi", "cuadritos", "gato", "cadena", "orbita", "escondite", "cartas", "ajedrez", "pool", "tapitas", "catan", "pokemon"]);
 
 /* La pantalla completa del navegador y nada más: en el celular el juego ya
    ocupa todo, así que ⛶ no cambia el diseño (no hay nada que se descuadre).
@@ -56,7 +56,7 @@ export function abreSonido(boton, alCambiar = () => {}) {
     for (const b of p.querySelectorAll("[data-k]")) { const k = b.dataset.k; b.textContent = on[k] ? (k === "fx" ? "🔊" : "🎵") : "🔇"; b.setAttribute("aria-pressed", String(on[k])); b.setAttribute("aria-label", (on[k] ? "Silenciar " : "Activar ") + (k === "fx" ? "los efectos" : "la música")); }
     p.querySelector("[data-v=fx]").value = Math.round(volumenEfectos() * 100);
     p.querySelector("[data-v=mus]").value = Math.round(volumenMusica() * 100);
-    if (boton.isConnected) boton.textContent = iconoSonido();
+    if (boton.isConnected) { boton.textContent = iconoSonido(); boton.classList.toggle("mudo", boton.textContent === "🔇"); }
     alCambiar();
   };
   p.onclick = e => { const k = e.target.dataset && e.target.dataset.k; if (k === "fx") silenciar(!silenciado()); else if (k === "mus") configurarMusica(!musicaActiva()); else return; pinta(); };

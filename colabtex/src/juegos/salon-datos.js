@@ -196,6 +196,10 @@ export const SOLOS = [
     url: "juegos/haxball/index.html", reglas: "haxball",
     lema: "Fútbol de discos contra bots, o con alguien a tu lado en el mismo teclado.",
     modos: ["Contra bots", "2 en un teclado"] },
+  { id: "bots-tapitas", tipo: "bots", juego: "tapitas", nombre: "PRO TAPAGOL · práctica", genero: "Deporte", icono: "🥅", alta: "2026-12-29",
+    url: "juegos/tapitas/index.html", reglas: "tapitas",
+    lema: "Fútbol de mesa con tapitas contra el robot, en cuatro niveles, o de a dos en el mismo equipo.",
+    modos: ["Contra el robot", "2 en este equipo"] },
   { id: "bots-trastienda", tipo: "bots", juego: "trastienda", nombre: "Trastienda · un jugador", genero: "Terror", icono: "🚪", alta: "2026-12-23",
     url: "juegos/trastienda/index.html", reglas: "trastienda",
     lema: "Terror en los Backrooms en ocho niveles, cada uno con su monstruo: a solas o con Tomás, que te acompaña y te avisa en susurros. Tus mejores tiempos quedan guardados en este equipo.",
@@ -226,7 +230,7 @@ export const GENERO = {
   worms: "Artillería", reversi: "Tablero", gato: "Tablero", cadena: "Estrategia", flip7: "Cartas",
   cacho: "Dados", uno: "Cartas", catan: "Tablero", presidente: "Cartas",
   spicy: "Faroleo", tetris: "Reflejos", yemas: "Acción", yemas2: "Zombis", clue: "Deducción",
-  ajedrez: "Tablero", pokemon: "Combate", boxhead: "Acción", trastienda: "Terror", haxball: "Deporte", bt3: "Pelea", mkw: "Carreras", tulones: "Física", hero: "Ritmo", memazo: "Fiesta", basta: "Fiesta", garabato: "Fiesta", typerace: "Teclado", cantapollo: "Fiesta", minigolf: "Deporte", pool: "Deporte", topo: "Deducción"
+  ajedrez: "Tablero", pokemon: "Combate", boxhead: "Acción", trastienda: "Terror", haxball: "Deporte", bt3: "Pelea", mkw: "Carreras", tulones: "Física", hero: "Ritmo", memazo: "Fiesta", basta: "Fiesta", garabato: "Fiesta", typerace: "Teclado", cantapollo: "Fiesta", minigolf: "Deporte", pool: "Deporte", tapitas: "Deporte", topo: "Deducción"
 };
 
 /* La práctica contra bots de un multijugador, si la tiene: la ficha la

@@ -9,6 +9,7 @@ function carga(extra={}){
   setInterval:f=>{intervalos.push(f);return intervalos.length},clearInterval(i){if(i)intervalos[i-1]=null},Math,Object,Array,Number,Set,WeakMap,Float32Array,String,JSON};
  vm.createContext(c);
  for(const f of ['../juegos/audio/chip.js','../juegos/audio/temas.js'])vm.runInContext(fs.readFileSync(f,'utf8'),c);
+ vm.runInContext(fs.readFileSync('src/juegos/tapitas-musica.js','utf8').replace(/export const/g,'var'),c);
  vm.runInContext(fs.readFileSync('src/juegos/sonido.js','utf8').replace(/^import .*$/gm,'').replace(/\bexport\s+/g,''),c);
  return {c,pistas,events,document,intervalos};
 }

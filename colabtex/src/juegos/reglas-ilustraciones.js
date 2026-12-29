@@ -662,6 +662,19 @@ export const pacman=etapa=>{
  }
  return svg(nombre,cuerpo);
 };
+/* PRO TAPAGOL: 0 estirar, 1 el choque, 2 la pelota dentro del arco y 3 el saque. */
+export const tapitas=etapa=>{
+ const nombre=['Se arrastra la tapita roja hacia atrás; una línea de puntos llega a la pelota','La tapita roja choca la pelota y la pelota sale hacia el arco','La pelota cruzó entera la línea del arco','Las tapitas vuelven a su formación y la pelota está al centro'][etapa];
+ const tapa=(x,y,c,r=17)=>circle(x,y,r,c,'#fff')+circle(x,y,r-6,'none','#ffffff88');
+ const bola=(x,y)=>circle(x,y,11,'#fbfbf7','#1c222b')+circle(x,y,4,'#1c222b'),R='#c8372d',A='#1c5fc4',P='stroke-linecap="round" fill="none"';
+ const base=rect(20,20,440,210,'#2f9a4c','#4a2f1f',12)+(etapa===3?line(240,22,240,228,'#ffffff99',3)+circle(240,125,42,'none','#ffffff99'):`<path d="M400 70H448V180H400" fill="#12241a" stroke="#fff" stroke-width="4"/>`+line(400,24,400,226,'#ffffff99',3));
+ let c='';
+ if(etapa===0)c=`<path d="M150 128L252 122" stroke="#fff" stroke-width="4" stroke-dasharray="2 10" ${P}/><path d="M136 115L64 132L138 142Z" fill="#ffb02e" stroke="#0c2415" stroke-width="3"/>`+tapa(140,128,R)+bola(280,120)+`<path d="M294 119L352 116" stroke="#ffe14a" stroke-width="5" ${P}/>`+txt(80,172,'arrastra',16,'#fff','middle');
+ if(etapa===1)c=`<path d="M100 131L230 123" stroke="#ffffff77" stroke-width="4" stroke-dasharray="2 10" ${P}/>`+tapa(250,122,R)+circle(270,121,26,'none','#ffffffaa')+`<path d="M290 119L366 114" stroke="#ffe14a" stroke-width="5" stroke-dasharray="8 7" ${P}/>`+bola(378,113)+tapa(372,168,A);
+ if(etapa===2)c=tapa(330,130,R)+tapa(380,176,A)+bola(426,112)+txt(230,84,'¡Gol!',30,'#ffe14a','middle');
+ if(etapa===3)c=[[52,125],[110,75],[110,175],[160,50],[160,200],[180,125]].map(([x,y],i)=>tapa(x,y,R,i?14:17)).join('')+[[428,125],[370,75],[370,175],[320,50],[320,200],[300,125]].map(([x,y],i)=>tapa(x,y,A,i?14:17)).join('')+bola(240,125);
+ return svg(nombre,base+c);
+};
 /* Pool: una mesa vista desde arriba (400×200 en el dibujo). `bolas` son [x, y, n, color] con
    n = '' para la blanca, `trazos` son [x1, y1, x2, y2, color, discontinuo] y `marcas` textos [x, y, t, color]. */
 const COLOR_POOL={1:'#f7c612',2:'#1452c4',3:'#d82828',4:'#6a2c92',5:'#f07818',6:'#0e7e42',7:'#841e26',8:'#1b1b20'};

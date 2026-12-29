@@ -108,7 +108,14 @@
         p.querySelector('button').onclick = () => VolumenJuego.silenciar(!mudo);
         p.querySelector('input').oninput = e => VolumenJuego.fijar(e.target.value);
         for (const t of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'click', 'keydown', 'keyup']) p.addEventListener(t, e => e.stopPropagation());
-        document.addEventListener('pointerdown', e => { if (!el.contains(e.target) && !p.contains(e.target)) cierra(); }, true);
+        document.addEventListener('pointerdown', e => {
+          if (p.hidden || el.contains(e.target) || p.contains(e.target)) return;
+          cierra();
+          // El toque que cierra no aprieta también lo que está debajo.
+          const traga = c => { c.preventDefault(); c.stopPropagation(); };
+          document.addEventListener('click', traga, { capture: true, once: true });
+          document.addEventListener('pointerup', () => setTimeout(() => document.removeEventListener('click', traga, true), 60), { capture: true, once: true });
+        }, true);
       }
       if (!p.hidden) { cierra(); return; }
       (document.fullscreenElement || document.body).appendChild(p); p.hidden = false; c.pinta();
