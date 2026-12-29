@@ -255,13 +255,12 @@ const SALA = {
     { id: "regalo", n: "Regalo del rival", d: "Gana porque el rival metió la 8 antes de tiempo.", i: "🎁", x: c => c.gano && ["ocho-pronto", "ocho-mal", "ocho-falta"].includes(c.est.motivo) }
   ],
   tapitas: [
-    { id: "gol", n: "A la malla", d: "Mete un gol.", i: "⚽", x: c => tpGoles(c).length >= 1 },
+    { id: "pareja", n: "Pared", d: "Gana un partido de dos contra dos.", i: "🤝", x: c => c.gano && !!c.est.dos },
     { id: "banda", n: "Por la banda", d: "Mete un gol con la pelota rebotando antes en una banda.", i: "📐", x: c => tpGoles(c).some(h => h.banda > 0) },
     { id: "palo", n: "Palo y adentro", d: "Mete un gol en un tiro que dio en el palo.", i: "🥅", x: c => tpGoles(c).some(h => h.palo) },
     { id: "cero", n: "Arco cerrado", d: "Gana por goles sin recibir ninguno.", i: "🧤", x: c => c.gano && c.est.motivo === "goles" && (c.est.goles || [])[1 - ((c.est.bando || {})[c.me])] === 0 },
     { id: "remonta", n: "Dos abajo", d: "Gana después de ir perdiendo por dos goles.", i: "🧗", x: c => { const b = (c.est.bando || {})[c.me]; return c.gano && (c.est.hist || []).some(h => h.m[1 - b] - h.m[b] >= 2); } },
-    { id: "arquero", n: "Gol de arquero", d: "Mete un gol tirando con tu arquero.", i: "🦸", x: c => tpGoles(c).some(h => h.i % 6 === 0) },
-    { id: "pareja", n: "Pared", d: "Gana un partido de dos contra dos.", i: "🤝", x: c => c.gano && !!c.est.dos }
+    { id: "arquero", n: "Gol de arquero", d: "Mete un gol tirando con tu arquero.", i: "🦸", x: c => tpGoles(c).some(h => h.i % 6 === 0) }
   ],
   ajedrez: [
     { id: "mate", n: "Jaque mate", d: "Gana una partida dando mate.", i: "♚", x: c => c.gano && c.est.motivo === "mate" },
