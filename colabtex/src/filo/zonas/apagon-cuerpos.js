@@ -12,7 +12,7 @@ import reglas from '../../../../juegos/club/filo/zonas/apagon.motor.js';
 
 const G = Math.PI / 2048, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TIPOS = ['sombra', 'buho', 'farsante'];
 const suave = (a, b, k) => a + (b - a) * k, lim = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
-const LEJOS = { alta: 11, media: 6, baja: 0 }, FRENTE = V(0, 0, -1), LUNA = V(-.36, .62, -.70).normalize();
+const LEJOS = { alta: 11, media: 4, baja: 0 }, FRENTE = V(0, 0, -1), LUNA = V(-.36, .62, -.70).normalize();
 export const AMBAR = [1, .60, .24];
 
 /* La Sombra a oscuras: la misma malla, pero el contorno se deshace en jirones. */
@@ -176,7 +176,7 @@ export function crea(ctx, luz, zona) {
     sombraDe(m, D, .85, 1); piso(c, m);
     c.dos.forEach((o, j) => { const q0 = m.copias[j], si = o.malla.visible = !!(q0 && q0.vivo && q0.pisa); if (!si) return; o.malla.position.set(q0.x, q0.y, q0.z); o.malla.rotation.y = Math.atan2(-q0.fx, -q0.fz); o.malla.geometry = c.malla.geometry; });
   }
-  const sombraDe = (m, D, r, n = 0) => { const s = m.estado === 'salta' ? destellos.piso(ctx.est || { cajas: ctx.trazado.cajas }, m.x, m.y, m.z) : m.y; if (s !== null) for (let i = 0; i <= n; i++) D.sombra(m.x, s, m.z, r - .15 * i); };
+  const sombraDe = (m, D, r, n = 0) => { const s = m.estado === 'salta' ? destellos.piso(ctx.est(), m.x, m.y, m.z) : m.y; if (s !== null) for (let i = 0; i <= n; i++) D.sombra(m.x, s, m.z, r - .15 * i); };
   /* La luz que los delata cae bajo los tres; la figura recortada en ella, solo bajo el verdadero.
      La luna está al fondo: la sombra cae hacia quien juega y se ve siempre. */
   function piso(c, m) {

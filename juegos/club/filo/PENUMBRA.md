@@ -55,6 +55,10 @@ persigue por detrás en todo «Sin fin». Para la gente es «La Penumbra».
 - `audio.voces` (`'evento:tipo': efecto`) cambia el sonido de un rival de zona; está
   en `sonido.js` y sirve a cualquier zona. Cada rival tiene su timbre: aliento la
   sombra, engranaje el búho, palos de teatro el farsante.
+- La figura en el piso del farsante (`piso` en `apagon-cuerpos.js`) cae siempre hacia quien juega, sobre
+  un charco de luz que llevan los tres: sin ese charco no se distinguía. Es la única pista: no quitarla.
+- La malla del celular trae esquinas sin orientación; `materiales.js` las corrige, o la luz de la luna deja
+  manchas negras. Mirar siempre con `c=baja`.
 - El robot de los tests alumbra con el impulso antes de cortar; en el aire no gira y
   en la orilla se detiene, o se cae persiguiendo sombras.
 

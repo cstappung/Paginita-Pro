@@ -9,7 +9,7 @@ import reglas from '../../../../juegos/club/filo/zonas/apagon.motor.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lim = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const ESTILO = document.createElement('style'); ESTILO.textContent = `
-.pen-ojo{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:6px 14px 6px 10px;border-radius:99px;background:#0a0f1ecc;color:#a9bbe6;font-size:15px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .3s,background .15s,color .15s;z-index:4}
+.pen-ojo{position:absolute;left:50%;top:calc(max(24px,env(safe-area-inset-top)) + 36px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:6px 14px 6px 10px;border-radius:99px;background:#0a0f1ecc;color:#a9bbe6;font-size:15px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .3s,background .15s,color .15s;z-index:4}
 .pen-ojo[hidden]{display:none}.pen-ojo.va{opacity:1}.pen-ojo svg{width:32px;height:19px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;overflow:visible}
 .pen-ojo .iris{fill:currentColor;stroke:none}.pen-ojo:not(.ve) .iris,.pen-ojo:not(.ve) .borde,.pen-ojo.ve .cierra{opacity:0}.pen-ojo.ve{background:#ffb04a;color:#241300}
 @media (max-height:460px){.pen-ojo{font-size:13px;padding:4px 11px 4px 8px}.pen-ojo svg{width:26px;height:16px}}`;
@@ -89,7 +89,7 @@ export function crea(ctx, zona) {
   }
   // ---------- lo que se explica, justo cuando pasa ----------
   const DICE = {
-    atraviesa: b => `A oscuras es humo: alúmbrala con ${b.impulso} y corta`, parte: 'Con luz son tres: corta al que hace sombra en el piso',
+    atraviesa: b => est?.arma === 'pistola' ? 'A oscuras es humo: un tiro la alumbra y el siguiente la derriba' : est?.arma === 'martillo' ? 'A oscuras es humo: un mazazo la alumbra y el siguiente la derriba' : `A oscuras es humo: alúmbrala con ${b.impulso} y corta`, parte: 'Con luz son tres: corta al que hace sombra en el piso',
     copia: 'Era una copia. El de verdad hace sombra en el piso', para: b => `De frente se cubre: entra por lo oscuro o deslízate con ${b.desliza}`,
   }, dichas = {}; let calla = 0;
   function ensena(ev, e) { const x = DICE[ev[0]]; if (!x || ev[0] === 'para' && e.malos[ev[1]].tipo !== 'buho' || calla > 0 || (dichas[ev[0]] || 0) >= 2) return; dichas[ev[0]] = (dichas[ev[0]] || 0) + 1; calla = 4; ctx.pista?.(x, 3.2); }
