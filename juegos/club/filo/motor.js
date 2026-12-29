@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function (mov, comb, inf) {
   'use strict';
   /* Sube cuando cambia el resultado de una carrera ya grabada. */
-  const VERSION = 2;
+  const VERSION = 3;
   const PASOS_S = 120, DT = 1 / PASOS_S;
   const MUERTE = 38;        // pasos entre morir y volver a correr (0,32 s)
   const FRENO = 0.08;       // cuánto corre el mundo durante est.congela
@@ -33,7 +33,7 @@
     if (trazado.tramos) trazado = inf.trazado(trazado);
     const est = { trazado, cajas: trazado.cajas, op: opciones || {}, ev: [],
       pasos: 0, reloj: 0, t: 0, partio: false, fin: 0, punto: -1, muertes: 0, muerto: 0, herida: '', congela: 0 };
-    nace(est); comb.inicia(est, trazado); if (trazado.tramos) inf.inicia(est);
+    nace(est); comb.inicia(est, trazado); if (trazado.tramos) { inf.inicia(est); if (est.op.desde) nace(est); }
     return est;
   }
   function nace(est) {
@@ -44,7 +44,10 @@
     mov.inicia(est);
   }
   /* Vuelve al último punto de control. */
-  function revive(est) { nace(est); comb.revive(est); if (est.inf) inf.revive(est); est.ev.push(['revive']); }
+  function revive(est) {
+    const Z = est.reglas; if (Z && Z.antesRevive) Z.antesRevive(est);
+    nace(est); comb.revive(est); if (est.inf) inf.revive(est); if (Z && Z.revive) Z.revive(est); est.ev.push(['revive']);
+  }
 
   function paso(est, entrada) {
     est.ev.length = 0;
@@ -58,9 +61,12 @@
     est.giro = e.giro; est.alza = e.alza;
     let dt = mov.escala(est, e);
     if (est.congela > 0) { est.congela--; dt *= FRENO; }
-    mov.mueve(est, e, dt);
+    const Z = est.reglas;                      // las reglas de la zona de «Sin fin» (zonas/<id>.motor.js)
+    if (Z && Z.antes) Z.antes(est, e, dt);
+    if (!Z || !Z.mueve || !Z.mueve(est, e, dt)) mov.mueve(est, e, dt);
     comb.combate(est, e, dt);
-    if (est.inf) inf.paso(est, dt);
+    if (Z && Z.despues) Z.despues(est, e, dt);
+    if (est.inf) { inf.paso(est, dt); if (est.inf.cruza) { inf.cambia(est); nace(est); comb.revive(est); return est; } }
     if (est.y < fondo(est) || est.fuera || afuera(est)) est.herida = 'caida';
     if (est.herida) {
       const c = est.herida; est.herida = '';

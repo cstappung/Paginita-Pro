@@ -1941,6 +1941,14 @@ const REGLAS = {
         "Cada tres tramos <b>cambia el arma</b>: katana, mazo, pistola, y después al azar. Con la pistola hay que abrir a tiros los portones y las salidas.",
         "El <b>Apagón</b> te sigue por detrás: si te alcanza, pierdes una vida."
       ])],
+      ["Las zonas de «Sin fin»", lista([
+        "Cada <b>5.000 metros</b> se cruza una compuerta y cambian el mapa, los rivales y lo que hay que aprender. Llegar a una zona nueva regala una vida, y desde entonces la puedes <b>practicar</b> desde la portada (la práctica no cuenta para la tabla).",
+        "<b>Los Canales</b> (5.000 m): en el aire, salta otra vez mirando una argolla y te cuelgas de ella. Las barcas se hunden al pisarlas y el agua no perdona. Corta la cuerda del buzo, engánchate a la libélula y salta la onda de la raya.",
+        "<b>La Fundición</b> (10.000 m): todo va al mismo compás. Las planchas celestes y las ámbar se turnan: si tiemblan en rojo, ya se van. El Fogonero cae solo con la caldera abierta; al Yunque se le pega desde el aire.",
+        "<b>La Penumbra</b> (15.000 m): un barrio sin luz. Tu impulso alumbra: las sombras son humo hasta que las encandilas. El búho solo ve lo que está alumbrado, y de los farsantes el verdadero es el que hace sombra en el piso.",
+        "<b>La Corona</b> (20.000 m): salta y, en el aire, salta otra vez: caes hacia el techo y corres por ahí. A quien cuelga de cabeza hay que ir a pelearle a su lado.",
+        "La dificultad sube hasta los <b>30.000 metros</b>; de ahí en adelante se queda igual y la carrera sigue mientras te queden vidas."
+      ])],
       ["El reloj y las medallas", "El reloj parte con tu primera tecla: puedes mirar el nivel con calma antes de salir. Cada nivel tiene un tiempo de bronce, uno de plata y uno de oro. Terminar un nivel abre el siguiente. Desde tu segunda carrera te acompaña una <b>silueta</b> celeste, que repite tu mejor carrera tal como fue (se apaga en Ajustes)."],
       ["Modo tranquilo", "El tiempo va más lento y el juego perdona más. Sirve para aprender y también abre el nivel siguiente, pero sus tiempos no entran en la clasificación ni dan medallas."],
       ["Controles", lista([

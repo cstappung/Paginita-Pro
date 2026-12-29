@@ -136,7 +136,7 @@ export const SOLOS = [
   { id: "filo", tipo: "club", nombre: "FILO", genero: "Acción", icono: "🗡️", alta: "2026-12-23",
     ruta: "#solo/filo", reglas: "filo", popular: "club-filo", ranking: true,
     lema: "Corre por los techos de una ciudad donde nunca deja de llover: salta de muro en muro, devuelve las balas con la espada, aplasta con el mazo y ábrete paso a tiros. Un golpe y se acaba.",
-    modos: ["4 niveles y «Sin fin»", "Una tabla por nivel"] },
+    modos: ["4 niveles y «Sin fin»", "5 zonas", "Una tabla por nivel"] },
   { id: "protiles", tipo: "club", nombre: "PRO TILES", genero: "Ritmo", icono: "🎹", alta: "2026-10-17",
     ruta: "#solo/protiles", reglas: "protiles", popular: "club-protiles", ranking: true,
     lema: "Toca las fichas al ritmo de 13 canciones que nunca terminan: ocho clásicas a piano y cinco niveles nuevos con música propia, fichas dobles y escenario animado. Un error y se acaba.",

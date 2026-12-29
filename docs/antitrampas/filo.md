@@ -37,6 +37,11 @@ corre hasta el paso `n` y sus metros tienen que ser los de la fila. Los metros
 solo suben, así que un pedazo de una carrera larga prueba un puntaje menor y
 nunca uno mayor; por eso una grabación que llega al tope se corta y vale igual.
 
+Su tope es propio: dos horas y 1.600.000 letras (`MAX_SINFIN`, `TEXTO_SINFIN`), en
+vez de los 13 minutos y 200.000 de los niveles, que dejaban la marca pegada cerca
+de los 6.500 m. Se rehace entera, por pedazos (`rehaceSuave`), para no trabar la
+página. `o` con `desde` o `arma` (práctica de una zona) se rechaza.
+
 ## Lo que no puede ver
 
 - El sello **no es un secreto**: el código es público. Frena copiar la fila de

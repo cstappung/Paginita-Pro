@@ -19,7 +19,8 @@ function elige(torres, cajas, piso) {
 }
 function saca() {
   const sale = {};
-  for (const T of require(path.join(N, 'indice.js'))) {
+  /* Las zonas de «Sin fin» (zonas/*.zona.js) son una ciudad cada una, con la suya; la primera es `sinfin`. */
+  for (const T of [...require(path.join(N, 'indice.js')), ...require(path.join(J, 'zonas/indice.js')).slice(1).filter(Boolean)]) {
     const f = path.join(N, T.id + '.json'); if (!fs.existsSync(f) || T.tren) continue;     // sobre el tren mandan `lados`
     const C = JSON.parse(fs.readFileSync(f));
     if (T.tramos) sale[T.id] = T.tramos.map((t, k) => elige(C.torres.slice(...C.rangos[k].torres).map(q => [q[0] - k * C.aparte, ...q.slice(1)]), t.cajas, t.fondo));
@@ -31,6 +32,6 @@ module.exports = { saca };
 if (require.main === module) {
   const S = saca(), lista = L => '[\n' + L.map(b => '    ' + JSON.stringify(b)).join(',\n') + ',\n  ]';
   fs.writeFileSync(path.join(N, 'solidos.js'), '/* Generado por colabtex/filo3d/solidos.cjs: no se edita. Edificios de la ciudad\n   que chocan sin ser cajas del trazado, [x0,y0,z0,x1,y1,z1]. */\n\'use strict\';\nmodule.exports = {\n' +
-    Object.entries(S).map(([id, L]) => `  ${id}: ` + (id === 'sinfin' ? '[\n' + L.map(q => '  ' + lista(q)).join(',\n') + ',\n  ]' : lista(L))).join(',\n') + ',\n};\n');
-  for (const id in S) console.log(id, S[id].flat(id === 'sinfin' ? 1 : 0).length);
+    Object.entries(S).map(([id, L]) => `  ${id}: ` + (Array.isArray(L[0]?.[0]) ? '[\n' + L.map(q => '  ' + lista(q)).join(',\n') + ',\n  ]' : lista(L))).join(',\n') + ',\n};\n');
+  for (const id in S) console.log(id, S[id].flat(Array.isArray(S[id][0]?.[0]) ? 1 : 0).length);
 }

@@ -16,8 +16,9 @@
 
    «Sin fin» (`club-filo-sinfin`) compite por metros: `puntos` = los metros de
    la carrera rehecha con la misma semilla (`o.semilla`), al paso `n`. No hace
-   falta que termine ahí: los metros solo suben, y una carrera de más de 13
-   minutos manda solo la parte que cabe. */
+   falta que termine ahí: los metros solo suben, y una carrera que no cabe en
+   su prueba (`R.MAX_SINFIN`, dos horas) manda solo la parte que cabe. Una hora
+   de carrera se rehace de a poco (`rehaceSuave`) para no pegar la página. */
 import M from '../../../../../juegos/club/filo/motor.js';
 import R from '../../../../../juegos/club/filo/repeticion.js';
 import { TRAZADOS } from './filo-trazados.js';
@@ -39,7 +40,7 @@ export function minimoFilo(id) {
   return Math.max(1, Math.floor(Math.sqrt(x * x + y * y + z * z) / VEL_MAX * 1000));
 }
 
-export function verifica(dato, prueba, ctx) {
+export async function verifica(dato, prueba, ctx) {
   const nivel = nivelDeCategoriaFilo(dato && dato.categoria), trazado = nivel && TRAZADOS[nivel.id];
   if (!trazado) return 'FILO no tiene esa tabla.';
   if (!prueba || typeof prueba !== 'object' || Array.isArray(prueba)) return 'La prueba de FILO no tiene la forma esperada.';
@@ -54,7 +55,7 @@ export function verifica(dato, prueba, ctx) {
   if (typeof prueba.u !== 'string') return 'La prueba no dice de qué cuenta es.';
   if (uid && prueba.u !== uid) return 'La prueba es de una carrera de otra cuenta.';
   const n = prueba.n;
-  if (!Number.isSafeInteger(n) || n < 1 || n > R.MAX_PASOS) return 'El final de la carrera no es válido.';
+  if (!Number.isSafeInteger(n) || n < 1 || n > (sinfin ? R.MAX_SINFIN : R.MAX_PASOS)) return 'El final de la carrera no es válido.';
   if (Number(dato.tiempo) !== R.msDe(n)) return 'El tiempo declarado no es el de la carrera.';
   if (typeof prueba.j !== 'string') return 'La prueba no trae la grabación.';
   if (prueba.k !== R.sello(prueba.u, prueba.l, n, prueba.j)) return 'El sello de la carrera no es el de esta cuenta.';
@@ -65,7 +66,7 @@ export function verifica(dato, prueba, ctx) {
   if (reloj) return reloj;
   if (Number(prueba.a) < R.msDe(n) * 0.9) return 'El juego corrió más rápido que el reloj.';
   if (sinfin) {
-    const v = R.rehace(M, M.infinito.trazado(trazado), { semilla: o.semilla }, prueba.j, n);
+    const v = await R.rehaceSuave(M, M.infinito.trazado(trazado), { semilla: o.semilla }, prueba.j, n);
     if (v.error) return v.error;
     if (v.fin && v.fin !== n) return 'La carrera rehecha se queda sin vidas antes.';
     const real = Math.floor(v.est.inf.metros);

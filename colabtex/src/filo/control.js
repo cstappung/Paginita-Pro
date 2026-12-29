@@ -242,6 +242,7 @@ export function crea(ctx) {
     /* Hacia dónde se mira ahora mismo, con decimales: la cámara no espera al
        próximo paso ni se mueve a saltitos de 0,09 grados. */
     mira: () => ({ giro, alza }),
+    pon(g, a) { giro = g; alza = a; },            // la zona que da vuelta el mundo endereza la mirada
     reinicia(e) { est = e; giro = e.giro; alza = 0; arranco = false; suelta(); retoma(); },
     evento(ev, e) { est = e; if (ev[0] === 'revive') { giro = e.giro; alza = 0; apunta?.dado(); } else if (ev[0] === 'tiro') apunta?.dado(); else if (ev[0] === 'arma' && caja) { apunta?.dado(); const p = caja.querySelector('[data-b=poder]'), t = caja.querySelector('[data-b=tajo]'); if (p) p.textContent = nombre(1); if (t) t.textContent = nombre(0); } },
     ajusta() { tecla = alReves(leeTeclas(ajustes.teclas)); caja?.classList.toggle('con-botones', !!ajustes.botones); },

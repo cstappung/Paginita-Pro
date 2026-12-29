@@ -11,13 +11,14 @@ const suave = (a, b, k) => a + (b - a) * k, lim = (x, a, b) => Math.max(a, Math.
 const LEJOS = { alta: 11, media: 5.5, baja: 0 };
 
 export function crea(ctx) {
-  const { escena, trazado: T } = ctx, D = ctx.destellos = destellos.crea(ctx), ilumina = luces(ctx), tipos = [...new Set(T.malos.map(m => m.tipo))];
+  const { escena, trazado: T } = ctx, D = ctx.destellos = destellos.crea(ctx), ilumina = luces(ctx), tipos = [...new Set(T.malos.filter(m => !m.propio).map(m => m.tipo))];   // los de una zona los dibuja su módulo (zonas/<id>.js)
   let L = [], lejos = LEJOS[ctx.calidad] ?? 8, reloj = 0, muerte = 0, delata = null, choque = null, listos = false, tibio = false;
   const p = V(), q = V(), r = V(), codo = V(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4();
 
   const listo = Promise.all(tipos.map(t => trae(ctx, t))).then(ms => {
     const de = Object.fromEntries(tipos.map((t, i) => [t, ms[i]]));
     L = T.malos.map((m, i) => {
+      if (m.propio) return null;
       const M = de[m.tipo], mat = material(ctx, M), malla = new THREE.Mesh(M.cerca, mat); malla.frustumCulled = true; malla.rotation.order = 'YXZ'; malla.visible = false; escena.add(malla);
       return { M, malla, mat, u: mat.userData.u, P: new Pose(M.huesos), i, tipo: m.tipo, apu: 0, ap: 0, susto: 0, culata: 0, paso: i * 1.7, x: m.x, z: m.z, v: 0, vl: 0, alza: 0, abre: 0, golpe: 0, est: '', t: 0, salto: 0, agacha: 0, boca: 0, ve: 0, visto: false, va: 1, cub: 0, vuelco: 0, ron: m.tipo === 'ronin' ? ronin.memoria() : null };
     }); listos = true; ctx.rivales = L;
@@ -121,8 +122,10 @@ export function crea(ctx) {
       c.v += (v - c.v) * k(12); const lat = v > .1 ? (m.vx * -fz + m.vz * fx) / v : 0; c.vl += (lat - c.vl) * k(10); c.paso += c.v * w * (c.tipo === 'mastin' ? 1.55 : ron ? 2.3 + 1.6 * (1 - lim(c.v / 5, 0, 1)) : 4.6) * (c.tipo !== 'mastin' && !ron && lat < 0 ? -1 : 1); if (ron && v > .3) c.va += (Math.sign(m.vx * fx + m.vz * fz) - c.va) * k(9); c.x = m.x; c.z = m.z;
       const des = m.giro * G - c.g; c.g += Math.atan2(Math.sin(des), Math.cos(des)) * k(22);
       c.cub += ((m.guarda && m.estado !== 'apunta' ? 1 : 0) - c.cub) * k(m.guarda ? 15 : 7); c.vuelco += ((m.lanzado ? 1 : 0) - c.vuelco) * k(m.lanzado ? 16 : 7);
-      c.malla.position.set(m.x, m.y, m.z); c.malla.rotation.y = c.g; { const g = c.vuelco * (c.tipo === 'mastin' ? .5 : 1.05); c.malla.rotation.x = g; c.malla.position.y += .25 * c.vuelco; c.malla.position.x += Math.sin(c.g) * -.55 * Math.sin(g); c.malla.position.z += Math.cos(c.g) * -.55 * Math.sin(g); }        // cae de espaldas, girando por la cintura c.malla.updateMatrixWorld();
-      const plano = Math.max(.5, Math.hypot(X - m.x, Z - m.z)), sube = Math.atan2(Y + .95 - m.y - 1.45, plano); c.alza += (lim(sube, -.9, .9) - c.alza) * k(14);
+      c.malla.position.set(m.x, m.y, m.z); c.malla.rotation.y = c.g; { const g = c.vuelco * (c.tipo === 'mastin' ? .5 : 1.05); c.malla.rotation.x = g; c.malla.position.y += .25 * c.vuelco; c.malla.position.x += Math.sin(c.g) * -.55 * Math.sin(g); c.malla.position.z += Math.cos(c.g) * -.55 * Math.sin(g); }        // cae de espaldas, girando por la cintura
+      c.malla.rotation.z = m.inv ? Math.PI : 0; if (m.inv) c.malla.position.y += m.inv;       // en La Corona hay quien cuelga del techo (`inv` = lo que mide)
+      c.malla.updateMatrixWorld();
+      const plano = Math.max(.5, Math.hypot(X - m.x, Z - m.z)), sube = Math.atan2(Y + .95 - m.y - 1.45, plano); c.alza += (lim(m.inv ? -sube : sube, -.9, .9) - c.alza) * k(14);
       c.apu += ((m.ve && (m.estado === 'apunta' || m.t < 0) ? 1 : m.ve ? .55 : 0) - c.apu) * k(m.estado === 'apunta' ? 11 : 6);
       c.abre += ((m.abierto > 0 ? 1 : 0) - c.abre) * k(m.abierto > 0 ? 22 : 9); c.agacha += ((m.estado === 'agazapa' ? 1 : m.estado === 'recupera' ? .55 : 0) - c.agacha) * k(16); c.salto += ((m.estado === 'salta' ? 1 : 0) - c.salto) * k(20); c.boca += ((m.estado === 'agazapa' || m.estado === 'salta' ? 1 : m.estado === 'corre' ? .3 : 0) - c.boca) * k(14);
       c.golpe *= Math.exp(-w * 9); c.susto *= Math.exp(-w * 8); c.culata *= Math.exp(-w * 7);
@@ -130,7 +133,7 @@ export function crea(ctx) {
       ilumina(u, m.x, m.y + 1.2, m.z, 1, 1);
       c.malla.geometry = lejos && d < lejos ? c.M.cerca : c.M.lejos;
       if (ron) { ronin.posa(c, m, w, reloj); ronin.rastro(c, m, D, w); } else (c.tipo === 'mastin' ? mastin : humano)(c, m, w, est);
-      const sue = m.estado === 'salta' || m.lanzado ? destellos.piso(est, m.x, m.y, m.z) : m.y; if (sue !== null && d < 45) D.sombra(m.x, sue, m.z, c.tipo === 'escudo' ? .85 : .72);
+      const sue = m.estado === 'salta' || m.lanzado ? destellos.piso(est, m.x, m.y, m.z) : m.y; if (sue !== null && d < 45 && !m.inv) D.sombra(m.x, sue, m.z, c.tipo === 'escudo' ? .85 : .72);
       avisos(c, m, d, X, Y, Z, est);
     });
     for (const b of est.balas) bala(b);
@@ -153,7 +156,7 @@ export function crea(ctx) {
     }
     if (m.ap <= 0) return; const tope = .6 * d * Math.tan(ctx.camara.fov * Math.PI / 360);       // de cerca el aro no llena la pantalla: eso es morir
     if (c.tipo === 'vigia' && m.estado === 'apunta') {
-      p.set(0, 0, 0).setFromMatrixPosition(M4.multiplyMatrices(c.malla.matrixWorld, c.P.w[c.P.n.cabeza])); const ojo = p.y + .165, e = m.ap, R = (.24 + .72 * (1 - sm(e)) * (1 - .3 * e)) * Math.max(1, d / 16), k = .5 + 2.2 * e;
+      p.set(0, 0, 0).setFromMatrixPosition(M4.multiplyMatrices(c.malla.matrixWorld, c.P.w[c.P.n.cabeza])); const ojo = p.y + (m.inv ? -.165 : .165), e = m.ap, R = (.24 + .72 * (1 - sm(e)) * (1 - .3 * e)) * Math.max(1, d / 16), k = .5 + 2.2 * e;
       D.brillo(p.x, ojo, p.z, Math.min(R, tope), 2.6 * k, .22 * k, .08 * k, -1);
       const b = boca(c); q.set(X, Y + 1.05, Z); r.subVectors(q, b); const L0 = r.length(), fin = Math.max(.5, L0 - 1.7); r.divideScalar(L0);       // la línea muere antes de llegar a los ojos
       const f = .35 + 2.6 * e * e; if (m.ve) D.hilo(b.x, b.y, b.z, b.x + r.x * fin, b.y + r.y * fin, b.z + r.z * fin, .010 * (1 - .6 * e) + .002, 1.6 * f, .10 * f, .04 * f);
@@ -177,7 +180,7 @@ export function crea(ctx) {
 
   return {
     listo,
-    reinicia() { for (const c of L) c.visto = false; muerte = 0; choque = null; D.limpia(); },
+    reinicia() { for (const c of L) if (c) c.visto = false; muerte = 0; choque = null; D.limpia(); },
     evento(ev, est) {
       if (ev[0] === 'llega') { const c = L[ev[1]]; if (c) c.visto = false; return; }          // en «Sin fin» un puesto vuelve con otro rival en otra parte
       const [k, i, x, y, z] = ev, c = L[i];
@@ -194,17 +197,17 @@ export function crea(ctx) {
       else if (k === 'chispa') D.chispas(i, x, y, 14, { v: 5, piso: x - 3 });
       else if (k === 'devuelve' || k === 'desvia') D.chispas(i, x, y, k === 'devuelve' ? 34 : 18, { v: 8, tono: 1, piso: est.y });
       else if (k === 'muere') { muerte = .32; delata = ev[1] === 'bala' && est.tiro ? [...est.tiro, est.x, est.y + 1, est.z] : null; }
-      else if (k === 'revive') { muerte = 0; for (const q0 of L) q0.visto = false; }
+      else if (k === 'revive') { muerte = 0; for (const q0 of L) if (q0) q0.visto = false; }
     },
     cuadro, calidad(q) { lejos = LEJOS[q] ?? 8; },
     /* Un rival de cada tipo delante de la cámara, y un poco de cada destello. */
     calienta(si) {
       tibio = si;
-      if (!si) { for (const c of L) c.malla.visible = false; return; }
+      if (!si) { for (const c of L) if (c) c.malla.visible = false; return; }
       const v = new Set(), d = ctx.camara.getWorldDirection(V()), o = ctx.camara.position;
-      for (const c of L) if (!v.has(c.tipo)) { v.add(c.tipo); c.malla.visible = true; c.malla.position.copy(o).addScaledVector(d, 4 + v.size); c.malla.position.y = o.y - 1.2; c.malla.geometry = v.size % 2 ? c.M.cerca : c.M.lejos; c.P.quieta(); c.P.todo(); c.P.vuelca(c.u); ilumina(c.u, o.x, o.y, o.z); }
+      for (const c of L) if (c && !v.has(c.tipo)) { v.add(c.tipo); c.malla.visible = true; c.malla.position.copy(o).addScaledVector(d, 4 + v.size); c.malla.position.y = o.y - 1.2; c.malla.geometry = v.size % 2 ? c.M.cerca : c.M.lejos; c.P.quieta(); c.P.todo(); c.P.vuelca(c.u); ilumina(c.u, o.x, o.y, o.z); }
       const x = o.x + d.x * 3, y = o.y, z = o.z + d.z * 3; D.hilo(x, y, z, x + .2, y, z, .01, .1, .1, .1); D.brillo(x, y, z, .2, .1, .1, .1); D.sombra(x, y - 1, z, .5);
     },
-    suelta() { for (const c of L) { escena.remove(c.malla); c.mat.dispose(); } D.suelta(); },
+    suelta() { for (const c of L) if (c) { escena.remove(c.malla); c.mat.dispose(); } D.suelta(); },
   };
 }
