@@ -13,7 +13,9 @@ from texturas import CAPAS
 warnings.filterwarnings('ignore')
 T0 = json.load(open(sys.argv[1])); SAL = sys.argv[2]; LADO = int(sys.argv[3]) if len(sys.argv) > 3 else 2048; SPP = int(sys.argv[4]) if len(sys.argv) > 4 else 48
 os.makedirs(SAL, exist_ok=True)
-V = (viste_tramos if 'tramos' in T0 else viste)(T0); MS = V['mallas']; ID = T0['id']; CUALES = [int(q) for q in sys.argv[5].split(',')] if len(sys.argv) > 5 else range(len(MS))
+PEN = T0.get('tema') == 'penumbra'                      # el barrio sin luz (penumbra.py)
+if PEN: import penumbra
+V = (penumbra.viste_penumbra if PEN else viste_tramos if 'tramos' in T0 else viste)(T0); MS = V['mallas']; ID = T0['id']; CUALES = [int(q) for q in sys.argv[5].split(',')] if len(sys.argv) > 5 else range(len(MS))
 B = lambda p: (p[0], -p[2], p[1])
 ALB = dict(techo=.10, loseta=.15, hormigon=.13, tabla=.12, revoque=.36, ladrillo=(.13, .04, .03), pintado=.38, mosaico=.2, chapa=.25, plancha=.2, acero=.06, rombo=.12, madera=(.15, .12, .09), lona=.35)
 print('empaque'); EMP = [empaca(M, LADO) for M in MS]; print('texel', [round(e[1], 3) for e in EMP])
@@ -66,20 +68,35 @@ def hornea(k):
     LU = [q for j in cerca+[k] for q in MS[j].luces]
     if M.via: LU += [dict(q, p=[q['p'][0], q['p'][1], q['p'][2]+d]) for q in M.luces if min(q['c']) > .5 for d in (-M.via, M.via)]   # del tramo vecino solo la luz blanca: la de los letreros cambia de color de un tramo a otro
     LU = [q for q in LU if lo[0]+20 < q['p'][0] < hi[0]-20 and lo[2]+20 < q['p'][2] < hi[2]-20]
+    if PEN: LU = LU+[dict(q, fila=1) for q in M.fila]
     for q in LU:
-        d = bpy.data.lights.new('l', 'AREA'); d.shape = 'RECTANGLE'; n = q['n']; d.energy = 11*q['pot']; d.color = q['c']; eje = q.get('eje')
+        d = bpy.data.lights.new('fila' if q.get('fila') else 'l', 'AREA'); d.shape = 'RECTANGLE'; n = q['n']; d.energy = 11*q['pot']; d.color = q['c']; eje = q.get('eje')
         N_ = mathutils.Vector(B(n)); X_ = mathutils.Vector(B([1 if i == eje else 0 for i in range(3)])) if eje is not None else mathutils.Vector(B((n[2], 0, -n[0]) if abs(n[1]) < .5 else (1, 0, 0))); X_.normalize(); Z_ = -N_
         if abs(X_.dot(Z_)) > .5: X_ = mathutils.Vector((0, 0, 1))
-        Y_ = Z_.cross(X_); d.size = max(.02, q['w']); d.size_y = max(.02, q['d']); o = bpy.data.objects.new('l', d); o.matrix_world = mathutils.Matrix((X_, Y_, Z_)).transposed().to_4x4(); o.location = B(q['p']); S.collection.objects.link(o)
+        Y_ = Z_.cross(X_); d.size = max(.02, q['w']); d.size_y = max(.02, q['d']); o = bpy.data.objects.new(d.name, d); o.hide_render = bool(q.get('fila')); d.spread = min(math.pi, q.get('foco', math.pi)); o.matrix_world = mathutils.Matrix((X_, Y_, Z_)).transposed().to_4x4(); o.location = B(q['p']); S.collection.objects.link(o)
     # noche nublada: resplandor violeta en el horizonte y calor que sube desde la calle
     w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; nt = w.node_tree; bg = next(x for x in nt.nodes if x.type == 'BACKGROUND'); tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Generated'], sp.inputs[0]); mr = nt.nodes.new('ShaderNodeMapRange'); nt.links.new(sp.outputs['Z'], mr.inputs[0]); mr.inputs[1].default_value = -1; r = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(mr.outputs[0], r.inputs[0])
     e = r.color_ramp.elements; e[0].position = 0; e[0].color = (.26, .13, .10, 1); e[1].position = 1; e[1].color = (.050, .060, .115, 1)
     for p, c in ((.5, (.20, .10, .20)), (.62, (.10, .085, .185))): x = e.new(p); x.color = (*c, 1)
-    bg.inputs['Strength'].default_value = 1.35; nt.links.new(r.outputs[0], bg.inputs[0])
+    if PEN:   # noche despejada: cielo azul muy bajo y la luna al fondo, que recorta las siluetas
+        for x in list(e)[1:-1]: e.remove(x)
+        for j, (p, c) in enumerate(penumbra.MUNDO['cielo']): x = e[0] if j == 0 else e[-1] if j == len(penumbra.MUNDO['cielo'])-1 else e.new(p); x.position = p; x.color = (*c, 1)
+        d = bpy.data.lights.new('luna', 'SUN'); d.energy = penumbra.MUNDO['luna_fuerza']; d.color = penumbra.MUNDO['luna_color']; d.angle = .03; o = bpy.data.objects.new('luna', d); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = mathutils.Vector(B(penumbra.MUNDO['luna'])).to_track_quat('Z', 'Y'); S.collection.objects.link(o)
+    bg.inputs['Strength'].default_value = penumbra.MUNDO['fuerza'] if PEN else 1.35; nt.links.new(r.outputs[0], bg.inputs[0])
     bpy.context.view_layer.objects.active = ob; ob.select_set(True); b = S.render.bake; b.use_pass_direct = True; b.use_pass_indirect = True; b.use_pass_color = False; b.margin = 3
     bpy.ops.object.bake(type='DIFFUSE'); a = np.empty(LADO*LADO*4, np.float32); img.pixels.foreach_get(a); a = a.reshape(LADO, LADO, 4)[:, :, :3].copy(); print(k, 'luz', round(time.time()-t0), 's  media', a.mean(), flush=True)
     a = suaviza(a, pos)
     cv2.imwrite(f'{SAL}/{ID}-{k}.webp', (np.flipud(np.clip(a[:, :, ::-1]/8, 0, 1)**(1/3))*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82])
+    if PEN and M.fila:   # la misma cuadra con solo los faroles del tablero, a la mitad del tamaño: el juego la suma al encenderlos
+        t0 = time.time()
+        for o in S.objects:
+            if o.type == 'LIGHT': o.hide_render = not o.name.startswith('fila')
+            if o.name.startswith('cuartos'): o.hide_render = True
+        bg.inputs['Strength'].default_value = 0; H = LADO//2; im2 = bpy.data.images.new('fila', H, H, float_buffer=True, alpha=False)
+        for x in dest.node_tree.nodes:
+            if x.type == 'TEX_IMAGE': x.image = im2
+        bpy.ops.object.bake(type='DIFFUSE'); a = np.empty(H*H*4, np.float32); im2.pixels.foreach_get(a); a = suaviza(a.reshape(H, H, 4)[:, :, :3].copy(), [(x//2, y//2, max(1, w//2), max(1, h//2), 0) for x, y, w, h, _ in pos])
+        cv2.imwrite(f'{SAL}/{ID}-{k}f.webp', (np.flipud(np.clip(a[:, :, ::-1]/8, 0, 1)**(1/3))*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 78]); print(k, 'fila', round(time.time()-t0), 's', flush=True)
     # ---- dirección de la luz: suma de los letreros que cada punto alcanza a ver
     t0 = time.time(); Q = LADO//2; D = np.zeros((Q, Q, 3), np.float32)+.5; vs = [p for p in J['p']]; bv = BVHTree.FromPolygons([mathutils.Vector(p) for p in M.g['pbr']['p']], [(i, i+1, i+2, i+3) for i in range(0, len(M.g['pbr']['p']), 4)])
     lp = np.array([q['p'] for q in LU]); ln = np.array([q['n'] for q in LU]); lw = np.array([q['pot']*max(q['c'][0]*.3+q['c'][1]*.6+q['c'][2]*.1, .2) for q in LU]); la = np.array([q['w']*q['d'] for q in LU]); nb = 0
@@ -120,5 +137,5 @@ S, D = [], b''
 for k in range(len(MS)): i, b = columnas(k); i['b'] = [len(D), len(b)]; i['via'] = MS[k].via; D += b; S.append(i)
 z = zlib.compress(D, 9); open(f'{SAL}/{ID}.bin', 'wb').write(z)
 r3 = lambda q: [round(float(v), 3) for v in q]
-json.dump(dict(id=ID, sectores=S, torres=[[round(float(v), 2) for v in t] for t in V['torres']], halos=[r3(h) for h in V['halos']], vapor=[r3(h) for h in V['vapor']], **{k: [r3(h) for h in V[k]] for k in ('fans', 'ropa', 'chorros', 'palomas')}, corona=V['corona'], vuelta=V['vuelta'], tren=T0.get('tren'), **({'rangos': V['rangos'], 'aparte': T0['aparte']} if 'tramos' in T0 else {}), ruta=[r3(q) for q in V['ruta']], luces=[q for M in MS for q in M.luces]), open(f'{SAL}/{ID}.json', 'w'), separators=(',', ':'))
+json.dump(dict(id=ID, sectores=S, torres=[[round(float(v), 2) for v in t] for t in V['torres']], halos=[r3(h) for h in V['halos']], vapor=[r3(h) for h in V['vapor']], **{k: [r3(h) for h in V[k]] for k in ('fans', 'ropa', 'chorros', 'palomas')}, corona=V['corona'], vuelta=V['vuelta'], **({'faroles': [r3(h) for h in V['faroles']], 'ranf': V['ranf']} if PEN else {}), tren=T0.get('tren'), **({'rangos': V['rangos'], 'aparte': T0['aparte']} if 'tramos' in T0 else {}), ruta=[r3(q) for q in V['ruta']], luces=[q for M in MS for q in M.luces]), open(f'{SAL}/{ID}.json', 'w'), separators=(',', ':'))
 print('cuadros', [sum(i['n'].values()) for i in S], 'malla', round(len(D)/1e6, 2), '→', round(len(z)/1e6, 2), 'MB;  json', round(os.path.getsize(f'{SAL}/{ID}.json')/1e3), 'KB')

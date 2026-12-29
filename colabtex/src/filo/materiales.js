@@ -16,6 +16,8 @@ export const crea = () => ({
   uApaga: f(0), tRef: f(null), uRef: f(0), uPlano: f(0), uRes: f(new THREE.Vector2(1, 1)), uCal: f(2), uMetal: f(METAL),
   // dos destellos vivos (chispas, balas, tajo): posición + alcance, color
   uDesP: f([new THREE.Vector4(0, -99, 0, 1), new THREE.Vector4(0, -99, 0, 1)]), uDesC: f([v3(), v3()]),
+  // La Penumbra (zonas/apagon.js): noche sin ciudad encendida, focos de los Búhos (lugar + fuerza; rumbo x, z y cuánto apunta) y el destello de quien juega
+  uNoche: f(0), uFoco: f([0, 1, 2].map(() => new THREE.Vector4(0, -99, 0, 0))), uFocoD: f([0, 1, 2].map(() => new THREE.Vector4(0, -1, 0, 0))), uFlash: f(new THREE.Vector4(0, -99, 0, 1)), uFlashK: f(0),
   // los letreros cercanos, para que el agua los refleje en «baja»: centro, eje ancho, eje alto, celda, color
   uLc: f(Array.from({ length: 5 }, () => v3(0, -999, 0))), uLu: f(Array.from({ length: 5 }, () => v3(1))), uLv: f(Array.from({ length: 5 }, () => v3(0, 1))), uLe: f(Array.from({ length: 5 }, () => new THREE.Vector4())), uLk: f(Array.from({ length: 5 }, () => v3())),
 });
@@ -24,8 +26,8 @@ export const crea = () => ({
    ese lado se queda a oscuras, con un último parpadeo en el borde; y cuando está encima,
    baja la luz de todo (`mundo.js` hace lo mismo con el cielo). */
 export const NIEBLA = /* glsl */`
-uniform float uApaga;
-vec3 colorNiebla(vec3 d){float h=clamp(d.y*1.6+.38,0.,1.);return mix(vec3(.145,.068,.085),mix(vec3(.088,.058,.122),vec3(.040,.040,.085),h),smoothstep(-.35,.10,d.y));}
+uniform float uApaga,uNoche;
+vec3 colorNiebla(vec3 d){float h=clamp(d.y*1.6+.38,0.,1.);if(uNoche>.5)return mix(vec3(.010,.014,.024),mix(vec3(.028,.042,.080),vec3(.012,.018,.044),h),smoothstep(-.35,.10,d.y));return mix(vec3(.145,.068,.085),mix(vec3(.088,.058,.122),vec3(.040,.040,.085),h),smoothstep(-.35,.10,d.y));}
 vec3 niebla(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d);float k=l*(.0052+.0030*smoothstep(4.,-40.,w.y));vec3 r=mix(colorNiebla(d/l),c,exp(-k*k)*.94+.06*exp(-l*.02));if(uApaga<0.){float e=w.z-uApaga+sin(w.x*.6+w.y*1.7)*1.6,f=fract(sin(floor(w.y*.7)*12.9+floor(w.x*.4)*78.2+floor(uApaga*3.))*437.5);r*=1.+step(.72,f)*smoothstep(-9.,-1.,e)*1.4;r=mix(r,colorNiebla(d/l)*.10,smoothstep(-1.5,1.,e)*(.985-.35*step(.93,f)*smoothstep(7.,0.,e)));r*=mix(.5,1.,smoothstep(3.,26.,uApaga-cameraPosition.z));}return r;}
 float azar(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 `;
@@ -50,6 +52,9 @@ ${CUADRA}
 uniform sampler2DArray tPiel,tRel;uniform sampler2D tRuido,tLuz,tDir,tRef,tCalco,tLetrero;uniform samplerCube tCubo;
 uniform float uT,uRef,uPlano,uMetal[14];uniform vec2 uRes;uniform int uCal;uniform vec4 uDesP[2];uniform vec3 uDesC[2];
 uniform vec3 uLc[5],uLu[5],uLv[5],uLk[5];uniform vec4 uLe[5];uniform vec4 uFarol;uniform float uTren;
+#ifdef FILA
+uniform sampler2D tFila;uniform float uFila,uFlashK;uniform vec4 uFoco[3],uFocoD[3],uFlash;
+#endif
 ${NIEBLA}${GOTA}
 float ggx(vec3 n,vec3 v,vec3 l,float r){vec3 h=normalize(v+l);float a=r*r,a2=a*a,nh=max(dot(n,h),0.),nl=max(dot(n,l),0.),nv=max(dot(n,v),.02),d=nh*nh*(a2-1.)+1.,k=a*.5;return a2/(3.1416*d*d)*nl/(4.*(nl*(1.-k)+k)*(nv*(1.-k)+k));}
 void main(){
@@ -78,12 +83,18 @@ void main(){
  c*=mix(1.,.50,moja*(1.-metal)*smoothstep(.1,.5,ru));ru=mix(ru,ru*mix(.42,.28,arriba),moja);
  nx*=1.-.45*arriba*moja;nx=mix(nx,vec2(0.),ch);if(agua>.5)nx=(texture(tRuido,vW.xz*.23+vec2(uT*.05,uT*.02)).rb-texture(tRuido,vW.xz*.31-vec2(uT*.03,uT*.06)).br)*.22;ru=mix(ru,.035,ch);c*=mix(1.,.55,ch);
  vec2 on=vec2(0.);
+#ifndef FILA
  if(arriba>.5&&lej<18.){on=(gota(vW.xz*2.7)+gota(vW.zx*3.9+7.3))*smoothstep(18.,8.,lej);nx+=on*mix(.10,.55,ch);}
+#endif
  vec3 N=normalize(Ng+T*nx.x+B*nx.y);
  ru=clamp(ru,.03,1.);
  if(vBl!=0&&abs(vN.y)<.4){int v=vuelta(5);vec3 t=v==1?vec3(.95,.86,.70):v==2?vec3(.52,.68,.72):v==3?vec3(.80,.55,.48):v==4?vec3(.62,.62,.74):vec3(0.);if(v>0)c=mix(c,vec3(dot(c,vec3(.4,.45,.15)))*t*1.35,.8);}
  // --- luz calculada: cuánta llega (tLuz) y desde dónde (tDir)
- vec3 L=texture(tLuz,vL).rgb;L=cruza(L*L*L*8.);vec3 D=texture(tDir,vL).rgb*2.-1.;float dl=min(length(D),.96);vec3 dn=D/max(length(D),.001);
+ vec3 L=texture(tLuz,vL).rgb;L=cruza(L*L*L*8.);
+#ifdef FILA
+ if(uFila>.001){vec3 lf=texture(tFila,vL).rgb;L+=lf*lf*lf*8.*uFila;}
+#endif
+ vec3 D=texture(tDir,vL).rgb*2.-1.;float dl=min(length(D),.96);vec3 dn=D/max(length(D),.001);
  float lu=dot(L,vec3(.3,.6,.1)),ao=clamp(.45+r.w*.9,0.,1.);
  vec3 dif=L*clamp((.5+.5*dot(N,D))/max(.5+.5*dot(Ng,D),.3),.25,2.4)*ao;
  vec3 F0=mix(vec3(.04),c,metal);c*=1.-metal;float nv=max(dot(N,V),0.);
@@ -98,6 +109,11 @@ void main(){
   for(int i=0;i<5;i++){vec3 n=cross(uLu[i],uLv[i]);float den=dot(R,n);float t=dot(uLc[i]-vW,n)/(abs(den)<.001?.001:den);if(t<.1||t>40.)continue;vec3 h=vW+R*t-uLc[i];vec2 e=vec2(dot(h,uLu[i])/dot(uLu[i],uLu[i]),dot(h,uLv[i])/dot(uLv[i],uLv[i]));float s=.03+ru*1.1*t/max(length(uLu[i]),.6);vec2 b=smoothstep(vec2(1.+s),vec2(1.-s*.5),abs(e));if(b.x*b.y<=0.)continue;vec2 cu=clamp(e*.5+.5,.01,.99);if(den>0.)cu.x=1.-cu.x;vec3 k=textureLod(tLetrero,mix(uLe[i].xy,uLe[i].zw,cu),2.+ru*6.).rgb;am=mix(am,k*k*uLk[i]*4.,b.x*b.y);}}
  esp+=am*Fe*mix(1.+arriba*.4,2.3,ch);
  for(int i=0;i<2;i++){vec3 l=uDesP[i].xyz-vW;float d=length(l);if(d<uDesP[i].w){l/=d;float k=1.-d/uDesP[i].w;k*=k/(1.+d*d*.35);float nl=max(dot(N,l),0.);dif+=uDesC[i]*k*nl;esp+=uDesC[i]*k*ggx(N,V,l,max(ru,.12))*(F0+.05);}}
+#ifdef FILA
+ /* El mismo abanico y el mismo círculo con que el motor decide si te ven: se dibujan con su borde. */
+ for(int i=0;i<3;i++){if(uFoco[i].w<.01)continue;vec3 l=uFoco[i].xyz-vW;vec2 e=-l.xz;float d=length(e);if(d>27.)continue;float co=dot(e/max(d,.01),uFocoD[i].xy);float k=smoothstep(.9805,.9835,co)*smoothstep(27.,19.,d)*smoothstep(4.5,1.5,abs(l.y+1.-min(d*.10,1.8)))*uFoco[i].w;if(k<.004)continue;l/=max(length(l),.01);vec3 q=mix(vec3(1.,.70,.36),vec3(1.,.22,.08),uFocoD[i].z)*k*(1.5/(1.+d*.05));dif+=q*(.42+.58*max(dot(N,l),0.));esp+=q*ggx(N,V,l,max(ru,.22))*(F0+.04)*1.4;}
+ if(uFlashK>.004){vec3 l=uFlash.xyz+vec3(0.,.7,0.)-vW;float d=length(vec3(l.x,l.y*.6,l.z));float k=smoothstep(uFlash.w,uFlash.w*.86,d)*uFlashK*(1.-.55*d/uFlash.w);l/=max(length(l),.01);vec3 q=vec3(.80,.92,1.15)*k;dif+=q*(.40+.60*max(dot(N,l),0.))*1.7;esp+=q*ggx(N,V,l,max(ru,.25))*(F0+.04);}
+#endif
  // sobre el tren: los postes de la vía pasan y su luz barre el techo. uFarol: x izquierda, x derecha, alto, corrimiento
  if(uTren>.5)for(int i=0;i<2;i++){float dz=mod(vW.z-uFarol.w+20.,20.)-10.;vec3 l=vec3((i==0?uFarol.x:uFarol.y)-vW.x,uFarol.z-vW.y,-dz);float d2=dot(l,l);l/=sqrt(d2);vec3 k=vec3(.80,.88,1.)*40./(3.+d2)*(.25+.75*l.y)*smoothstep(10.,6.,abs(dz));dif+=k*max(dot(N,l),0.);esp+=k*ggx(N,V,l,max(ru,.10))*(F0+.05)*2.;}
  vec3 o=c*dif+esp;
@@ -177,21 +193,22 @@ void main(){
  // relieve barato: marco, alféizar, losa y climas
  vec2 b=q-me;float marco=smoothstep(.06,.02,max(b.x*pw,b.y*ph))*(1.-ven);c=mix(c,vec3(.035,.035,.04),marco*float(den)*step(lej,90.));
  float losa=smoothstep(.10,.06,abs(l.y-.02)*ph)*step(0.,g.y);c*=mix(1.,1.5,losa*(1.-vid));c*=1.-.45*smoothstep(.5,.0,(l.y-.02)*ph)*step(lej,120.)*(1.-vid);
- vec2 cl=(l-vec2(.5+.12*sign(h2-.5),.13))*vec2(pw,ph);if(den&&vid<.5&&h2>.45&&lej<140.){vec2 e=abs(cl)-vec2(.42,.27);if(max(e.x,e.y)<0.){c=vec3(.26,.25,.23)*(.6+.8*smoothstep(-.27,.27,cl.y));if(length(cl-vec2(-.10,0.))<.21)c*=.25;}else if(cl.y<0.&&max(e.x,-cl.y-.62)<0.)c*=.55;}
+ if(uNoche>.5)on=0.;vec2 cl=(l-vec2(.5+.12*sign(h2-.5),.13))*vec2(pw,ph);if(den&&vid<.5&&h2>.45&&lej<140.){vec2 e=abs(cl)-vec2(.42,.27);if(max(e.x,e.y)<0.){c=vec3(.26,.25,.23)*(.6+.8*smoothstep(-.27,.27,cl.y));if(length(cl-vec2(-.10,0.))<.21)c*=.25;}else if(cl.y<0.&&max(e.x,-cl.y-.62)<0.)c*=.55;}
  if(ven>.001){vec3 pz;if(lej<70.&&uCal>0){vec2 w=clamp((l-vec2(.5,.52))/me*.5+.5,0.,1.);vec3 r=vec3(dot(d,T)*1.2,d.y*1.3,max(-dot(d,N),.03)*.62)+2e-4;vec3 p=vec3(w*2.-1.,0.);vec3 t3=(vec3(sign(r.xy),1.)-p)/r;float t=min(t3.x,min(t3.y,t3.z));vec3 hh=p+r*t;vec2 u=clamp(hh.xy/(1.+hh.z),-.98,.98)*.5+.5;float nc=floor(h2*16.);pz=textureLod(tCuartos,(vec2(mod(nc,4.),floor(nc/4.))+u)/4.,clamp(log2(lej*.10),0.,6.)).rgb;pz*=pz;pz=mix(vec3(dot(pz,vec3(.33))),pz,.6)*tono*4.2;}else pz=tono*.85*(.55+.45*l.y);
   float in_=.25+pow(h2,3.)*1.7;vec3 R=reflect(d,N);vec3 vi=textureLod(tCielo,vec3(-R.x,R.yz),1.).rgb*(.10+.7*pow(1.-abs(dot(d,N)),4.));em=pz*on*in_+vi;c=mix(c,vec3(.004,.005,.007),ven);em*=ven;}
  // luz de la calle desde abajo, cielo violeta desde arriba y franjas de color en algunas
  float up=clamp((vW.y+40.)/90.,0.,1.);luz=mix(vec3(.40,.19,.12),vec3(.10,.085,.17),sqrt(up))*(.75+.25*N.z);
- vec3 acc=s2<.2?vec3(1.,.07,.42):s2<.4?vec3(.06,.7,1.):s2<.55?vec3(1.,.42,.10):s2<.65?vec3(.35,.12,1.):vec3(0.);
+ vec3 acc=s2<.2?vec3(1.,.07,.42):s2<.4?vec3(.06,.7,1.):s2<.55?vec3(1.,.42,.10):s2<.65?vec3(.35,.12,1.):vec3(0.);if(uNoche>.5){acc=vec3(0.);luz=mix(vec3(.030,.036,.052),vec3(.050,.070,.125),sqrt(up))*(.6+.9*max(dot(N,normalize(vec3(-.36,.62,-.70))),0.));}
  if(s1>.55){float e=min(an,W-an);luz+=acc*exp(-e*.55)*.55*smoothstep(26.,0.,al);em+=acc*4.*smoothstep(.11,.05,abs(e-.22))*step(.4,al)*step(al,24.)*(1.-ven);}
  if(s1<.2){luz+=acc*exp(-al*.35)*1.1;em+=acc*4.*smoothstep(.10,.05,abs(al-.5));}
  sale=vec4(niebla(c*luz+em,vW),1.);
 }`;
 
 const base = (U, extra, vertexShader, fragmentShader, o = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, ...extra }, vertexShader, fragmentShader, ...o });
+const fila = S => S.tFila ? { FILA: 1 } : {}; // solo la ciudad de La Penumbra trae `tFila`
 const vp = e => V_PARED.replace('ESCALA', e);
-export const pared = (U, S) => base(U, S, vp('32.'), F_PARED);            // uv en 1/1024 de baldosa, guardado como Int16 normalizado
-export const calco = (U, S) => base(U, S, vp('2.'), F_PARED, { defines: { CALCO: 1 }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+export const pared = (U, S) => base(U, S, vp('32.'), F_PARED, { defines: fila(S) });            // uv en 1/1024 de baldosa, guardado como Int16 normalizado
+export const calco = (U, S) => base(U, S, vp('2.'), F_PARED, { defines: { CALCO: 1, ...fila(S) }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 export const cuarto = (U, S) => base(U, S, vp('2.'), F_CUARTO);
 export const letra = (U, S) => base(U, S, vp('2.'), F_LETRA, { side: THREE.DoubleSide });
 export const torre = (U, S) => base(U, S, V_TORRE, F_TORRE);
