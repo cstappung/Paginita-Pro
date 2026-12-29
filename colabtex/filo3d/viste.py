@@ -575,6 +575,7 @@ def viste_tramos(T):
     """«Sin fin»: cada tramo es un nivel chico de un solo sector, lejos de los
     demás (T['aparte'] metros en x), y se junta todo en un archivo. `rangos` dice
     qué adornos son de cada tramo, para que el juego los corra con él."""
+    T.setdefault('aparte', 1000)   # las zonas no lo dicen
     V = dict(mallas=[], corona=[0, 0], vuelta=0, ruta=[], largo=0, cajas=[]); LISTAS = ('torres', 'halos', 'vapor', 'fans', 'ropa', 'chorros', 'palomas'); V.update({k: [] for k in LISTAS}); V['rangos'] = []; V['listas'] = []
     for i, t in enumerate(T['tramos']):
         dx = i*T['aparte']; q = lambda c: [c[0]+dx, c[1], c[2], c[3]+dx, c[4], c[5], *c[6:]]
