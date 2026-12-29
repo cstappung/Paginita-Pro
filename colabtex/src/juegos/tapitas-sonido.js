@@ -1,4 +1,4 @@
-/* Fútbol Tapitas — la lata, el pasto y la tribuna, sintetizados: ni un solo
+/* PRO TAPITAS — la lata, el pasto y la tribuna, sintetizados: ni un solo
  * archivo de audio. `salida()` devuelve `{ctx, destino}` o null si está en
  * silencio: en la sala es `salidaFx` (la gobiernan el 🔊 y «Efectos») y en
  * la práctica, el contexto propio que envuelve `volumen.js`.
@@ -91,6 +91,7 @@ export function crearSonidoTapitas(salida) {
     /* El palo resuena largo, y la gente se agarra la cabeza. */
     palo: (s, t, x, p) => { const o = lugar(s, p, 1.8); for (const [k, v, d] of [[1, 0.17, 0.9], [2.76, 0.09, 0.5], [5.4, 0.05, 0.25], [8.9, 0.02, 0.12]]) tono(s, o, t, 545 * k, 0, d, v * (0.45 + 0.55 * x)); soplo(s, o, t, 0.02, 0.2 * x, 2600, 1); if (x > 0.25) coro(s, t + 0.12, 1, 0.13, [175, 220, 262, 330], 0.78, "u"); },
     casi: (s, t, x) => { coro(s, t, 1.05, 0.1 + 0.06 * x, [165, 208, 247, 311], 0.72, "u"); aplausos(s, t + 0.7, 1, 0.09, 22); },
+    pase: (s, t) => { const o = lugar(s, 0, 0.7); [659, 880, 1319].forEach((f, i) => { tono(s, o, t + i * 0.075, f, 0, 0.24, 0.085, "triangle"); tono(s, o, t + i * 0.075, f * 2, 0, 0.1, 0.02); }); },
     elige: (s, t, x, p) => { const o = lugar(s, p, 0.3); lata(s, o, t, 1500, 0.02, 0.05); tono(s, o, t, 660, 880, 0.06, 0.07, "triangle"); },
     tensa: (s, t, x) => { const o = lugar(s, 0, 0.1); tono(s, o, t, 190 + 330 * x, 170 + 300 * x, 0.03, 0.035 + 0.035 * x, "triangle"); soplo(s, o, t, 0.008, 0.03, 2400, 2); },
     listo: (s, t) => { bombo(s, t, 0.3); [523, 659, 784].forEach((f, k) => bronce(s, t + 0.03 + k * 0.075, f, k === 2 ? 0.28 : 0.07, 0.055)); },
@@ -134,7 +135,7 @@ export function crearSonidoTapitas(salida) {
   }
   /* Cuánto se sube cada uno, medido contra la música: un golpe seco de
      treinta milésimas necesita mucho más pico que un grito para oírse igual. */
-  const SUBE = { tiro: 4.5, tapa: 4.6, pelota: 5, banda: 4.6, palo: 2.6, casi: 2, elige: 6, tensa: 5, listo: 2, turno: 1.5, tic: 3.2, pito: 1.7, gol: 1.2, uy: 2, gana: 1.1, pierde: 1.8 };
+  const SUBE = { tiro: 4.5, tapa: 4.6, pelota: 5, banda: 4.6, palo: 2.6, casi: 2, elige: 6, pase: 2.2, tensa: 5, listo: 2, turno: 1.5, tic: 3.2, pito: 1.7, gol: 1.2, uy: 2, gana: 1.1, pierde: 1.8 };
   /** `x` 0–1 de intensidad y `pan` −1–1 (de qué lado de la cancha fue). */
   const suena = (nombre, x = 0.6, pan = 0) => {
     try {

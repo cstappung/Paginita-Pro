@@ -494,7 +494,9 @@ export function crearSalon(ctx) {
       pie = `${reglas}<button class="btn jg-hoja-ya" type="button" data-f="login">Iniciar sesión y jugar</button>`;
     } else if (e.modo === "multi") {
       /* El podio va antes que las opciones: es la razón para abrir una sala de este juego y no de otro. */
-      medio = salasHtml(e) + `<div class="jg-hoja-podio" data-podio hidden></div>` + opcionesHtml(e) +
+      const podio = `<div class="jg-hoja-podio" data-podio hidden></div>`;
+      /* Si una opción cambia cuánta gente entra (`antes`), va primero: debajo del podio no se veía. */
+      medio = salasHtml(e) + (opsDe(e.id).some(o => o.antes) ? opcionesHtml(e) + podio : podio + opcionesHtml(e)) +
         (p ? `<p class="jg-hoja-nota">¿Quieres probar antes? <a href="${esc(p.ruta || p.url)}">${p.tipo === "club" ? "Juega solo contra bots o resuelve puzles" : "Practica solo contra bots"} →</a></p>` : "");
       pie = `${reglas}${e.id === "pokemon" ? '<button class="btn2" type="button" data-f="equipos" title="Mis equipos">📋 Equipos</button>' : ""}
         <button class="btn jg-hoja-ya" type="button" data-f="sala">Abrir sala e invitar <span aria-hidden="true">→</span></button>`;

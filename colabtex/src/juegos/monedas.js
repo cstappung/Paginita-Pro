@@ -94,7 +94,7 @@ const F = "1322";
 export const NIVEL = {
   orbita: F + "212233", escondite: F + "322311", cartas: F + "222132",
   cuadritos: F + "123233", reversi: F + "331324", gato: F + "132331", ajedrez: F + "132233",
-  pokemon: F + "112323", pool: F + "232132", tapitas: F + "121334",
+  pokemon: F + "112323", pool: F + "232132", tapitas: F + "123334",
   cadena: F + "132232", worms: F + "132323", flip7: F + "221232",
   cacho: F + "212132", uno: F + "121223", catan: F + "122213",
   presidente: F + "113322", spicy: F + "122113", tetris: F + "131332",

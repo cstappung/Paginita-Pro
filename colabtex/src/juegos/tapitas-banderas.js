@@ -1,4 +1,4 @@
-/* Fútbol Tapitas — las banderas, dibujadas con código.
+/* PRO TAPITAS — las banderas, dibujadas con código.
  * No se usan los emojis porque Windows no trae los de banderas (muestra
  * las letras del país), ni imágenes para no descargar nada. Cada una llena
  * un cuadrado de −1 a 1 que la tapita recorta en redondo, así que lo que

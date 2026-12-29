@@ -308,7 +308,7 @@ export const JUEGOS = {
     alta: "2026-12-25"
   },
   tapitas: {
-    nombre: "Fútbol Tapitas",
+    nombre: "PRO TAPITAS",
     lema: "Fútbol de mesa por turnos: arrastra una tapita, suelta y mete la pelota en el arco del otro. Uno contra uno o dos contra dos",
     color: "#2f9e4f",
     minimo: 2,   // con cupo 4 (2 contra 2) hacen falta los cuatro: minimoDe
@@ -7226,7 +7226,7 @@ export function redTulones(p, js = jugadoresDe(p), listos = true) {
     { tiempo: p.tiempo, rondas: p.rondas, acumula: p.acumula, listos });
 }
 
-/* ---------- Fútbol Tapitas ----------
+/* ---------- PRO TAPITAS ----------
    Su motor (física y reductor) es `tapitas-motor.js`, aparte para que la
    práctica suelta no cargue este archivo. Llega por `globalThis`, como el
    de Tulones: los tests cargan este archivo en un `vm`, sin `import`. */

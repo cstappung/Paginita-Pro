@@ -1,4 +1,4 @@
-# Fútbol Tapitas (id `tapitas`)
+# PRO TAPITAS (id `tapitas`, antes «Fútbol Tapitas»)
 
 Fútbol de mesa por turnos, como el de Plato: seis tapitas por lado, un tiro
 cada uno. Es juego de sala (1 contra 1, o 2 contra 2 con `cupo` 4) y página de
@@ -31,15 +31,30 @@ Pruebas: `tests/tapitas.test.cjs`.
 - **El saque va con fuerza ≤ `TP_SAQUE`**: la mesa parte siempre igual y un
   tiro aprendido era gol casi seguro. Lo aplica el reductor (`est.saque`); la
   pantalla y el robot lo respetan.
+- **El pase conserva el turno** (`tpSimula().pase`): la pelota va de una tapa
+  propia a otra propia sin que la toque el rival en todo el tiro. Hasta
+  `TP_PASES` seguidos, y nunca en el saque (se aprendería de memoria). En
+  pareja tira el compañero. La guía marca a quien recibe con el aro amarillo.
+- Las tapas miran la pelota (`miran()`): quietas, se inclinan un poco hacia
+  ella. Solo dibujo. Sin puntas ni «nariz» en el borde (el dueño las sacó).
 - **Dos contra dos**: como el pool, quien abrió la sala juega con el puesto
   `pareja` (1–3). Los bandos alternan y dentro de cada uno se turnan
   (`tirador`, `S.van`). `asientos[b]` es el jefe (elige país; si se va, pasa al
   otro), `turno` es quien tira, y el ganador es `"eq:a"` / `"eq:b"`
   (`equiposTapitas` para `ganoEn`). No comparar `ganador` con un uid. Un bando
   pierde por abandono o ausencia solo cuando no le queda nadie.
+- **Toda formación es un espejo exacto** sobre el eje de arco a arco (lo pidió
+  el dueño; hay prueba). No volver a poner una diagonal.
+- **Es gol cuando el centro de la pelota cruza la línea y sigue**: `TRAGA` la
+  empuja hasta el fondo. Antes una lenta quedaba parada en la red sin contar y
+  sin que nadie la alcanzara, en 6 de cada 10 partidos.
+- `TP_MINIMA`: con menos fuerza la tapa no se movía y servía para pasar turno.
+- En pareja y por internet el jefe elige el país (`pais` lo va mostrando) y su
+  compañero la formación (`forma`, `S.eligio`).
 - Si se toca `TP`, `TP_FORMAS` o el robot, volver a medir con partidos de
-  robots: hoy 45 tiros por partido a 3, las formaciones entre 40 y 60 % aprox.
-  (medir con 80 partidos o más: con 13 el número salta 20 puntos), 0 goles de saque, y Difícil > Normal > Fácil (cerca de 9 de cada 10).
+  robots, 150 o más por formación y en Difícil **y** Experto (el orden cambia
+  entre niveles). Hoy: entre 44 y 56 %, 0 goles de saque, y cada nivel le gana
+  al de abajo entre 75 y 87 %.
 - Lo que se ve al apuntar es lo que se tira: `afina()` cambia `tira.dir`, y la
   guía y el tiro leen ese mismo valor.
 - La línea guía corre la física de verdad (`traza()`): si se cambia el motor
@@ -56,7 +71,8 @@ Pruebas: `tests/tapitas.test.cjs`.
 - **Letras propias**: `titulo.woff2` (Paytone One) y `texto.woff2` (Rubik), OFL,
   recortadas a las latinas y guardadas en `juegos/tapitas/`. Desde Google a
   veces no llegaban y los títulos salían en Arial. Los letreros usan
-  `.tp-letra`: el borde son sombras, porque `text-stroke` deja puntas.
+  `.tp-letra` + `tpLetra()`: trazo abajo y copia con degradé encima (`data-t`).
+  El borde hecho con sombras salía escalonado.
 
 - El menú de la práctica tiene de fondo un partido de robots: es
   `crearTapitas` con `demo: true` (sin sonido, sin botones).

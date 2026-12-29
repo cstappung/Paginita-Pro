@@ -1,4 +1,4 @@
-/* Fútbol Tapitas — el dibujo: la cancha, las tapas y la pelota.
+/* PRO TAPITAS — el dibujo: la cancha, las tapas y la pelota.
  * Todo se pinta con código en capas que se guardan (la cancha una vez por
  * tamaño; cada tapa una vez por equipo), así que un cuadro son un puñado
  * de `drawImage`. No hay ninguna imagen que descargar. */

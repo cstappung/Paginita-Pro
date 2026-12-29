@@ -74,7 +74,7 @@ test('tapitas: el reloj — no se pasa antes de tiempo, y tres seguidas pierden'
 test('tapitas: la formación cambia recién en el saque siguiente, y saca quien recibió el gol',()=>{
  const p=sala(2,{goles:5});let e=lista(p);const g=rng(9);let at=2000;
  const antes=copia(e.mesa);e=poner(p,{t:'forma',uid:'u0',f:3,at:1500});assert.deepEqual(copia(e.mesa),antes);
- while(!e.hist.length){at+=9000;const b=e.bando[e.turno];e=poner(p,{t:'tiro',uid:e.turno,...tpPiensa(e.mesa,b,'dificil',g),at})}
+ while(!e.hist.length){at+=9000;const b=e.bando[e.turno];e=poner(p,{t:'tiro',uid:e.turno,...tpPiensa(e.mesa,b,'experto',g),at})}
  assert.deepEqual(copia(e.mesa),copia(tpMesa(3,0)));assert.equal(e.bando[e.turno],1-e.hist[0].b);
  assert.equal(e.puntos.u0+e.puntos.u1,1);
 });
@@ -85,7 +85,7 @@ test('tapitas: partidos completos de robots acaban con un ganador válido',()=>{
  console.log('tiros por partido:',(tiros/12).toFixed(1));
 });
 test('tapitas: el robot difícil le gana al fácil',()=>{
- let g=0;for(let s=1;s<=10;s++){const e=jugar(sala(s),rng(s*31),s%2?['dificil','facil']:['facil','dificil']);if(e.ganador===(s%2?'u0':'u1'))g++}
+ let g=0;for(let s=1;s<=10;s++){const e=jugar(sala(s),rng(s*31),s%2?['experto','facil']:['facil','experto']);if(e.ganador===(s%2?'u0':'u1'))g++}
  console.log('difícil gana',g,'de 10');assert.ok(g>=8);
 });
 test('tapitas: abandonar da la victoria al otro',()=>{const p=sala(2);lista(p);const e=poner(p,{t:'abandona',uid:'u0'});assert.equal(e.ganador,'u1');assert.equal(e.motivo,'abandono')});
@@ -134,8 +134,48 @@ test('tapitas: dos contra dos, los bandos se alternan y cada pareja se turna',()
 });
 test('tapitas: en pareja, si uno se va sigue el otro, y gana el equipo entero',()=>{
  const p=sala4({pareja:2});lista(p);let e=poner(p,{t:'abandona',uid:'u1',at:5000});assert.equal(e.fase,'jugando');assert.deepEqual(copia(e.sigue),['u0','u3'].map((x,k)=>k?x:e.sigue[0]));
- e=jugar(p,rng(4),['dificil','facil']);assert.equal(e.fase,'fin');
+ e=jugar(p,rng(4),['experto','facil']);assert.equal(e.fase,'fin');
  assert.ok(!e.hist.some(h=>h.uid==='u1'));if(e.ganador){const g=e.ganador==='eq:a'?0:1;for(const u of ['u0','u1','u2','u3'])assert.equal(ganoEn(p,e.ganador,u),e.bando[u]===g,u)}
  const q=sala4({pareja:2});lista(q);poner(q,{t:'abandona',uid:'u1',at:5000});e=poner(q,{t:'abandona',uid:'u3',at:6000});assert.equal(e.ganador,'eq:a');assert.equal(e.motivo,'abandono');
  assert.equal(cupoDe({juego:'tapitas',cupo:3}),4);assert.equal(cupoDe({juego:'tapitas'}),2);
+});
+
+test('tapitas: un pase es la pelota de una tapa tuya a otra tuya sin que la toque el rival',()=>{
+ const arma=pon=>{const m=tpMesa(0,0);m.q.forEach((b,i)=>{b.x=80+(i%6)*95;b.y=i<6?700:60});for(const [i,x,y] of pon)Object.assign(m.q[i],{x,y});return m};
+ const tiro={i:5,dx:1,dy:0,f:.6};
+ assert.equal(tpSimula(arma([[5,400,380],[12,500,380],[4,700,380]]),tiro).pase,4);
+ assert.equal(tpSimula(arma([[5,400,380],[12,500,380],[10,700,380]]),tiro).pase,-1,'le llega al rival');
+ assert.equal(tpSimula(arma([[5,400,380],[12,500,380]]),{...tiro,f:.3}).pase,-1,'no le llega a nadie');
+});
+test('tapitas: el pase conserva el turno, dos seguidos como mucho y nunca en el saque',()=>{
+ const g=rng(8);let vistos=0,tope=0;
+ for(const p of [sala(2,{goles:5}),sala4({pareja:2,goles:5,semilla:3})]){
+  let e=lista(p),at=2000,n=0;
+  while(e.fase==='jugando'&&n++<90){
+   const antes=e,b=e.bando[e.turno],quien=e.turno;at+=9000;
+   e=poner(p,{t:'tiro',uid:quien,...tpPiensa(e.mesa,b,'normal',g,1,e.pases<2),at});if(e.fase!=='jugando')break;
+   if(e.ultima.pase>=0){vistos++;assert.equal(antes.saque,false);assert.ok(antes.pases<2);assert.equal(e.pases,antes.pases+1);assert.equal(e.bando[e.turno],b);if(e.dos)assert.notEqual(e.turno,quien,'tira el compañero');tope=Math.max(tope,e.pases)}
+   else{assert.equal(e.pases,0);if(e.ultima.gol<0)assert.equal(e.bando[e.turno],1-b)}
+  }
+ }
+ assert.ok(vistos>5,'hubo pases: '+vistos);assert.ok(tope<=2);
+});
+test('tapitas: toda formación es simétrica respecto del centro',()=>{
+ for(const f of TP_FORMAS)for(const [x,y] of f.p)assert.ok(f.p.some(([a,b])=>a===x&&b===760-y),f.id+' '+x+','+y);
+});
+test('tapitas: en pareja el jefe elige el país y su compañero la formación',()=>{
+ const p=sala4({pareja:2});
+ let e=poner(p,{t:'pais',uid:'u0',e:7,at:900});assert.equal(e.equipo[0],7);
+ e=poner(p,{t:'pais',uid:'u2',e:9,at:910});assert.equal(e.equipo[0],7,'el compañero no cambia el país');
+ e=poner(p,{t:'forma',uid:'u2',f:3,at:920});assert.equal(e.forma[0],3);
+ e=poner(p,{t:'forma',uid:'u0',f:1,at:930});assert.equal(e.forma[0],3,'ni el jefe la formación');
+ e=lista(p,1000,[0,2],[7,4]);assert.equal(e.etapa,'juego');assert.deepEqual(copia(e.forma),[3,2]);assert.deepEqual(copia(e.equipo),[7,4]);
+ const q=sala(2);assert.equal(poner(q,{t:'forma',uid:'u0',f:3,at:900}).forma[0],0,'uno contra uno sigue igual');
+});
+test('tapitas: una pelota lenta que cruza la línea es gol, nunca queda parada en la red',()=>{
+ for(const x of [1,-1])for(let v=100;v<=900;v+=25)for(const y of [300,380,460]){const m=tpMesa([0,0],1);
+  m.q.forEach((q,i)=>{if(i<12){q.x=600;q.y=60+i*58}});const P=m.q[12];P.x=x<0?60:1140;P.y=y;
+  /* Se empuja la pelota con una tapa puesta justo detrás. */
+  const t=m.q[x<0?6:0];t.x=P.x-x*70;t.y=y;tpSimula(m,{i:x<0?6:0,dx:x,dy:0,f:v/1000});
+  assert.ok(m.gol>=0||(P.x>=0&&P.x<=1200),x+' '+v+' '+y+' quedó en '+P.x);}
 });

@@ -1,11 +1,12 @@
-/* Fútbol Tapitas — la práctica suelta (`juegos/tapitas/`): contra el robot
+/* PRO TAPITAS — la práctica suelta (`juegos/tapitas/`): contra el robot
  * o de a dos en el mismo equipo. Es la misma pantalla de la sala, con el
  * registro de jugadas en la memoria de la página en vez de en Firebase:
  * por eso pesa poco y no pide cuenta. */
-import { tpReduce, tpKits, TP_EQUIPOS, TP_SAQUE } from "./juegos/tapitas-motor.js";
+import { tpReduce, tpKits, TP_EQUIPOS, TP_SAQUE, TP_PASES } from "./juegos/tapitas-motor.js";
 import { tpPiensa, TP_NIVELES } from "./juegos/tapitas-bot.js";
 import { TAPITAS } from "./juegos/tapitas-musica.js";
 import { pintaCancha, pintaRedes, pintaTapa, pintaBrillo, pintaSombra, pintaBola, bolaQuieta } from "./juegos/tapitas-vista.js";
+import { tpLetra } from "./juegos/tapitas-estilo.js";
 import { crearTapitas, icono, copia } from "./juegos/tapitas.js";
 
 const $ = id => document.getElementById(id), LL = "jg.tapitas.practica";
@@ -33,7 +34,7 @@ let p = null, est = null, ctl = null, espera = 0, finT = 0, partidos = 0;
 const local = () => op.rival === "dos" || op.rival === "cuatro";
 
 const LISTAS = {
-  rival: [...Object.keys(TP_NIVELES).map(k => [k, TP_NIVELES[k].n]), ["dos", "2 aquí"], ["cuatro", "4 aquí"]],
+  rival: [...Object.keys(TP_NIVELES).map(k => [k, TP_NIVELES[k].n]), ["dos", "Dos aquí mismo"], ["cuatro", "Cuatro aquí mismo"]],
   goles: [[2, "2"], [3, "3"], [5, "5"]], guia: [[1, "Con guía"], [0, "Sin guía"]]
 };
 function pintaMenu() {
@@ -57,7 +58,7 @@ function robot() {
   if (local() || est.fase !== "jugando") return;
   if (est.etapa === "alinea") { if (!est.listo[1]) { let e = est.listo[0] ? est.listo[0].e : 0; e = (e + 1 + Math.floor(Math.random() * (PAISES - 1))) % PAISES; if (est.listo[0]) espera = setTimeout(() => mete({ t: "listo", uid: "bot", e, f: Math.floor(Math.random() * 6), at: Date.now() }), 350); } return; }
   if (est.turno !== "bot") return;
-  espera = setTimeout(() => { if (ctl.ocupado()) return robot(); mete({ t: "tiro", uid: "bot", ...tpPiensa(est.mesa, 1, op.rival, Math.random, est.saque ? TP_SAQUE : 1), at: Date.now() }); }, 650);
+  espera = setTimeout(() => { if (ctl.ocupado()) return robot(); mete({ t: "tiro", uid: "bot", ...tpPiensa(est.mesa, 1, op.rival, Math.random, est.saque ? TP_SAQUE : 1, est.pases < TP_PASES), at: Date.now() }); }, 650);
 }
 /* El partido queda guardado en el equipo: ir al menú, recargar o contestar
    el teléfono no lo pierde. */
@@ -81,12 +82,12 @@ function muestraFin() {
   finT = setTimeout(() => {
     const g = est.ganador, k = tpKits(...est.equipo), gana = !g ? -1 : g === "eq:a" ? 0 : g === "eq:b" ? 1 : est.bando[g], bien = !!g && (local() || g === "yo"), n = u => (est.dos ? est.bandos[est.bando[u]].map(x => p.jugadores[x].nombre.replace("Jugador ", "J")).join(" y ") : p.jugadores[u].nombre);
     $("fin").className = !g ? "" : bien ? "bien" : "mal";
-    $("finT").className = bien ? "tp-letra" : "";
+    $("finT").className = bien ? "tp-letra" : "tp-letra blanca";
     $("finT").textContent = !g ? "Empate" : local() ? `¡Ganó ${k[gana].n}!` : g === "yo" ? "¡Ganaste!" : "Ganó el robot";
     $("finM").innerHTML = [0, 1].map(b => `<div class="${b === gana ? "gan" : ""}"><span>${b === gana ? COPA : ""}</span><canvas></canvas><b>${k[b].n}</b><small translate="no">${n(est.asientos[b])}</small></div>`).join(`<strong>${est.goles[0]}<i>–</i>${est.goles[1]}</strong>`);
     $("finM").querySelectorAll("canvas").forEach((c, b) => copia(c, icono(k[b])));
     const d = est.datos, fila = (t, a, b) => `<li><b>${a}</b><span>${t}</span><b>${b}</b></li>`;
-    $("finS").innerHTML = fila("Tiros", d[0].tiros, d[1].tiros) + fila("Tocaron la pelota", d[0].toques, d[1].toques) + fila("Al palo", d[0].palos, d[1].palos) + fila("Goles por banda", ...[0, 1].map(b => est.hist.filter(h => h.b === b && h.banda && !h.contra).length));
+    $("finS").innerHTML = fila("Tiros", d[0].tiros, d[1].tiros) + fila("Tocaron la pelota", d[0].toques, d[1].toques) + fila("Pases", d[0].pases, d[1].pases) + fila("Al palo", d[0].palos, d[1].palos) + fila("Goles por banda", ...[0, 1].map(b => est.hist.filter(h => h.b === b && h.banda && !h.contra).length));
     const cs = bien ? [k[gana].a, k[gana].b, "#ffd84a", "#fff"] : [];
     $("lluvia").innerHTML = cs.length ? Array.from({ length: 70 }, (x, i) => `<i style="left:${(i * 37.7) % 100}%;background:${cs[i % 4]};animation-delay:${-((i * 0.61) % 4).toFixed(2)}s;animation-duration:${2.6 + (i % 7) * 0.3}s"></i>`).join("") : "";
     $("otra").textContent = g && !bien ? "Revancha" : "Jugar otra";
@@ -164,5 +165,5 @@ $("otra").onclick = () => parte(null, true); $("finEq").onclick = () => parte();
 /* El iPhone agranda la página con dos dedos aunque se pida que no: en medio
    de un partido quedaba pegada. */
 document.addEventListener("gesturestart", e => { if (p) e.preventDefault(); });
-pintaMenu(); abreDemo(); requestAnimationFrame(pintaComo);
+pintaMenu(); abreDemo(); requestAnimationFrame(pintaComo); tpLetra(document.querySelector("#hero h1")); tpLetra($("finT"));
 window.__tp = { est: () => est, mete, op, tpPiensa };   // para las pruebas y la portada

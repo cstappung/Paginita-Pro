@@ -49,7 +49,7 @@ export const EJEMPLOS={
   p('La tercera cierra la raya','Escribes X en la esquina libre y completas la fila. Sirve igual una columna o una diagonal: tres iguales seguidas ganan.',tablero('Gato: tres X en la fila de arriba',3,3,['X','X','X','','O','','O','',''],{0:'verde',1:'verde',2:'verde'})))],
  tapitas:[e('tiro','Apuntar y tirar',
   p('Arrastra hacia atrás','Toca tu tapita y arrastra al lado contrario de donde quieres que vaya, como una honda. La línea de puntos muestra por dónde irá.',tapitas(0)),
-  p('Suelta para tirar','La tapita sale, choca la pelota y la pelota sigue la flecha amarilla. Después le toca al rival.',tapitas(1))),
+  p('Suelta para tirar','La tapita sale, choca la pelota y la pelota sigue la flecha amarilla. Después le toca al rival, a menos que la pelota le llegue a otra tapita tuya: eso es un pase y tiras de nuevo.',tapitas(1))),
  e('gol','Gol y saque',
   p('La pelota tiene que entrar entera','Aquí cruzó completa la línea: gol. Si se queda sobre la línea, todavía no vale.',tapitas(2)),
   p('Saca quien recibió el gol','Todos vuelven a su formación, la pelota va al centro y parte el que recibió el gol.',tapitas(3)))],

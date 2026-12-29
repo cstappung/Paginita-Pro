@@ -352,9 +352,9 @@ const OPCIONES = {
     { clave: "guia", etiqueta: "Línea guía", valores: [{ v: 1, t: "Con línea guía", c: "Con línea" }, { v: 0, t: "Sin línea guía", c: "Sin línea" }] },
     { clave: "pareja", etiqueta: "Mi compañero", si: o => Number(o.cupo) === 4, valores: [{ v: 1, t: "El primero que entre", c: "El 1.º" }, { v: 2, t: "El segundo que entre", c: "El 2.º" }, { v: 3, t: "El tercero que entre", c: "El 3.º" }] }
   ],
-  /* Fútbol Tapitas: uno contra uno o dos contra dos, como el pool. `turno` son los segundos por tiro (0 = sin reloj). */
+  /* PRO TAPITAS: uno contra uno o dos contra dos, como el pool. `turno` son los segundos por tiro (0 = sin reloj). */
   tapitas: [
-    { clave: "cupo", etiqueta: "Formato", valores: [{ v: 2, t: "1 contra 1" }, { v: 4, t: "2 contra 2" }] },
+    { clave: "cupo", etiqueta: "Formato", antes: true, valores: [{ v: 2, t: "1 contra 1" }, { v: 4, t: "2 contra 2" }] },
     { clave: "pareja", etiqueta: "Mi compañero", si: o => Number(o.cupo) === 4, valores: [{ v: 1, t: "El primero que entre", c: "El 1.º" }, { v: 2, t: "El segundo que entre", c: "El 2.º" }, { v: 3, t: "El tercero que entre", c: "El 3.º" }] },
     { clave: "goles", etiqueta: "Goles para ganar", por: 3, valores: [2, 3, 5].map(v => ({ v, t: v + " goles", c: String(v) })) },
     { clave: "turno", etiqueta: "Tiempo por tiro", por: 25, valores: [15, 25, 40, 0].map(v => ({ v, t: v ? v + " s" : "Sin reloj" })) },
@@ -4780,6 +4780,7 @@ function pintaFin(p, est) {
         </div>
       </div>
     </div>`;
+  if (modulo && modulo.vistaFin) modulo.vistaFin(caja);
   const cerrar = () => { finCerrado = state.pid; caja.innerHTML = ""; caja.dataset.firma = ""; $("jgRevanchaBtn")?.focus(); };
   $("jgFinX").onclick = cerrar;
   const dialogo = caja.querySelector('[role="dialog"]');

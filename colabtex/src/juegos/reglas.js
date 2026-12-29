@@ -206,10 +206,10 @@ const REGLAS = {
     ]
   },
   tapitas: {
-    lema: "Fútbol de mesa: un tiro cada uno, y a meterla en el arco del otro.",
+    lema: "Fútbol de mesa: apunta, pásala y métela en el arco del otro.",
     secciones: [
       ["El objetivo", "Cada uno tiene seis tapitas (el arquero es la más grande) y hay una pelota. Gana quien llega primero a los goles que pide la sala: 2, 3 o 5."],
-      ["Dos contra dos", "Con cuatro personas se juega en <b>parejas</b>: quien abrió la sala forma equipo con el compañero que eligió. Cada pareja maneja las mismas seis tapitas y sus dos jugadores se van <b>turnando los tiros</b>. El primero de cada pareja elige el país; la formación la puede cambiar cualquiera de los dos."],
+      ["Dos contra dos", "Con cuatro personas se juega en <b>parejas</b>: quien abrió la sala forma equipo con el compañero que eligió. Cada pareja maneja las mismas seis tapitas y sus dos jugadores se van <b>turnando los tiros</b>. El primero de cada pareja elige el país y su compañero la formación; durante el partido la puede cambiar cualquiera de los dos."],
       ["Antes de empezar", "Elige tu <b>país</b> (hay más de 200, por continente o con el buscador) y tu <b>formación</b>. Si las dos latas se parecen, el segundo en entrar usa su color de repuesto. La formación se puede cambiar cuando quieras con el botón de abajo, y vale desde el próximo saque."],
       ["La cancha", "Se acomoda sola a tu pantalla. Con el botón de abajo la pones <b>vertical</b> u <b>horizontal</b>: solo cambia cómo la ves tú, y se recuerda."],
       ["Cómo se tira", lista([
@@ -218,7 +218,13 @@ const REGLAS = {
         "Para arrepentirte, vuelve al punto donde empezaste y suelta.",
         "Con teclado: <b>1 a 6</b> eligen la tapita, ← → giran (con Shift, más fino), ↑ ↓ cambian la fuerza y <b>Espacio</b> tira."
       ])],
-      ["Los turnos", "Un tiro cada uno, siempre. Cuando todo queda quieto le toca al otro, aunque haya sido gol o no hayas tocado nada. No hay faltas: puedes empujar las tapitas del rival."],
+      ["Los turnos", "Un tiro cada uno. Cuando todo queda quieto le toca al otro, salvo que hayas dado un pase. No hay faltas: puedes empujar las tapitas del rival."],
+      ["Los pases", lista([
+        "Si la pelota sale de una tapita tuya y llega a <b>otra tuya</b> sin que la toque el rival, es pase: <b>tiras de nuevo</b>.",
+        "Puedes dar hasta <b>dos pases seguidos</b>; el tercer tiro es el último y después le toca al rival.",
+        "En dos contra dos, después del pase tira <b>tu compañero</b>.",
+        "Con la guía, la tapita que va a recibir se marca con un <b>aro amarillo</b>. El saque no da pase."
+      ])],
       ["El gol", lista([
         "Vale cuando la pelota cruza <b>entera</b> la línea.",
         "Si la metes en tu propio arco, el gol es del rival.",
