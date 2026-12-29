@@ -84,7 +84,7 @@
   function endereza(e) { if (e.cor && e.cor.volt) gira(e); }
   function antesRevive(e) { endereza(e); }
   function revive(e) { const v = e.cor; v.q = 1; v.pide = v.no = 0; v.ondas.length = 0; v.reloj = 0; v.peso = 0; v.ant = true; for (const m of e.malos) if (!m.sellado) { m.inv = false; limpia(m); } acomoda(e); }
-  const limpia = m => { m.levanta = 0; m.cae = 0; m.cruza = 0; m.lista = 0; };
+  const limpia = m => { m.roto = false; m.levanta = 0; m.cae = 0; m.cruza = 0; m.lista = 0; };
   function sale(e) { endereza(e); e.cor = null; for (const m of e.malos) m.inv = false; }
   /* Hasta dónde se cae para arriba: el techo más alto de lo que hay puesto. */
   function techo(e) { let y = 0; for (const c of e.trazado.cajas) if (c[6] && c[6].papel !== 'columna' && c[4] > y) y = c[4]; e.cor.tope = y + 10; }
@@ -226,7 +226,7 @@
     // Le caes encima: su propio peso te trae.
     if (encima && !e.suelo && e.vy < 0 && Y < 11 && d < C.ploIman && e.vuelo < 0) { const k = min(1, 9 * dt), v = max(0, -e.vy); const t = max(0.12, Y / (v + 6)); e.vx += (-X / t - e.vx) * k; e.vz += (-Z / t - e.vz) * k; }
     if (encima && !e.suelo && e.vy < -4 && d < C.ploToca && Y < 3.1) {
-      e.ev.push(['aplasta', i, m.x, m.y + 2.2, m.z]); U.corta(e, i, -6); e.vy = 9.5; e.cor.q = 1; e.congela = max(e.congela, 12); return;
+      e.ev.push(['aplasta', i, m.x, m.y + 2.2, m.z]); m.roto = true; U.corta(e, i, -6); e.vy = 9.5; e.cor.q = 1; e.congela = max(e.congela, 12); return;
     }
     if (m.t < 0) { m.t = min(0, m.t + dt); m.estado = 'recarga'; m.ap = 0; return; }
     if (m.estado === 'golpe') {
@@ -288,6 +288,7 @@
     if (como === 'cuerpo') return m.tipo === 'plomo' || m.tipo === 'satelite' || m.cruza > 0;
     if (m.tipo === 'satelite') return false;
     if (m.tipo === 'plomo') {
+      if (m.roto) return false;
       const X = e.x - m.x, Z = e.z - m.z, d = largo(X, 0, Z), arriba = !m.inv && e.y > m.y + 1.6;
       if (como === 'maza' && !m.inv && e.maza >= 2 && e.mazaY - m.y > 3) return false;                 // el martillazo desde la otra cara también es caerle encima
       if (como === 'tiro' && arriba && e.vy < 0) return false;
