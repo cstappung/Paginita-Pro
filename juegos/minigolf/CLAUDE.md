@@ -26,7 +26,7 @@ edit, `npm run build`.
 
 ## The state is the list of shots
 
-- A move is `{t:"tiro", dx, dy, f, r}`: direction, strength and **the world
+- A move is `{t:"tiro", dx, dy, f, r, p?}`: direction, strength and **the world
   clock at that instant** (`r`, 240 steps per second). Where the ball ends is
   never sent: every screen simulates it, so nobody can lie about it.
 - So **the physics must give the same bits everywhere**: only `+ − × ÷ √` in
@@ -64,6 +64,40 @@ edit, `npm run build`.
   balls used to orbit forever.
 - Rematch: `opcionesDe` in `fb-juegos.js` must list every room option, and
   the seed comes from `semillaFresca` so the holes are not the same.
+
+## Poderes (power-ups, asked for by the owner)
+
+- `PODERES` in `motor.js` (iman, fantasma, salto, burbuja, tiempo, cohete);
+  each hole lists its own in `poder: [[x, y, id]]`: 2 easy, 3 normal, 4 expert
+  (a test counts them). The drawing of each is `poder()` in `mundo.js`.
+- Rolling over one stores it in `est.bolsa[ball]` (3 at most, the oldest goes
+  out; it carries over to the next hole). **Every ball picks its own**
+  (`m.p["object,ball"]`), so playing first gives no advantage.
+- It is spent with the optional `p` of the shot. The reducer ignores a `p`
+  that is not in the bag; `limpia` only lets known ones through.
+- «Congelar» freezes the pieces, not the clock: anything that asks where a
+  piece is during a shot must use `M.relojDe(S)`, never `S.k`.
+- Bots aim at them and spend them when the gain beats `GASTO`. Measured: the
+  strokes per hole stay about the same with and without powers.
+
+## Trampas y obstáculos (debuffs, asked for by the owner)
+
+- `TRAMPAS` in `motor.js`; holes list them in `trampa: [[x, y, id]]` (1 easy,
+  2 normal, 3 expert). Own bag `est.malas` (3). Alone they do not come out.
+- Move `{t:"trampa", p, a}` (rival's ball number) or `{t:"trampa", p, x, y, h}`
+  for the ones with `pone`. **Allowed at any time, also out of turn**, and it
+  does not count as a turn (`movs`).
+- **It never changes the shot being aimed**: a trap waits in `est.cae` and
+  becomes `est.pesa` when that ball's next turn starts (one per victim); an
+  obstacle stands for the shots `a` ≤ `movs` < `z`, one round. That is what
+  makes the order of arrival by the network irrelevant. Keep it.
+- `ciego`, `mareo` and `niebla` live only in `juego.js` (`mece`, `pintaMira`,
+  `pintaNiebla`); bots pay them with a shakier hand (`mal` in `plan`).
+- The ball's radius is `b.R` (giant 0.2): never write `K.R` in a collision,
+  and the wall grid's margin must cover `R_GIGANTE`.
+- Active obstacles travel in the hole's world (`m.o`), so bots see them too.
+- The engine remembers shots by hash: a test that swaps `H.poderes` must use
+  a different `r` or it gets the old result.
 
 ## Adding or changing a hole
 
@@ -123,3 +157,5 @@ edit, `npm run build`.
 - Sonido de fondo: `S.fondo(velocidad, mundo, viento)` en cada cuadro (rodado,
   viento, aire del mundo). La canción cambia con fundido (`pedido` → `tema`).
   Al final hay un tope suave: probar el peor caso si se suben volúmenes.
+- **La fuerza no se escribe en %** (pedido del dueño): se ve en la flecha y el
+  aro de la bola.
