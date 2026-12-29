@@ -118,3 +118,8 @@ edit, `npm run build`.
 - **Abrir una baranda cerca del hoyo** se mide antes de dejarla: en «La
   cumbre» ningún bot volvió a terminar.
 - `{t:"adorno", piel}` solo se mira: el motor lo ignora (la cabeza del kraken).
+- **Tu turno siempre recupera la cámara**: `turno()` apaga `manual` y `todo`
+  si te toca. Sin eso, tras pasear por el mapa la bola quedaba fuera.
+- Sonido de fondo: `S.fondo(velocidad, mundo, viento)` en cada cuadro (rodado,
+  viento, aire del mundo). La canción cambia con fundido (`pedido` → `tema`).
+  Al final hay un tope suave: probar el peor caso si se suben volúmenes.

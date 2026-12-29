@@ -17,6 +17,7 @@
     reloj = 0,
     sig = 0,
     paso = 0;
+  const VOLMUS = 0.34;
   let conMusica = true;
   try {
     conMusica = localStorage.getItem("minigolf.musica") !== "0";
@@ -33,11 +34,37 @@
       fx = ctx.createGain();
       fx.gain.value = 0.9;
       mus = ctx.createGain();
-      mus.gain.value = conMusica ? 0.34 : 0;
+      mus.gain.value = conMusica ? VOLMUS : 0;
       const comp = ctx.createDynamicsCompressor();
+      /* un eco corto y opaco para la música: le da aire de sala */
+      const eco = ctx.createDelay(1),
+        vuelve = ctx.createGain(),
+        opaco = ctx.createBiquadFilter();
+      eco.delayTime.value = 0.23;
+      vuelve.gain.value = 0.24;
+      opaco.type = "lowpass";
+      opaco.frequency.value = 1700;
+      mus.connect(eco);
+      eco.connect(opaco);
+      opaco.connect(vuelve);
+      vuelve.connect(eco);
+      vuelve.connect(comp);
       fx.connect(comp);
       mus.connect(comp);
-      comp.connect(ctx.destination);
+      /* Tope suave: hasta 0,7 no toca nada; de ahí hacia arriba aplasta, para que diez golpes juntos no chirríen. */
+      const tope = ctx.createWaveShaper(),
+        curva = new Float32Array(2049);
+      for (let i = 0; i < 2049; i++) {
+        const v = ((i - 1024) / 1024) * 2,
+          a = Math.abs(v);
+        curva[i] = a <= 0.7 ? v : Math.sign(v) * (0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28));
+      }
+      tope.curve = curva;
+      const mitad = ctx.createGain();
+      mitad.gain.value = 0.5; // la curva cubre de -2 a 2
+      comp.connect(mitad);
+      mitad.connect(tope);
+      tope.connect(ctx.destination);
       ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const d = ruido.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; // un segundo de ruido blanco
@@ -215,7 +242,9 @@
       A: "0 . 2 4 . 4|3 . 1 -1 . 1|2 . 0 -2 0 2|1 . 1 4 . _",
       acA: [0, 6, 5, 4],
       B: "6 . 4 2 4 6|8 . 6 3 . 6|7 . 4 2 4 7|6 . 4 1 . _",
-      acB: [2, 6, 0, 4]
+      acB: [2, 6, 0, 4],
+      C: "5 . 7 9 . 7|6 . 8 10 . 8|9 . 7 4 . 2|1 . 4 6 . _",
+      acC: [5, 6, 0, 4]
     },
     volcan: {
       bpm: 96,
@@ -251,7 +280,9 @@
       A: "4 . 5 4 3 4|7 . 4 2 . .|6 . 5 4 3 1|6 . 4 1 . _",
       acA: [0, 0, 4, 4],
       B: "7 . 5 3 5 7|9 . 7 4 . .|8 . 6 4 6 8|7 . 4 0 . _",
-      acB: [3, 0, 4, 0]
+      acB: [3, 0, 4, 0],
+      C: "5 . 7 9 . 7|10 . 7 5 . 3|9 . 7 4 . 2|6 . 8 6 4 .",
+      acC: [5, 3, 0, 4]
     },
     espacio: {
       bpm: 84,
@@ -277,6 +308,7 @@
       return L;
     });
   for (const m of Object.values(MUS)) {
+    if (m.C) m.fC = leeFrase(m.C);
     m.N = m.tam.length;
     m.fA = leeFrase(m.A);
     m.fB = leeFrase(m.B);
@@ -315,8 +347,9 @@
       vuelta = Math.floor(compas / 16) % 3,
       parte = Math.floor(c16 / 4);
     const enB = parte === 2,
+      enC = !!m.C && vuelta === 1, // las dos canciones más cortas tienen una segunda frase de contraste
       k = c16 % 4,
-      raizAc = (enB ? m.acB : m.acA)[k],
+      raizAc = (enB ? (enC ? m.acC : m.acB) : m.acA)[k],
       mitad = N === 6 ? 3 : 4;
     const hz = g => m.base * Math.pow(2, (m.esc[((g % 7) + 7) % 7] + 12 * Math.floor(g / 7)) / 12);
     const dentroDeOctava = g => (g > 4 ? g - 7 : g); // el acorde se queda en un registro cómodo
@@ -328,7 +361,7 @@
     if (i % 2 === 1 || (N === 6 && i % 3 === 2)) nota(hz(dentroDeOctava(raizAc) + [0, 2, 4, 2][i % 4]), 0, d * 1.4, "sine", 0.1, cu, mus);
     /* melodía: la 1.ª vuelta sola, la 2.ª con una segunda voz y la 3.ª descansa en la primera frase para que se eche de menos */
     if (!(vuelta === 2 && parte === 0))
-      for (const [ini, g, largo] of (enB ? m.fB : m.fA)[k])
+      for (const [ini, g, largo] of (enB ? (enC ? m.fC : m.fB) : m.fA)[k])
         if (ini === i) {
           nota(hz(g), 0, d * largo * 1.05 + 0.08, m.onda, m.vol, cu, mus);
           if (vuelta === 1 || parte === 3) nota(hz(g - 2), 0, d * largo + 0.05, "sine", 0.075, cu, mus);
@@ -338,10 +371,91 @@
     if (compas % 8 === 7 && i >= mitad) TAMBOR[i % 2 ? "t" : "c"](cu, 0.55 + 0.1 * (i - mitad));
     else if (TAMBOR[m.tam[i]]) TAMBOR[m.tam[i]](cu, i === 0 ? 1 : 0.75);
   }
+  /* ---------- lo que suena de fondo ----------
+     Tres ruidos que nunca paran y solo cambian de volumen y de color: la bola
+     rodando, el viento de los hoyos y el aire de cada mundo. Encima, cada
+     tantos segundos, un detalle: un pájaro, una gaviota, una burbuja. */
+  let pedido = "",
+    cambia = 0,
+    capas = null,
+    mundoAct = "",
+    detalle = 0;
+  function capa(tipo, hz, q) {
+    const s = ctx.createBufferSource(),
+      f = ctx.createBiquadFilter(),
+      g = ctx.createGain();
+    s.buffer = ruido;
+    s.loop = true;
+    f.type = tipo;
+    f.frequency.value = hz;
+    f.Q.value = q;
+    g.gain.value = 0;
+    s.connect(f);
+    f.connect(g);
+    g.connect(fx);
+    s.start();
+    return { f, g };
+  }
+  /* aire de cada mundo: [filtro, frecuencia, volumen, cada cuántos segundos sube y baja] */
+  const AIRE = {
+    jardin: ["lowpass", 420, 0.03, 9],
+    pirata: ["lowpass", 620, 0.075, 7],
+    volcan: ["lowpass", 110, 0.16, 5],
+    nieve: ["bandpass", 640, 0.045, 8],
+    feria: ["bandpass", 380, 0.03, 6],
+    espacio: ["lowpass", 90, 0.11, 12]
+  };
+  const DETALLE = {
+    jardin: () => {
+      const f = 2300 + Math.random() * 1400;
+      for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) nota(f, f * 1.25, 0.07, "sine", 0.045, i * 0.12);
+    },
+    pirata: () => {
+      nota(1250, 820, 0.22, "triangle", 0.035);
+      nota(1200, 760, 0.26, "triangle", 0.03, 0.28);
+    },
+    volcan: () => nota(90 + Math.random() * 60, 210, 0.13, "sine", 0.12),
+    nieve: () => soplo(1.6, 500, 1100, 0.05, "bandpass"),
+    feria: () => [1568, 1319, 1760].forEach((f, i) => nota(f, f, 0.3, "sine", 0.022, i * 0.13)),
+    espacio: () => nota(880 + Math.random() * 500, 700, 0.5, "sine", 0.025)
+  };
+  function ambiente() {
+    if (!capas) return;
+    const a = AIRE[mundoAct],
+      t = ctx.currentTime;
+    if (!a) return capas.aire.g.gain.setTargetAtTime(0, t, 0.4);
+    capas.aire.f.type = a[0];
+    capas.aire.f.frequency.setTargetAtTime(a[1], t, 0.3);
+    capas.aire.g.gain.setTargetAtTime(a[2] * (0.65 + 0.35 * Math.sin((t * 6.283) / a[3])), t, 0.4);
+    if (t > detalle) {
+      if (detalle) DETALLE[mundoAct]();
+      detalle = t + 5 + Math.random() * 7;
+    }
+  }
+  /* La llama el juego en cada cuadro: velocidad de la bola (0 si no rueda), mundo y si le sopla viento cerca. */
+  function fondo(v, mundo, viento) {
+    if (!ctx || ctx.state !== "running") return;
+    if (!capas) capas = { bola: capa("bandpass", 500, 0.8), viento: capa("bandpass", 700, 1.4), aire: capa("lowpass", 300, 0.3) };
+    const t = ctx.currentTime,
+      grave = mundo === "pirata" ? 0.6 : mundo === "nieve" ? 1.5 : 1; // madera más grave, hielo más agudo
+    mundoAct = mundo;
+    capas.bola.f.frequency.setTargetAtTime((260 + 110 * Math.min(v, 9)) * grave, t, 0.05);
+    capas.bola.g.gain.setTargetAtTime(v < 0.15 ? 0 : Math.min(0.16, 0.03 + v * 0.018), t, 0.05);
+    capas.viento.f.frequency.setTargetAtTime(620 + 260 * Math.sin(t * 2.1), t, 0.1);
+    capas.viento.g.gain.setTargetAtTime(viento ? 0.13 : 0, t, 0.18);
+  }
   /* Cada 90 ms deja agendado el próximo cuarto de segundo: así la música no tropieza aunque el juego se atrase. */
   function programa() {
     if (!ctx || ctx.state !== "running" || document.hidden) return;
-    const m = MUS[tema];
+    ambiente();
+    /* cambio de canción: la vieja se apaga en 0,35 s y recién ahí entra la nueva */
+    if (pedido !== tema && ctx.currentTime >= cambia) {
+      tema = pedido;
+      paso = 0;
+      sig = 0;
+      if (conMusica) mus.gain.setTargetAtTime(VOLMUS, ctx.currentTime, 0.12);
+    }
+    const m = pedido === tema && MUS[tema];
     if (!m || !conMusica) {
       sig = 0;
       return;
@@ -356,11 +470,13 @@
   }
   raiz.MinigolfSonido = {
     abre,
+    fondo,
     tema: t => {
-      if (t !== tema) {
-        tema = t;
-        paso = 0;
-      }
+      if (t === pedido) return;
+      pedido = t;
+      if (!ctx) return;
+      cambia = ctx.currentTime + 0.4;
+      mus.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
     },
     suena: (n, v) => {
       if (ctx && FX[n]) FX[n](v);
@@ -373,7 +489,10 @@
         } catch (_) {
           /* sin memoria */
         }
-        if (mus) mus.gain.value = si ? 0.34 : 0;
+        if (mus) {
+          mus.gain.cancelScheduledValues(ctx.currentTime);
+          mus.gain.setValueAtTime(si ? VOLMUS : 0, ctx.currentTime);
+        }
       }
       return conMusica;
     }

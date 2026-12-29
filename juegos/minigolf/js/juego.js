@@ -44,6 +44,10 @@
       /* sin memoria */
     }
   };
+  /* Vibrar solo después del primer toque: antes, el navegador lo rechaza y lo anota como error. */
+  const tiembla = p => {
+    if (vibra && navigator.vibrate && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) navigator.vibrate(p);
+  };
   const lim = (v, a, b) => (v < a ? a : v > b ? b : v);
   const COLS = ["#ff4d5e", "#3d8bff", "#ffd23f", "#2fc774", "#ff8a2b", "#b06bff", "#2ed3c6", "#ff7ac0"];
   const COLEQ = { rojo: ["#ff4d5e", "#ff9a3d", "#ff7ac0", "#ffd23f"], azul: ["#3d8bff", "#2ed3c6", "#a58bff", "#7fd4ff"] };
@@ -183,7 +187,12 @@
     H = M.prepara(campo, idx);
     V = null;
     fijo = null;
-    if (ver && ver.fase && fase !== "menu") hud(); // el HUD primero: su alto decide el tamaño del dibujo manual = todo = false; chispas.length = 0; estela.length = 0; giros = {};
+    if (ver && ver.fase && fase !== "menu") hud(); // el HUD primero: su alto decide el tamaño del dibujo
+    manual = false;
+    todo = false;
+    chispas.length = 0;
+    estela.length = 0;
+    giros = {};
     rearma();
     encuadra(true);
     S.tema(campo);
@@ -698,7 +707,7 @@
     $("pista-ayuda").hidden = true;
     apunta = null;
     bot = null;
-    if (vibra && navigator.vibrate) navigator.vibrate(12);
+    tiembla(12);
     escribe(j);
     hud();
   }
@@ -840,7 +849,7 @@
       const n = e.i === A.i ? A.e.ultimo.golpes[e.i] : 9;
       S.suena(n === 1 ? "uno" : "hoyo");
       salpica([p[0], p[1] - 0.1], n === 1 ? 60 : 24, ["#ffe14d", "#ffffff", colorDe(e.i)], 2.4, 5, 0.06, 0.9);
-      if (vibra && navigator.vibrate) navigator.vibrate(n === 1 ? [30, 40, 60] : 30);
+      tiembla(n === 1 ? [30, 40, 60] : 30);
       return;
     }
     if (e.e === "agua") {
@@ -974,6 +983,15 @@
       avanza();
     });
   }
+  /* Un toque, Espacio o Enter se saltan la presentación. */
+  function saltaVuelo() {
+    if (fase !== "vuelo" || vuelo < 0.3) return;
+    olvida();
+    $("cartel").className = "";
+    fase = "listo";
+    turno();
+    avanza();
+  }
   /* Le toca a alguien. */
   function turno() {
     bot = null;
@@ -981,6 +999,11 @@
     tecl = null;
     delete ver.golpesVis;
     estela.length = 0;
+    /* En tu turno la cámara siempre vuelve a tu bola, aunque hayas estado paseando por el mapa. */
+    if (esMio()) {
+      manual = false;
+      todo = false;
+    }
     if (!manual) encuadra();
     hud();
     if (ver.fase !== "jugando") return;
@@ -989,7 +1012,7 @@
       salta = false;
       if (G.js.length > 1) {
         S.suena("turno");
-        if (vibra && ONLINE && navigator.vibrate) navigator.vibrate(25);
+        if (ONLINE) tiembla(25);
         cartel(
           ONLINE || G.js.filter(q => !q.bot).length < 2 ? "¡Tu turno!" : "Juega " + `<span translate="no">${esc(j.nombre)}</span>`,
           "turno",
@@ -1059,7 +1082,16 @@
     $("f-nombre").innerHTML = esc(H.nombre) + "<small>" + ["", "🟢", "🟡", "🔴"][H.nv] + " Par " + H.par + "</small>";
     const L = $("jugadores"),
       M1 = Object.fromEntries(ver.marcador.map(f => [f.id, f]));
-    L.innerHTML = ver.bolas
+    L.classList.toggle("muchos", ver.bolas.length > 5);
+    /* en «Mejor bola» van primero los dos totales de equipo: eso es lo que decide */
+    const equipos =
+      ver.variante === "mejor"
+        ? ["rojo", "azul"]
+            .filter(q => M1[q])
+            .map(q => `<div role="listitem" class="jug eq" title="Equipo ${q}: total contra el par" style="--c:${COLEQ[q][0]}"><i></i><b>${difTxt(M1[q].par)}</b></div>`)
+            .join("")
+        : "";
+    L.innerHTML = equipos + ver.bolas
       .map((b, i) => {
         const t = i === ver.bolaT && ver.fase === "jugando" && !ver.golpesVis,
           u = t ? ver.turno : b.uids[0],
@@ -1075,14 +1107,16 @@
         return `<div role="listitem" class="jug${t ? " va" : ""}${ido ? " ido" : ""}${fis[i] && fis[i].d ? " listo" : ""}" style="--c:${colorDe(i)}"><i></i><span translate="no">${esc(nom)}</span><b title="Golpes en este hoyo">${fis[i] && fis[i].d ? "✓" : ""}${act[i]}</b><em title="Total contra el par">${difTxt(tot)}</em></div>`;
       })
       .join("");
+    L.classList.toggle("corre", L.scrollWidth > L.clientWidth + 4);
     const v = L.querySelector(".va");
-    if (v && L.scrollWidth > L.clientWidth) L.scrollLeft = v.offsetLeft - 20;
+    if (v && L.scrollWidth > L.clientWidth) L.scrollLeft = v.offsetLeft - (equipos ? 100 : 20);
     estado();
   }
   let ultEstado = null;
   function estado() {
     let t = "";
     const e = $("estado");
+    e.setAttribute("aria-live", apunta ? "off" : "polite"); // apuntando, la fuerza cambia a cada rato: que el lector no la recite
     if (ver && ver.fase === "jugando") {
       if (ONLINE && est.desde && fase === "listo") {
         const r = Math.ceil(M.RELOJ - (ahora() - est.desde) / 1000);
@@ -1121,7 +1155,7 @@
   function miraHoyo(x) {
     const t = x.querySelector(".tw"),
       v = t && t.querySelector("th.va");
-    if (v) t.scrollLeft = Math.max(0, v.offsetLeft - t.clientWidth / 2);
+    if (v) t.scrollLeft = Math.max(0, v.offsetLeft - t.querySelector("td").offsetWidth - 8); // la columna de nombres queda fija encima
   }
   function tarjeta() {
     const P = ver.pista.map(p => M.prepara(p[0], p[1]).par),
@@ -1141,6 +1175,7 @@
   }
   function hoja(h, cl) {
     const x = $("hoja");
+    x.onclick = null; // la ventana anterior no le deja su manejador a esta
     x.innerHTML = `<div class="caja ${cl || ""}" role="dialog" aria-modal="true">${h}</div>`;
     x.hidden = false;
     const b = x.querySelector(".pri");
@@ -1311,6 +1346,7 @@
         "hoyos",
         topeH.map(n => [n, n])
       )}
+      ${topeH.length < 3 ? `<p class="nota">Cada mundo tiene 3 mapas por dificultad. Para partidas más largas elige «Gira mundial» o «En subida».</p>` : ""}
       </div><div><h3>Modalidad</h3>${seg("variante", [
         ["individual", "Individual"],
         ["mejor", "Mejor bola"],
@@ -1329,13 +1365,18 @@
           : ""
       }
       <h3>Tu bola</h3><div class="pieles" role="radiogroup">${W.PIELES.map((p, i) => `<button type="button" role="radio" aria-checked="${R.piel === i}" data-k="piel" data-v="${i}" aria-label="${esc(p.n)}" title="${esc(p.n)}"><canvas width="88" height="88" data-piel="${i}"></canvas></button>`).join("")}</div>
-      </div></div><footer><p class="resumen">${resumen()}</p><button type="button" class="pri" id="jugar">▶ Jugar</button></footer></div>`;
+      </div></div><footer><button type="button" class="baja" tabindex="-1">▾ Más opciones</button><p class="resumen">${resumen()}</p><button type="button" class="pri" id="jugar">▶ Jugar</button></footer></div>`;
     x.hidden = false;
     x.querySelectorAll("[data-piel]").forEach(q => {
       const g = q.getContext("2d");
       W.bola(g, 44, 42, 34, COLS[0], +q.dataset.piel, W.rueda3([1, 0, 0, 0, 1, 0, 0, 0, 1], 14, 22, 34));
     });
-    x.querySelector(".cuerpo").scrollTop = sc;
+    const cu = x.querySelector(".cuerpo"),
+      quedan = () => x.querySelector(".panel").classList.toggle("mas", cu.scrollHeight - cu.scrollTop - cu.clientHeight > 24);
+    cu.scrollTop = sc;
+    cu.onscroll = quedan; // mientras quede algo abajo, se ve el aviso «más opciones»
+    quedan();
+    x.querySelector(".baja").onclick = () => cu.scrollBy({ top: cu.clientHeight * 0.8, behavior: "smooth" });
     if (foc) {
       const q = foc.k ? `[data-k="${foc.k}"][data-v="${foc.v}"]` : foc.p ? `[data-p="${foc.p}"][data-d="${foc.d}"]` : "";
       if (q && x.querySelector(q)) x.querySelector(q).focus({ preventScroll: true });
@@ -1456,6 +1497,7 @@
     S.abre();
     if (fase === "menu" || !ver) return;
     e.preventDefault();
+    if (fase === "vuelo") return saltaVuelo();
     try {
       cv.setPointerCapture(e.pointerId);
     } catch (_) {
@@ -1568,6 +1610,7 @@
       else if (fase !== "menu" && fase !== "fin" && fase !== "tabla" && ver) pausa();
       return;
     }
+    if (fase === "vuelo" && (k === " " || k === "Enter") && !e.repeat && $("hoja").hidden) return saltaVuelo();
     if (fase !== "listo" || !esMio() || enviado === est.movs || !$("hoja").hidden) return;
     if (/^Arrow/.test(k)) {
       e.preventDefault();
@@ -1760,8 +1803,7 @@
         enviado = tardeDe = -1;
         olvida();
         comienza();
-        if (!d.mirando && lee("pielOn", null) !== null) manda("jugar", { j: { t: "piel", n: lee("pielOn", 0) } });
-        else if (!d.mirando) manda("jugar", { j: { t: "piel", n: R.piel } });
+        if (!d.mirando) manda("jugar", { j: { t: "piel", n: R.piel } });
       } else if (d.tipo === "rechazada") {
         // la sala no pudo anotar la jugada: se puede repetir
         if (d.t === "tiro" && est && enviado === est.movs) {
@@ -1838,9 +1880,25 @@
       if (fase !== "menu") estado();
       relojes();
     }
+    fondoSonoro();
     pinta(dt);
     pintaMapita();
   }
+  /* Con una ventana abierta, Tab no se escapa a los botones de atrás. */
+  new MutationObserver(() => {
+    for (const id of ["barra", "pie", "mapita"]) $(id).inert = !$("hoja").hidden;
+  }).observe($("hoja"), { attributes: true, attributeFilter: ["hidden"] });
+  /* Lo que suena de fondo: la bola rodando y el viento que esté soplando cerca de ella. */
+  function fondoSonoro() {
+    if (!H || !ver || fase === "menu" || fase === "fin") return S.fondo(0, "", 0);
+    const b = foco(),
+      k = anim ? anim.S.k : kVis(),
+      rueda = anim && !b.d && !b.q && !(b.r >= 0) && b.z < M.suelo0(H, b.x, b.y) + 0.08;
+    let v = 0;
+    for (const o of H.cosas) if (o.t === "viento" && M.sopla(o, k) && enViento(o, b)) v = 1;
+    S.fondo(rueda ? Math.hypot(b.vx, b.vy) : 0, H.campo, v);
+  }
+  const enViento = (o, b) => o.poli && o.poli.some(p => Math.hypot(p[0] - b.x, p[1] - b.y) < 4);
   setInterval(() => {
     if (ONLINE && document.hidden) relojes();
   }, 2000);

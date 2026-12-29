@@ -116,3 +116,14 @@ test('las reglas de la base conocen el juego, y la página trae volumen y pantal
  assert.ok(r.partidas.$pid.juego['.validate'].includes("'minigolf'"));assert.ok(r.partidas.$pid.jugadas.$n.at['.validate'].includes("!== 'minigolf'"));assert.match(JSON.stringify(r),/\|minigolf\|/);
  const h=fs.readFileSync(D+'../index.html','utf8');for(const x of ['i18n.js','mando.js','volumen.js','data-volumen','b-pleno','viewport-fit=cover'])assert.ok(h.includes(x),x);
 });
+
+/* Al formatear, un comentario al final de una línea se tragó cuatro instrucciones de carga(). */
+test("ningún comentario se tragó una instrucción", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const dir = path.join(__dirname, "../../juegos/minigolf/js");
+  for (const f of fs.readdirSync(dir))
+    fs.readFileSync(path.join(dir, f), "utf8").split("\n").forEach((l, i) => {
+      const c = l.replace(/https?:\/\//g, "").split("//")[1] || "";
+      assert.ok(!/\w+(\.\w+)* = [^;]*;|\w\(.*\);\s*$/.test(c), `${f}:${i + 1}: ${c}`);
+    });
+});

@@ -23,6 +23,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe14d;outline-offse
 #f-nombre small{display:block;font-size:12px;font-weight:500;color:#c9d6e6}
 #jugadores{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;position:relative}
 #jugadores::-webkit-scrollbar{display:none}
+#jugadores.corre{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
+.muchos .jug:not(.va):not(.eq) span,.muchos .jug:not(.va):not(.eq) em{display:none}
+.jug.eq{background:var(--c);opacity:1;font-weight:800;padding:0 8px}
+.jug.eq i{display:none}
+.jug.eq{position:sticky;left:0;z-index:1}
+.jug.eq+.eq{left:46px}
+.jug.eq b{background:#0006}
 .jug{display:flex;align-items:center;gap:7px;background:var(--v);border-radius:14px;padding:0 10px;height:40px;flex:none;border:2px solid transparent;transition:border-color .2s,opacity .2s;opacity:.86}
 .jug i{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--c) 45%);box-shadow:0 0 0 2px #0006}
 .jug span{max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;font-size:14px}
@@ -79,7 +86,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe14d;outline-offse
 h1{font-size:32px;font-weight:900;line-height:1.05}
 h1 em{font-style:normal;color:#ffe14d}
 .panel header p{font-weight:600;opacity:.95}
-.cuerpo{overflow-y:auto;padding:4px 22px 14px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#50617c transparent}
+.cuerpo{overflow-y:auto;padding:4px 22px 30px;-webkit-mask-image:linear-gradient(#000 calc(100% - 30px),#0002);mask-image:linear-gradient(#000 calc(100% - 30px),#0002);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#50617c transparent}
 .cuerpo h3{font-size:15px;margin:14px 0 7px}
 .mundos{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .mundos button{border-radius:14px;background:#24314a;padding:8px 4px;display:grid;justify-items:center;align-content:start;gap:3px;border:2px solid transparent}
@@ -106,6 +113,8 @@ h1 em{font-style:normal;color:#ffe14d}
 .pieles [aria-checked=true]{border-color:#ffe14d}
 .panel footer{padding:12px 22px 16px}
 .pri{background:#ffe14d!important;color:#26210a;font-weight:850}
+.baja{display:none;margin:0 auto 4px;background:none;border:0;color:#ffe14d;font:650 14px/1 inherit;font-family:inherit;padding:6px 14px;cursor:pointer}
+.mas .baja{display:block}
 .resumen{margin:0 0 8px;font-size:13px;line-height:1.35;color:#c9d6e6;text-align:center}
 .panel .pri{width:100%;min-height:54px;border-radius:16px;font-size:20px;transition:transform .1s,filter .15s}
 .pri:hover{filter:brightness(1.07)}
