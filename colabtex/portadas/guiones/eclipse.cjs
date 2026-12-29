@@ -3,7 +3,7 @@ module.exports = {
     url: 'juegos/club/eclipse/index.html',
     vista: [1280, 960],
     dur: 5,
-    foto: 0.5,
+    foto: 3.4,
     corte: [160, 120, 960, 720],
     css: '#hud,.scorebar{display:none!important}',
     async prepara(s) {
