@@ -10,7 +10,7 @@ import { marcas } from './bestiario.mjs';
 const fichas = Array.from({ length: 162 }, () => lienzo(128, 128));
 export const retrato = (m, id) => fichas[m * 54 + id];
 export const emblema = (m) => retrato(m, 53);
-import { muestra, apertura } from './mundo.mjs';
+import { muestra, apertura, salidaSello } from './mundo.mjs';
 import { escenario } from './paisaje.mjs';
 import { tesoros } from './tesoros.mjs';
 import { heroes, orbita, centinela } from './motor.mjs';
@@ -169,7 +169,23 @@ function impacto(color) {
   destellos.set(color, c);
   return c;
 }
+// Los dibujos puramente decorativos ceden tiempo al control y a las señales
+// de ataque si la vista se acerca al presupuesto de 33 ms por paso.
+const cargas = new WeakMap();
+const salidas = new WeakMap();
+const balas = ['#ff4175', '#b14aff', '#ff5026'].map((color) => {
+  const c = lienzo(18, 18);
+  const [, , o] = utiles(c.getContext('2d'));
+  o(9, 9, 8, 8, tinta);
+  o(9, 9, 5, 5, color);
+  o(9, 9, 3, 3, luz);
+  return c;
+});
 export function pintar(c, j, mueve) {
+  const inicioDibujo = performance.now();
+  const carga = cargas.get(c) ?? { media: 0, ligero: false };
+  const ligero = carga.ligero && (j.enemigos.length > 320 || j.efectos.length > 180);
+
   const denso = j.enemigos.length > 120 || j.efectos.length > 180;
   // La cámara abre el encuadre al avanzar la oleada, sin saltos al lanzar un poder.
   const fase = j.t % 600;
@@ -217,7 +233,7 @@ export function pintar(c, j, mueve) {
   const caida =
     [-0.08, 0.62, -0.42, 0.23, 0.85, -0.23, 0.13, -0.08, -0.64, -1.2, 0.4, -0.75][local?.id] ??
     (m === 2 ? -1 : 1) * 0.3;
-  for (let i = 0; i < 54; i++) {
+  for (let i = 0; i < (ligero ? 12 : 54); i++) {
     const px = ((((i * 131 + t * viento + Math.sin(i + t * 0.04) * 9) % w) + w) % w) - x;
     const py = ((((i * 107 + caida * t * (1 + (i % 3) * 0.36)) % h) + h) % h) - y;
     r(
@@ -304,7 +320,7 @@ export function pintar(c, j, mueve) {
   for (const e of j.gemas) {
     if (fuera(e, 12)) continue;
     g.drawImage(joyas, e.n === 1 ? 0 : 11, 0, 11, 12, Math.round(e.x) - 5, Math.round(e.y) - 5, 11, 12);
-    if ((t + Math.floor(e.x)) % 48 < 6) {
+    if (!ligero && (t + Math.floor(e.x)) % 48 < 6) {
       r(e.x - 5, e.y, 11, 1, luz);
       r(e.x, e.y - 5, 1, 11, luz);
     }
@@ -445,14 +461,16 @@ export function pintar(c, j, mueve) {
     }
   }
   const enjambre = j.efectos.length > 180;
-  if (enjambre) chispas(g, j, zoom, x, y, a);
-  const maxCifras = enjambre ? 6 : 18;
+  if (enjambre) chispas(g, j, zoom, x, y, a, ligero);
+  const maxCifras = ligero ? 2 : enjambre ? 6 : 18;
   let cifras = 0;
   for (const e of j.efectos) {
     const { x, y, r: d, q, tipo } = e,
       u = 1 - (e.fin - t) / e.d;
     if (enjambre && (tipo === 'golpe' || tipo === 'polvo' || (tipo === 'crit' && cifras >= maxCifras)))
       continue;
+    if (tipo === 'dolor') continue;
+    if (fuera(e, d + 45) && (!q || fuera(q, d + 45)) && tipo !== 'rayo' && tipo !== 'cobra') continue;
     if (tipo === 'golpe' && j.enemigos.length >= 32) {
       if (denso) {
         g.globalAlpha = 0.7 * (1 - u);
@@ -507,8 +525,9 @@ export function pintar(c, j, mueve) {
     if (tipo === 'rayo' || tipo === 'cobra') {
       let ax = x,
         ay = y;
-      for (let k = 1; k <= 14; k++) {
-        const v = k / 14,
+      const tramos = ligero ? 6 : 14;
+      for (let k = 1; k <= tramos; k++) {
+        const v = k / tramos,
           z = tipo === 'rayo' ? Math.sin(k * 78 + t) * 5 : Math.sin(v * 10 + t * 0.4) * 9;
         const bx = x + v * (q.x - x) + z,
           by = y + v * (q.y - y) - z;
@@ -560,10 +579,6 @@ export function pintar(c, j, mueve) {
           i % 2 ? luz : tipo === 'astillas' ? oro : a,
         );
       }
-    } else if (tipo === 'dolor') {
-      g.strokeStyle = j.bloqueado ? '#4af5ff6e' : '#ff345daa';
-      g.lineWidth = 12;
-      g.strokeRect(-x, -y, w, h);
     } else {
       const k =
         tipo === 'pulso'
@@ -604,11 +619,14 @@ export function pintar(c, j, mueve) {
     }
   for (const z of j.zonas)
     if (z.tipo === 'corte') {
-      if (z.inicio > t) continue;
+      if (z.inicio > t || fuera(z, 222)) continue;
       g.save();
       g.translate(z.x, z.y);
       g.rotate(z.a);
-      const d = (z.fin - t) / 34;
+      const d = Math.min(1, (z.fin - t) / Math.max(1, z.fin - z.inicio));
+      for (let i = 0; i < (z.refuerzos || 0); i++) {
+        for (const lado of [-1, 1]) r(lado * (138 + 12 * i), -5, 5, 10, '#ffe989');
+      }
       if (denso) r(-205, -16, 410, 32, '#140927ae');
       r(-205, -14, 410, 28, d < 0.24 ? '#ff404ab0' : '#ff3c6055');
       for (const lado of [-1, 1]) {
@@ -617,6 +635,7 @@ export function pintar(c, j, mueve) {
       }
       g.restore();
     } else if (z.tipo === 'riesgo') {
+      if (fuera(z, z.r + 28)) continue;
       if (z.cerco) {
         anillo(z, z.r, '#270721', 6);
         for (let k = 0; k < 8; k++) {
@@ -703,7 +722,11 @@ export function pintar(c, j, mueve) {
           g.stroke();
         }
       }
-      o(p.x, p.y, denso ? 8 : 6, denso ? 8 : 6, '#150628');
+      if (denso) {
+        g.drawImage(balas[m], Math.round(p.x) - 9, Math.round(p.y) - 9);
+        continue;
+      }
+      o(p.x, p.y, 6, 6, '#150628');
       o(p.x, p.y, 5, 5, ['#ff4175', '#b14aff', '#ff5026'][m]);
       o(p.x, p.y, 3, 3, luz);
     }
@@ -746,6 +769,28 @@ export function pintar(c, j, mueve) {
       o(p.x, p.y, d, d, '#6dffb7');
     }
   }
+  if (j.mira?.fin > t && !j.selloTiempo) {
+    let guia = salidas.get(j.mira);
+    if (!guia || t - guia.t >= 6) {
+      guia = { t, ruta: salidaSello(j, j.mira) };
+      salidas.set(j.mira, guia);
+    }
+    if (guia.ruta) {
+      const meta = guia.ruta.at(-1);
+      for (const p of guia.ruta) {
+        o(p.x, p.y, 4, 4, tinta);
+        o(p.x, p.y, 2, 2, '#57ffc8');
+      }
+      g.save();
+      g.translate(meta.x, meta.y);
+      g.rotate(Math.atan2(meta.y - j.y, meta.x - j.x));
+      for (const d of [-1, 1]) {
+        l(-7, 8 * d, 2, 0, tinta, 8);
+        l(-7, 8 * d, 2, 0, '#83ffac', 4);
+      }
+      g.restore();
+    }
+  }
   if (j.ventana) {
     // Marcas abiertas, sin tapar al personaje ni el contorno del impacto.
     const cerca = j.ventana === 2;
@@ -761,20 +806,26 @@ export function pintar(c, j, mueve) {
   g.save();
   g.translate(Math.round(j.x), Math.round(j.y));
   if (zoom > 1.15) {
-    const escala = 1 + (zoom - 1) * 0.32;
+    const escala = 1 + (zoom - 1) * 0.48;
+    if (denso) {
+      // Los anillos no cambian el radio de colisión. El contraste se conserva
+      // sobre lava, avisos de impacto y grupos de cientos de sprites.
+      anillo({ x: 0, y: -6 }, 28, '#0b0628', 6);
+      anillo({ x: 0, y: -6 }, 28, '#8afcff', 2.5);
+    }
     g.scale(escala, escala);
     g.strokeStyle = '#14092d';
     g.lineWidth = 2;
     g.beginPath();
-    g.moveTo(-5, -37);
-    g.lineTo(0, -32);
-    g.lineTo(5, -37);
+    g.moveTo(-8, -43);
+    g.lineTo(0, -35);
+    g.lineTo(8, -43);
     g.lineWidth = 6;
     g.stroke();
     g.strokeStyle = '#fff6c6';
     g.lineWidth = 3;
     g.stroke();
-    g.fillStyle = '#120832ab';
+    g.fillStyle = '#120832cf';
     g.beginPath();
     g.arc(0, -7, 17, 0, 6.284);
     g.fill();
@@ -838,4 +889,18 @@ export function pintar(c, j, mueve) {
   }
   r(j.x - 12, j.y + 13, (24 * Math.max(0, j.vida)) / j.max, 2, j.vida <= j.max * 0.3 ? '#ff506c' : '#72fbb1');
   g.restore();
+  // Marco en píxeles de pantalla, independiente del zoom y de la posición
+  // donde se sufrió la herida. Un bloqueo tiene su propio color.
+  if (dolor < 12) {
+    g.save();
+    g.globalAlpha = (1 - dolor / 12) * (sinZoom?.matches ? 0.45 : 1);
+    g.strokeStyle = j.bloqueado ? '#4af5ff9c' : '#ff345db8';
+    g.lineWidth = j.bloqueado ? 8 : 14;
+    g.strokeRect(0, 0, c.width, c.height);
+    g.restore();
+  }
+  carga.media = 0.84 * carga.media + 0.16 * Math.min(70, performance.now() - inicioDibujo);
+  if (carga.media > 12) carga.ligero = true;
+  if (carga.media < 6) carga.ligero = false;
+  cargas.set(c, carga);
 }

@@ -297,7 +297,7 @@ export function inventario(modal, j, volver) {
       'Esquiva y contraataca',
       'Usa Shift, el clic derecho o el botón >>. Las flechas ámbar avisan del peligro. Cuando se vuelvan doradas, esquiva para duplicar tu cadencia durante 1,5 s.',
       'La evasión rompe escudos. Su recarga mínima es de 0,6 s y de 0,87 s con Nube. El escudo azul indica que tu poder también te protegerá. Tras cada protección espera 0,5 s más 0,1 s por ronda superada, hasta 1,5 s. Puedes seguir usando el poder para atacar.',
-      'Tras 4 s en la misma zona aparece un cerco rojo. Sal antes de que cierre. Cada golpe será más fuerte.',
+      'Tras 4 s en la misma zona aparece un cerco rojo. Sigue la flecha verde para salir y esquiva las balas. Cada golpe será más fuerte.',
       'Con 25, 75 y 150 bajas seguidas, y cada 150 más, esquiva mientras veas el aro dorado para atraer cristales y recuperar 15 de poder.',
     ],
     [
@@ -333,6 +333,18 @@ export function inventario(modal, j, volver) {
     capitulo.append(nombre, ...pistas.map((p) => nodo('p', '', p)));
     guia.append(capitulo);
   }
+  guia.addEventListener(
+    'toggle',
+    (e) => {
+      const seccion = e.target;
+      if (!seccion.open || !seccion.getClientRects().length) return;
+      const alto = cab.getBoundingClientRect().bottom;
+      const y = seccion.getBoundingClientRect().top;
+      if (y < alto || seccion.getBoundingClientRect().bottom > modal.getBoundingClientRect().bottom)
+        modal.scrollTop += y - alto - 4;
+    },
+    true,
+  );
   modal.append(guia);
   const bloque = (nombre, color) => {
     const seccion = nodo('section', 'grupo');

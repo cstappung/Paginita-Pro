@@ -1363,3 +1363,58 @@ test('Se puede atacar durante la recarga de protección sin volverse invulnerabl
     assert.ok(j.inv > 0);
   }
 });
+
+test('La Pinza alterna sin producir falsas alarmas ni cancelar la salva en curso', async () => {
+  const { crear } = await motor;
+  const { oleada, flanco } = await import('../../juegos/club/eclipse/horda.mjs');
+  const j = crear(0, 0, 1, 'flancos');
+  const angulos = [];
+  const aparece = (_, a) => angulos.push(a);
+  Object.assign(j, { t: 1800, refuerzos: 0.99 });
+  oleada(j, aparece, 0);
+  assert.equal(j.ladoPinza, 1);
+  assert.equal(j.flanco, undefined);
+  j.t = 10848;
+  j.refuerzos = 0;
+  flanco(j);
+  const aviso = j.flanco;
+  oleada(j, aparece, 0);
+  assert.equal(angulos.length, 2);
+  assert.ok(angulos.every(Number.isFinite));
+  assert.equal(j.ladoPinza, 0);
+  assert.equal(j.flanco, aviso);
+  const balas = [];
+  j.t += 24;
+  flanco(j, (_, p) => {
+    balas.push(p);
+    return p;
+  });
+  assert.equal(balas.length, 22);
+});
+
+test('Las grullas refuerzan dos cortes sin cerrar las salidas ni adelantar el golpe', async () => {
+  const { guion } = await import('../../juegos/club/eclipse/legiones.mjs');
+  for (const version of [7, 8]) {
+    const j = { m: 0, t: 119, version, x: 0, y: 0, zonas: [] };
+    const ctx = { angulo: (e) => e.a, distancia: () => 100, punto: () => ({ x: 0, y: 0 }) };
+    for (let i = 0; i < 48; i++) guion(j, { especie: 12, id: 1.2, a: i * 0.2, rango: 0 }, ctx);
+    assert.equal(j.zonas.length, version === 8 ? 2 : 48);
+    assert.ok(j.zonas.every((z) => z.fin === 153 && z.inicio === 119));
+    if (version === 8) assert.equal(j.zonas[1].refuerzos, 3);
+  }
+});
+
+test('La salida del cerco junto a la orilla de Jade evita agua y el corte anunciado', async () => {
+  const { crear } = await motor;
+  const { salidaSello, baldosa } = await geografia;
+  const j = crear(7, 1, 713, 'escape');
+  Object.assign(j, { x: 804.4001004673876, y: -1427.1191267918657 });
+  const cerco = { x: j.x, y: j.y, r: 44, tipo: 'riesgo', inicio: 0, fin: 42 };
+  j.zonas = [cerco, { x: j.x, y: j.y, a: 0, tipo: 'corte', inicio: 0, fin: 34 }];
+  const ruta = salidaSello(j, cerco);
+  assert.ok(ruta.length > 0);
+  assert.ok(ruta.every((p) => baldosa(p.x, p.y, j.m)));
+  const meta = ruta.at(-1);
+  assert.ok(Math.abs(meta.y - j.y) >= 18);
+  assert.ok(Math.hypot(meta.x - j.x, meta.y - j.y) > 44);
+});

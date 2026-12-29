@@ -8,7 +8,7 @@ const particulas = Array.from({ length: 8 }, (_, k) =>
   }),
 );
 let capa, ctx, imagen;
-export function chispas(g, j, zoom, x, y, color) {
+export function chispas(g, j, zoom, x, y, color, ligero) {
   const { width: w, height: h } = g.canvas;
   if (!capa || capa.width !== w || capa.height !== h) {
     capa = document.createElement('canvas');
@@ -37,9 +37,10 @@ export function chispas(g, j, zoom, x, y, color) {
     const px = Math.round((e.x + x) / zoom),
       py = Math.round((e.y + y) / zoom),
       a = u * ((e.x - j.x) ** 2 + (e.y - j.y) ** 2 < 10000 ? 68 : 150);
+    if (px < -22 || px > w + 22 || py < -22 || py > h + 22) continue;
     if (tipo === 'polvo') {
       const grupo = particulas[Math.max(0, Math.min(7, Math.floor(8 - u * 8)))];
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < (ligero ? 4 : 10); i++) {
         const dx = px + Math.round(grupo[i][0] / zoom),
           dy = py + Math.round(grupo[i][1] / zoom);
         if (i % 2) poner(dx, dy, a);

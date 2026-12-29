@@ -665,7 +665,7 @@ export function paso(j, entrada) {
     j.finRespiro = t + j.inv;
     if (item.espejo) for (let i = 0; i < 10; i++) tiro('hielo', j, i * 0.628, 6, 28, 42, 13);
     if (piezas[5] >= 2) for (const p of j.tiros) if (p.tipo === 'mal' && distancia(j, p) < 130 ** 2) p.d = 0;
-    fx('dolor', j, 0, 12);
+    if (j.version < 8) fx('dolor', j, 0, 12);
   };
   const area = (p, r, n, tipo = 'pulso') => {
     if (p.tipo !== 'pozo' && p.tipo !== 'mina')
@@ -1176,7 +1176,7 @@ export function paso(j, entrada) {
           Math.abs(-dx * Math.sin(z.a) + dy * Math.cos(z.a)) < 14 &&
           Math.abs(dx * Math.cos(z.a) + dy * Math.sin(z.a)) < 205
         )
-          sufrir(26 + (z.extra || 0), 'corte');
+          sufrir(26 + (z.extra || 0) + (z.refuerzos || 0) * 2, 'corte');
         break;
       }
       case 'raices':

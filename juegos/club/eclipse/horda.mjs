@@ -127,8 +127,8 @@ export function oleada(j, aparece, cantidad, densidad = 1) {
   }
   let flanco = 0;
   if (forma === 0 && lote === 1) {
-    if (libre) j.flanco = 1 - (j.flanco || 0);
-    flanco = libre ? j.flanco : avance ? fase : fase / 3;
+    if (libre) j.ladoPinza = 1 - (j.ladoPinza || 0);
+    flanco = libre ? j.ladoPinza : avance ? fase : fase / 3;
   }
   for (let i = 0; i < lote; i++) {
     const giro =

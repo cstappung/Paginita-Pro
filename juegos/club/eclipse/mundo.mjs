@@ -564,7 +564,27 @@ export function entradaExterior(j, angulo, tamano, vuela, fondo) {
 
 // La horda puede atravesar árboles y monumentos. Para guiar al héroe
 // buscamos en un radio local con las colisiones terrestres del jugador.
-export function salidaSello(j) {
+export function salidaSello(j, cerco = null) {
+  const centro = cerco || j;
+  const objetivo = cerco ? cerco.r + 10 : 120;
+  // Al salir del cerco tampoco recomendar un punto dentro de otra mina
+  // o de una cuchilla visible. Las balas en movimiento siguen siendo un riesgo.
+  const amenazas = cerco
+    ? j.zonas.filter(
+        (z) => z !== cerco && z.fin >= j.t && z.inicio <= j.t && (z.tipo === 'corte' || z.tipo === 'riesgo'),
+      )
+    : [];
+  function peligro(x, y) {
+    return amenazas.some((z) => {
+      const dx = x - z.x,
+        dy = y - z.y;
+      if (z.tipo === 'riesgo') return dx * dx + dy * dy < (z.r + 4) ** 2;
+      return (
+        Math.abs(dx * Math.sin(z.a) - dy * Math.cos(z.a)) < 18 &&
+        Math.abs(dx * Math.cos(z.a) + dy * Math.sin(z.a)) < 209
+      );
+    });
+  }
   const suelo = isla(j.terreno ?? j.m).suelo;
   const origen = indice(j.x, j.y);
   if (!suelo[origen]) return null;
@@ -583,7 +603,7 @@ export function salidaSello(j) {
           y = py(a);
         if (cerca.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < (o.r + 2) ** 2)) continue;
         anterior.set(a, p);
-        if ((x - j.x) ** 2 + (y - j.y) ** 2 >= 120 ** 2) {
+        if ((x - centro.x) ** 2 + (y - centro.y) ** 2 >= objetivo ** 2 && !peligro(x, y)) {
           const ruta = [];
           for (; a !== origen; a = anterior.get(a)) ruta.push({ x: px(a), y: py(a) });
           return ruta.reverse();
