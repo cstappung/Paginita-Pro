@@ -13,6 +13,7 @@ const METAL = [0, 0, 0, 0, 0, 0, 0, 0, .12, .2, .7, .7, 0, 0];
 export const crea = () => ({
   uTren: f(0), uFarol: f(new THREE.Vector4()), uPaso: f(0), uCada: f(0), uCual: f(0), uLargo: f(0), // el tren: ver mundo.js
   uT: f(0), tPiel: f(null), tRel: f(null), tRuido: f(null), tCuartos: f(null), tLetrero: f(null), tCalco: f(null),
+  uSeco: f(0), uAire: f(new THREE.Vector4()), // una zona bajo techo: sin lluvia, y el color de su aire (a: cuánto)
   uApaga: f(0), tRef: f(null), uRef: f(0), uPlano: f(0), uRes: f(new THREE.Vector2(1, 1)), uCal: f(2), uMetal: f(METAL),
   // dos destellos vivos (chispas, balas, tajo): posición + alcance, color
   uDesP: f([new THREE.Vector4(0, -99, 0, 1), new THREE.Vector4(0, -99, 0, 1)]), uDesC: f([v3(), v3()]),
@@ -24,8 +25,8 @@ export const crea = () => ({
    ese lado se queda a oscuras, con un último parpadeo en el borde; y cuando está encima,
    baja la luz de todo (`mundo.js` hace lo mismo con el cielo). */
 export const NIEBLA = /* glsl */`
-uniform float uApaga;
-vec3 colorNiebla(vec3 d){float h=clamp(d.y*1.6+.38,0.,1.);return mix(vec3(.145,.068,.085),mix(vec3(.088,.058,.122),vec3(.040,.040,.085),h),smoothstep(-.35,.10,d.y));}
+uniform float uApaga;uniform vec4 uAire;
+vec3 colorNiebla(vec3 d){if(uAire.a>0.)return uAire.rgb*mix(mix(.30,.07,smoothstep(0.,.55,d.y)),1.,smoothstep(.06,-.45,d.y));float h=clamp(d.y*1.6+.38,0.,1.);return mix(vec3(.145,.068,.085),mix(vec3(.088,.058,.122),vec3(.040,.040,.085),h),smoothstep(-.35,.10,d.y));}
 vec3 niebla(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d);float k=l*(.0052+.0030*smoothstep(4.,-40.,w.y));vec3 r=mix(colorNiebla(d/l),c,exp(-k*k)*.94+.06*exp(-l*.02));if(uApaga<0.){float e=w.z-uApaga+sin(w.x*.6+w.y*1.7)*1.6,f=fract(sin(floor(w.y*.7)*12.9+floor(w.x*.4)*78.2+floor(uApaga*3.))*437.5);r*=1.+step(.72,f)*smoothstep(-9.,-1.,e)*1.4;r=mix(r,colorNiebla(d/l)*.10,smoothstep(-1.5,1.,e)*(.985-.35*step(.93,f)*smoothstep(7.,0.,e)));r*=mix(.5,1.,smoothstep(3.,26.,uApaga-cameraPosition.z));}return r;}
 float azar(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 `;
@@ -48,7 +49,7 @@ precision highp sampler2DArray;
 in vec3 vW,vN,vTn;in vec2 vU,vL;in vec3 vTi;flat in int vC,vBl;out vec4 sale;
 ${CUADRA}
 uniform sampler2DArray tPiel,tRel;uniform sampler2D tRuido,tLuz,tDir,tRef,tCalco,tLetrero;uniform samplerCube tCubo;
-uniform float uT,uRef,uPlano,uMetal[14];uniform vec2 uRes;uniform int uCal;uniform vec4 uDesP[2];uniform vec3 uDesC[2];
+uniform float uT,uRef,uPlano,uSeco,uMetal[14];uniform vec2 uRes;uniform int uCal;uniform vec4 uDesP[2];uniform vec3 uDesC[2];
 uniform vec3 uLc[5],uLu[5],uLv[5],uLk[5];uniform vec4 uLe[5];uniform vec4 uFarol;uniform float uTren;
 ${NIEBLA}${GOTA}
 float ggx(vec3 n,vec3 v,vec3 l,float r){vec3 h=normalize(v+l);float a=r*r,a2=a*a,nh=max(dot(n,h),0.),nl=max(dot(n,l),0.),nv=max(dot(n,v),.02),d=nh*nh*(a2-1.)+1.,k=a*.5;return a2/(3.1416*d*d)*nl/(4.*(nl*(1.-k)+k)*(nv*(1.-k)+k));}
@@ -68,17 +69,17 @@ void main(){
  c*=mix(.78,1.14,m1.r)*mix(1.,mix(.74,1.06,m2.g),pie*.7);
  vec2 nx=(r.xy*2.-1.)*1.15;float ru=r.z;
  // --- agua: charcos donde el piso es bajo, película en lo demás, hilos que corren por los muros
- float ch=arriba*smoothstep(.43,.55,texture(tRuido,vW.xz*.043+.13).b*.86+(.62-r.w)*.55+m2.b*.12);
+ float ch=arriba*smoothstep(.43,.55,texture(tRuido,vW.xz*.043+.13).b*.86+(.62-r.w)*.55+m2.b*.12)*(1.-uSeco);
  float agua=arriba*step(vTi.r+vTi.g+vTi.b,.02);if(agua>.5){c=vec3(.018,.026,.030);ch=1.;}
  float hilo=0.;
 #ifndef CALCO
- if(uCal>0&&pie>.5&&lej<22.){vec2 g=vec2(mu.x*1.9,mu.y*.42+uT*.33*(.6+azar(vec2(floor(mu.x*1.9*16.),3.))));vec4 h=texture(tRuido,g);hilo=smoothstep(.56,.78,h.g)*smoothstep(22.,9.,lej);nx+=vec2(h.g-.5,h.b-.5)*hilo*.5;}
+ if(uCal>0&&pie>.5&&lej<22.&&uSeco<.5){vec2 g=vec2(mu.x*1.9,mu.y*.42+uT*.33*(.6+azar(vec2(floor(mu.x*1.9*16.),3.))));vec4 h=texture(tRuido,g);hilo=smoothstep(.56,.78,h.g)*smoothstep(22.,9.,lej);nx+=vec2(h.g-.5,h.b-.5)*hilo*.5;}
 #endif
- float moja=max(arriba*.62,pie*(.22+.4*smoothstep(.5,.8,m1.g)+hilo*.4));
+ float moja=max(arriba*.62,pie*(.22+.4*smoothstep(.5,.8,m1.g)+hilo*.4))*(1.-.62*uSeco);
  c*=mix(1.,.50,moja*(1.-metal)*smoothstep(.1,.5,ru));ru=mix(ru,ru*mix(.42,.28,arriba),moja);
  nx*=1.-.45*arriba*moja;nx=mix(nx,vec2(0.),ch);if(agua>.5)nx=(texture(tRuido,vW.xz*.23+vec2(uT*.05,uT*.02)).rb-texture(tRuido,vW.xz*.31-vec2(uT*.03,uT*.06)).br)*.22;ru=mix(ru,.035,ch);c*=mix(1.,.55,ch);
  vec2 on=vec2(0.);
- if(arriba>.5&&lej<18.){on=(gota(vW.xz*2.7)+gota(vW.zx*3.9+7.3))*smoothstep(18.,8.,lej);nx+=on*mix(.10,.55,ch);}
+ if(arriba>.5&&lej<18.&&uSeco<.5){on=(gota(vW.xz*2.7)+gota(vW.zx*3.9+7.3))*smoothstep(18.,8.,lej);nx+=on*mix(.10,.55,ch);}
  vec3 N=normalize(Ng+T*nx.x+B*nx.y);
  ru=clamp(ru,.03,1.);
  if(vBl!=0&&abs(vN.y)<.4){int v=vuelta(5);vec3 t=v==1?vec3(.95,.86,.70):v==2?vec3(.52,.68,.72):v==3?vec3(.80,.55,.48):v==4?vec3(.62,.62,.74):vec3(0.);if(v>0)c=mix(c,vec3(dot(c,vec3(.4,.45,.15)))*t*1.35,.8);}

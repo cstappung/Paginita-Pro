@@ -175,6 +175,17 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
   const varia = (n, cuantas, o = {}) => toma(n, cuantas, { ...o, g: (o.g ?? 1) * (.88 + azar() * .24), tono: (o.tono ?? 1) * (.95 + azar() * .1) });
   /* Tras un corte, un golpe de taiko y shamisen en la próxima corchea de la
      canción: el combate toca con la banda. Los cortes seguidos suben de nota. */
+  /* Lleva la canción al tiempo `u` (de 0 a 4) del compás de una zona que late: salta
+     al punto más cercano que calce, sin cambiarle la velocidad ni el tono. */
+  function acompasa(u) {
+    if (!A || !sonando || lento || muerto || A.currentTime < sonando.t + 1.5) return;
+    const S = sonando, C = S.C, b = 60 / C.bpm, L = b * 4, t = A.currentTime + .03, pos = t - S.t, falta = (((u * b + .03 - pos) % L) + 1.5 * L) % L - L / 2;
+    if (Math.abs(falta) < .06 || t < (S.salto || 0)) return;
+    const va = pos + falta < 0 ? pos + falta + L : pos + falta, viejas = S.s, antes = S.g;
+    S.g = antes.map((g, i) => { const G = gana(0, N.musF), v = S.v[i] < 0 ? 0 : S.v[i]; G.gain.setValueAtTime(0, t); G.gain.setTargetAtTime(v, t, .012); g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .012); return G; });
+    S.s = viejas.map((s, i) => { const q = fuente(s.buffer, S.g[i], true), l = C.capas ? C.capas[i] : C.bucle; q.loopStart = COLCHON; q.loopEnd = COLCHON + l; q.start(t, COLCHON + va % l); s.stop(t + .1); return q; });
+    S.t = t - va; S.salto = t + 2;
+  }
   const ponArma = a => { pistola = a === 'pistola'; maza = a === 'martillo'; };
   let racha = 0, ultCorte = -9;
   function remata() {
@@ -365,7 +376,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     zona(z, solo) { const a = z?.audio || null; if (a?.efectos) pideTira(a.archivo, a.efectos); if (solo) return; if (ficha) for (const n of lazosZ) if (N?.lazos[n]) lleva(N.lazos[n].gain, 0, .3); ficha = a; },
     /* Para los módulos de zona: un efecto suelto (mismas opciones que `toca`) y
        un lazo de su tira, al que solo se le mueve el volumen y la velocidad. */
-    efecto(n, o) { return A ? toca(n, o) : null; }, calma,
+    efecto(n, o) { return A ? toca(n, o) : null; }, calma, acompasa,
     lazo(n, v, rate = 1, t = .06) { if (!A || !efectos?.[n]) return; if (!N.lazos[n]) { if (v <= 0) return; const g = gana(0, N.fx), s = fuente(efectos[n], g, true); s.start(); N.lazos[n] = g; N[n] = s; lazosZ.add(n); } lleva(N.lazos[n].gain, estado === 'juega' ? v : 0, t); lleva(N[n].playbackRate, rate * (lento ? .5 : 1), t); },
     evento(ev, est) {
       if (!A) return; const m = ficha?.suena && est.malos?.[ev[1]], q = m && ev[0] !== 'avisa' && ficha.suena[ev[0] + '.' + m.tipo];       // un rival de zona que dispara o golpea con lo suyo: [efecto, cuántos hay, volumen]
@@ -437,6 +448,6 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     calidad(c) { calidad = c; if (A) lleva(N.salaG.gain, c === 'baja' ? 0 : .8); },
     /* Para pruebas y ajustes. */
     sucesos: () => Object.keys(S),
-    mira: () => ({ estado, calor, corriendo, lento, muerto, cubierto, voces: vivas.size, cancion: sonando?.nombre || '', capas: sonando?.v, lazos: Object.fromEntries(Object.entries(N?.lazos || {}).map(([n, g]) => [n, g.gain.value])), contexto: A?.state })
+    mira: () => ({ estado, calor, corriendo, lento, muerto, cubierto, voces: vivas.size, cancion: sonando?.nombre || '', fase: sonando ? (A.currentTime - sonando.t) * sonando.C.bpm / 60 % 4 : null, capas: sonando?.v, lazos: Object.fromEntries(Object.entries(N?.lazos || {}).map(([n, g]) => [n, g.gain.value])), contexto: A?.state })
   };
 }
