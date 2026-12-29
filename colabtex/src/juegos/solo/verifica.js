@@ -38,13 +38,14 @@ import * as metrorush from './verifica/metrorush.js';
 import * as pokelike from './verifica/pokelike.js';
 import * as hero from './verifica/hero.js';
 import * as prodefender from './verifica/prodefender.js';
+import * as eclipse from './verifica/eclipse.js';
 import * as propac from './verifica/propac.js';
 import * as snaketd from './verifica/snaketd.js';
 import * as filo from './verifica/filo.js';
 import * as boxhead from './verifica/boxhead.js';
 import * as ajedrez from './verifica/ajedrez.js';
 
-export const VERIFICADORES = {minas, snake, tetris, sortem, bbtan, sopa, sudoku, electro, integral, fanal, atasco, aleteo, dosmil, trigon, typerace, protiles, frontera, metrorush, pokelike, hero, prodefender, propac, boxhead, ajedrez, snaketd, filo};
+export const VERIFICADORES = {minas, snake, tetris, sortem, bbtan, sopa, sudoku, electro, integral, fanal, atasco, aleteo, dosmil, trigon, typerace, protiles, frontera, metrorush, pokelike, hero, prodefender, eclipse, propac, boxhead, ajedrez, snaketd, filo};
 
 /* Lo que ocupa una prueba como texto, como mucho. La regla de
    `soloPruebas` pide lo mismo. */

@@ -66,6 +66,7 @@ export const APODOS = {
   prodefender: "tower defense torres defensa bloons td estrategia reinos oleadas",
   snaketd: "snake 3d culebra serpiente viborita gusano saltos saltar isla islas locura meteoros",
   filo: "ghostrunner espada katana ninja correr parkour saltar muros cyberpunk neon lluvia contrarreloj speedrun mirrors edge primera persona",
+  eclipse: "eclipse horda bonk hordabonk supervivencia hordas heroes tesla einstein mozart wukong curie juana de arco cleopatra tomoe gozen bajas",
   propac: "pacman pac-man laberinto fantasmas arcade neon puntos comecocos",
   desafios: "plantilla once futbol prodrop cartas reto semanal mejor plantilla album clubes 4-3-3 equipo alineacion",
   frontera: "pokemon batalla torre palacio fabrica esmeralda",

@@ -1,4 +1,4 @@
-import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, filo, saltos, trastienda, minigolf, pollo} from './reglas-ilustraciones.js';
+import {eclipse,cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, filo, saltos, trastienda, minigolf, pollo} from './reglas-ilustraciones.js';
 const p=(titulo,texto,imagen)=>({titulo,texto,imagen});
 const e=(id,titulo,...pasos)=>({id,titulo,pasos});
 const fichas=(titulo,...cs)=>cart([titulo,cs]);
@@ -311,6 +311,9 @@ pool:[e('efecto','Punto de golpe: seguir o retroceder',
  e('medallas','Medallas y clasificación',
   p('Una medalla por vuelo','Al chocar recibes la medalla de lo lejos que llegaste. Las cuentas son siempre las mismas, porque la velocidad no cambia nunca.',fichas('Medallas',['10','oro','BRONCE'],['25','gris','PLATA'],['50','oro','ORO'],['100','violeta','PLATINO'])),
   p('La tabla Vuelo','Ordena por tubos pasados y, a igualdad, gana el vuelo más corto. Cada vuelo se rehace con su semilla y sus aleteos antes de guardarse.',fichas('Dos vuelos de 40',['40','verde','EN 52 s'],['40','azul','EN 53 s'],['1.º','oro','EL DE 52 s'])))],
+ eclipse:[e('cristales','De la primera baja al poder especial',
+  p('Recoge energía','Muévete hacia los cristales para subir de nivel. Tus ataques apuntan automáticamente.',eclipse(false)),
+  p('Enciende las bobinas','Si juegas con Tesla, activa Tríada cuando se acerque una horda. Las bobinas se quedan en el suelo y fulminan a los enemigos cercanos.',eclipse(true)))],
  propac:[e('racha','Racha, núcleos y fantasmas',
   p('Come sin parar','Cada punto vale 10. Si comes puntos seguidos, sin pasar más de 0,6 segundos sin comer, la racha sube y multiplica: ×2 desde el punto 13, ×3 desde el 25, hasta ×5.',pacman(0)),
   p('Los núcleos','Los cuatro núcleos que brillan en las esquinas asustan a los fantasmas: se vuelven azules unos segundos y puedes comértelos. El primero vale 200 y cada uno de los siguientes, el doble. El que te comes vuelve a salir persiguiéndote.',pacman(1))),

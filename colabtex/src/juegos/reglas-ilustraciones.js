@@ -712,3 +712,11 @@ export const saltos=etapa=>{
  if(etapa===3)c=tubo([[0,0],[1,0],[2,0],[3,1],[4,1]])+fruta(6,2)+txt(X(6),34,'25 puntos',16,C.oro,'middle');
  return svg(nombre,suelo+c);
 };
+
+export function eclipse(poder) {
+ const figura = rect(90,95,36,46,C.azul) + rect(97,101,22,16,'#142139') + circle(108,109,4,C.blanco);
+ const cristales = [180,245,310].map(x => rect(x,111,14,19,C.verde)).join('');
+ const tormenta = [0,1,2].map(i=>line(108,120,240+i*60,80+i*31,C.azul)+circle(240+i*60,80+i*31,13,C.rojo)).join('');
+ const titulo = poder ? 'Activa Tríada con Tesla' : 'Camina hacia los cristales';
+ return svg(titulo,txt(40,42,titulo,20,C.oro)+figura+(poder?tormenta:cristales)+txt(40,211,poder?'Espacio o botón de poder':'WASD, flechas o arrastra para moverte'));
+}
