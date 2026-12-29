@@ -24,10 +24,73 @@ export const colores = [
   '#5df8ec',
 ];
 const cache = new Map();
+// Las claves también se usan en la rueda, las cartas y la mochila.
+// Guardamos los recortes a tamaño original, sin ampliar la miniatura del HUD.
+export const laminas = [
+  [
+    'fenix',
+    'ojo',
+    'sol',
+    'perla',
+    'trofeo',
+    'eclipse',
+    'tambor',
+    'catalizador',
+    'era5',
+    'era14',
+    'era20',
+    'era23',
+  ],
+  [
+    'era29',
+    'era32',
+    'era38',
+    'era44',
+    'era50',
+    'era53',
+    'era59',
+    'era68',
+    'era71',
+    'era77',
+    'era86',
+    'era89',
+  ],
+  [
+    'era98',
+    'era104',
+    'era107',
+    'era110',
+    'era113',
+    'cofre',
+    'arca',
+    'regalo',
+    'caja',
+    'maquina',
+    'dado',
+    'doblon',
+  ],
+];
+async function ilustraciones(ids, k) {
+  const im = new Image();
+  im.src = 'legendarias' + k + '.webp';
+  await im.decode();
+  const filas = [0, 335, 665, 1024];
+  for (const [i, id] of ids.entries()) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 384;
+    const x = (i % 4) * 384,
+      y = filas[i >> 2],
+      alto = filas[(i >> 2) + 1] - y;
+    c.getContext('2d').drawImage(im, x, y, 384, alto, 0, Math.floor((384 - alto) / 2), 384, alto);
+    cache.set(id, c);
+  }
+  if (k === 2) cache.set('jefe', cache.get('arca'));
+}
 export async function cargarReliquias() {
   const hojas = ['reliquias.webp', 'reliquias2.webp'];
-  await Promise.all(
-    hojas.map(async (url, k) => {
+  await Promise.all([
+    ...laminas.map((ids, i) => ilustraciones(ids, i).catch(() => {})),
+    ...hojas.map(async (url, k) => {
       const im = new Image();
       im.src = url;
       await im.decode();
@@ -37,18 +100,20 @@ export async function cargarReliquias() {
       const ys = k ? [0, 170, 341, 510, 683, 855, 1024] : [0, 177, 352, 520, 678, 838, 1024];
       for (let i = 0; i < 54; i++) {
         const c = document.createElement('canvas');
-        c.width = c.height = 64;
+        c.width = c.height = 128;
         const g = c.getContext('2d');
         g.imageSmoothingQuality = 'high';
         const x = i % 9,
           y = Math.floor(i / 9);
-        g.drawImage(im, xs[x] + 1, ys[y] + 2, xs[x + 1] - xs[x] - 2, ys[y + 1] - ys[y] - 4, 0, 0, 64, 64);
-        cache.set('era' + (54 * k + i), c);
+        g.drawImage(im, xs[x] + 1, ys[y] + 2, xs[x + 1] - xs[x] - 2, ys[y + 1] - ys[y] - 4, 0, 0, 128, 128);
+        const id = 'era' + (54 * k + i);
+        if (!cache.has(id)) cache.set(id, c);
       }
     }),
-  );
+  ]);
 }
 export function icono(id) {
+  if (id === 'idolo') id = 'trofeo';
   if (id === 'mini') id = 'arca';
   if (cache.has(id)) return cache.get(id);
   const c = document.createElement('canvas');
@@ -970,7 +1035,8 @@ export function icono(id) {
 export function copiaIcono(id) {
   const origen = icono(id),
     c = origen.cloneNode();
-  c.getContext('2d').drawImage(origen, 0, 0);
+  c.width = c.height = Math.min(160, origen.width);
+  c.getContext('2d').drawImage(origen, 0, 0, c.width, c.height);
   c.setAttribute('aria-hidden', 'true');
   return c;
 }

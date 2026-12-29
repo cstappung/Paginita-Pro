@@ -1,9 +1,16 @@
-// Una ronda termina con el minuto. Al empezar el ciclo siguiente solo
-// se reinicia el calendario de eventos, nunca la fuerza de los rivales.
-export const ronda = (t) => 1 + Math.floor(t / 1800);
+// El reloj real de medallas y asedios no cambia. Las grabaciones antiguas
+// conservan tanto la duración como los pasos exactos de cada encuentro.
+export const calendario = (version) => (version >= 9 ? rapido : clasico);
+const rapido = { duracion: 900, mini: 300, jefe: 660 };
+const clasico = { duracion: 1800, mini: 720, jefe: 1350 };
+export const ronda = (t, version) => 1 + Math.floor(t / calendario(version).duracion);
+export function cambioRonda(j) {
+  const { duracion } = calendario(j.version);
+  return Math.ceil((duracion - (j.t % duracion)) / 30);
+}
 export function dificultad(t, riesgo = 0, expedicion = false, version = 7) {
-  const minutos = t / 1800;
-  const pasadas = ronda(t) - 1;
+  const minutos = t / calendario(version).duracion;
+  const pasadas = ronda(t, version) - 1;
   const veterania = Math.max(0, pasadas - 7);
   const ritmo = Math.min(1, t / 15000);
   // La velocidad se aproxima a un máximo esquivable. Vida y golpe siguen

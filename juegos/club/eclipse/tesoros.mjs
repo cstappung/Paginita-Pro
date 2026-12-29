@@ -125,7 +125,11 @@ export function tesoros(g, j, w, h) {
                   ? 'GRATIS'
                   : p.tipo === 'altar'
                     ? '-' + sacrificio(j) + ' PV'
-                    : precio(j, p.tipo) + ' ORO';
+                    : p.tipo === 'idolo'
+                      ? 'ÍDOLO'
+                      : precio(j, p.tipo) === 0
+                        ? 'LLAVE'
+                        : precio(j, p.tipo) + ' ORO';
       g.font = '10px Negra';
       g.textAlign = 'center';
       const ancho = Math.ceil(g.measureText(texto).width / 2) + 3;

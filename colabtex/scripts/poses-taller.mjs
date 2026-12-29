@@ -1,3 +1,4 @@
+import { despiece } from '/despiece.mjs';
 import { recortes, bordes } from '/recortes.mjs';
 const lienzo = (w, h = w) => {
   const c = document.createElement('canvas');
@@ -52,42 +53,6 @@ async function original(m, id) {
     g.drawImage(im, x, y, w, h, (128 - w * s) / 2, (128 - h * s) / 2, w * s, h * s);
   }
   return c;
-}
-// Se recortan piezas con sus pivotes. El borde interior se prolonga bajo la
-// articulación, para que al separar un pie o abrir un ala no se vea el fondo.
-function despiece(base, escala) {
-  const partes = {};
-  const g = base.getContext('2d');
-  g.scale(escala, escala);
-  return {
-    cortar(nombre, x, y, puntos) {
-      const path = new Path2D();
-      path.moveTo(puntos[0], puntos[1]);
-      for (let i = 2; i < puntos.length; i += 2) path.lineTo(puntos[i], puntos[i + 1]);
-      path.closePath();
-      const c = lienzo(base.width),
-        ctx = c.getContext('2d');
-      ctx.scale(escala, escala);
-      ctx.clip(path);
-      ctx.drawImage(base, 0, 0, base.width / escala, base.height / escala);
-      partes[nombre] = { x, y, c };
-      g.save();
-      g.globalCompositeOperation = 'destination-out';
-      g.fill(path);
-      g.restore();
-    },
-    pintar(ctx, nombre, angulo = 0, dx = 0, dy = 0, ancho = 1, alto = 1) {
-      const parte = partes[nombre];
-      if (!parte && nombre !== 'cuerpo') return;
-      const { x, y, c } = parte || { x: 0, y: 0, c: base };
-      ctx.save();
-      ctx.translate(x + dx, y + dy);
-      ctx.rotate(angulo);
-      ctx.scale(ancho, alto);
-      ctx.drawImage(c, -x, -y, c.width / escala, c.height / escala);
-      ctx.restore();
-    },
-  };
 }
 export async function dibujar(m) {
   const ocaso = m === -3,

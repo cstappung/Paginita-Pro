@@ -13,7 +13,7 @@ async function grabar() {
       const nombre = path.basename(new URL(route.request().url()).pathname);
       if (!nombre) return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' });
       if (!/^[\w-]+\.(png|mjs)$/.test(nombre)) return route.abort();
-      const base = nombre.startsWith('poses-') ? __dirname : raiz;
+      const base = ['poses-taller.mjs', 'poses-rivales.mjs'].includes(nombre) ? __dirname : raiz;
       return route.fulfill({
         path: path.join(base, nombre),
         contentType: nombre.endsWith('.png') ? 'image/png' : 'text/javascript',

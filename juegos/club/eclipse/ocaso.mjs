@@ -1,4 +1,4 @@
-import { derrota } from './fotogramas.mjs';
+import { retratoHeroe } from './arte.mjs';
 import { epilogos } from './cronicas.mjs';
 
 export const duracionOcaso = 5.9;
@@ -14,19 +14,19 @@ const paletas = [
 ];
 function disco(g, x, y, r, color) {
   g.fillStyle = color;
-  for (let i = -r; i <= r; i++) {
-    const a = Math.round(Math.sqrt(r * r - i * i));
-    g.fillRect(x - a, y + i, a * 2 + 1, 1);
-  }
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.fill();
 }
 
 // Un único plano fijo por escena y orientación. Las ventanas, el eclipse,
 // el agua y la ceniza se animan encima, sin consultar el azar del combate.
 function horizonte(m, alto) {
   const c = document.createElement('canvas');
-  c.width = 360;
-  c.height = alto;
+  c.width = 720;
+  c.height = 2 * alto;
   const g = c.getContext('2d');
+  g.scale(2, 2);
   const [noche, nubes, rojo, sol, lejos, cerca] = paletas[m];
   const extra = Math.floor((alto - 202) / 2);
   const agua = 104 + extra,
@@ -115,12 +115,12 @@ function horizonte(m, alto) {
 export function crearOcaso(j, mundo, breve) {
   let vista;
   return (g, tiempo, alto) => {
-    if (vista?.c.height !== alto) vista = horizonte(j.m, alto);
+    if (vista?.c.height !== 2 * alto) vista = horizonte(j.m, alto);
     const { c, ventanas, agua, suelo, radio, ySol, sol, rojo, noche } = vista;
     const t = breve ? 4.2 : tiempo;
     const oculta = fase(t, 1.68, 1.58);
     g.save();
-    g.drawImage(c, 0, 0);
+    g.drawImage(c, 0, 0, 360, alto);
     disco(g, 245 - Math.round((1 - oculta) * 17), ySol - 1, radio - 2, noche);
     g.fillStyle = '#120c23ab';
     for (let i = 0; i < 9; i++) {
@@ -160,7 +160,7 @@ export function crearOcaso(j, mundo, breve) {
     g.beginPath();
     g.rect(0, 0, 360, suelo + 2);
     g.clip();
-    derrota(g, j.h, k, x, suelo);
+    retratoHeroe(g, j.h, 6, k, x, suelo - 45, 128);
     g.restore();
     if (golpe > 0 && golpe < 1) {
       g.globalAlpha = 1 - golpe;

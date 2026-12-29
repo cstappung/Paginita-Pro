@@ -1,6 +1,6 @@
-import { mercaderes, suministros, inicioExclusivos } from './mercado.mjs';
-import { precioPuesto } from './botin.mjs';
-import { ronda, beneficio, tasaCritica, dificultad } from './progresion.mjs';
+import { mercaderes, inicioExclusivos } from './mercado.mjs';
+import { precioPuesto, usaLlave, ecoDe, usosForja, costesForja } from './botin.mjs';
+import { cambioRonda, ronda, beneficio, tasaCritica, dificultad } from './progresion.mjs';
 import { rangos, niveles, esMini } from './rangos.mjs';
 import { animar } from './coreografia.mjs';
 import { rareza, probabilidad, tonos } from './botin.mjs';
@@ -12,7 +12,7 @@ import { retrato, emblema } from './arte.mjs';
 import { sellos } from './botin.mjs';
 import { mapas } from './motor.mjs';
 import { armas, evolucion } from './arsenal.mjs';
-import { capacidad, favores, familias, rarezas, reliquias, precio, sacrificio } from './botin.mjs';
+import { familias, rarezas, reliquias, precio, sacrificio } from './botin.mjs';
 import { colores, copiaIcono } from './iconos.mjs';
 import { mejoras, fusiones, activa } from './motor.mjs';
 function nodo(tipo, clase, texto) {
@@ -22,9 +22,10 @@ function nodo(tipo, clase, texto) {
   return el;
 }
 const nombres = {
+  idolo: 'Ídolo del destino',
   regalo: 'Cofre de bienvenida',
   cofre: 'Cofre del camino',
-  arca: 'Arca astral',
+  arca: 'Arca ancestral',
   jefe: 'Tesoro del guardián',
   mini: 'Botín del minijefe',
   altar: 'Altar de sangre',
@@ -45,6 +46,7 @@ function glifo(id) {
   const signo = Math.floor(id / efectos.length);
   const c = copiaIcono(base);
   const g = c.getContext('2d');
+  g.scale(c.width / 26, c.height / 26);
   const tono = sellos[signo][2];
   const cx = 19,
     cy = 19;
@@ -85,18 +87,20 @@ function cartaReliquia(j, i, pos) {
   const grupo = Math.floor(i / 3),
     n = j.piezas[grupo];
   const [familia, color, par, trio] = familias[grupo];
+  const copia = !!j.efectosDe[clave];
   const b = carta(
     clave,
     color,
     nombre,
     rarezas[rareza(i)] + ' · ' + familia,
-    desc,
-    n === 0 ? 'Con 2 piezas · ' + par : n === 1 ? 'Activa 2/3 · ' + par : 'Activa 3/3 · ' + trio,
+    copia ? mejoras[ecoDe(i)][1] : desc,
+    copia ? 'Copia · +1 ' + mejoras[ecoDe(i)][0] : n === 0 ? 'Con 2 piezas · ' + par : n === 1 ? 'Activa 2/3 · ' + par : 'Activa 3/3 · ' + trio,
   );
   if (rareza(i) === 4) b.classList.add('legendaria');
   b.querySelector('small').style.color = tonos[rareza(i)];
-  if (reliquias[i][3]) b.querySelector('.cuerpo p').append(nodo('span', 'coste', ' ' + reliquias[i][3]));
+  if (!copia && reliquias[i][3]) b.querySelector('.cuerpo p').append(nodo('span', 'coste', ' ' + reliquias[i][3]));
   const sello = sellos[(j.oferta || j.tienda).sellos[pos]];
+  if (!sello) return b;
   const texto = nodo('span', 'sello', sello[0] + ' · ' + sello[1]);
   texto.style.color = sello[2];
   b.querySelector('.cuerpo').append(texto);
@@ -144,6 +148,39 @@ function cartaForja(j, k) {
     lista ? (nivel > 3 ? 'Evolución activa' : 'Evolución') : evo + ' · Arma 3 + ' + mejoras[mod][0] + ' 2',
   );
 }
+function extraBotin(extra) {
+  if (!extra) return '';
+  if (extra.arma !== undefined) return '+1 ' + armas[extra.arma][0];
+  if (extra.atributo !== undefined) return '+1 ' + mejoras[extra.atributo][0];
+  return extra.llave ? 'Llave gratis' : 'Imán 4 s';
+}
+function ranura(j, i, texto) {
+  const id = j.equipo[i];
+  const b = nodo('button', 'ranura');
+  b.style.setProperty('--tono', tonos[rareza(id)]);
+  const ficha = nodo('span', '');
+  ficha.append(nodo('b', '', reliquias[id][0]), nodo('small', '', texto));
+  b.append(copiaIcono(reliquias[id][2]), ficha);
+  return b;
+}
+function mostrarForja(modal,j,elegir) {
+  const p = j.forja, g = p.grado;
+  const lista = nodo('section', 'ranuras');
+  for (const [i,id] of j.opciones.entries()) {
+    if (!i) continue;
+    const b = ranura(j, j.equipo.indexOf(id), 'Copia · +1 ' + mejoras[ecoDe(id)][0]);
+    b.disabled = j.oro < costesForja[g];
+    b.onclick = () => elegir(i);
+    lista.append(b);
+  }
+  const salir = nodo('button', 'descartar', p.usos ? 'Salir' : 'Volver al arsenal');
+  salir.onclick = () => elegir(0);
+  modal.replaceChildren(nodo('h2', '', 'Duplicar · ' + rarezas[g]),
+    nodo('p', '', costesForja[g] + ' oro por uso · Tienes ' + j.oro + ' · Usos ' + (usosForja[g]-p.usos)),
+    nodo('p', '', 'Elige una pieza. Se sacrifica otra al azar de esta lista y conservas su sello. La copia da el atributo indicado.'),
+    lista, salir);
+  modal.scrollTop = 0;
+}
 function mostrarTienda(modal, j, elegir, tactil) {
   modal.className = 'seleccion tienda';
   const [nombre, historia] = mercaderes[j.m];
@@ -151,17 +188,12 @@ function mostrarTienda(modal, j, elegir, tactil) {
   cab.prepend(copiaIcono('mercader' + j.m));
   const opciones = nodo('section', 'opciones');
   j.opciones.slice(1).forEach((id, i) => {
-    const [nombre, desc, icono] = suministros[i];
-    const b = id < 0 ? carta(icono, '#8dffcd', nombre, 'Suministro', desc) : cartaReliquia(j, id, i);
+    const b = cartaReliquia(j, id, i);
     const coste = precioPuesto(id);
     b.querySelector('.cuerpo').prepend(nodo('strong', 'precio', coste + ' oro'));
-    b.disabled =
-      j.oro < coste ||
-      (id === -1 && j.vida === j.max) ||
-      (id === -2 && j.escudo >= 60) ||
-      (id === -3 && j.carga === 100 && !j.recarga);
+    b.disabled = j.oro < coste;
     if (!tactil) b.append(nodo('span', 'tecla', String(i + 1)));
-    b.onclick = () => elegir(i + 1);
+    b.onclick = () => elegir(i+1);
     opciones.append(b);
   });
   const dejar = nodo('button', 'salirPuesto', 'Salir');
@@ -170,7 +202,7 @@ function mostrarTienda(modal, j, elegir, tactil) {
   modal.replaceChildren(
     cab,
     nodo('p', 'dialogo', historia),
-    nodo('p', 'saldo', j.oro + ' oro · 1 compra · Cambio en ' + Math.ceil((1800 - (j.t % 1800)) / 30) + ' s'),
+    nodo('p', 'saldo', j.oro + ' oro · 1 compra · Cambio en ' + cambioRonda(j) + ' s'),
     opciones,
   );
   if (!modal.open) modal.showModal();
@@ -178,9 +210,10 @@ function mostrarTienda(modal, j, elegir, tactil) {
 }
 export function mostrarEleccion(modal, j, elegir, tactil) {
   if (j.tienda) return mostrarTienda(modal, j, elegir, tactil);
+  if (j.forja?.replicando) return mostrarForja(modal, j, elegir);
   const p = j.oferta;
   const coste = p ? precio(j, p.tipo) : 0;
-  const llena = j.equipo.length === capacidad;
+  let vetando = false;
   const titulo = j.grabando
     ? 'Grabado de runas'
     : j.reto
@@ -188,11 +221,9 @@ export function mostrarEleccion(modal, j, elegir, tactil) {
       : j.forja
         ? 'Forja conquistada'
         : p
-          ? llena
-            ? 'Elige un favor'
-            : p.expedicion
+          ? p.expedicion
               ? 'Tesoro de expedición'
-              : nombres[p.tipo]
+              : p.espectral ? 'Cofre del tiempo' : nombres[p.tipo]
           : 'Nivel ' + j.nivel;
   const precioTexto = j.grabando
     ? j.runas.length === 4
@@ -207,11 +238,9 @@ export function mostrarEleccion(modal, j, elegir, tactil) {
           : p.tipo === 'altar'
             ? 'Entrega ' + sacrificio(j) + ' PV · Tienes ' + j.vida + ' PV'
             : coste
-              ? 'Paga ' + coste + ' de oro · Tienes ' + j.oro
-              : llena
-                ? 'Gratis · Elige un favor'
-                : 'Gratis · Elige una reliquia';
-  modal.className = 'seleccion';
+              ? coste + ' oro · Saldo ' + j.oro
+              : usaLlave(j,p.tipo) ? 'Usar llave · Tienes ' + j.llaves : 'Gratis · Elige una reliquia';
+  modal.className = p ? 'seleccion botin' : 'seleccion';
   const opciones = nodo('section', 'opciones');
   for (const [i, k] of j.opciones.entries()) {
     const b = j.grabando
@@ -237,25 +266,41 @@ export function mostrarEleccion(modal, j, elegir, tactil) {
           ? cartaForja(j, k)
           : !p
             ? cartaNivel(j, k)
-            : llena
-              ? carta(
-                  favores[k][2],
-                  favores[k][3],
-                  favores[k][0],
-                  'Favor',
-                  favores[k][1],
-                  'Próximo cofre en 18 s',
-                )
-              : cartaReliquia(j, k, i);
+            : cartaReliquia(j, k, i);
     if (!tactil) b.append(nodo('span', 'tecla', String(i + 1)));
-    b.onclick = () => elegir(i);
+    if (j.forja?.atributos) b.querySelector('.cuerpo').append(nodo('span', 'sello', 'Yunque · +1 ' + mejoras[j.forja.atributos[i]][0]));
+    b.onclick = () => elegir(p && vetando ? 5+i : i);
     opciones.append(b);
   }
   modal.replaceChildren(
     nodo('h2', '', titulo),
-    nodo('p', '', precioTexto + (p && !llena ? ' · Mochila ' + j.equipo.length + '/' + capacidad : '')),
+    nodo('p', '', precioTexto + (p ? ' · ' + j.equipo.length + (j.equipo.length === 1 ? ' reliquia' : ' reliquias') : '')),
     opciones,
   );
+  if (p?.extra) modal.querySelector('p').append(nodo('span', 'extraBotin', ' · ' + extraBotin(p.extra)));
+  if (j.forja?.mejoras) {
+    const mejorar = nodo('button','descartar','Elegir atributo');
+    mejorar.onclick = () => {
+      modal.querySelector('h2').textContent = 'Bendición de la forja';
+      modal.querySelector('p').textContent = 'Elige una mejora en lugar de un arma';
+      opciones.replaceChildren(...j.forja.mejoras.map((id,i) => {
+        const b = cartaNivel(j,id);
+        b.onclick = () => elegir(i+4);
+        return b;
+      }));
+      modal.querySelectorAll('.descartar').forEach(el=>el.remove());
+      const volver = nodo('button','descartar','Volver al arsenal');
+      volver.onclick = () => mostrarEleccion(modal,j,elegir,tactil);
+      modal.append(volver);
+    };
+    modal.append(mejorar);
+  }
+  if (j.forja?.grado !== undefined) {
+    const grado = j.forja.grado;
+    const duplicar = nodo('button','descartar','Duplicar · ' + rarezas[grado] + ' · ' + costesForja[grado] + ' oro');
+    duplicar.onclick = () => elegir(3);
+    modal.append(duplicar);
+  }
   if (j.grabando) {
     const pasar = nodo('button', 'descartar', 'Conservar equipo · +12 oro');
     pasar.onclick = () => elegir(3);
@@ -269,14 +314,28 @@ export function mostrarEleccion(modal, j, elegir, tactil) {
     dado.onclick = () => elegir(3);
     const dejar = nodo('button', '', 'Dejar');
     dejar.onclick = () => elegir(4);
-    if (llena && j.efectosDe.rueda)
-      dado.lastChild.textContent = 'Curar ' + (j.efectosDe.era106 ? 62 : 12) + ' · ' + j.dados;
-    if (!llena || j.efectosDe.rueda) pie.append(dado);
+    pie.append(dado);
+    if (j.vetos?.length < 2) {
+      const vetar = nodo('button', '', 'Vetar · ' + (2-j.vetos.length));
+      vetar.onclick = () => {
+        vetando = !vetando;
+        vetar.textContent = vetando ? 'Cancelar' : 'Vetar · ' + (2-j.vetos.length);
+        modal.querySelector('h2').textContent = vetando ? 'Retira una pieza de esta partida' : titulo;
+        opciones.classList.toggle('vetando',vetando);
+      };
+      pie.append(vetar);
+    }
+    if (p.tipo === 'idolo') {
+      const oro = nodo('button', '', 'Solo oro · +35 oro y +1 Riesgo');
+      oro.onclick = () => elegir(8);
+      pie.append(oro);
+    }
     pie.append(dejar);
     modal.append(pie);
   }
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
+  opciones.scrollTop = 0;
 }
 export function inventario(modal, j, volver) {
   modal.className = 'coleccion';
@@ -319,9 +378,7 @@ export function inventario(modal, j, volver) {
           (j.dados === 1 ? ' dado' : ' dados') +
           ' · ' +
           j.equipo.length +
-          '/' +
-          capacidad +
-          ' reliquias',
+          ' reliquias · ' + (j.llaves || 0) + ' llaves',
       ),
     );
   const guia = nodo('details', 'manual');
@@ -338,30 +395,30 @@ export function inventario(modal, j, volver) {
     [
       'arca',
       'Cofres y reliquias',
-      'Rompe cajas al pasar por encima. Acércate a los cofres para gastar el oro de tus bajas. Un dado cambia las tres opciones. Con ocho reliquias recibes favores.',
-      'Común · Raro · Épico · Mítico · Legendario. Los ocho héroes pueden conseguir 159 reliquias de cofre y 6 exclusivas de tienda. Cada una añade un sello distinto.',
-      'Los mercaderes cambian de mercancía cada minuto. Puedes comprar una vez por puesto y ronda. Con la mochila llena ofrecen suministros.',
+      'Rompe cajas al pasar por encima. Acércate a los cofres para gastar el oro de tus bajas. Las llaves de las cajas abren un cofre o arca gratis. Un dado cambia la oferta. Puedes vetar dos objetos por partida. La mochila no tiene límite. Cada copia suma un atributo sin repetir la activación inicial.',
+      'Común · Raro · Épico · Mítico · Legendario. Los ocho héroes pueden conseguir 159 reliquias de cofre y 6 exclusivas de tienda. Las primeras doce activan un sello distinto cada una.',
+      'Los mercaderes cambian de mercancía cada 30 s. Puedes comprar una vez por puesto y ronda. Busca objetos exclusivos y piezas para completar tu colección.',
       'Busca 777 en el mapa. Cada giro cuesta 7 de oro y cada máquina acepta cinco. Una pareja paga 4, un trío 35 y el 777 paga 77. Los tríos dan daño extra durante 7 s. Suerte mejora la probabilidad de 777.',
-      'Las arcas y altares ofrecen al menos una opción rara o superior. Los altares cuestan vida. Las puertas de duelo invocan uno o dos guardianes. Cada uno deja un cofre gratis con opción legendaria.',
+      'Cada ronda dura 30 s. El minijefe llega a los 10 s y el guardián a los 22 s. Los cofres de pago garantizan dos opciones raras o mejores y las arcas una épica. Los altares cuestan vida. Las puertas de duelo invocan uno o dos guardianes. Cada uno deja un cofre gratis con opción legendaria.',
       'Solo puedes revivir una vez por partida, incluso si combinas objetos, Renacer y Umbría.',
     ],
     [
       'forja',
       'Mejoras y fusiones',
       'La flecha ↑ indica cuántos segundos faltan para tu próxima mejora. Combina dos mejoras compatibles de nivel 2 para activar su fusión.',
-      'Con mejoras automáticas, elige tres armas y la forja priorizará evoluciones y armas de menor nivel. Recibes una runa a los 30 s y otra cada 45 s.',
+      'Defiende la forja 3 s para elegir un atributo o mejorar tu arsenal. También puedes duplicar una reliquia a cambio de oro y otra pieza aleatoria de su rareza. Las copias añaden atributos, sin repetir el efecto original ni completar conjuntos. Recibes una runa a los 30 s y otra cada 45 s.',
     ],
     [
       'ojo',
       'Rutas y desafíos',
-      'Abre el mapa y toca un emblema para ver el reto, la mejora y la ruta. Completa los cuatro para ganar un cofre de expedición con opción legendaria o un favor si llevas ocho reliquias. Los retos vuelven tras 90 s.',
+      'Abre el mapa y toca un emblema para ver el reto, la mejora y la ruta. Completa los cuatro para ganar un cofre de expedición con opción legendaria. Los retos vuelven tras 90 s.',
       'En el Santuario, esquiva sobre un portal azul para saltar al otro cabo. En el Jardín, cruza las pasarelas para acelerar y enraizar a tus perseguidores. En el Mar de ceniza, atrae a la horda a los respiraderos y sal antes de la explosión.',
     ],
     [
       'jefe',
       'Sellos y salvas',
-      'Desde la ronda 5, sigue las luces verdes y cruza el aro violeta en 3 s para ganar 12 de escudo. Si te hiere, frena las curas de bajas y gemas, el cáliz y el elixir durante 4 s. Una esquiva perfecta elimina la maldición.',
-      'Desde la ronda 7, busca el pasillo verde para evitar las salvas o esquiva a través de la fila. A partir de la ronda 11 llega un segundo frente desde otro ángulo.',
+      'Desde la ronda 9, sigue las luces verdes y cruza el aro violeta en 3 s para ganar 12 de escudo. Si te hiere, frena las curas de bajas y gemas, el cáliz y el elixir durante 4 s. Una esquiva perfecta elimina la maldición.',
+      'Desde la ronda 13, busca el pasillo verde para evitar las salvas o esquiva a través de la fila. A partir de la ronda 21 llega un segundo frente desde otro ángulo.',
     ],
   ]) {
     const capitulo = nodo('details', '');
@@ -443,8 +500,8 @@ export function inventario(modal, j, volver) {
       const grupo = bloque(mapas[m][0] + ' · 50 rivales + 3 jefes', ['#ff91da', '#79f6bd', '#ffad73'][m]);
       grupos.push(grupo);
       const insignia = document.createElement('canvas');
-      insignia.width = insignia.height = 48;
-      insignia.getContext('2d').drawImage(emblema(m), 0, 0, 48, 48);
+      insignia.width = insignia.height = 128;
+      insignia.getContext('2d').drawImage(emblema(m), 0, 0);
       grupo.firstChild.prepend(insignia);
       grupo.classList.add('fauna');
       const grado = (k) => (rangos[m][k] === -1 ? 5 : rangos[m][k]);
@@ -508,7 +565,7 @@ export function inventario(modal, j, volver) {
     }
   }
   if (j) {
-    const stats = bloque('Ronda ' + ronda(j.t) + ' · Ciclo ' + (1 + Math.floor(j.t / 18000)), '#76f8e8');
+    const stats = bloque('Ronda ' + ronda(j.t,j.version) + ' · Ciclo ' + (1 + Math.floor(j.t / 18000)), '#76f8e8');
     const d = dificultad(j.t, j.mod[12], true, j.version);
     stats.append(
       nodo(
@@ -587,12 +644,13 @@ export function inventario(modal, j, volver) {
       if (contador) detalle += ' · ' + contador.avance + '/' + contador.meta;
       if (posee && j.resurreccion && (clave === 'era110' || clave === 'era29'))
         detalle = 'Resurrección usada.';
-      const sello = posee ? sellos[j.sellos[j.equipo.indexOf(g * 3 + i)]] : null;
+      const marcas = posee ? j.equipo.flatMap((id,k) => id === g*3+i ? [sellos[j.sellos[k]]] : []) : [];
+      if (marcas.length>1) detalle += ' · ×' + marcas.length + ' · +' + (marcas.length-1) + ' ' + mejoras[ecoDe(g*3+i)][0];
       const pieza = fila(
         seccion,
         clave,
         titulo + ' · ' + rarezas[rareza(3 * g + i)] + (posee ? ' · Equipada' : ''),
-        detalle + (sello ? ' ' + sello[0] + ' · ' + sello[1] : ''),
+        detalle + marcas.filter(Boolean).map(s => ' ' + s[0] + ' · ' + s[1]).join(''),
         posee,
       );
       const id = g * 3 + i;

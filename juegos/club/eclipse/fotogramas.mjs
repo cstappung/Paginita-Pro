@@ -1,6 +1,6 @@
 // Las hojas están precalculadas. El combate y el atlas seleccionan celdas
 // sin recortar piezas ni crear lienzos por individuo.
-let reparto, primerosPlanos, ocaso;
+let reparto, primerosPlanos;
 const rivales = [];
 async function cargar(url, alto) {
   const img = new Image();
@@ -19,10 +19,9 @@ async function cargar(url, alto) {
   return hojas;
 }
 export async function cargarPoses() {
-  [reparto, [primerosPlanos], [ocaso]] = await Promise.all([
+  [reparto, [primerosPlanos]] = await Promise.all([
     cargar('heroes.webp', 768),
     cargar('guardianes.webp', 480),
-    cargar('ocaso.webp', 2048),
   ]);
 }
 const cargas = [];
@@ -64,9 +63,4 @@ export function rival(g, m, id, fase) {
 
 export function primerPlano(g, m, fase) {
   g.drawImage(primerosPlanos, 160 * fase, 160 * m, 160, 160, -80, -80, 160, 160);
-}
-
-export function derrota(g, h, k, x, suelo) {
-  const fila = h * 2 + Math.floor(k / 12);
-  g.drawImage(ocaso, (k % 12) * 128, fila * 128, 128, 128, x - 64, suelo - 109, 128, 128);
 }

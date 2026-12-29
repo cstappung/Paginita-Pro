@@ -1809,7 +1809,7 @@ dialog .filtros button {
   place-items:center;
   margin:auto;
   background:#0d0921;
-  width:min(100vw, calc(100dvh * var(--proporcion)),1152px);
+  width:min(100vw, calc(100dvh * var(--proporcion)));
   max-width:100vw;
   max-height:100dvh;
   padding:0;
@@ -1818,7 +1818,8 @@ dialog .filtros button {
   box-shadow:0 0 60px #000;
 }
 #cine::backdrop {background:#090619}
-#cine canvas {width:100%;image-rendering:pixelated}
+#cine canvas {width:100%;min-width:0;image-rendering:pixelated}
+.marco canvas,.pieza canvas,#elenco canvas,#dinero canvas {image-rendering:auto}
 #cine #saltar {
   position:absolute;
   top:0;
@@ -1998,4 +1999,93 @@ body:has(.tragaperras[open]) #marcador {visibility:hidden}
   0% {transform:scale(.78);filter:brightness(1.65)}
   48% {transform:scale(1.11)}
   100% {transform:scale(1);filter:brightness(1)}
+}
+
+.extraBotin {color:#82f3ce}
+.vetando .carta {border-color:#ff888d;cursor:crosshair}
+.acciones {flex-wrap:wrap;gap:6px}
+.ranuras {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+  margin:12px 0;
+}
+dialog .ranura {
+  display:flex;
+  align-items:center;
+  padding:6px;
+  margin:0;
+  gap:6px;
+  width:100%;
+  background:#19142c;
+  border:2px solid var(--tono);
+  color:var(--tono);
+  text-align:left;
+  font-size:clamp(11px,2vw,16px);
+  overflow-wrap:anywhere;
+}
+.ranura canvas {width:clamp(28px,5vw,52px);height:auto;image-rendering:auto}
+.ranura small {display:block;color:#eee0ff;margin-top:4px}
+.ranura:is(:hover,:focus-visible) {background:#3a3058}
+@media (orientation:landscape) and (max-height:490px) {
+  .ranuras {grid-template-columns:repeat(4,minmax(0,1fr))}
+  dialog .ranura {font-size:12px}
+}
+@media (max-width:470px) {
+  .acciones button {font-size:12px;padding:7px}
+  dialog .ranura {flex-direction:column;text-align:center}
+}
+.dado canvas {width:22px;height:22px;image-rendering:auto}
+/* En un cofre el saldo y las acciones nunca se desplazan con las cartas. */
+#modal.botin[open] {
+  display:grid;
+  grid-template-rows:auto auto minmax(0,1fr) auto;
+  max-height:calc(100dvh - max(16px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));
+  overflow:hidden;
+  padding:clamp(6px,1.6vmin,16px);
+}
+.botin h2 {margin:0}
+.botin > p {margin:6px 0 2px;font-size:clamp(12px,1.7vmin,16px)}
+.botin .opciones {width:100%;padding:6px 4px;margin:0;overflow-y:auto;overscroll-behavior:contain}
+.botin .acciones {padding-top:4px}
+.botin .carta,.botin .cuerpo {min-width:0;overflow-wrap:anywhere}
+.botin .carta {flex-shrink:0}
+.botin .marco {flex:none}
+.botin .acciones button {min-height:40px;padding:6px 10px}
+.botin .acciones .dado canvas {width:20px;height:20px}
+@media (orientation:portrait) and (max-width:670px) {
+  .botin .opciones {justify-content:flex-start;gap:7px}
+  .botin .carta {flex:none;padding:8px 6px}
+  .botin .marco {width:15vw;height:15vw}
+  .botin .cuerpo {gap:3px}
+  .botin .acciones button {padding:6px;font-size:12px}
+  .botin .cuerpo :is(.vinculo,.sello,p) {font-size:clamp(11px,3.4vw,14px);line-height:1.19}
+}
+@media (orientation:landscape) and (max-height:630px) {
+  .botin .marco {width:clamp(30px,12vh,72px);height:clamp(30px,12vh,72px)}
+  .botin .carta {padding:6px;gap:3px}
+  .botin .cuerpo {gap:3px}
+  .botin .acciones button {min-height:36px}
+  .botin .vinculo {padding-top:3px}
+}
+@media (orientation:landscape) {
+  .botin .carta {min-height:max-content}
+  .botin .cuerpo {flex:1 0 auto}
+}
+@media (orientation:landscape) and (max-height:360px) {
+  .botin .carta .marco {position:absolute;top:3px;left:3px;width:28px;height:28px}
+  .botin .cuerpo small {padding-left:28px;min-height:24px;display:grid;align-items:center}
+  .botin .cuerpo {gap:2px}
+  .botin .carta {padding:4px}
+  .botin .tecla {display:none}
+  .botin .acciones button {min-height:34px;padding:4px 9px}
+}
+@media (orientation:portrait) and (max-height:630px) {
+  .botin .carta {padding:5px 4px;gap:4px}
+  .botin .opciones {gap:5px}
+  .botin .cuerpo {gap:2px}
+  .botin .cuerpo small {font-size:11px}
+  .botin .cuerpo strong {font-size:14px}
+  .botin .marco {width:40px;height:40px}
+  .botin .acciones button {min-height:34px}
 }

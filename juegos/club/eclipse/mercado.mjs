@@ -1,3 +1,4 @@
+import { ronda } from './progresion.mjs';
 // Tres objetos exclusivos por puesto y ronda. Los puestos conservan sus
 // precios al volver, y sacan de la vitrina lo que el héroe ya lleva.
 export const inicioExclusivos = 159;
@@ -6,8 +7,9 @@ export const mercaderes = [
   ['Lin del Loto', 'Mi barca llegó antes de que despertara el río.'],
   ['Asha de la Caldera', 'Las rescaté del último barco de ceniza.'],
 ];
-export const rondaTienda = (j) => Math.floor(j.t / 1800);
-export const precios = [12, 18, 28, 42, 60];
+export const rondaTienda = (j) => ronda(j.t, j.version) - 1;
+export const anteriores = [12, 18, 28, 42, 60];
+export const precios = [6, 11, 18, 28, 38];
 export const suministros = [
   ['Pan de loto', 'Recupera un 25% de vida.', 'era78', 20],
   ['Escudo de viaje', 'Gana 35 de escudo, hasta 60.', 'cota', 25],

@@ -525,7 +525,8 @@ export function margenEntrada(t, tamano) {
   const margen = Math.ceil(tamano * 0.91) + 12;
   return [(ladoLargo * zoom) / 2 + margen, (ladoCorto * zoom) / 2 + margen];
 }
-export function entradaExterior(j, angulo, tamano, vuela, fondo) {
+export function entradaExterior(j, angulo, tamano, vuela, fondo, preferirCercana = false) {
+  let mejor = null, coste = Infinity;
   const [largo, corto] = margenEntrada(j.t, tamano);
   // La unión de los marcos vertical y horizontal forma una cruz.
   for (let i = 0; i < 24; i++) {
@@ -538,9 +539,20 @@ export function entradaExterior(j, angulo, tamano, vuela, fondo) {
     );
     for (const extra of [fondo, 0, 48, 96]) {
       const p = { x: j.x + (radio + extra) * x, y: j.y + (radio + extra) * y };
-      if (vuela || accesible(j, p)) return p;
+      if (!vuela && !accesible(j, p)) continue;
+      if (!preferirCercana) return p;
+      // Para los jefes, evita rodeos de media isla. El sesgo angular
+      // conserva el flanco sorteado si hay varias rutas de duración similar.
+      const distancia = vuela ? radio + extra : j.rutas[indice(p.x, p.y)] * 8;
+      const valor = distancia + i * 4;
+      if (valor < coste) {
+        mejor = p;
+        coste = valor;
+      }
+      break;
     }
   }
+  if (mejor) return mejor;
   // En un puente angosto, busca la primera celda transitable fuera de
   // ambas vistas recorriendo la cola de navegación por distancia.
   if (!j.frontera || j.frontera.t !== j.t) {

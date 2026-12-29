@@ -17,7 +17,8 @@ try {
     const { cargarRivales } = await import('./fotogramas.mjs');
     await Promise.all([listo, cargarRivales(0)]);
     // Pantalla horizontal de 19,2:9. La cámara mide 300 unidades en el eje corto.
-    const c = lienzo(640, 300),
+    const vista = { width: 640, height: 300 };
+    const c = lienzo(1280, 600),
       g = c.getContext('2d');
     document.body.replaceChildren(c);
     const j = crear(0, 0, 43, 'prueba');
@@ -28,7 +29,7 @@ try {
       paso(j, 0);
     };
     while (j.t < 16458) avanzar();
-    pintar(c, j, true);
+    pintar(c, j, true, vista);
     const maximo = j.enemigos.length;
     const fx = Array.from({ length: 2200 }, (_, i) => ({
       tipo: ['crit', 'golpe', 'polvo', 'golpe'][i % 4],
@@ -57,7 +58,7 @@ try {
       const a = performance.now();
       avanzar();
       const b = performance.now();
-      pintar(c, j, true);
+      pintar(c, j, true, vista);
       if (lectura) g.getImageData(0, 0, 1, 1);
       const d = performance.now();
       if (i >= 12) {
@@ -66,7 +67,7 @@ try {
         trabajoMs.push(d - a);
         intervaloMs.push(ahora - anterior);
         const transformado = j.enemigos.filter(
-          (e) => Math.abs(e.x - j.x) < (c.width * 1.82) / 2 && Math.abs(e.y - j.y) < (c.height * 1.82) / 2,
+          (e) => Math.abs(e.x - j.x) < (vista.width * 1.82) / 2 && Math.abs(e.y - j.y) < (vista.height * 1.82) / 2,
         );
         visibles = Math.min(visibles, transformado.length);
       }
