@@ -129,8 +129,8 @@
   }
   /* Los rivales de una zona (`propio`: su ficha en zonas/<id>.motor.js) deciden
      si esto los toca. `como`: tajo, vuelo, estocada, maza, tiro, explota, bala,
-     cuerpo (deslizarse, impulso, pisotón) o cadena (el susto de ver caer a otro). */
-  const COMO = { '-1': 'bala', '-2': 'estocada', '-3': 'tiro', '-4': 'explota', '-5': 'maza' };
+     gancho (Los Canales), cuerpo (deslizarse, impulso, pisotón) o cadena (el susto de ver caer a otro). */
+  const COMO = { '-1': 'bala', '-2': 'estocada', '-3': 'tiro', '-4': 'explota', '-5': 'maza', '-6': 'gancho' };
   function aguanta(e, m, i, como) {
     if (!m.propio.tapa || !m.propio.tapa(e, m, i, como, UTIL)) return false;
     if (como !== 'cadena' && m.tapaT <= 0) { m.tapaT = 0.2; e.ev.push(['tapa', i, como]); }

@@ -29,7 +29,7 @@ test('al llegar a 5.000 m se cruza la compuerta: zona nueva desde cero, una vida
 });
 test('un rival de zona puede parar un golpe y sale a su manera', () => {
   const F = falsa(), e = M.crea(con(F.z), { semilla: 3, inmune: true, desde: 5000, arma: 'katana' }), i = e.malos.findIndex(m => m.tipo === 'zancudo' && m.vivo), m = e.malos[i]; assert.ok(i >= 0);
-  e.x = m.x; e.y = m.y; e.z = m.z + 1.8; e.giro = 0; const ev = []; for (let k = 0; k < 40; k++) { M.paso(e, { tajo: k === 0, giro: 0 }); ev.push(...e.ev.map(q => q.slice())); }
+  e.x = m.x; e.y = m.y; e.z = m.z + 1.8; e.giro = 0; const ev = []; for (let k = 0; k < 40; k++) { M.paso(e, { tajo: k === 2, desliza: k < 2, giro: 0 }); ev.push(...e.ev.map(q => q.slice())); }
   assert.ok(ev.some(q => q[0] === 'tapa' && q[1] === i && q[2] === 'tajo')); assert.ok(m.vivo);
 });
 test('una zona que falta no corta la carrera, y la última no termina', () => {
@@ -48,4 +48,7 @@ test('el largo de la prueba alcanza para 30.000 m, y una práctica no vale', asy
 test('correr por tandas da lo mismo que correr de una vez', async () => {
   const T = M.infinito.trazado(con(falsa().z)), o = { semilla: 9, desde: 4900 }, e = M.crea(T, o), r = R.crea(e.trazado), g = REP.graba(REP.MAX_SINFIN); for (let i = 0; i < 120 * 30 && !e.fin; i++) { M.paso(e, g.paso(r.lee(e))); if (e.ev.some(q => ['tramo', 'revive', 'zona'].includes(q[0]))) r.ubica(e); }
   const f = await REP.rehaceSuave(M, con(falsa().z), o, g.texto(), g.n), q = f.est; assert.ok(!f.error); assert.equal(q.inf.metros, e.inf.metros); assert.equal(q.x, e.x); assert.equal(q.inf.vidas, e.inf.vidas);
+});
+test('una práctica puede empezar con cualquiera de las tres armas', () => {
+  const T = con(falsa().z), vistas = new Set(); for (let s = 100; s < 125; s++) { const e = M.crea(T, { semilla: s, desde: 5000, inmune: true }); vistas.add(e.arma); corre(e, 1.5); } assert.equal(vistas.size, 3);
 });
