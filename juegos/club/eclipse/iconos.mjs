@@ -1136,3 +1136,23 @@ export function emblemaSecundaria(canvas, h, color) {
   g.fill(forma,'evenodd');
   g.restore();
 }
+
+// Para un primer plano se usa siempre el recorte maestro. El tamaño se limita
+// en píxeles físicos, incluyendo el zoom animado y la densidad de pantalla.
+export function presentarIcono(g, id, x, y, lado) {
+  if (!(lado > 0)) return;
+  const arte = icono(id);
+  const {a,b,c,d} = g.getTransform();
+  const escala = Math.max(Math.hypot(a,b), Math.hypot(c,d));
+  const tam = Math.min(lado, arte.width / escala);
+  g.save();
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  // A tamaño nativo se alinea con la rejilla para evitar un segundo filtrado.
+  if (!b && !c && a > 0 && d > 0 && escala * tam >= arte.width - 0.001) {
+    const {e,f} = g.getTransform();
+    g.resetTransform();
+    g.drawImage(arte, Math.round(e + a*x - arte.width/2), Math.round(f + d*y - arte.height/2));
+  } else g.drawImage(arte, x - tam / 2, y - tam / 2, tam, tam);
+  g.restore();
+}
