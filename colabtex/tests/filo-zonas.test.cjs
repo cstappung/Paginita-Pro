@@ -49,3 +49,6 @@ test('correr por tandas da lo mismo que correr de una vez', async () => {
   const T = M.infinito.trazado(con(falsa().z)), o = { semilla: 9, desde: 4900 }, e = M.crea(T, o), r = R.crea(e.trazado), g = REP.graba(REP.MAX_SINFIN); for (let i = 0; i < 120 * 30 && !e.fin; i++) { M.paso(e, g.paso(r.lee(e))); if (e.ev.some(q => ['tramo', 'revive', 'zona'].includes(q[0]))) r.ubica(e); }
   const f = await REP.rehaceSuave(M, con(falsa().z), o, g.texto(), g.n), q = f.est; assert.ok(!f.error); assert.equal(q.inf.metros, e.inf.metros); assert.equal(q.x, e.x); assert.equal(q.inf.vidas, e.inf.vidas);
 });
+test('una práctica puede empezar con cualquiera de las tres armas', () => {
+  const T = con(falsa().z), vistas = new Set(); for (let s = 100; s < 125; s++) { const e = M.crea(T, { semilla: s, desde: 5000, inmune: true }); vistas.add(e.arma); corre(e, 1.5); } assert.equal(vistas.size, 3);
+});
