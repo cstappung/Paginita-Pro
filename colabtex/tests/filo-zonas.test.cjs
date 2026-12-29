@@ -29,7 +29,7 @@ test('al llegar a 5.000 m se cruza la compuerta: zona nueva desde cero, una vida
 });
 test('un rival de zona puede parar un golpe y sale a su manera', () => {
   const F = falsa(), e = M.crea(con(F.z), { semilla: 3, inmune: true, desde: 5000, arma: 'katana' }), i = e.malos.findIndex(m => m.tipo === 'zancudo' && m.vivo), m = e.malos[i]; assert.ok(i >= 0);
-  e.x = m.x; e.y = m.y; e.z = m.z + 1.8; e.giro = 0; const ev = []; for (let k = 0; k < 40; k++) { M.paso(e, { tajo: k === 0, giro: 0 }); ev.push(...e.ev.map(q => q.slice())); }
+  e.x = m.x; e.y = m.y; e.z = m.z + 1.8; e.giro = 0; const ev = []; for (let k = 0; k < 40; k++) { M.paso(e, { tajo: k === 2, giro: 0 }); ev.push(...e.ev.map(q => q.slice())); }
   assert.ok(ev.some(q => q[0] === 'tapa' && q[1] === i && q[2] === 'tajo')); assert.ok(m.vivo);
 });
 test('una zona que falta no corta la carrera, y la última no termina', () => {
