@@ -19,7 +19,7 @@ export function crea(U, raiz, calidad) {
     if(d.y>.0){vec2 q=d.xz/(d.y+.16);float a=texture2D(tVeta,q*vec2(.10,.045)+uT*.0006).g,b=texture2D(tVeta,q*vec2(.27,.11)+.3+uT*.0011).a;float n=smoothstep(.46,.86,a*.7+b*.42)*smoothstep(.02,.30,d.y);float s=max(dot(d,uSolD),0.);c=mix(c,mix(uSom*1.6,uNub*1.15+uLuz*pow(s,8.)*.35,.35+.65*s),n*.62);
      if(uEst>.01){vec2 e=vec2(atan(d.x,-d.z),asin(d.y));float k=(est(e*95.,.955)+est(e*48.+9.,.975)*1.5)*uEst*(1.-n)*smoothstep(.02,.35,d.y);c+=vec3(.75,.85,1.1)*k;float vl=texture2D(tVeta,e*vec2(.35,.6)+.1).g;c+=vec3(.05,.06,.12)*uEst*smoothstep(.35,.9,vl)*exp(-pow((d.y-.45-d.x*.5)*2.4,2.));}
      if(uAur>.01){float x=atan(d.x,-d.z);float o=0.;for(int i=0;i<3;i++){float f=float(i);float w=texture2D(tVeta,vec2(x*.12+f*.31+uT*.0016,.2+f*.27)).g-.5;float h=d.y-(.20+f*.13+w*.42);o+=smoothstep(0.,.03,h)*exp(-h*(6.+f*2.))*(.45+.55*texture2D(tVeta,vec2(x*1.7+f,uT*.004)).g);}c+=mix(vec3(.05,.75,.42),vec3(.35,.18,.75),smoothstep(.2,.75,d.y))*o*uAur*.75;}}
-    if(uApaga<0.)c*=mix(1.,.10,smoothstep(26.,4.,uOjoD.z*0.+abs(uApaga-uOjoD.z))*smoothstep(-.3,.6,d.z)*.9);
+    c=noche(c,d,1e5);
     gl_FragColor=vec4(c,1.);}`, { side: THREE.BackSide, depthWrite: false }), -10); boveda.scale.setScalar(800);
 
   // ---------- mar de nubes: una malla redonda que sigue a la cámara ----------
@@ -34,7 +34,7 @@ export function crea(U, raiz, calidad) {
      vec3 c=mix(uSom,uNub,(.18+.82*dif)*(.22+.78*lomo));float s=max(dot(d,uSolD),0.);c+=uLuz*pow(s,6.)*(.04+.20*smoothstep(.45,.85,h))*(.4+.6*dif);
      // la ciudad de Nimbo, encendida ahí abajo
      if(uCiu>.01){float t=smoothstep(.50,.06,h);vec2 q=vP.xz*.0042;float a=texture2D(tVeta,q).g,b=texture2D(tVeta,q*1.7+.37).g;vec3 k=mix(vec3(1.,.12,.42),vec3(.08,.55,1.),smoothstep(.40,.60,a));k=mix(k,vec3(1.,.52,.16),smoothstep(.52,.72,b));c+=k*uCiu*(t*t*(.02+.34*smoothstep(.42,.7,a))+.010);}
-     float q=l*.0019;c=mix(cielo(vec3(d.x,.006,d.z),.12),c,exp(-q*q));gl_FragColor=vec4(bruma(c,vP+vec3(0.,60.,0.))*0.+c*(uApaga<0.?1.-.985*smoothstep(-1.,30.,vP.z-uApaga):1.),1.);}`), -8);
+     float q=l*.0019;c=mix(cielo(vec3(d.x,.006,d.z),.12),c,exp(-q*q));gl_FragColor=vec4(noche(c,d,l),1.);}`), -8);
 
   // ---------- la gran corona: siempre al fondo, siempre igual de lejos ----------
   const aro = (R, r, d, n = 160) => { const q = new THREE.TorusGeometry(R, r, 8, n); q.scale(1, 1, d); return q; }, juntas = [];
@@ -52,7 +52,7 @@ export function crea(U, raiz, calidad) {
   const VI = LEJOS + `attribute float k;void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vP=der(w.xyz);vN=derN(normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal));vK=k;gl_Position=projectionMatrix*viewMatrix*w;}`,
     FI = LEJOS + `void main(){vec3 n=normalize(vN),e=vP-uOjoD;float l=length(e);vec3 d=e/l;vec3 a=vK>1.5?vec3(.80,.52,.18):vec3(.70,.68,.66);float v=.72+.28*smoothstep(-.4,.4,sin(atan(n.x,n.z)*10.));vec3 c=a*v*(mix(uSom,uHor*.8+uCen*.4,n.y*.5+.5)+uLuz*max(dot(n,uSolD),0.)*.42);if(vK>1.5)c+=a*cielo(reflect(d,n),.3)*.7;if(vK>.5&&vK<1.5)c=vec3(1.3,.98,.60)*(.5+1.1*uTira);
      // asoman de la nube: abajo se funden
-     vec3 q=mix(mix(uSom,uNub,.55),cielo(vec3(d.x,.006,d.z),.12),smoothstep(100.,600.,l));c=mix(q,c,smoothstep(uMar-2.,uMar+26.,vP.y));float k=l*.0019;c=mix(cielo(vec3(d.x,max(d.y,.006),d.z),.12),c,exp(-k*k));if(uApaga<0.)c*=1.-.985*smoothstep(-1.,5.,vP.z-uApaga);gl_FragColor=vec4(c,1.);}`;
+     vec3 q=mix(mix(uSom,uNub,.55),cielo(vec3(d.x,.006,d.z),.12),smoothstep(100.,600.,l));c=mix(q,c,smoothstep(uMar-2.,uMar+26.,vP.y));float k=l*.0019;c=mix(cielo(vec3(d.x,max(d.y,.006),d.z),.12),c,exp(-k*k));gl_FragColor=vec4(noche(c,d,l),1.);}`;
   const mI = mat(U, VI, FI), IA = new THREE.InstancedMesh(aguja, mI, N), IB = new THREE.InstancedMesh(arcos, mI, 8); for (const q of [IA, IB]) { q.frustumCulled = false; q.renderOrder = -6; g.add(q); } cosas.push(aguja, arcos, mI, IA, IB);
   let sem = 7; const rnd = () => (sem = (sem * 16807) % 2147483647) / 2147483647, M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3();
   const sit = Array.from({ length: N }, (_, i) => { const lado = i % 2 ? 1 : -1, r = 62 + 380 * Math.pow(rnd(), .85), s = .5 + Math.pow(rnd(), 2) * 1.5 + r * .0020; return { x: lado * r, y: -44 - rnd() * 40 * s, z: -(i + rnd()) * CADA / N, s, a: rnd() * 6 }; });

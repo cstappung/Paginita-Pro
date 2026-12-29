@@ -50,6 +50,14 @@ vec3 cielo(vec3 d,float ru){
  c+=uLuz*(pow(s,5.)*.055+pow(s,28.)*.16)*smoothstep(-.25,.1,h);
  vec3 n=mix(uSom,uNub,.42+.38*s*s);c=mix(c,mix(n,uHor,.35*smoothstep(-.35,.02,h)),smoothstep(.015+ru*.35,-.05-ru*.35,h));
  float p=mix(5200.,9.,pow(ru,.45));c+=uLuz*pow(s,p)*min(26.,.55+p*.02)*smoothstep(-.12,.0,h);return c;}
+/* El Apagón visto de lejos: una muralla de noche que sube de las nubes en
+   z=uApaga. La misma cuenta para cielo, nubes y agujas: con una propia en cada
+   uno quedaba un hueco negro recortado contra el cielo encendido. */
+vec3 noche(vec3 c,vec3 d,float l){
+ if(uApaga>=0.||d.z<=.002)return c;float t=max(uApaga-uOjoD.z,.5)/d.z;vec3 p=uOjoD+d*t;
+ float v=exp(-t*t*.0000075),o=sin(p.x*.021+uT*.25)*16.+sin(p.x*.057-uT*.4)*7.;
+ float k=v*smoothstep(0.,26.,l-t)*(1.-smoothstep(40.,250.,p.y+o));
+ return c*(1.-.97*k)+vec3(.9,.10,.04)*v*.035*exp(-abs(p.y+o*.5+22.)*.09)*smoothstep(0.,26.,l-t);}
 vec3 bruma(vec3 c,vec3 p){vec3 d=p-uOjoD;float l=length(d);d/=l;float k=l*mix(.0019,.0052,smoothstep(12.,-40.,p.y));vec3 q=cielo(vec3(d.x,max(d.y*.5,-.02)+.02,d.z),.45);c=mix(q,c,exp(-k*k));
  if(uApaga<0.){float e=p.z-uApaga+sin(p.x*.6+p.y*1.7)*1.6;c*=1.-smoothstep(-1.,5.,e)*.985;c+=vec3(.9,.10,.04)*exp(-abs(e+1.)*1.5)*.5;}return c;}
 `;
