@@ -49,6 +49,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe14d;outline-offse
 /* mapita de los hoyos grandes */
 #mapita{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(54px + env(safe-area-inset-bottom));padding:3px;border-radius:12px;background:var(--v);border:2px solid #ffffff40;overflow:hidden;line-height:0;opacity:.94}
 #mapita canvas{border-radius:8px;display:block}
+#mapita.izq{right:auto;left:calc(10px + env(safe-area-inset-left))}
+#mapita.tenue{opacity:.3}
 #mapita:hover{border-color:#ffe14d}
 [data-vista=menu] #mapita,#mapita[hidden]{display:none}
 

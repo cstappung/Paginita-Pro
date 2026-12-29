@@ -84,7 +84,10 @@
   /* El punto que queda `l` pasos más adelante por el camino al hoyo: hacia allá mira la cámara. */
   function adelante(H, x, y, l, z, pisados) {
     const m = mapa(H, pisados); let q = m.idx(x, y, z); const d0 = m.D[q]; if (d0 > 1e8) return H.hoyo;
-    while (m.de[q] >= 0 && d0 - m.D[q] < l) q = m.de[q];
+    while (m.de[q] >= 0 && d0 - m.D[q] < l) {
+      const n = m.de[q]; if (Math.abs(m.cx(n) - m.cx(q)) + Math.abs(m.cy(n) - m.cy(q)) > 1) break;      // un tubo o un portal: se mira la entrada, no el vacío de camino a la salida
+      q = n;
+    }
     return [m.cx(q), m.cy(q)];
   }
   /* Distancia por la pista desde (x, y), afinada en línea recta cuando ya está al lado. */

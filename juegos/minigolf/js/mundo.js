@@ -269,7 +269,7 @@
       c.globalAlpha = 0.12; c.beginPath(); for (const b of mios) { if (b.libre) continue; const a = proy(b.a[0], b.a[1], hz(...b.a)), d = proy(b.b[0], b.b[1], hz(...b.b)); c.moveTo(a[0], a[1]); c.lineTo(d[0], d[1]); } c.strokeStyle = T.sombra; c.lineWidth = 0.3; c.stroke();
       c.globalAlpha = 1; c.restore();
       /* filo de los bordes sin baranda: una línea clara avisa «aquí te caes» */
-      for (const b of mios) if (b.libre) { const P = fino([b.a, b.b], 0.3).slice(0, Math.max(1, Math.ceil(Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]) / 0.3)) + 1); c.save(); c.setLineDash([0.16, 0.12]); lin(c, P.map(p => proy(p[0], p[1], hz(...p))), T.neon2 || "#fff6d0", 0.045); c.restore(); }
+      for (const b of mios) if (b.libre) { const P = fino([b.a, b.b], 0.3).slice(0, Math.max(1, Math.ceil(Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]) / 0.3)) + 1); c.save(); c.setLineDash([0.16, 0.12]); lin(c, P.map(p => proy(p[0], p[1], hz(...p))), T.neon2 || (H.campo === "nieve" ? "#ff7a1a" : "#fff6d0"), H.campo === "nieve" ? 0.08 : 0.055); c.restore(); }
       /* barandas, de atrás hacia adelante */
       const R = []; let corre = 0;
       for (const b of mios) {

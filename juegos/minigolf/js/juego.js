@@ -101,6 +101,13 @@
     const t = document.createElement("canvas"); t.width = k.width; t.height = k.height; const e = fijo.cv.width / fijo.w;
     const tc = t.getContext("2d"); tc.fillStyle = V.T.fondo; tc.fillRect(0, 0, t.width, t.height); tc.save(); tc.scale(q * f, q * f); tc.translate(-V.bb[0], -V.bb[1]); V.pintaBajo(tc); tc.restore(); tc.drawImage(fijo.cv, (V.bb[0] - fijo.x) * e, (V.bb[1] - fijo.y) * e, w * e, h * e, 0, 0, t.width, t.height); mini = { t, q: q * f, k };
   }
+  /* El mapita nunca tapa la bola ni el hoyo: se pasa a la otra esquina y, si las dos estorban, se vuelve casi transparente. */
+  function correMapita() {
+    if (!mini || apunta) return; const x = $("mapita"), w = x.offsetWidth, h = x.offsetHeight, b = foco(), izq = x.classList.contains("izq"), y0 = x.offsetTop;
+    const P = [aPantalla(V.proy(b.x, b.y, b.z)), aPantalla(V.proy(H.hoyo[0], H.hoyo[1], H.hz))], r = 26;
+    const tapa = i => P.some(p => p[1] > y0 - r && p[1] < y0 + h + r && (i ? p[0] < 10 + w + r : p[0] > an - 10 - w - r));
+    const aqui = tapa(izq), alla = tapa(!izq); if (aqui && !alla) x.classList.toggle("izq"); x.classList.toggle("tenue", aqui && alla);
+  }
   function pintaMapita() {
     if (!mini || !ver) return; const g = mini.k.getContext("2d"), q = mini.q, p2 = p => [(p[0] - V.bb[0]) * q, (p[1] - V.bb[1]) * q], bolas = anim ? anim.S.bolas : fis;
     g.clearRect(0, 0, mini.k.width, mini.k.height); g.drawImage(mini.t, 0, 0);
@@ -527,7 +534,7 @@
     else if (fase === "vuelo") vuelo += dt;
     for (const b of anim ? anim.S.bolas : fis) if (b && b.cae > 0) b.cae -= dt * 4.5;
     const v = fase === "vuelo" && !entera() ? (vuelo < 1.5 ? 0 : 2.8) : fase === "rueda" ? 5 : 4.2, s = 1 - Math.exp(-dt * v); cam.x += (meta.x - cam.x) * s; cam.y += (meta.y - cam.y) * s; cam.q += (meta.q - cam.q) * s;
-    if ((relojSeg += dt) > 0.25) { relojSeg = 0; if (fase !== "menu") estado(); relojes(); }
+    if ((relojSeg += dt) > 0.25) { relojSeg = 0; correMapita(); if (fase !== "menu") estado(); relojes(); }
     pinta(dt); pintaMapita();
   }
   setInterval(() => { if (ONLINE && document.hidden) relojes(); }, 2000);
