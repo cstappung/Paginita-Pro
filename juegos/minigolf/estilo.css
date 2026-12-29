@@ -24,7 +24,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe14d;outline-offse
 #jugadores{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;position:relative}
 #jugadores::-webkit-scrollbar{display:none}
 #jugadores.corre{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
-.muchos .jug:not(.va):not(.eq) span,.muchos .jug:not(.va):not(.eq) em{display:none}
+.corto .jug span{max-width:62px}
+.mini .jug:not(.eq){padding:0 6px;gap:5px}
+.mini .jug span{max-width:48px;font-size:13px}
+.sinpar .jug:not(.va):not(.eq) em,.muchos .jug:not(.va):not(.eq) span{display:none}
 .jug.derojo:not(.va){border-bottom-color:#ff4d5e}
 .jug.deazul:not(.va){border-bottom-color:#3d8bff}
 .jug.eq{background:var(--c);opacity:1;font-weight:800;padding:0 8px}

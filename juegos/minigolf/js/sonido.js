@@ -434,7 +434,7 @@
   }
   /* La llama el juego en cada cuadro: velocidad de la bola (0 si no rueda), mundo y si le sopla viento cerca. */
   function fondo(v, mundo, viento) {
-    if (!ctx || ctx.state !== "running") return;
+    if (!ctx || ctx.state !== "running" || document.hidden) return;
     if (!capas) capas = { bola: capa("bandpass", 500, 0.8), viento: capa("bandpass", 700, 1.4), aire: capa("lowpass", 300, 0.3) };
     const t = ctx.currentTime,
       grave = mundo === "pirata" ? 0.6 : mundo === "nieve" ? 1.5 : 1; // madera más grave, hielo más agudo

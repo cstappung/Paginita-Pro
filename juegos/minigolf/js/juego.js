@@ -1082,7 +1082,7 @@
     $("f-nombre").innerHTML = esc(H.nombre) + "<small>" + ["", "🟢", "🟡", "🔴"][H.nv] + " Par " + H.par + "</small>";
     const L = $("jugadores"),
       M1 = Object.fromEntries(ver.marcador.map(f => [f.id, f]));
-    L.classList.remove("muchos");
+    L.classList.remove("corto", "sinpar", "mini", "muchos");
     /* en «Mejor bola» van primero los dos totales de equipo: eso es lo que decide */
     const equipos =
       ver.variante === "mejor"
@@ -1107,7 +1107,8 @@
         return `<div role="listitem" class="jug${b.eq ? " de" + b.eq : ""}${t ? " va" : ""}${ido ? " ido" : ""}${fis[i] && fis[i].d ? " listo" : ""}" style="--c:${colorDe(i)}"><i></i><span translate="no">${esc(nom)}</span><b title="Golpes en este hoyo">${fis[i] && fis[i].d ? "✓" : ""}${act[i]}</b><em title="Total contra el par">${difTxt(tot)}</em></div>`;
       })
       .join("");
-    L.classList.toggle("muchos", L.scrollWidth > L.clientWidth + 4); // solo se esconden los nombres si no caben
+    /* Si no cabe, se achica por pasos: nombres recortados, sin el total, aún más angosto y, al final, sin nombres. */
+    for (const paso of ["corto", "sinpar", "mini", "muchos"]) if (L.scrollWidth > L.clientWidth + 4) L.classList.add(paso);
     L.classList.toggle("corre", L.scrollWidth > L.clientWidth + 4);
     const v = L.querySelector(".va");
     if (v && L.scrollWidth > L.clientWidth) L.scrollLeft = v.offsetLeft - (equipos ? 100 : 20);
