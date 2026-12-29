@@ -29,7 +29,7 @@ function musica() {
 }
 setInterval(() => { try { musica(); } catch (e) { /* sin música se juega igual */ } }, 60);
 document.addEventListener("visibilitychange", musica);
-let op = { rival: "facil", goles: 2, guia: 1, copaT: 1 };
+let op = { rival: "facil", goles: 2, copaT: 1 };
 try { op = { ...op, ...JSON.parse(localStorage.getItem(LL)) }; } catch (e) { /* primera vez */ }
 let p = null, est = null, ctl = null, espera = 0, finT = 0, partidos = 0;
 /* Un reto se juega solo, diga lo que diga el menú. */
@@ -40,7 +40,7 @@ const COPA = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 7H35V18A1
    equipo de quien juega; perder la termina. */
 const RONDAS = ["Octavos", "Cuartos", "Semifinal", "Final"];
 /* Tres copas: ganar una abre la siguiente. `l` es el nivel de cada ronda y `g`
-   a cuántos goles. En la de Oro no hay guía. */
+   a cuántos goles. */
 const COPAS = [null,
   { n: "Bronce", l: ["facil", "normal", "normal", "dificil"], g: [2, 2, 2, 3] },
   { n: "Plata", l: ["normal", "dificil", "dificil", "experto"], g: [2, 2, 3, 3] },
@@ -75,7 +75,7 @@ const MEDALLAS = [
   ["Pasador", "Da 30 pases", 30, () => cta.pases], ["Arco en cero", "Gana 5 sin recibir goles", 5, () => cta.invicta],
   ["Embalado", "Gana 5 seguidos", 5, () => vit.mejor], ["Rival duro", "Gánale al Difícil", 1, () => cta.gan.dificil || 0],
   ["Maestro", "Gánale al Experto", 1, () => cta.gan.experto || 0], ["Campeón", "Gana la Copa de Bronce", 1, () => vit.copas.length],
-  ["Copa de Plata", "Gánala: la final es contra el Experto", 1, () => (mejorCopa() > 1 ? 1 : 0)], ["Copa de Oro", "Gánala sin guía", 1, () => (mejorCopa() > 2 ? 1 : 0)],
+  ["Copa de Plata", "Gánala: la final es contra el Experto", 1, () => (mejorCopa() > 1 ? 1 : 0)], ["Copa de Oro", "Gánala: casi todos los rivales son Expertos", 1, () => (mejorCopa() > 2 ? 1 : 0)],
   ["Vuelta al mundo", "Campeón con 5 países", 5, paises], ["Quince de quince", "Todas las estrellas de un día", 15, () => cta.dia],
   ["Constante", "Resuelve los retos 7 días seguidos", 7, () => cta.dias], ["Coleccionista", "Junta 100 estrellas", 100, () => cta.est]
 ];
@@ -124,11 +124,11 @@ const LISTAS = {
   modo: [["robot", "Robot"], ["copa", "<span class=\"cop\">" + COPA + "</span>Copa"], ["dos", "Dos aquí"], ["cuatro", "Cuatro aquí"]],
   copaT: [1, 2, 3].map(t => [t, COPAS[t].n]),
   rival: Object.keys(TP_NIVELES).map(k => [k, TP_NIVELES[k].n]),
-  goles: [[2, "2"], [3, "3"], [5, "5"]], guia: [[1, "Con guía"], [0, "Sin guía"]]
+  goles: [[2, "2"], [3, "3"], [5, "5"]]
 };
 function pintaMenu() {
   const val = { ...op, modo: esNivel(op.rival) ? "robot" : op.rival }; const enC = op.rival === "copa"; $("g-nivel").hidden = val.modo !== "robot"; $("g-copa").hidden = $("copaG").hidden = !enC; $("g-goles").hidden = enC; $("op").classList.toggle("encopa", enC);
-  if (!(op.copaT >= 1 && op.copaT <= abierta())) op.copaT = val.copaT = abierta(); $("copaG").textContent = ["", "Cuatro rivales. La final, a 3 goles, es contra el Difícil.", "Rivales más duros. La final es contra el Experto.", "Sin guía, y casi siempre contra el Experto."][op.copaT]; $("g-guia").hidden = enC && op.copaT === 3;
+  if (!(op.copaT >= 1 && op.copaT <= abierta())) op.copaT = val.copaT = abierta(); $("copaG").textContent = ["", "Cuatro rivales. La final, a 3 goles, es contra el Difícil.", "Rivales más duros. La final es contra el Experto.", "La más difícil: casi siempre contra el Experto."][op.copaT];
   for (const k in LISTAS) $("o-" + k).innerHTML = LISTAS[k].map(([v, t]) => `<button type="button" role="radio" aria-checked="${String(val[k]) === String(v)}" data-k="${k}" data-v="${v}" ${k === "copaT" && v > abierta() ? `disabled title="Gana la de ${COPAS[v - 1].n} para abrirla"` : ""} tabindex="${String(val[k]) === String(v) ? 0 : -1}">${t}</button>`).join("");
   $("copaM").hidden = op.rival !== "copa"; if (op.rival === "copa") { cargaCopa(); if (!copa) nuevaCopa(); llave($("copaM"), copa, copa.r); }
   $("jugar").textContent = op.rival === "copa" ? guardado(true) ? "Seguir la copa" : (copa && copa.r ? "Jugar " + ["", "cuartos", "semifinal", "la final"][copa.r] : "Jugar la copa") : "Jugar";
@@ -164,7 +164,8 @@ function robot() {
 /* El partido queda guardado en el equipo: ir al menú, recargar o contestar
    el teléfono no lo pierde. */
 /* La Copa se guarda aparte: así jugar otra cosa no borra un partido que se va perdiendo. */
-const dondeVa = c => (c ? ".partidoCopa" + (c.t || op.copaT) : ".partido");
+/* El 2 es la física del pase pegado: un partido a medias de antes no se puede seguir. */
+const dondeVa = c => (c ? ".partidoCopa" + (c.t || op.copaT) : ".partido") + "_2";
 function guarda() { try { p && p.reto ? 0 : p && !p.fin && est.tiros ? localStorage.setItem(LL + dondeVa(p.copa), JSON.stringify({ op, p })) : localStorage.removeItem(LL + dondeVa(p && p.copa)); } catch (e) { /* nada */ } }
 function guardado(c) { try { const x = JSON.parse(localStorage.getItem(LL + dondeVa(c))); if (c && x && (!copa || !x.p.copa || x.p.copa.r !== copa.r || !!x.p.copa.u !== !!copa.u)) return null; return x && x.p && Array.isArray(x.p.lista) && x.p.jugadores.yo ? x : null; } catch (e) { return null; } }
 /* `con`: un partido guardado; `mismos`: la revancha, con los equipos de recién. */
@@ -181,7 +182,7 @@ function parte(con, mismos) {
   if (!con && op.rival === "copa" && copa.e >= 0) listos.splice(0, 9, { t: "listo", uid: "yo", e: copa.e, f: mismos && est ? est.forma[0] : lee(".equipo", { f: 0 }).f || 0, at: Date.now() });
   /* Fácil afloja en los dos primeros partidos y después de dos derrotas. */
   const suave = op.rival === "facil" && ((cta.jug.facil || 0) < 2 || cta.per > 1) || op.rival === "copa" && op.copaT === 1 && copa.r === 0 && !!copa.u;
-  p = con ? con.p : { suave, estilo: op.rival === "copa" ? [0, 2, 1, 3][copa.r] : Math.floor(Math.random() * TP_ESTILOS.length), copa: op.rival === "copa" ? { t: op.copaT, r: copa.r, riv: copa.riv, u: copa.u } : null, juego: "tapitas", semilla: partidos++, goles: op.rival === "copa" ? COPAS[op.copaT].g[copa.r] : op.goles, guia: op.rival === "copa" && op.copaT === 3 ? 0 : op.guia, turno: 0, lista: listos, cupo: op.rival === "cuatro" ? 4 : 2, jugadores: op.rival === "cuatro" ? { yo: { nombre: "Jugador 1" }, tres: { nombre: "Jugador 3" }, dos: { nombre: "Jugador 2" }, cuatro: { nombre: "Jugador 4" } } : local() ? { yo: { nombre: "Jugador 1" }, dos: { nombre: "Jugador 2" } } : { yo: { nombre: "Tú" }, bot: { nombre: "Robot" } } };
+  p = con ? con.p : { suave, estilo: op.rival === "copa" ? [0, 2, 1, 3][copa.r] : Math.floor(Math.random() * TP_ESTILOS.length), copa: op.rival === "copa" ? { t: op.copaT, r: copa.r, riv: copa.riv, u: copa.u } : null, juego: "tapitas", semilla: partidos++, goles: op.rival === "copa" ? COPAS[op.copaT].g[copa.r] : op.goles, turno: 0, lista: listos, cupo: op.rival === "cuatro" ? 4 : 2, jugadores: op.rival === "cuatro" ? { yo: { nombre: "Jugador 1" }, tres: { nombre: "Jugador 3" }, dos: { nombre: "Jugador 2" }, cuatro: { nombre: "Jugador 4" } } : local() ? { yo: { nombre: "Jugador 1" }, dos: { nombre: "Jugador 2" } } : { yo: { nombre: "Tú" }, bot: { nombre: "Robot" } } };
   monta({});
 }
 /* Un reto: la jugada ya armada, con el gol en este turno o de nuevo. */
@@ -191,7 +192,7 @@ function reta(i, n = 0, nota = "") {
   const x = retos(), hecho = !!x.sal[i]; if (!hecho) n = (x.int[i] || 0) + 1;
   const d = x.dia, mio = lee(".equipo", { e: 0 }).e, R = TP_RETOS[i];
   cierra(); cierraDemo(); entra(); document.body.classList.add("retando");
-  p = { reto: { i, n, d, hecho, mesa: tpReto(d, i) }, juego: "tapitas", semilla: 0, goles: 2, guia: 1, turno: 0, cupo: 2, jugadores: { yo: { nombre: "Tú" }, bot: { nombre: "Rival" } }, lista: [] };
+  p = { reto: { i, n, d, hecho, mesa: tpReto(d, i) }, juego: "tapitas", semilla: 0, goles: 2, turno: 0, cupo: 2, jugadores: { yo: { nombre: "Tú" }, bot: { nombre: "Rival" } }, lista: [] };
   const e = ((d * 5 + i * 31) % (PAISES - 1) + 1 + mio) % PAISES;
   p.lista = [{ t: "listo", uid: "yo", e: mio, f: 0, at: 1 }, { t: "listo", uid: "bot", e, f: 0, at: 1 }];
   monta({ etiqueta: `Reto ${i + 1} de 5`, consigna: `${R.n}. ${R.d}`, falta: () => falta(), entrada: nota || (hecho ? "Práctica" : n > 1 ? `Intento ${n}` : R.n) });
@@ -203,7 +204,7 @@ function entra() {
   document.body.classList.add("jugando"); document.body.classList.remove("retando");
 }
 function monta(mas) {
-  ctl = crearTapitas({ uid: "yo", oro: e => (local() ? 0 : metal(e)), falta: () => "", consejo: !local() && !p.reto && Object.values(cta.jug).reduce((a, n) => a + n, 0) < 3, guiaLarga: !p.reto && ["facil", "suave"].includes(nivel()), etiqueta: enCopa() ? RONDAS[p.copa.r] : "", llave: enCopa() ? l => llave(l, p.copa, p.copa.r) : null, apodo: local() ? "" : (TP_ESTILOS[p.estilo] || { d: "" }).d, local: local(), margen: 6, jugar: mete, salidaFx, ahora: () => Date.now(), terminar: acaba, listo: () => { if (est.fase === "fin") muestraFin(); }, ...mas });
+  ctl = crearTapitas({ uid: "yo", oro: e => (local() ? 0 : metal(e)), falta: () => "", consejo: !local() && !p.reto && Object.values(cta.jug).reduce((a, n) => a + n, 0) < 3, etiqueta: enCopa() ? RONDAS[p.copa.r] : "", llave: enCopa() ? l => llave(l, p.copa, p.copa.r) : null, apodo: local() ? "" : (TP_ESTILOS[p.estilo] || { d: "" }).d, local: local(), margen: 6, jugar: mete, salidaFx, ahora: () => Date.now(), terminar: acaba, listo: () => { if (est.fase === "fin") muestraFin(); }, ...mas });
   ctl.montar($("campo")); reduce(); ctl.actualizar(p, est); window.scrollTo(0, 0); robot();
 }
 function acaba() {
@@ -263,13 +264,11 @@ function pintaComo() {
   const tapa = [pintaTapa(40 * E, k[0], false), pintaBrillo(40 * E), pintaSombra(40 * E)];
   document.querySelectorAll(".como canvas").forEach((c, n) => {
     const g = c.getContext("2d"), pon = (x, y, z) => { g.save(); g.translate(x, y); g.scale(z, z); for (const [o, d] of [[tapa[2], 6], [tapa[0], 0], [tapa[1], 0]]) g.drawImage(o, -o.width / 2 + d / 2, -o.height / 2 + d); g.restore(); };
-    const raya = (ps, col, w, d) => { g.lineCap = "round"; g.setLineDash(d || []); g.lineWidth = w; g.strokeStyle = col; g.beginPath(); ps.forEach(q => g.lineTo(...q)); g.stroke(); g.setLineDash([]); };
     const x = [330, 560, W - 360][n], y = [70, 80, H / 2 - 108][n];
-    if (n === 2) { g.drawImage(mesa, -x, -y); pintaRedes(g, [E, 0, 0, E, ml * E - x, mw * E - y], null); raya([[40, 160], [215, 112]], "#ffffffd0", 7, [2, 18]); pintaBola(g, 245, 104, 30, bolaQuieta()); return; }
+    if (n === 2) { g.drawImage(mesa, -x, -y); pintaRedes(g, [E, 0, 0, E, ml * E - x, mw * E - y], null); pintaBola(g, 245, 104, 30, bolaQuieta()); return; }
     g.drawImage(mesa, -x, -y);
     if (n === 0) { pon(180, 108, 1.75); g.beginPath(); g.arc(180, 108, 80, 0, 7); g.lineWidth = 8; g.strokeStyle = "#ffe14a"; g.stroke(); return; }
-    raya([[230, 90], [330, 46]], "#ffffffd0", 7, [2, 18]);
-/* La flechita: hacia atrás, al revés de la línea de puntos. */
+    /* La flechita: hacia atrás, adonde va el dedo. */
     g.save(); g.translate(200, 103); g.rotate(Math.atan2(57, -130)); g.beginPath(); g.moveTo(70, -8); g.lineTo(122, -13); g.lineTo(122, -34); g.lineTo(176, 0); g.lineTo(122, 34); g.lineTo(122, 13); g.lineTo(70, 8); g.closePath();
     g.lineJoin = "round"; g.lineWidth = 14; g.strokeStyle = "#0c2415c9"; g.stroke(); g.fillStyle = "#ffb02e"; g.fill(); g.restore(); pon(200, 103, 1.45);
   });
@@ -289,7 +288,7 @@ function abreDemo() {
     if (e.fase !== "jugando") { cierraDemo(); return abreDemo(); }
     const b = e.bando[e.turno]; mete2({ t: "tiro", uid: e.turno, ...tpPiensa(e.mesa, b, "normal", Math.random, e.saque ? TP_SAQUE : 1), at: Date.now() }); sigue();
   }, 900); };
-  q = { juego: "tapitas", semilla: 0, goles: 5, guia: 0, turno: 0, lista: [], jugadores: {} };
+  q = { juego: "tapitas", semilla: 0, goles: 5, turno: 0, lista: [], jugadores: {} };
   D.c = crearTapitas({ uid: "", mirando: true, demo: true, orienta: "h", margen: 0, alto: () => (innerWidth > innerHeight ? Math.max(200, innerHeight - 70) : innerHeight * 0.42), jugar: () => Promise.resolve(false), salidaFx: () => null, ahora: () => Date.now(), terminar() {} });
   D.c.montar($("demo"));
   mete2({ t: "listo", uid: "a", e: e0, f: 1, at: 1 }); mete2({ t: "listo", uid: "b", e: e1, f: 4, at: 1 });

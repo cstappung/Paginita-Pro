@@ -369,8 +369,7 @@ const OPCIONES = {
     { clave: "cupo", etiqueta: "Formato", antes: true, valores: [{ v: 2, t: "1 contra 1" }, { v: 4, t: "2 contra 2" }] },
     { clave: "pareja", etiqueta: "Mi compañero", si: o => Number(o.cupo) === 4, valores: [{ v: 1, t: "El primero que entre", c: "El 1.º" }, { v: 2, t: "El segundo que entre", c: "El 2.º" }, { v: 3, t: "El tercero que entre", c: "El 3.º" }] },
     { clave: "goles", etiqueta: "Goles para ganar", por: 3, valores: [2, 3, 5].map(v => ({ v, t: v + " goles", c: String(v) })) },
-    { clave: "turno", etiqueta: "Tiempo por tiro", por: 25, valores: [15, 25, 40, 0].map(v => ({ v, t: v ? v + " s" : "Sin reloj" })) },
-    { clave: "guia", etiqueta: "Guía de puntería", por: 1, valores: [{ v: 1, t: "Con guía" }, { v: 0, t: "Sin guía" }] }
+    { clave: "turno", etiqueta: "Tiempo por tiro", por: 25, valores: [15, 25, 40, 0].map(v => ({ v, t: v ? v + " s" : "Sin reloj" })) }
   ],
   /* Type Race: una carrera única o una copa por etapas, y con qué texto.
      Ninguna clave es `modo`. El contrarreloj (largo 0) siempre va con reloj
