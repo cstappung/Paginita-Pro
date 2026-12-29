@@ -1,0 +1,378 @@
+import { compas, frecuencia, interpretar, tempos, tonica } from './partituras.mjs';
+import { efectosDeJuego } from './timbres.mjs';
+
+// El control maestro del Club recibe una única mezcla estéreo.
+let ctx,
+  salida,
+  musical,
+  efectos,
+  fondo,
+  eco,
+  ruido,
+  reloj,
+  relojActivo = false;
+let desde = 0,
+  mapa = 0,
+  pulso = 0,
+  proximo = 0,
+  intensidad = 0,
+  barra,
+  restante = 0,
+  compresor;
+const volumen = [0.75, 0.82],
+  limites = new Map(),
+  ondas = new Map(),
+  bateria = new Map();
+const activos = new Map();
+const cerca = (x, a, b) => Math.min(b, Math.max(a, x));
+const ganancia = (valor = 1) => {
+  const n = ctx.createGain();
+  n.gain.value = valor;
+  return n;
+};
+function ajustar(n, valor, d = 0.012) {
+  const t = ctx.currentTime;
+  n.gain.cancelScheduledValues(t);
+  n.gain.setTargetAtTime(valor, t, d);
+}
+export function mezclar(i, n) {
+  volumen[i] = Number.isFinite(n) ? cerca(n, 0, 1) : 0;
+  if (ctx) ajustar(i ? efectos : musical, volumen[i]);
+}
+const espectros = {
+  koto: [1, 0.48, 0.25, 0.07, 0.15, 0.022, 0.043],
+  cuerda: [1, 0.24, 0.36, 0.115, 0.095, 0.04, 0.04],
+  flauta: [1, 0.15, 0.065, 0.026, 0.034],
+  pulso: [1, 0.31, 0.13, 0.22, 0.088, 0.055, 0.06, 0.045],
+  cristal: [1, 0.09, 0.024, 0.17, 0.025, 0.02],
+  madera: [1, 0.03, 0.25, 0.03, 0.045],
+  cuerdas: [1, 0.31, 0.29, 0.045, 0.051],
+  bajo: [1, 0.61, 0.32, 0.12, 0.055],
+};
+function timbre(tipo) {
+  if (!ondas.has(tipo)) {
+    const im = new Float32Array([0, ...espectros[tipo]]);
+    ondas.set(tipo, ctx.createPeriodicWave(new Float32Array(im.length), im));
+  }
+  return ondas.get(tipo);
+}
+function preparar() {
+  const Base = window.AudioContext || window.webkitAudioContext;
+  if (!Base) return false;
+  try {
+    ctx = new Base({ latencyHint: 'interactive' });
+  } catch {
+    return false;
+  }
+  salida = ganancia();
+  musical = ganancia(volumen[0]);
+  efectos = ganancia(volumen[1]);
+  fondo = ganancia();
+  fondo.connect(musical);
+  compresor = ctx.createDynamicsCompressor();
+  compresor.threshold.value = -12;
+  compresor.knee.value = 9;
+  compresor.ratio.value = 7;
+  compresor.attack.value = 0.003;
+  compresor.release.value = 0.145;
+  const filtro = ctx.createBiquadFilter();
+  filtro.type = 'highpass';
+  filtro.frequency.value = 34;
+  filtro.Q.value = 0.63;
+  musical.connect(filtro);
+  efectos.connect(filtro);
+  filtro.connect(compresor).connect(salida).connect(ctx.destination);
+  let semilla = 31337;
+  ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const x = ruido.getChannelData(0);
+  for (let i = 0; i < x.length; i++) {
+    semilla = (Math.imul(1664525, semilla) + 1013904223) >>> 0;
+    x[i] = semilla / 2147483648 - 1;
+  }
+  return true;
+}
+function despertar() {
+  if (!ctx && !preparar()) return false;
+  if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {});
+  return true;
+}
+function crearEco() {
+  eco?.disconnect();
+  eco = ctx.createDelay(0.6);
+  eco.delayTime.value = 45 / tempos[mapa];
+  const filtro = ctx.createBiquadFilter();
+  filtro.frequency.value = 2850;
+  eco.connect(filtro).connect(ganancia(0.175)).connect(fondo);
+}
+function limpiar(todo) {
+  if (!ctx) return;
+  for (const [s, mus] of activos) {
+    if (!todo && !mus) continue;
+    s.stop(ctx.currentTime + 0.035);
+    activos.delete(s);
+  }
+  eco?.disconnect();
+}
+export function iniciar(m = 0) {
+  if (!despertar()) return;
+  detener(true);
+  limites.clear();
+  mapa = m;
+  desde = 0;
+  pulso = 0;
+  restante = 0;
+  barra = null;
+  intensidad = 0;
+  reactivar();
+}
+export function recuperarSalida() {
+  if (ctx && despertar()) ajustar(salida, 1);
+}
+export function reactivar() {
+  if (!despertar()) return;
+  ajustar(salida, 1);
+  if (relojActivo) return;
+  crearEco();
+  ajustar(fondo, [1, 0.85, 0.95][mapa]);
+  proximo = ctx.currentTime + 0.016 + restante;
+  relojActivo = true;
+  reloj = setInterval(programar, 28);
+  programar();
+}
+export function detener(todo = false) {
+  if (!ctx) return;
+  if (relojActivo) {
+    clearInterval(reloj);
+    relojActivo = false;
+    const paso = 15 / tempos[mapa];
+    // El programador ha avanzado hasta dos notas aún no oídas.
+    while (pulso > 0 && proximo - paso > ctx.currentTime) {
+      pulso--;
+      proximo -= paso;
+    }
+    restante = cerca(proximo - ctx.currentTime, 0, paso);
+  }
+  ajustar(fondo, 0, 0.007);
+  if (todo) ajustar(salida, 0, 0.007);
+  limpiar(todo);
+}
+function posicion(nodo, pan) {
+  if (!pan || !ctx.createStereoPanner) return nodo;
+  const p = ctx.createStereoPanner();
+  p.pan.value = cerca(pan, -0.86, 0.86);
+  nodo.connect(p);
+  return p;
+}
+function conectar(s, nodo, canal, t, d, v, ataque, pan, repite, sosten = 0) {
+  const g = ganancia(0);
+  const a = g.gain;
+  a.setValueAtTime(0, t);
+  a.linearRampToValueAtTime(v, t + Math.min(d * 0.4, ataque));
+  if (sosten > 0) a.exponentialRampToValueAtTime(v * sosten, t + d * 0.72);
+  a.exponentialRampToValueAtTime(0.00008, t + d);
+  a.linearRampToValueAtTime(0, t + d + 0.004);
+  nodo.connect(g);
+  const out = posicion(g, pan);
+  out.connect(canal);
+  if (repite) out.connect(eco);
+  activos.set(s, canal === fondo);
+  s.onended = () => activos.delete(s);
+  s.start(t);
+  s.stop(t + d + 0.006);
+}
+function voz(hz, d, v, tipo, t, fin, canal, pan = 0, repite = false, ataque = 0.005, sosten = 0) {
+  const o = ctx.createOscillator();
+  if (espectros[tipo]) o.setPeriodicWave(timbre(tipo));
+  else o.type = tipo;
+  o.frequency.setValueAtTime(hz, t);
+  if (fin !== hz) o.frequency.exponentialRampToValueAtTime(fin, t + d);
+  conectar(o, o, canal, t, d, v, ataque, pan, repite, sosten);
+}
+function soplo(t, d, hz, fin, v, pan = 0) {
+  const s = ctx.createBufferSource(),
+    f = ctx.createBiquadFilter();
+  f.type = 'bandpass';
+  f.Q.value = 0.87;
+  f.frequency.setValueAtTime(hz, t);
+  f.frequency.exponentialRampToValueAtTime(fin, t + d);
+  s.buffer = ruido;
+  s.connect(f);
+  conectar(s, f, efectos, t, d, v, 0.006, pan, false, 0.105);
+}
+// Muestras cortas sintetizadas una sola vez y reutilizadas por cada golpe.
+function muestra(tipo) {
+  if (bateria.has(tipo)) return bateria.get(tipo);
+  const d = {
+    bombo: 0.31,
+    caja: 0.24,
+    aro: 0.17,
+    metal: 0.063,
+    abierto: 0.24,
+    grave: 0.36,
+    tambor: 0.24,
+    aire: 0.85,
+  }[tipo];
+  const sr = ctx.sampleRate,
+    b = ctx.createBuffer(1, Math.ceil(sr * d), sr);
+  const a = b.getChannelData(0),
+    x = ruido.getChannelData(0);
+  const tau = Math.PI * 2;
+  let bajo = 0,
+    medio = 0;
+  for (let i = 0; i < a.length; i++) {
+    const t = i / sr,
+      n = x[i];
+    bajo += 0.12 * (n - bajo);
+    medio += 0.49 * (n - medio);
+    const agudo = n - medio;
+    let v;
+    if (tipo === 'bombo') {
+      const f = tau * (55 * t + 2.2 * (1 - Math.exp(-t * 61)));
+      v = 0.87 * Math.sin(f) + 0.19 * Math.sin(f * 2) + 0.12 * n * Math.exp(-t * 185);
+    } else if (tipo === 'caja' || tipo === 'aro') {
+      const aro = tipo === 'aro',
+        f = tau * ((aro ? 356 : 186) * t + 0.82 * (1 - Math.exp(-t * 70)));
+      v =
+        (aro ? 0.65 : 0.42) * Math.sin(f) * Math.exp(-t * 22) +
+        (medio - bajo) * (aro ? 0.85 : 1.92) +
+        0.36 * agudo;
+    } else if (tipo === 'grave' || tipo === 'tambor') {
+      const f = tau * ((tipo === 'grave' ? 108 : 174) * t + 0.63 * (1 - Math.exp(-t * 60)));
+      v =
+        0.69 * Math.sin(f) +
+        0.27 * Math.sin(1.57 * f) +
+        0.19 * Math.sin(2.23 * f) +
+        0.19 * n * Math.exp(-t * 100);
+    } else v = agudo + 0.18 * (medio - bajo);
+    a[i] = v * Math.min(1, t * 600) * Math.exp((-5.7 * t) / d) * Math.min(1, (d - t) * 200);
+  }
+  bateria.set(tipo, b);
+  return b;
+}
+function golpe(tipo, t, v, pan) {
+  const s = ctx.createBufferSource();
+  s.buffer = muestra(tipo);
+  const g = ganancia(v);
+  s.connect(g);
+  posicion(g, pan).connect(fondo);
+  activos.set(s, true);
+  s.onended = () => activos.delete(s);
+  s.start(t);
+}
+function instrumento(tipo, midi, d, v, pan, t, repite = false, canal = fondo) {
+  const hz = frecuencia(midi);
+  const at = tipo === 'cuerdas' ? 0.18 : tipo === 'flauta' ? 0.025 : 0.004;
+  const sus = {
+    bajo: 0.54,
+    cuerdas: 0.62,
+    flauta: 0.81,
+    koto: 0.19,
+    cristal: 0.125,
+    pulso: 0.61,
+    cuerda: 0.43,
+    madera: 0.17,
+  }[tipo];
+  const largo = d + (tipo === 'cuerdas' ? 0.25 : tipo === 'bajo' ? 0.035 : 0.088);
+  voz(hz, largo, v, tipo, t, hz, canal, pan, repite, at, sus);
+  if (tipo === 'cuerdas' || tipo === 'flauta' || tipo === 'pulso')
+    voz(hz * 1.004, largo, v * 0.42, 'triangle', t + 0.008, hz * 1.001, canal, -pan, false, at, sus);
+}
+function programar() {
+  if (!relojActivo || ctx.state !== 'running') return;
+  const ahora = ctx.currentTime,
+    p = 15 / tempos[mapa];
+  if (proximo < ahora - 0.015) {
+    const saltos = Math.ceil((ahora - proximo) / p);
+    proximo += saltos * p;
+    pulso += saltos;
+  }
+  while (proximo < ahora + 0.138) {
+    const t = Math.max(proximo, ahora),
+      n = Math.floor(pulso / 16);
+    if (barra?.numero !== n) {
+      if (intensidad === 2 && barra?.estado !== 2) desde = n;
+      barra = compas(mapa, n, intensidad, desde);
+    }
+    if (volumen[0] > 0)
+      interpretar(
+        mapa,
+        barra,
+        pulso % 16,
+        p,
+        (tipo, midi, d, v, pan, repite) => instrumento(tipo, midi, d, v, pan, t, repite),
+        (tipo, v, pan) => golpe(tipo, t, v, pan),
+      );
+    proximo += p;
+    pulso++;
+  }
+}
+export function musica(j, jefe, amenaza) {
+  intensidad = j.t % 18000 >= 16200 || jefe ? 2 : j.monolito || j.racha > 60 || amenaza ? 1 : 0;
+}
+export function probar(i) {
+  if (!despertar() || !volumen[i]) return;
+  ajustar(salida, 1);
+  if (i) {
+    sonido('cristal');
+    return;
+  }
+  const t = ctx.currentTime;
+  for (const [k, n] of [0, 7, 12].entries())
+    instrumento(
+      instrumentosPrueba[mapa],
+      tonica(mapa) + 24 + n,
+      0.18,
+      0.11,
+      0.1,
+      t + 0.105 * k,
+      false,
+      musical,
+    );
+}
+const instrumentosPrueba = ['koto', 'flauta', 'pulso'];
+export function sonido(evento, h = 0, pan = 0, peso = 1) {
+  if (!ctx || !volumen[1]) return;
+  const t = ctx.currentTime;
+  if (t < (limites.get(evento) || 0)) return;
+  const espera = {
+    ataque: 0.14,
+    cristal: 0.11,
+    alarma: 0.64,
+    baja: 0.12,
+    enemigo: 0.26,
+    oro: 0.23,
+    listo: 1.4,
+  };
+  limites.set(evento, t + (espera[evento] || 0.07));
+  const importante = [
+    'herida',
+    'bloqueo',
+    'alarma',
+    'guardian',
+    'poder',
+    'amenaza',
+    'mini',
+    'asedio',
+  ].includes(evento);
+  if (importante && relojActivo) {
+    ajustar(fondo, 0.48, 0.009);
+    fondo.gain.setTargetAtTime([1, 0.85, 0.95][mapa], t + 0.135, 0.145);
+    limites.set('cristal', t + 0.23);
+    limites.set('baja', t + 0.14);
+    if (evento === 'herida' || evento === 'bloqueo')
+      for (const id of ['ataque', 'oro', 'enemigo'])
+        limites.set(id, Math.max(limites.get(id) || 0, t + 0.155));
+  }
+  const tono = (hz, d, v, tipo = 'triangle', inicio = 0, fin = hz, x = pan, sosten = 0.21) =>
+    voz(hz, d, v, tipo, t + inicio, fin, efectos, x, false, 0.004, sosten);
+  const aire = (inicio, d, hz, fin, v, x = pan) => soplo(t + inicio, d, hz, fin, v, x);
+  efectosDeJuego(
+    evento,
+    h,
+    tono,
+    aire,
+    (tipo, midi, d, v, inicio, x = pan) => instrumento(tipo, midi, d, v, x, t + inicio, false, efectos),
+    tonica(mapa),
+    peso,
+  );
+}

@@ -1,0 +1,841 @@
+// Miniaturas dibujadas sobre 24 × 24 píxeles. El contorno se calcula una
+// sola vez sobre la silueta completa para mantenerlo al cambiar de escala.
+const oro = '#ffbb42',
+  crema = '#fff3bf',
+  luz = '#fffdf3',
+  sombra = '#211335',
+  cobre = '#ab4b30';
+export const colores = [
+  '#ff6e58',
+  '#67cbff',
+  '#b6a2ff',
+  '#6dffa8',
+  '#ff7591',
+  '#ff7b55',
+  '#ffc65a',
+  '#c792ff',
+  '#68ee88',
+  '#ed649f',
+  '#5fe5ff',
+  '#ffae5f',
+  '#ff6a6c',
+  '#92e87a',
+  '#db95ff',
+  '#5df8ec',
+];
+const cache = new Map();
+export async function cargarReliquias() {
+  const hojas = ['reliquias.png', 'reliquias2.png'];
+  await Promise.all(
+    hojas.map(async (url, k) => {
+      const im = new Image();
+      im.src = url;
+      await im.decode();
+      const xs = k
+        ? [0, 175, 341, 512, 683, 853, 1024, 1195, 1366, 1536]
+        : [0, 183, 356, 524, 690, 855, 1027, 1188, 1350, 1536];
+      const ys = k ? [0, 170, 341, 510, 683, 855, 1024] : [0, 177, 352, 520, 678, 838, 1024];
+      for (let i = 0; i < 54; i++) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 64;
+        const g = c.getContext('2d');
+        g.imageSmoothingQuality = 'high';
+        const x = i % 9,
+          y = Math.floor(i / 9);
+        g.drawImage(
+          im,
+          xs[x] + 1,
+          ys[y] + 2,
+          xs[x + 1] - xs[x] - 2,
+          ys[y + 1] - ys[y] - 4,
+          0,
+          0,
+          64,
+          64,
+        );
+        cache.set('era' + (54 * k + i), c);
+      }
+    }),
+  );
+}
+export function icono(id) {
+  if (id === 'mini') id = 'arca';
+  if (cache.has(id)) return cache.get(id);
+  const c = document.createElement('canvas');
+  c.width = c.height = 24;
+  const g = c.getContext('2d');
+  const r = (x, y, w, h, k) => {
+    g.fillStyle = k;
+    g.fillRect(Math.round(x), Math.round(y), w, h);
+  };
+  const p = (x, y, k) => r(x, y, 1, 1, k);
+  function linea(x, y, u, v, k, b = 1) {
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(x - u), Math.abs(y - v))));
+    for (let i = 0; i <= n; i++) r(x + ((u - x) * i) / n, y + ((v - y) * i) / n, b, b, k);
+  }
+  function disco(x, y, d, k) {
+    for (let i = -d; i <= d; i++) {
+      let a = Math.round(Math.sqrt(d * d - i * i));
+      r(x - a, y + i, a * 2 + 1, 1, k);
+    }
+  }
+  function pol(k, ...v) {
+    for (let y = 0; y < 24; y++) {
+      const xs = [];
+      for (let i = 0; i < v.length; i += 2) {
+        const x1 = v[i],
+          y1 = v[i + 1],
+          x2 = v[(i + 2) % v.length],
+          y2 = v[(i + 3) % v.length];
+        if ((y1 <= y && y < y2) || (y2 <= y && y < y1)) xs.push(x1 + ((y - y1) * (x2 - x1)) / (y2 - y1));
+      }
+      xs.sort((a, b) => a - b);
+      for (let i = 0; i < xs.length; i += 2)
+        r(Math.round(xs[i]), y, Math.round(xs[i + 1]) - Math.round(xs[i]) + 1, 1, k);
+    }
+  }
+  function estrella(x, y, d, k) {
+    linea(x - d, y, x + d, y, k);
+    linea(x, y - d, x, y + d, k);
+    if (d > 2) r(x - 1, y - 1, 3, 3, k);
+    p(x, y, luz);
+  }
+  function moneda(x, y, d) {
+    disco(x, y, d, cobre);
+    disco(x, y - 1, d, oro);
+    disco(x, y - 1, d - 2, '#e77629');
+    linea(x - d + 2, y - 3, x - 2, y - d + 1, crema, 2);
+    estrella(x, y - 1, d - 3, crema);
+  }
+  const azul = '#64daff',
+    mar = '#3968bb',
+    rosa = '#ff5480',
+    rojo = '#bc294f',
+    mora = '#8549ce',
+    lila = '#d09dff',
+    verde = '#88ef68',
+    bosque = '#198666',
+    metal = '#a1b6db';
+  function hoja(x, y, u, v, k, b) {
+    linea(x, y, u, v, b, 3);
+    linea(x, y, u, v, k, 2);
+    linea(x, y, u, v, luz);
+  }
+  switch (id) {
+    case 'sandalias':
+      for (let x of [3, 13]) {
+        r(x, 6, 7, 14, cobre);
+        r(x + 1, 4, 5, 17, oro);
+        r(x, 8, 7, 2, rosa);
+        linea(x, 10, x + 5, 15, rojo, 2);
+        linea(x + 5, 10, x, 15, rosa, 2);
+      }
+      break;
+    case 'contrato':
+      r(5, 3, 14, 16, oro);
+      r(6, 4, 12, 14, crema);
+      r(4, 3, 14, 2, cobre);
+      for (let y of [7, 10, 13]) r(7, y, 8, 1, cobre);
+      disco(16, 17, 4, rojo);
+      estrella(16, 16, 2, rosa);
+      break;
+    case 'tambor':
+      disco(12, 12, 10, cobre);
+      disco(12, 12, 9, rosa);
+      disco(12, 12, 7, crema);
+      disco(12, 12, 5, oro);
+      for (let x of [2, 20]) {
+        linea(x, 4, 10, 12, cobre, 2);
+        disco(x, 4, 2, rojo);
+      }
+      break;
+    case 'vital':
+      pol(rojo, 2, 8, 6, 4, 12, 7, 18, 4, 22, 8, 12, 21);
+      pol(rosa, 3, 8, 6, 5, 12, 8, 19, 5, 20, 8, 12, 18);
+      r(6, 10, 12, 3, luz);
+      r(11, 7, 3, 10, luz);
+      break;
+    case 'balanza':
+      r(11, 4, 3, 17, oro);
+      r(5, 20, 15, 2, cobre);
+      r(3, 6, 18, 2, oro);
+      for (let x of [6, 18]) {
+        linea(x, 7, x - 4, 14, crema);
+        linea(x, 7, x + 4, 14, crema);
+        pol(oro, x - 4, 14, x + 4, 14, x, 18);
+      }
+      estrella(12, 5, 3, luz);
+      break;
+    case 'caliz':
+      pol(oro, 5, 4, 19, 4, 17, 12, 13, 15, 13, 18, 18, 20, 18, 21, 6, 21, 6, 20, 11, 18, 11, 15, 7, 12);
+      r(7, 5, 11, 3, rojo);
+      r(8, 6, 6, 1, rosa);
+      estrella(12, 11, 3, luz);
+      break;
+    case 'carcaj':
+      for (let x of [9, 13, 17]) {
+        linea(x, 2, x - 4, 12, crema, 2);
+        r(x, 3, 3, 4, verde);
+      }
+      pol(cobre, 5, 9, 17, 10, 12, 22, 3, 20);
+      r(5, 10, 12, 2, oro);
+      linea(7, 13, 5, 18, oro);
+      break;
+    case 'papel':
+      pol(rosa, 11, 2, 20, 8, 12, 18, 3, 9);
+      pol(azul, 11, 2, 20, 8, 11, 9);
+      pol(oro, 3, 9, 11, 9, 12, 18);
+      linea(12, 18, 16, 21, crema);
+      linea(11, 2, 12, 17, luz);
+      break;
+    case 'linterna':
+      r(8, 2, 8, 20, cobre);
+      disco(12, 12, 8, rojo);
+      disco(12, 12, 6, rosa);
+      r(10, 6, 4, 12, oro);
+      r(11, 7, 2, 9, crema);
+      for (let y of [4, 18]) r(6, y, 12, 2, oro);
+      break;
+    case 'aguijon':
+      pol(bosque, 2, 8, 7, 4, 14, 7, 20, 21, 11, 13, 6, 14);
+      linea(6, 4, 14, 7, verde, 2);
+      linea(14, 7, 19, 19, metal);
+      disco(5, 18, 2, verde);
+      break;
+    case 'vial':
+      r(7, 2, 10, 4, cobre);
+      r(8, 6, 8, 13, azul);
+      disco(12, 17, 5, azul);
+      disco(12, 17, 4, bosque);
+      r(9, 11, 6, 7, verde);
+      r(9, 7, 1, 9, luz);
+      estrella(13, 14, 2, luz);
+      break;
+    case 'catalizador':
+      for (let i of [0, 1, 2]) {
+        const x = 11 + 7 * Math.sin(i * 2.094),
+          y = 12 - 7 * Math.cos(i * 2.094);
+        linea(11, 12, x, y, metal, 3);
+        disco(x, y, 4, bosque);
+        disco(x, y - 1, 3, verde);
+      }
+      disco(11, 12, 5, mora);
+      estrella(11, 12, 4, lila);
+      break;
+    case 'cota':
+      pol(mar, 3, 7, 8, 3, 12, 6, 16, 3, 21, 7, 19, 13, 17, 12, 18, 21, 6, 21, 7, 12, 4, 13);
+      for (let x of [5, 15]) {
+        r(x, 5, 4, 7, metal);
+        r(x, 6, 4, 2, luz);
+      }
+      for (let y of [10, 14, 18]) {
+        linea(8, y, 12, y + 2, azul);
+        linea(12, y + 2, 16, y, metal);
+      }
+      estrella(12, 10, 3, oro);
+      break;
+    case 'espuelas':
+      pol(cobre, 4, 3, 12, 3, 12, 13, 18, 16, 17, 20, 4, 20);
+      r(4, 4, 8, 3, oro);
+      r(4, 13, 9, 2, oro);
+      for (let i of [-1, 1]) linea(13, 9 + i * 4, 21, 9 - i * 4, oro);
+      estrella(17, 9, 5, crema);
+      break;
+    case 'yunque':
+      pol(mar, 2, 6, 22, 6, 20, 12, 16, 12, 15, 16, 19, 18, 19, 20, 6, 20, 6, 18, 10, 16, 9, 12, 6, 12);
+      r(2, 6, 20, 4, metal);
+      r(3, 6, 18, 1, luz);
+      r(6, 18, 13, 2, metal);
+      estrella(16, 6, 3, oro);
+      break;
+    case 'botas':
+      for (let x of [2, 12]) {
+        r(x, 6, 7, 14, mar);
+        r(x, 15, 10, 5, azul);
+        r(x, 5, 8, 3, verde);
+        r(x + 2, 9, 1, 6, luz);
+        r(x, 19, 10, 2, bosque);
+      }
+      break;
+    case 'concha':
+      for (let i = -3; i <= 3; i++) {
+        let x = 11 + i * 3,
+          y = 3 + i * i;
+        disco(x, y, 2, rosa);
+        linea(x, y, 11, 19, rosa, 3);
+        linea(x, y, 11, 18, crema);
+      }
+      r(8, 19, 9, 2, oro);
+      break;
+    case 'perla':
+      disco(12, 13, 9, bosque);
+      disco(12, 12, 8, azul);
+      disco(11, 11, 7, '#e5d6ff');
+      disco(10, 10, 5, luz);
+      estrella(18, 5, 4, crema);
+      break;
+    case 'flecha':
+      hoja(3, 20, 11, 12, crema, cobre);
+      hoja(10, 10, 16, 4, oro, cobre);
+      pol(rosa, 11, 4, 21, 2, 19, 12);
+      linea(14, 5, 19, 3, crema);
+      r(3, 15, 3, 6, rosa);
+      r(3, 19, 6, 3, rojo);
+      break;
+    case 'garra':
+      for (let i of [0, 5, 10]) {
+        pol(rojo, 3 + i, 3, 10 + i, 12, 8 + i, 21, 6 + i, 12);
+        linea(3 + i, 3, 8 + i, 12, crema);
+        linea(8 + i, 12, 8 + i, 18, rosa);
+      }
+      break;
+    case 'trofeo':
+      for (let x of [6, 17]) {
+        disco(x, 9, 4, oro);
+        disco(x, 9, 2, sombra);
+      }
+      pol(
+        cobre,
+        5,
+        4,
+        19,
+        4,
+        17,
+        13,
+        13,
+        16,
+        13,
+        18,
+        18,
+        19,
+        18,
+        21,
+        6,
+        21,
+        6,
+        19,
+        11,
+        18,
+        11,
+        16,
+        7,
+        13,
+      );
+      pol(oro, 5, 4, 19, 4, 16, 12, 12, 15, 8, 12);
+      r(5, 4, 15, 2, crema);
+      estrella(10, 9, 3, luz);
+      break;
+    case 'cuarzo':
+    case 'onix':
+    case 'forja': {
+      const clara = id === 'cuarzo' ? azul : id === 'forja' ? '#56ffea' : lila;
+      const oscura = id === 'cuarzo' ? mar : id === 'forja' ? '#117586' : '#362355';
+      pol(oscura, 12, 2, 20, 10, 12, 22, 4, 10);
+      pol(clara, 12, 2, 12, 19, 5, 10);
+      pol(luz, 12, 2, 10, 10, 5, 10);
+      linea(13, 4, 18, 10, clara);
+      if (id === 'forja') {
+        r(3, 20, 18, 2, oro);
+        r(5, 17, 14, 3, bosque);
+        estrella(12, 11, 3, luz);
+      }
+      if (id === 'onix') estrella(16, 10, 3, rosa);
+      break;
+    }
+    case 'lupa':
+      hoja(4, 19, 11, 12, oro, cobre);
+      disco(14, 9, 7, mora);
+      disco(14, 9, 6, oro);
+      disco(14, 9, 5, mar);
+      disco(13, 8, 4, azul);
+      estrella(12, 8, 3, luz);
+      break;
+    case 'prisma':
+      for (let i = 0; i < 6; i++) {
+        const x = 12 + Math.cos(i * 1.047) * 6,
+          y = 12 + Math.sin(i * 1.047) * 6;
+        disco(x, y, 4, [rosa, oro, verde, azul, mar, lila][i]);
+      }
+      estrella(12, 12, 5, luz);
+      break;
+    case 'rueda':
+      for (let i = 0; i < 8; i++)
+        r(10 + 8 * Math.cos(i * 0.785), 10 + 8 * Math.sin(i * 0.785), 4, 4, oro);
+      disco(12, 12, 8, cobre);
+      disco(12, 12, 7, oro);
+      disco(12, 12, 5, cobre);
+      disco(12, 12, 3, sombra);
+      estrella(8, 7, 3, luz);
+      break;
+    case 'pendulo':
+      r(3, 3, 18, 2, cobre);
+      r(3, 3, 18, 1, crema);
+      linea(12, 4, 7, 16, oro, 2);
+      disco(12, 5, 2, oro);
+      moneda(7, 17, 4);
+      linea(14, 20, 20, 14, azul);
+      break;
+    case 'reloj':
+      disco(12, 12, 10, cobre);
+      disco(12, 12, 9, oro);
+      disco(12, 12, 7, crema);
+      linea(12, 6, 12, 12, sombra, 2);
+      linea(12, 12, 8, 14, sombra);
+      linea(20, 6, 14, 13, rojo, 2);
+      linea(14, 13, 17, 15, rojo);
+      linea(17, 15, 13, 20, rojo);
+      break;
+    case 'portal':
+      for (let i = 0; i < 83; i++) {
+        let t = i * 0.19,
+          d = i * 0.113;
+        r(11 + Math.cos(t) * d, 11 + Math.sin(t) * d, 2, 2, i % 8 ? mora : azul);
+      }
+      estrella(17, 6, 4, lila);
+      break;
+    case 'eclipse':
+      disco(12, 12, 10, oro);
+      disco(12, 12, 9, crema);
+      disco(13, 11, 8, '#362054');
+      disco(14, 10, 6, sombra);
+      estrella(5, 16, 4, luz);
+      break;
+    case 'abanico':
+      pol(rojo, 2, 12, 4, 6, 10, 3, 17, 4, 22, 10, 12, 20);
+      for (let x = 3; x < 22; x += 3)
+        linea(x, 5 + Math.round((x - 12) ** 2 * 0.07), 12, 19, x % 2 ? rosa : crema);
+      disco(12, 19, 2, oro);
+      break;
+    case 'rosario':
+      for (let i = 0; i < 12; i++) {
+        const a = 0.5236 * i;
+        disco(12 + Math.cos(a) * 8, 10 + Math.sin(a) * 6, 2, i % 3 ? rojo : oro);
+      }
+      estrella(12, 17, 4, crema);
+      break;
+    case 'campana':
+      disco(12, 5, 3, cobre);
+      disco(12, 19, 2, oro);
+      pol(oro, 4, 17, 6, 14, 7, 7, 12, 4, 17, 7, 18, 14, 20, 17);
+      r(4, 16, 17, 2, cobre);
+      r(8, 9, 2, 6, crema);
+      estrella(15, 7, 3, luz);
+      break;
+    case 'serpiente':
+      for (let i = 0; i < 18; i++) {
+        const x = 11 + 5 * Math.sin(i * 0.42);
+        disco(x, 20 - i, 2, bosque);
+        r(x, 19 - i, 2, 2, verde);
+      }
+      r(10, 3, 10, 5, verde);
+      p(17, 5, sombra);
+      linea(19, 7, 22, 9, rosa);
+      break;
+    case 'tridente':
+      hoja(11, 4, 11, 20, azul, mar);
+      for (const x of [5, 17]) {
+        hoja(x, 4, x, 10, azul, mar);
+        hoja(x, 10, 11, 13, azul, mar);
+      }
+      estrella(12, 13, 3, oro);
+      break;
+    case 'granada':
+      disco(11, 14, 8, mar);
+      disco(11, 14, 6, sombra);
+      r(8, 5, 6, 3, metal);
+      linea(12, 5, 17, 4, oro, 2);
+      estrella(18, 5, 4, rosa);
+      estrella(8, 11, 2, luz);
+      break;
+    case 0: // Furia
+      linea(4, 18, 9, 13, cobre, 3);
+      r(3, 18, 4, 3, oro);
+      pol(rosa, 7, 13, 16, 4, 21, 3, 20, 8, 11, 17);
+      pol(rojo, 9, 15, 21, 3, 20, 8, 11, 17);
+      linea(8, 13, 16, 5, crema, 2);
+      linea(5, 11, 12, 18, oro, 2);
+      estrella(9, 15, 2, luz);
+      estrella(18, 4, 3, luz);
+      break;
+    case 1: // Compás
+      pol(mar, 5, 5, 18, 5, 16, 10, 13, 12, 17, 16, 18, 20, 5, 20, 7, 16, 10, 12, 6, 9);
+      pol(azul, 7, 5, 16, 5, 15, 9, 11, 13, 8, 9);
+      linea(7, 6, 11, 10, luz);
+      pol(oro, 6, 19, 11, 14, 17, 19);
+      r(11, 10, 1, 5, crema);
+      for (let y of [3, 19]) {
+        r(4, y, 16, 3, cobre);
+        r(4, y, 15, 2, oro);
+        r(6, y, 6, 1, crema);
+      }
+      break;
+    case 2: // Órbita
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI * 2) / 3;
+        const v = (x, y) => [
+          11 + x * Math.cos(a) - y * Math.sin(a),
+          11 + x * Math.sin(a) + y * Math.cos(a),
+        ];
+        pol(lila, ...v(-2, 0), ...v(-2, -7), ...v(4, -10), ...v(1, -6), ...v(2, 1));
+        linea(...v(-2, -7), ...v(4, -10), luz);
+      }
+      disco(11, 11, 4, mora);
+      estrella(11, 11, 3, crema);
+      break;
+    case 3:
+      pol(bosque, 4, 6, 12, 6, 14, 13, 20, 15, 21, 19, 6, 19, 7, 13);
+      pol(verde, 5, 5, 12, 5, 12, 13, 17, 15, 8, 15);
+      r(4, 5, 10, 3, oro);
+      r(6, 18, 15, 2, oro);
+      for (let i = 0; i < 3; i++) linea(2, 8 + i * 2, 8, 10 + i * 2, i === 0 ? luz : azul, 2);
+      break;
+    case 4:
+      disco(7, 8, 5, rojo);
+      disco(16, 8, 5, rojo);
+      pol(rojo, 2, 9, 21, 9, 12, 21);
+      disco(7, 7, 4, rosa);
+      disco(16, 7, 4, rosa);
+      pol(rosa, 3, 8, 20, 8, 11, 18);
+      r(5, 5, 3, 2, luz);
+      estrella(16, 10, 3, crema);
+      break;
+    case 5:
+      disco(12, 13, 8, rojo);
+      r(4, 4, 17, 10, rosa);
+      disco(12, 13, 4, sombra);
+      r(8, 3, 9, 10, sombra);
+      for (const x of [4, 17]) {
+        r(x, 3, 4, 5, metal);
+        r(x, 3, 2, 4, luz);
+      }
+      linea(5, 10, 5, 14, crema);
+      linea(6, 15, 8, 17, crema);
+      estrella(12, 7, 3, oro);
+      break;
+    case 6:
+    case 'sol':
+      for (let i = 0; i < 8; i++) {
+        const a = i * 0.7854;
+        linea(11, 11, 11 + Math.cos(a) * 9, 11 + Math.sin(a) * 9, oro, 2);
+      }
+      disco(12, 12, 6, id === 6 ? rosa : cobre);
+      disco(11, 11, 5, oro);
+      if (id === 6) estrella(11, 11, 5, luz);
+      else {
+        disco(11, 11, 3, crema);
+        r(10, 10, 2, 2, luz);
+      }
+      break;
+    case 7:
+      pol(mora, 4, 16, 11, 3, 18, 16);
+      r(3, 16, 17, 4, mora);
+      r(6, 14, 11, 4, lila);
+      pol(lila, 8, 12, 11, 3, 14, 12);
+      r(10, 5, 3, 6, luz);
+      estrella(5, 7, 2, oro);
+      estrella(17, 10, 3, crema);
+      r(5, 18, 13, 1, oro);
+      break;
+    case 8:
+      for (const [x, y] of [
+        [8, 7],
+        [15, 7],
+        [8, 14],
+        [15, 14],
+      ]) {
+        disco(x, y, 4, bosque);
+        disco(x - 1, y - 1, 3, verde);
+        r(x - 2, y - 2, 2, 1, crema);
+      }
+      linea(12, 12, 16, 20, verde, 2);
+      estrella(11, 10, 3, oro);
+      break;
+    case 9:
+      for (const d of [-1, 1]) {
+        const x = 11;
+        pol(mora, x, 12, x + 5 * d, 6, x + 10 * d, 5, x + 8 * d, 14, x + 6 * d, 12, x + 4 * d, 16);
+        linea(x + 3 * d, 9, x + 9 * d, 5, rosa);
+      }
+      pol(rosa, 11, 7, 16, 14, 14, 19, 9, 19, 7, 14);
+      r(9, 14, 2, 3, luz);
+      break;
+    case 10:
+      for (let i = 0; i < 3; i++)
+        linea(3 + i * 3, 11 + i * 3, 13 + i * 3, 2 + i * 3, i === 1 ? luz : azul, 2);
+      disco(8, 15, 6, mar);
+      disco(7, 14, 5, azul);
+      estrella(7, 14, 4, luz);
+      break;
+    case 12:
+      pol(rojo, 2, 2, 10, 9, 15, 9, 22, 2, 19, 15, 16, 16, 16, 21, 8, 21, 8, 16, 5, 15);
+      disco(12, 11, 7, rosa);
+      r(7, 10, 10, 7, crema);
+      r(7, 10, 4, 4, sombra);
+      r(14, 10, 4, 4, sombra);
+      r(10, 15, 1, 4, sombra);
+      r(13, 15, 1, 4, sombra);
+      estrella(11, 6, 2, oro);
+      break;
+    case 13:
+      linea(12, 12, 8, 21, bosque, 2);
+      for (const [x, y] of [
+        [8, 7],
+        [16, 7],
+        [8, 15],
+        [16, 15],
+      ]) {
+        disco(x, y, 4, bosque);
+        disco(x, y - 1, 3, verde);
+        r(x - 2, y - 3, 2, 2, crema);
+      }
+      estrella(12, 11, 3, oro);
+      break;
+    case 14:
+      for (const x of [3, 11, 19]) {
+        const y = x === 11 ? 2 : 6;
+        linea(11, 20, x, y + 4, mora, 2);
+        linea(11, 18, x, y + 3, lila);
+        pol(rosa, x, y, x + 4, y + 6, x - 3, y + 6);
+        linea(x, y + 1, x, y + 4, crema);
+      }
+      estrella(11, 19, 2, luz);
+      break;
+    case 15:
+      r(2, 8, 20, 8, mar);
+      r(5, 5, 14, 14, metal);
+      r(7, 6, 10, 12, mora);
+      disco(12, 11, 5, mar);
+      disco(12, 11, 3, azul);
+      estrella(12, 10, 2, luz);
+      r(2, 17, 3, 3, azul);
+      r(19, 17, 3, 3, azul);
+      r(10, 19, 4, 3, azul);
+      break;
+    case 11:
+      for (let i = 0; i < 4; i++) {
+        r(3 + i * 4, 6 - Math.min(i, 2), 4, 10, cobre);
+        r(3 + i * 4, 5 - Math.min(i, 2), 3, 7, oro);
+        r(3 + i * 4, 6 - Math.min(i, 2), 2, 2, crema);
+      }
+      r(6, 12, 13, 7, cobre);
+      r(6, 18, 13, 3, oro);
+      r(13, 10, 8, 5, oro);
+      r(14, 11, 5, 1, luz);
+      break;
+    case 'ascua':
+      pol(rojo, 4, 16, 5, 8, 9, 12, 13, 2, 18, 9, 19, 17, 15, 21, 8, 21);
+      pol(oro, 7, 17, 9, 13, 11, 15, 14, 8, 17, 17, 13, 21, 9, 20);
+      estrella(12, 17, 3, crema);
+      break;
+    case 'polvora':
+      linea(11, 8, 15, 3, oro, 2);
+      disco(10, 14, 7, '#494467');
+      r(7, 6, 7, 3, metal);
+      linea(5, 14, 8, 11, metal, 2);
+      estrella(17, 5, 4, oro);
+      r(10, 14, 4, 3, rosa);
+      break;
+    case 'fenix':
+      for (let d of [-1, 1])
+        for (let i = 0; i < 3; i++)
+          linea(11, 11 + i, 11 + (9 - i * 2) * d, 3 + i * 5, [oro, rosa, rojo][i], 2);
+      pol(oro, 8, 8, 15, 7, 12, 12, 14, 18, 9, 22, 11, 15);
+      r(10, 8, 3, 2, luz);
+      break;
+    case 'copo':
+      for (let i = 0; i < 6; i++) {
+        let a = (i * Math.PI) / 3;
+        const v = (d, b) => [11 + d * Math.cos(a + b), 11 + d * Math.sin(a + b)];
+        linea(11, 11, ...v(9, 0), azul, 2);
+        for (const b of [-0.33, 0.33]) linea(...v(5, 0), ...v(8, b), azul);
+      }
+      estrella(12, 12, 3, luz);
+      break;
+    case 'espejo':
+      linea(5, 19, 11, 13, oro, 3);
+      disco(13, 9, 7, oro);
+      disco(13, 9, 5, mar);
+      disco(12, 8, 4, azul);
+      linea(9, 10, 14, 5, luz, 2);
+      estrella(17, 12, 3, luz);
+      break;
+    case 'corona':
+      pol(mar, 3, 7, 8, 12, 12, 3, 16, 12, 21, 7, 18, 19, 6, 19);
+      pol(azul, 3, 7, 8, 12, 12, 3, 16, 12, 21, 7, 17, 15, 7, 15);
+      r(6, 17, 13, 2, oro);
+      estrella(12, 12, 3, luz);
+      break;
+    case 'espina':
+      pol(bosque, 3, 21, 8, 8, 20, 3, 18, 10, 14, 10, 15, 13, 6, 19);
+      pol(verde, 4, 19, 8, 8, 20, 3);
+      linea(4, 19, 15, 8, luz);
+      break;
+    case 'elixir':
+      disco(12, 15, 6, bosque);
+      disco(12, 14, 5, verde);
+      r(9, 4, 7, 7, azul);
+      r(8, 4, 9, 2, luz);
+      r(10, 2, 5, 3, cobre);
+      r(8, 12, 2, 4, luz);
+      estrella(14, 15, 2, crema);
+      break;
+    case 'raiz':
+      for (const d of [-1, 1]) {
+        linea(11, 10, 11 + 7 * d, 4, verde, 3);
+        linea(11, 14, 11 + 4 * d, 19, oro, 2);
+      }
+      disco(11, 13, 5, cobre);
+      disco(11, 12, 4, oro);
+      r(8, 11, 2, 2, sombra);
+      r(12, 11, 2, 2, sombra);
+      linea(11, 8, 11, 2, bosque, 2);
+      break;
+    case 'pluma':
+      pol(mora, 4, 18, 8, 7, 18, 2, 20, 8, 15, 13, 13, 12, 13, 15);
+      pol(lila, 4, 18, 8, 7, 18, 2);
+      linea(3, 20, 16, 6, luz);
+      linea(7, 10, 10, 9, luz);
+      break;
+    case 'eco':
+      for (const x of [7, 15]) hoja(x, 4, x, 11, lila, mora);
+      linea(8, 12, 15, 12, lila, 3);
+      hoja(11, 13, 11, 19, oro, cobre);
+      for (const x of [3, 20]) r(x, 6, 1, 4, azul);
+      break;
+    case 'ojo':
+      pol(lila, 1, 12, 9, 6, 15, 6, 22, 12, 15, 17, 9, 17);
+      disco(12, 11, 5, mora);
+      disco(12, 11, 3, sombra);
+      estrella(12, 11, 2, azul);
+      r(11, 2, 2, 3, oro);
+      r(11, 18, 2, 3, oro);
+      break;
+    case 'doblon':
+      moneda(12, 13, 9);
+      break;
+    case 'astro':
+      disco(12, 12, 8, oro);
+      disco(12, 12, 6, mar);
+      linea(7, 17, 16, 6, crema, 2);
+      linea(7, 7, 17, 17, azul);
+      estrella(12, 12, 3, luz);
+      r(10, 2, 5, 2, oro);
+      break;
+    case 'colmillo':
+      pol(metal, 4, 4, 18, 4, 17, 13, 7, 21, 10, 11);
+      pol(luz, 4, 4, 14, 4, 14, 11, 7, 21, 10, 11);
+      r(4, 4, 14, 3, rosa);
+      disco(17, 18, 2, rojo);
+      break;
+    case 'mascara':
+      pol(mora, 3, 4, 8, 9, 16, 9, 20, 4, 19, 16, 12, 21, 4, 16);
+      pol(rosa, 3, 4, 8, 9, 16, 9, 20, 4, 18, 14, 12, 18, 5, 14);
+      linea(6, 10, 9, 12, sombra, 2);
+      linea(14, 12, 17, 10, sombra, 2);
+      r(11, 15, 2, 2, luz);
+      break;
+    case 'hoz':
+      linea(4, 19, 16, 5, cobre, 3);
+      linea(4, 19, 16, 5, oro);
+      pol(rosa, 3, 4, 13, 3, 20, 8, 21, 18, 16, 11, 10, 7);
+      linea(4, 4, 13, 4, crema);
+      linea(19, 11, 20, 16, luz);
+      break;
+    case 'bastion':
+      pol(mar, 3, 5, 12, 2, 20, 5, 19, 15, 12, 22, 5, 16);
+      pol(azul, 4, 6, 11, 3, 11, 20, 6, 14);
+      r(10, 6, 3, 11, crema);
+      r(7, 9, 9, 3, crema);
+      break;
+    case 'desafio':
+      disco(12, 10, 8, rojo);
+      disco(12, 9, 7, crema);
+      r(8, 15, 9, 5, crema);
+      for (const x of [7, 14]) r(x, 9, 4, 4, sombra);
+      for (const x of [10, 13]) r(x, 17, 1, 4, sombra);
+      linea(7, 7, 10, 9, rosa, 2);
+      linea(16, 7, 13, 9, rosa, 2);
+      break;
+    case 'sobrecarga':
+      pol(oro, 12, 2, 20, 2, 14, 9, 19, 9, 6, 22, 10, 14, 4, 14);
+      linea(12, 4, 7, 12, crema, 2);
+      estrella(15, 6, 3, luz);
+      break;
+    case 'caja':
+      r(4, 5, 16, 16, cobre);
+      r(6, 7, 12, 12, '#773c41');
+      for (let x = 5; x < 20; x += 4) r(x, 6, 2, 12, cobre);
+      for (const y of [5, 18]) r(4, y, 16, 2, oro);
+      linea(5, 6, 17, 17, oro, 2);
+      linea(5, 17, 17, 6, oro, 2);
+      for (let x of [4, 18]) r(x, 5, 2, 16, '#e79650');
+      break;
+    case 'altar':
+      r(3, 18, 18, 3, mora);
+      r(6, 15, 12, 3, lila);
+      r(8, 11, 8, 4, mora);
+      pol(rosa, 12, 1, 17, 7, 12, 13, 7, 7);
+      pol(crema, 12, 1, 12, 9, 8, 7);
+      estrella(16, 5, 2, luz);
+      break;
+    case 'dado':
+      r(5, 5, 16, 16, mora);
+      r(3, 3, 16, 16, lila);
+      r(4, 4, 14, 13, crema);
+      for (const [x, y] of [
+        [7, 7],
+        [15, 7],
+        [7, 14],
+        [15, 14],
+        [11, 10],
+      ])
+        disco(x, y, 1, mora);
+      break;
+    default: {
+      const k = id === 'arca' ? lila : id === 'jefe' ? rosa : oro;
+      r(2, 7, 20, 13, '#512143');
+      r(4, 5, 16, 13, '#9c3943');
+      r(5, 6, 14, 3, '#ce5740');
+      r(5, 6, 14, 1, '#ffbd64');
+      r(4, 14, 16, 2, '#d55a34');
+      r(4, 17, 15, 1, '#733649');
+      for (const x of [4, 17]) {
+        r(x, 5, 3, 14, k);
+        r(x, 6, 1, 4, crema);
+      }
+      r(2, 11, 20, 2, sombra);
+      r(2, 10, 20, 2, k);
+      r(3, 18, 18, 2, k);
+      r(9, 9, 6, 7, sombra);
+      r(10, 10, 4, 5, crema);
+      r(11, 11, 2, 3, sombra);
+      for (let x of [5, 18]) {
+        p(x, 9, cobre);
+        p(x, 14, cobre);
+        p(x, 17, luz);
+        r(x - 1, 19, 3, 2, cobre);
+      }
+      r(10, 10, 4, 1, luz);
+      r(11, 11, 2, 2, id === 'arca' ? lila : azul);
+      if (id !== 'cofre') estrella(16, 5, 4, luz);
+    }
+  }
+  const fin = document.createElement('canvas');
+  fin.width = fin.height = 26;
+  const f = fin.getContext('2d');
+  for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) f.drawImage(c, x, y);
+  f.globalCompositeOperation = 'source-in';
+  f.fillStyle = '#100d23';
+  f.fillRect(0, 0, 26, 26);
+  f.globalCompositeOperation = 'source-over';
+  f.drawImage(c, 1, 1);
+  cache.set(id, fin);
+  return fin;
+}
+export function copiaIcono(id) {
+  const origen = icono(id),
+    c = origen.cloneNode();
+  c.getContext('2d').drawImage(origen, 0, 0);
+  c.setAttribute('aria-hidden', 'true');
+  return c;
+}

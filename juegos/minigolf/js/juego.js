@@ -123,7 +123,16 @@
       hazMapita();
     }
   }
+  /* El alto que de verdad se ve. En algunos Android `100dvh` incluye la barra del navegador o la de gestos y el
+     pie del menú quedaba cortado: de los tres altos que da el navegador vale el menor. (Con zoom, el visual no sirve.) */
+  function altoReal() {
+    const v = window.visualViewport,
+      L = [innerHeight, document.documentElement.clientHeight, v && Math.abs(v.scale - 1) < 0.01 ? v.height : 0].filter(x => x > 0),
+      h = Math.floor(Math.min(...L)) + "px";
+    if (L.length && app.style.height !== h) app.style.height = h;
+  }
   function mide() {
+    altoReal();
     an = app.clientWidth || innerWidth;
     al = app.clientHeight || innerHeight;
     dpr = Math.min(calidad, devicePixelRatio || 1);
@@ -1660,7 +1669,7 @@
           : ""
       }
       <h3>Tu bola</h3><div class="pieles" role="radiogroup">${W.PIELES.map((p, i) => `<button type="button" role="radio" aria-checked="${R.piel === i}" data-k="piel" data-v="${i}" aria-label="${esc(p.n)}" title="${esc(p.n)}"><canvas width="88" height="88" data-piel="${i}"></canvas></button>`).join("")}</div>
-      </div></div><footer><button type="button" class="baja" tabindex="-1">▾ Más opciones</button><p class="resumen">${resumen()}</p><button type="button" class="pri" id="jugar">▶ Jugar</button></footer></div>`;
+      </div></div><footer><button type="button" class="baja" tabindex="-1">▾ Más opciones</button><button type="button" class="pri" id="jugar">▶ Jugar</button><p class="resumen">${resumen()}</p></footer></div>`;
     x.hidden = false;
     x.querySelectorAll("[data-piel]").forEach(q => {
       const g = q.getContext("2d");
@@ -1671,7 +1680,6 @@
     cu.scrollTop = sc;
     cu.onscroll = quedan; // mientras quede algo abajo, se ve el aviso «más opciones»
     quedan();
-    x.querySelector(".baja").onclick = () => cu.scrollBy({ top: cu.clientHeight * 0.8, behavior: "smooth" });
     if (foc) {
       const q = foc.k ? `[data-k="${foc.k}"][data-v="${foc.v}"]` : foc.p ? `[data-p="${foc.p}"][data-d="${foc.d}"]` : "";
       if (q && x.querySelector(q)) x.querySelector(q).focus({ preventScroll: true });
@@ -1682,6 +1690,12 @@
     if (!b) return;
     S.abre();
     S.suena("clic");
+    if (b.classList.contains("baja")) {
+      // solo baja la lista: si además se repintara el menú, volvería arriba al instante
+      const cu = b.closest(".panel").querySelector(".cuerpo");
+      cu.scrollBy({ top: cu.clientHeight * 0.8, behavior: calma ? "auto" : "smooth" });
+      return;
+    }
     if (b.id === "jugar") {
       guarda("receta", R);
       empieza(R);
@@ -2041,6 +2055,10 @@
       $("b-pleno").setAttribute("aria-pressed", String(enPleno()));
       cambiaTam();
     });
+  /* `#app` lleva el alto escrito a mano: hay que rehacerlo cuando cambia la ventana o aparecen las barras del celular. */
+  addEventListener("resize", altoReal);
+  if (window.visualViewport) visualViewport.addEventListener("resize", altoReal);
+  for (const ms of [300, 1200]) setTimeout(altoReal, ms); // Android a veces corrige sus medidas después de cargar
   if (window.ResizeObserver) new ResizeObserver(cambiaTam).observe(app);
   else addEventListener("resize", cambiaTam);
   addEventListener("orientationchange", () => setTimeout(cambiaTam, 250));

@@ -32,7 +32,7 @@ import {verificaClub,DE_INVITADO,pruebaGuardable} from './verifica.js';
    de la fila). La fila guarda el nombre que tenía al batir el récord, y sin
    esto el ranking del juego mostraba el de Google donde el resto del sitio
    ya mostraba el apodo. Si el apodo llega después, `refresca()` repinta. */
-const PLENO=new Set(['prodefender','filo']);
+const PLENO=new Set(['prodefender','filo','eclipse']);
 export function crearSolo({juego,usuario,guardar,watch,volver,alResultado,partida,reportaSospecha,fantasma,logro,nombreDe,alInvitado,deInvitado,esAdmin,alTerminar}) {
   let host,frame,off,temaObserver,categoria='',muerto=false,pendientes={},guardando=false,propios={};
   /* El fantasma (Metro Rush, modos «Fantasma»): la tabla ordenada que ya
@@ -268,7 +268,7 @@ export function crearSolo({juego,usuario,guardar,watch,volver,alResultado,partid
        iframe ocupa toda la ventana, como PRO HERO, y vuelve con su botón. */
     if(PLENO.has(juego))document.documentElement.classList.add('jg-club-pleno');
     for(const id of ['btnMusica','volMusica','btnSonido']){const el=document.getElementById(id);if(el){ocultos.push([el,el.style.display]);el.style.display='none';}}
-    frame=document.createElement('iframe');frame.title=juego==='boxhead'?'Pro BoxHead':juego==='minas'?'Mina Club — Buscaminas':juego==='tetris'?'Tetris Club':juego==='sortem'?'sortEm':juego==='bbtan'?'BBTAN':juego==='sopa'?'Sopa de letras':juego==='electro'?'Electrodle':juego==='integral'?'Integrodle':juego==='sudoku'?'Sudoku Arcade':juego==='fanal'?'FANAL':juego==='atasco'?'Atasco':juego==='aleteo'?'ALETEO':juego==='dosmil'?'2048':juego==='trigon'?'Trigon':juego==='typerace'?'Type Race':juego==='protiles'?'PRO TILES':juego==='pokelike'?'Pokelike':juego==='metrorush'?'Metro Rush':juego==='tulones'?'Tulones':juego==='prodefender'?'PRO DEFENDER':juego==='propac'?'PRO PACMAN':juego==='snaketd'?'Snake Club 3D':juego==='filo'?'FILO':juego==='ajedrez'?'Ajedrez Club':'Snake Club';
+    frame=document.createElement('iframe');frame.title=juego==='eclipse'?'PRO HordaBonk':juego==='boxhead'?'Pro BoxHead':juego==='minas'?'Mina Club — Buscaminas':juego==='tetris'?'Tetris Club':juego==='sortem'?'sortEm':juego==='bbtan'?'BBTAN':juego==='sopa'?'Sopa de letras':juego==='electro'?'Electrodle':juego==='integral'?'Integrodle':juego==='sudoku'?'Sudoku Arcade':juego==='fanal'?'FANAL':juego==='atasco'?'Atasco':juego==='aleteo'?'ALETEO':juego==='dosmil'?'2048':juego==='trigon'?'Trigon':juego==='typerace'?'Type Race':juego==='protiles'?'PRO TILES':juego==='pokelike'?'Pokelike':juego==='metrorush'?'Metro Rush':juego==='tulones'?'Tulones':juego==='prodefender'?'PRO DEFENDER':juego==='propac'?'PRO PACMAN':juego==='snaketd'?'Snake Club 3D':juego==='filo'?'FILO':juego==='ajedrez'?'Ajedrez Club':'Snake Club';
     frame.className='jg-solo-frame';
     frame.style.height=juego==='boxhead'?'720px':juego==='tetris'?'880px':juego==='sortem'||juego==='bbtan'||juego==='electro'||juego==='integral'||juego==='sudoku'||juego==='fanal'||juego==='atasco'||juego==='aleteo'||juego==='dosmil'||juego==='trigon'||juego==='typerace'||juego==='protiles'||juego==='pokelike'||juego==='tulones'||juego==='propac'||juego==='snaketd'||juego==='ajedrez'||juego==='metrorush'?'900px':'760px';
     const tema=()=>enviar({tipo:'tema',oscuro:document.documentElement.dataset.tema==='oscuro'});

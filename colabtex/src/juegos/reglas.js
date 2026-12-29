@@ -1874,6 +1874,22 @@ const REGLAS = {
   /* PRO PACMAN (juegos/club/propac/): lo que dice aquí tiene que coincidir
      con motor.js (puntos, racha, turbo, pulso, compuertas, Glitch, vidas) y
      juego.js (controles). */
+  eclipse: {
+    lema: "Sobrevive a hordas infinitas y bate tu récord de bajas.",
+    secciones: [
+      ["Movimiento", "Usa WASD, las flechas o arrastra un dedo. El héroe ataca automáticamente. Usa Shift, clic derecho o el botón de evasión de tu héroe para esquivar y romper escudos. Toca Poder o pulsa Espacio cuando se recargue."],
+      ["Mejoras", "Recoge cristales y elige una de tres mejoras distintas al subir de nivel. Las 16 mejoras vuelven al sorteo y se pueden repetir indefinidamente. Cada 100% de crítico añade otro grado de daño. Los disparos que se agrupan conservan su potencia. Combina dos mejoras de nivel 2 para activar una fusión. Puedes automatizar las mejoras de nivel desde el menú o al pausar. Evita las líneas y círculos rojos."],
+      ["Exploración", "Rompe cajas, busca cofres y reúne dos o tres reliquias de una familia. Los altares piden vida. Acumula tres segundos dentro de la forja para obtener armas. Muévete por el círculo y aprovecha sus tres pulsos de hielo para esquivar. Los jefes y minijefes resisten estos pulsos. Abre el Atlas en la selección y la Mochila en pausa. Amplía el minimapa con Tab o un toque. Filtra los objetivos y marca un destino para ver la ruta."],
+      ["Islas", "Usa los puentes para cruzar el agua y la lava. Los enemigos terrestres también los necesitan. Esquiva junto a las campanas del santuario, busca los lotos del jardín y sella los cráteres del Mar de Ceniza."],
+      ["Runas y sellos", "Cada reliquia viene con un sello. A los 30 segundos puedes grabar tu primera runa y luego una cada 45 segundos. Con cuatro equipadas, decide si sustituyes la más antigua o cobras oro."],
+      ["Esquiva perfecta", "Esquiva justo antes de recibir un proyectil, un corte o una explosión para duplicar la cadencia de ataque durante un segundo y medio. La bonificación requiere que seas vulnerable."],
+      ["Racha", "Al encadenar 25, 75, 150 bajas y cada 150 más, aparece un aro dorado. Esquiva en los siguientes cuatro segundos para atraer cristales y ganar 15 de poder."],
+      ["Asedio", "Cada minuto empieza otra ronda y los enemigos ganan vida y daño sin límite. Los ciclos conservan el progreso de ambos bandos. Desde el primer minuto llegan refuerzos en pinza, espiral o cerco. Usa la retirada para explorar. Cada ciclo dura diez minutos. Resiste el asedio del último minuto para recuperar vida y encontrar un tesoro. Después comienza otro ciclo con enemigos más fuertes."],
+      ["Bestiario", "Cada isla tiene 50 especies además de dos minijefes y un guardián. Los rombos sobre el enemigo indican su rareza. Uno azul es raro, dos violetas son épicos, tres rojos son míticos y cuatro dorados son legendarios. Los comunes no tienen rombos. Los legendarios dejan ocho monedas extra y un dado. En el Atlas puedes filtrar por isla y rareza."],
+      ["Guardianes", "Cada minuto llega un minijefe en el segundo 24 y un guardián en el 45. Las puertas de duelo permiten invocar uno o dos más. Cada victoria deja un cofre gratis y atrae cristales."],
+      ["Clasificación", "Compite por bajas en cada mapa. Sobrevivir cinco minutos otorga una medalla al terminar la partida. Las rachas largas atraen más enemigos. Si abandonas desde la pausa pierdes la marca."]
+    ]
+  },
   propac: {
     lema: "PRO PACMAN: come todos los puntos del laberinto de neón sin que te atrapen los fantasmas.",
     secciones: [
@@ -2274,7 +2290,7 @@ const REGLAS = {
   }
 };
 
-const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
+const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", eclipse: "PRO HordaBonk", propac: "PRO PACMAN" };
 
 export const tieneReglas = juego => Object.prototype.hasOwnProperty.call(REGLAS, juego);
 
