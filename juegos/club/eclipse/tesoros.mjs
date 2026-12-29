@@ -8,10 +8,11 @@ const desvios = new WeakMap();
 function sendero(j, guia) {
   if (j.destino) return j.destino.ruta(j);
   if (!guia) return [];
-  const dx = guia.x - j.x, dy = guia.y - j.y;
+  const dx = guia.x - j.x,
+    dy = guia.y - j.y;
   const pasos = Math.ceil(Math.hypot(dx, dy) / 4);
   for (let i = 1; i < pasos; i++) {
-    if (!agua(j.x + dx * i / pasos, j.y + dy * i / pasos, j.m)) continue;
+    if (!agua(j.x + (dx * i) / pasos, j.y + (dy * i) / pasos, j.m)) continue;
     let cache = desvios.get(j);
     if (cache?.guia !== guia) {
       cache = { guia, destino: trazar(j.m, guia) };
@@ -31,7 +32,7 @@ export function tesoros(g, j, w, h) {
     const caja = p.tipo === 'caja';
     const forja = p.tipo === 'forja';
     const reto = p.tipo === 'desafio';
-    if (!caja && !forja && !reto && cerrado) continue;
+    if (!caja && !forja && !reto && p.tipo !== 'maquina' && p.tipo !== 'mercader' && cerrado) continue;
     const dx = p.x - j.x,
       dy = p.y - j.y;
     const puede = disponible(j, p);
@@ -45,15 +46,20 @@ export function tesoros(g, j, w, h) {
     if (Math.abs(dx) > w / 2 + 20 || Math.abs(dy) > h / 2 + 36) continue;
     const x = Math.round(p.x),
       y = Math.round(p.y);
-    const color = reto
-      ? '#ff867a'
-      : forja
-        ? '#63f5f7'
-        : p.tipo === 'altar'
-          ? '#ff7991'
-          : p.tipo === 'arca'
-            ? '#d7abff'
-            : '#ffda65';
+    const color =
+      p.tipo === 'maquina'
+        ? '#72ffb2'
+        : p.tipo === 'mercader'
+          ? '#ff98f3'
+          : reto
+            ? '#ff867a'
+            : forja
+              ? '#63f5f7'
+              : p.tipo === 'altar'
+                ? '#ff7991'
+                : p.tipo === 'arca'
+                  ? '#d7abff'
+                  : '#ffda65';
     g.fillStyle = '#0c082690';
     g.fillRect(x - 9, y + 5, 19, 4);
     if (caja) {
@@ -88,7 +94,10 @@ export function tesoros(g, j, w, h) {
         g.fillRect(x + (i % 2 ? 12 : -12) + (i % 3), y + 6 - ((j.t + i * 5) % 30), 1, 2);
       }
     }
-    g.drawImage(icono(p.tipo), x - 15, y - 17 + salto, 30, 30);
+    if (p.tipo === 'mercader') {
+      g.drawImage(icono('mercader' + j.m), x - 18, y - 23, 36, 36);
+      if (puede) g.drawImage(icono('doblon'), x + 7, y - 24 + salto, 13, 13);
+    } else g.drawImage(icono(p.tipo), x - 15, y - 17 + salto, 30, 30);
     if ((!gratis && !forja && dist > 125 ** 2) || (forja && j.monolito === p)) continue;
     if (coste >= prioridad || dist < 32 ** 2 || p.omitido) continue;
     prioridad = coste;
@@ -101,15 +110,22 @@ export function tesoros(g, j, w, h) {
           g.fillRect(x + lado * 16 - 3, y - 5 + salto, 6, 2);
         }
       }
-      const texto = reto
-        ? 'DUELO'
-        : forja
-          ? 'FORJA'
-          : gratis
-            ? 'GRATIS'
-            : p.tipo === 'altar'
-              ? '-' + sacrificio(j) + ' PV'
-              : precio(j, p.tipo) + ' ORO';
+      const texto =
+        p.tipo === 'mercader'
+          ? puede
+            ? 'TIENDA'
+            : 'VENDIDO'
+          : p.tipo === 'maquina'
+            ? '777'
+            : reto
+              ? 'DUELO'
+              : forja
+                ? 'FORJA'
+                : gratis
+                  ? 'GRATIS'
+                  : p.tipo === 'altar'
+                    ? '-' + sacrificio(j) + ' PV'
+                    : precio(j, p.tipo) + ' ORO';
       g.font = '10px Negra';
       g.textAlign = 'center';
       const ancho = Math.ceil(g.measureText(texto).width / 2) + 3;

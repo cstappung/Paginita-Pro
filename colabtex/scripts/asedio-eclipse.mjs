@@ -14,8 +14,10 @@ try {
   const informe = await page.evaluate(async (lectura) => {
     const { crear, paso } = await import('./motor.mjs');
     const { pintar, listo, lienzo } = await import('./arte.mjs');
-    await listo;
-    const c = lienzo(534, 300),
+    const { cargarRivales } = await import('./fotogramas.mjs');
+    await Promise.all([listo, cargarRivales(0)]);
+    // Pantalla horizontal de 19,2:9. La cámara mide 300 unidades en el eje corto.
+    const c = lienzo(640, 300),
       g = c.getContext('2d');
     document.body.replaceChildren(c);
     const j = crear(0, 0, 43, 'prueba');

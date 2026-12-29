@@ -111,6 +111,8 @@
         document.addEventListener('pointerdown', e => {
           if (p.hidden || el.contains(e.target) || p.contains(e.target)) return;
           cierra();
+          // El otro botón de la barra compacta está fuera del juego.
+          if (el.closest('[data-volumen="compacto"]') && el.closest('.scorebar')?.contains(e.target)) return;
           // El toque que cierra no aprieta también lo que está debajo.
           const traga = c => { c.preventDefault(); c.stopPropagation(); };
           document.addEventListener('click', traga, { capture: true, once: true });
@@ -141,7 +143,7 @@
         o.textContent = vol + '%';
       }
     };
-    const pop = celular() ? desplegable(el, b) : null;
+    const pop = celular() || host.dataset.volumen === 'compacto' ? desplegable(el, b) : null;
     b.addEventListener('click', e => { e.stopPropagation(); if (pop) pop(); else VolumenJuego.silenciar(!mudo); });
     r.addEventListener('input', e => { e.stopPropagation(); VolumenJuego.fijar(r.value); });
     // Las teclas del deslizador no deben mover la pieza ni disparar.

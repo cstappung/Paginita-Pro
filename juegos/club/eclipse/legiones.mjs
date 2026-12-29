@@ -245,13 +245,7 @@ export const legiones = [
       0,
       (c) => (c.par ? c.anillo(8, 2) : c.coraza(4)),
     ],
-    [
-      'Gorgojo jirafa',
-      'Golpea desde lejos, justo delante de tu carrera.',
-      105,
-      0,
-      (c) => c.predice(43, 31),
-    ],
+    ['Gorgojo jirafa', 'Golpea desde lejos, justo delante de tu carrera.', 105, 0, (c) => c.predice(43, 31)],
     [
       'Mariposa del delta',
       'Cura mientras se aleja volando.',
@@ -494,13 +488,7 @@ export const legiones = [
         c.abanico(4, 0.24, 2);
       },
     ],
-    [
-      'Viuda negra',
-      'Coloca un cerco giratorio de cinco minas.',
-      132,
-      0,
-      (c) => c.cerco(5, 54, 37, c.turno),
-    ],
+    ['Viuda negra', 'Coloca un cerco giratorio de cinco minas.', 132, 0, (c) => c.cerco(5, 54, 37, c.turno)],
     [
       'Arquero del abismo',
       'Dos flechas veloces apuntan por delante y detrás de ti.',
@@ -685,6 +673,25 @@ export function guion(j, e, { tiro, zona, fx, aparece, punto, angulo, distancia,
   }
   e.ultimoAtaque = t;
   const inicioZona = j.zonas.length;
+  // Conservar el patrón completo de un mismo atacante. Si otras dos
+  // cuchillas ya cruzan la pantalla, la tropa refuerza la más reciente
+  // sin cambiar los corredores seguros ni adelantar un impacto anunciado.
+  let coordinado;
+  function reforzar() {
+    if (j.version < 8 || e.mini) return false;
+    if (coordinado !== undefined) return coordinado;
+    let ultimo;
+    for (let i = inicioZona - 1; i >= 0; i--) {
+      const z = j.zonas[i];
+      if (z.tipo !== 'corte' || z.fin <= t || z.inicio > t || distancia(z, j) > 250 ** 2) continue;
+      if (!ultimo) ultimo = z;
+      else {
+        ultimo.refuerzos = Math.min(3, (ultimo.refuerzos || 0) + 1);
+        return (coordinado = true);
+      }
+    }
+    return (coordinado = false);
+  }
   const prever = (d) => punto(j, ((j.rumbo - 1) * Math.PI) / 8, d);
   ficha[4]({
     turno,
@@ -699,8 +706,7 @@ export function guion(j, e, { tiro, zona, fx, aparece, punto, angulo, distancia,
     divide: (delta, n, cambio, apertura) =>
       especial(delta, 2.5, 'divide', { fragmentos: n, cambio, apertura }),
     invocaEspecie: (id, delta) => {
-      if (j.version >= 6 || j.enemigos.length < 155)
-        aparece(id === 5 ? 1 : 0, a + Math.PI + delta, 135, id);
+      if (j.version >= 6 || j.enemigos.length < 155) aparece(id === 5 ? 1 : 0, a + Math.PI + delta, 135, id);
     },
     vortice: (f, r, d, fuerza) =>
       j.zonas.push({
@@ -755,6 +761,7 @@ export function guion(j, e, { tiro, zona, fx, aparece, punto, angulo, distancia,
     },
     predice: (d, r, fin = 32) => zona('riesgo', prever(d), r, fin),
     corte: (delta, lado = 0, fijo = false, fin = 34) =>
+      !reforzar() &&
       j.zonas.push({
         tipo: 'corte',
         ...punto(j, a + Math.PI / 2, lado),

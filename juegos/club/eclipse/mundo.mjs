@@ -126,11 +126,7 @@ function construir(clave) {
           borde(375, 799, 434, 474),
           borde(-282, 754, 407, 349),
         );
-        canal = max(
-          canal,
-          37 - abs(y + 663 + sin(x * 0.018) * 54),
-          32 - abs(y - 773 + cos(x * 0.015) * 42),
-        );
+        canal = max(canal, 37 - abs(y + 663 + sin(x * 0.018) * 54), 32 - abs(y - 773 + cos(x * 0.015) * 42));
         puente =
           puente ||
           (abs(x - 109) < 25 && y < -510) ||
@@ -140,12 +136,7 @@ function construir(clave) {
         ruta = min(ruta, abs(x + 236) - 18, abs(y - 860) - 18, abs(x - 468) - 18);
       } else {
         const r = hypot(x + 244, (y + 123) * 1.22);
-        costa = min(
-          costa,
-          borde(108, 13, 1158, 877),
-          borde(-750, 331, 518, 469),
-          borde(562, -541, 445, 430),
-        );
+        costa = min(costa, borde(108, 13, 1158, 877), borde(-750, 331, 518, 469), borde(562, -541, 445, 430));
         canal = max(canal, 45 - abs(r - 718 - 58 * sin(Math.atan2(y + 123, x + 244) * 4)));
         puente =
           puente ||
@@ -302,7 +293,7 @@ export function navegar(j) {
   let fin = 1;
   for (let k = 0; k < fin; k++) {
     const p = cola[k];
-    if (j.t && rutas[p] > 130 && !lejano) continue;
+    if (j.t && rutas[p] > (j.version >= 8 ? 176 : 130) && !lejano) continue;
     for (let z = 0; z < 4; z++) {
       const a = p + vecinos[z];
       if (s[a] && !rutas[a]) {
@@ -311,6 +302,7 @@ export function navegar(j) {
       }
     }
   }
+  j.finCola = fin;
 }
 // Una orilla puede estar a pocos píxeles y exigir un rodeo muy largo.
 // Los refuerzos terrestres se generan en el campo que pueden recorrer.
@@ -519,4 +511,106 @@ export function orientar(j, dir, xPrevio, yPrevio) {
     j.proximaGuia = j.t + 450;
     return;
   }
+}
+
+// El juego y el verificador comparten la envolvente de las cámaras. Girar
+// el teléfono o cambiar el tamaño de ventana no puede cambiar la partida.
+export const ladoLargo = 760,
+  ladoCorto = 300;
+export function apertura(t) {
+  return t < 7200 ? 1 : 1 + Math.min(0.82, 0.13 + (t - 7200) / 12500);
+}
+export function margenEntrada(t, tamano) {
+  const zoom = apertura(t + 12);
+  const margen = Math.ceil(tamano * 0.91) + 12;
+  return [(ladoLargo * zoom) / 2 + margen, (ladoCorto * zoom) / 2 + margen];
+}
+export function entradaExterior(j, angulo, tamano, vuela, fondo) {
+  const [largo, corto] = margenEntrada(j.t, tamano);
+  // La unión de los marcos vertical y horizontal forma una cruz.
+  for (let i = 0; i < 24; i++) {
+    const a = angulo + ((i % 2 ? i + 1 : -i) * Math.PI) / 24;
+    const x = Math.cos(a),
+      y = Math.sin(a);
+    const radio = Math.min(
+      largo / Math.max(Math.abs(x), Math.abs(y)),
+      corto / Math.min(Math.abs(x), Math.abs(y)),
+    );
+    for (const extra of [fondo, 0, 48, 96]) {
+      const p = { x: j.x + (radio + extra) * x, y: j.y + (radio + extra) * y };
+      if (vuela || accesible(j, p)) return p;
+    }
+  }
+  // En un puente angosto, busca la primera celda transitable fuera de
+  // ambas vistas recorriendo la cola de navegación por distancia.
+  if (!j.frontera || j.frontera.t !== j.t) {
+    const puntos = [];
+    for (let k = 0; k < j.finCola; k++) {
+      const q = j.cola[k],
+        x = px(q),
+        y = py(q);
+      const dx = Math.abs(x - j.x),
+        dy = Math.abs(y - j.y);
+      if (Math.max(dx, dy) > largo + 90 || Math.min(dx, dy) > corto + 90) {
+        puntos.push({ x, y });
+        if (puntos.length === 48) break;
+      }
+    }
+    j.frontera = { t: j.t, puntos };
+  }
+  const { puntos } = j.frontera;
+  return puntos.length ? puntos[Math.floor(Math.abs(angulo) * 113) % puntos.length] : null;
+}
+
+// La horda puede atravesar árboles y monumentos. Para guiar al héroe
+// buscamos en un radio local con las colisiones terrestres del jugador.
+export function salidaSello(j, cerco = null) {
+  const centro = cerco || j;
+  const objetivo = cerco ? cerco.r + 10 : 120;
+  // Al salir del cerco tampoco recomendar un punto dentro de otra mina
+  // o de una cuchilla visible. Las balas en movimiento siguen siendo un riesgo.
+  const amenazas = cerco
+    ? j.zonas.filter(
+        (z) => z !== cerco && z.fin >= j.t && z.inicio <= j.t && (z.tipo === 'corte' || z.tipo === 'riesgo'),
+      )
+    : [];
+  function peligro(x, y) {
+    return amenazas.some((z) => {
+      const dx = x - z.x,
+        dy = y - z.y;
+      if (z.tipo === 'riesgo') return dx * dx + dy * dy < (z.r + 4) ** 2;
+      return (
+        Math.abs(dx * Math.sin(z.a) - dy * Math.cos(z.a)) < 18 &&
+        Math.abs(dx * Math.cos(z.a) + dy * Math.sin(z.a)) < 209
+      );
+    });
+  }
+  const suelo = isla(j.terreno ?? j.m).suelo;
+  const origen = indice(j.x, j.y);
+  if (!suelo[origen]) return null;
+  const cerca = j.objetos.filter((o) => o.r && (o.x - j.x) ** 2 + (o.y - j.y) ** 2 < (142 + o.r) ** 2);
+  const cola = [origen],
+    anterior = new Map([[origen, origen]]);
+  let k = 0;
+  for (let pasos = 0; pasos < 20; pasos++) {
+    const fin = cola.length;
+    while (k < fin) {
+      const p = cola[k++];
+      for (const v of vecinos) {
+        let a = p + v;
+        if (!suelo[a] || anterior.has(a)) continue;
+        const x = px(a),
+          y = py(a);
+        if (cerca.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < (o.r + 2) ** 2)) continue;
+        anterior.set(a, p);
+        if ((x - centro.x) ** 2 + (y - centro.y) ** 2 >= objetivo ** 2 && !peligro(x, y)) {
+          const ruta = [];
+          for (; a !== origen; a = anterior.get(a)) ruta.push({ x: px(a), y: py(a) });
+          return ruta.reverse();
+        }
+        cola.push(a);
+      }
+    }
+  }
+  return null;
 }

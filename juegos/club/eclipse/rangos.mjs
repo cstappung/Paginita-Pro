@@ -71,3 +71,27 @@ export function cuerpo(m, id, elite = false) {
   const radio = Math.round(tamano * 0.225);
   return { tamano, radio };
 }
+
+// Patrullas de cada isla. Un grupo de refuerzo usa una bolsa independiente
+// para que su llegada no consuma las cartas de la patrulla normal.
+const patrullas = [
+  [0, 1, 2, 10, 12, 28, 29, 8],
+  [0, 1, 2, 13, 15, 23, 25, 28],
+  [0, 1, 2, 15, 20, 26, 28, 31],
+];
+const tropas = [
+  [0, 1, 10, 12, 28, 36],
+  [0, 1, 15, 23, 25, 36],
+  [0, 1, 26, 28, 31, 34],
+];
+export function rotarPatrulla(j, masiva = false) {
+  const clave = masiva ? 'fila' : 'patrulla';
+  const grupo = (masiva ? tropas : patrullas)[j.m];
+  const bolsa = (j[clave] ??= []);
+  if (!bolsa.length) bolsa.push(...grupo);
+  const i = Math.floor(j.azar() * bolsa.length);
+  const id = bolsa[i];
+  bolsa[i] = bolsa[bolsa.length - 1];
+  bolsa.pop();
+  return id;
+}

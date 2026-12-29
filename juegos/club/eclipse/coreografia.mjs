@@ -1,3 +1,4 @@
+import { rival } from './fotogramas.mjs';
 import { legiones } from './legiones.mjs';
 import { tonos } from './botin.mjs';
 
@@ -188,9 +189,20 @@ export function animar(g, imagen, m, e, t, z) {
   const id = e.especie ?? e.tipo;
   const { paso, efecto, ritmo, periodo } = bailes[m][id];
   const edad = max(0, (e.hielo > t ? (e.congelado ?? 0) : t) - Math.floor(e.id));
-  const fase = edad % periodo;
-  const pulso = max(0, 1 - fase / 9);
-  const carga = e.carrera > t ? 1 : max(0, (fase - periodo + 15) / 15);
+  const tiempo = e.hielo > t ? (e.congelado ?? 0) : t;
+  const ciclo = id === 3 ? [51, 33, 24][m] : periodo;
+  const fase = (id === 3 ? tiempo : id === 2 ? tiempo + Math.floor(e.id) : edad) % ciclo;
+  const resta = e.carrera ? e.carrera - tiempo : ciclo - fase;
+  const tras = e.carrera
+    ? tiempo - e.carrera
+    : e.ultimoAtaque !== undefined && tiempo - e.ultimoAtaque < 9
+      ? tiempo - e.ultimoAtaque
+      : fase;
+  const pulso =
+    tras >= 0 && edad >= fase && (edad > fase || id === 3 || id === 2 || e.carrera)
+      ? max(0, 1 - tras / 9)
+      : 0;
+  const carga = resta > 0 ? max(0, 1 - resta / (e.carrera ? 24 : 13)) : 0;
   const a = tau * (edad / ritmo + (e.id % 1)),
     s = sin(a),
     c = cos(a);
@@ -362,7 +374,15 @@ export function animar(g, imagen, m, e, t, z) {
       pixel(d * cos(b), d * sin(b), 2, 2, luna);
     }
   }
-  g.drawImage(imagen, -20, -20, 40, 40);
+  const celda =
+    e.flash > tiempo
+      ? 11
+      : carga > 0
+        ? 8 + Math.min(3, Math.floor(carga * 4))
+        : pulso > 0
+          ? 12 + Math.min(3, Math.floor((1 - pulso) * 4))
+          : Math.floor((edad / ritmo + (e.id % 1)) * 8) % 8;
+  if (!rival(g, m, id, e.fotograma ?? celda)) g.drawImage(imagen, -20, -20, 40, 40);
   const golpe = sin((1 - pulso) * Math.PI);
   const giro = edad * 0.12;
   const destello = 5 + 9 * pulso;

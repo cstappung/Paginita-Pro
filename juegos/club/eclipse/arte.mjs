@@ -1,24 +1,16 @@
+import { cargarPoses, pose, heroe } from './fotogramas.mjs';
 import { emisores } from './progresion.mjs';
 import { agrupable, chispas, dibujarTropa } from './particulas.mjs';
 import { firma } from './espectaculo.mjs';
-import { recortes, bordes } from './recortes.mjs';
 import { animar, bailes } from './coreografia.mjs';
 import { niveles } from './rangos.mjs';
 import { tonos } from './botin.mjs';
-const nuevas = Array.from({ length: 60 }, () => lienzo(128, 128));
 import { cargarReliquias } from './iconos.mjs';
-const legiones = Array.from({ length: 72 }, () => lienzo(112, 112));
 import { marcas } from './bestiario.mjs';
-const refuerzos = Array.from({ length: 18 }, () => lienzo(128, 128));
-export const retrato = (m, id) =>
-  id >= 34
-    ? nuevas[m * 20 + id - 34]
-    : id >= 10
-      ? legiones[m * 24 + id - 10]
-      : id >= 4
-        ? refuerzos[6 * m + id - 4]
-        : fauna[4 * m + id];
-import { muestra } from './mundo.mjs';
+const fichas = Array.from({ length: 162 }, () => lienzo(128, 128));
+export const retrato = (m, id) => fichas[m * 54 + id];
+export const emblema = (m) => retrato(m, 53);
+import { muestra, apertura, salidaSello } from './mundo.mjs';
 import { escenario } from './paisaje.mjs';
 import { tesoros } from './tesoros.mjs';
 import { heroes, orbita, centinela } from './motor.mjs';
@@ -64,7 +56,6 @@ function utiles(c, denso = false) {
   };
   return [r, l, o];
 }
-const fauna = Array.from({ length: 12 }, () => lienzo(128, 128));
 const hitos = Array.from({ length: 9 }, () => lienzo(164, 164));
 const actores = Array.from({ length: 8 }, () => lienzo(256, 256));
 const decorado = Array.from({ length: 12 }, () => lienzo(156, 156));
@@ -81,60 +72,21 @@ async function cargar(url, destinos, x, y) {
     g.drawImage(imagen, x[u], y[v], x[u + 1] - x[u], y[v + 1] - y[v], 0, 0, c.width, c.height);
   });
 }
-// El tamaño y la alineación de las criaturas varían incluso dentro de una fila.
-async function cargarCriaturas(url, nombre, destinos) {
-  const img = new Image();
-  img.src = url;
-  await img.decode();
-  for (const [k, c] of destinos.entries()) {
-    const [x, y, w, h] = recortes[nombre][k];
-    const ctx = c.getContext('2d');
-    ctx.imageSmoothingQuality = 'high';
-    const escala = (c.width - 6) / Math.max(w, h);
-    // Los sprites contiguos comparten la misma frontera del atlas.
-    ctx.save();
-    for (const lado of [-1, 1]) {
-      const puntos = bordes[nombre + (lado === 1 ? k : k - 1)];
-      if (!puntos) continue;
-      const extremo = lado === 1 ? 0 : c.width;
-      ctx.beginPath();
-      ctx.moveTo(extremo, 0);
-      for (const [u, v] of puntos)
-        ctx.lineTo(c.width / 2 + (u - x - w / 2) * escala, c.height / 2 + (v - y - h / 2) * escala);
-      ctx.lineTo(extremo, c.height);
-      ctx.closePath();
-      ctx.clip();
-    }
-    ctx.drawImage(
-      img,
-      x,
-      y,
-      w,
-      h,
-      (c.width - w * escala) / 2,
-      (c.height - h * escala) / 2,
-      w * escala,
-      h * escala,
-    );
-    ctx.restore();
-  }
-}
-export const emblema = (m) => nuevas[m * 20 + 19];
 const portales = new Image();
-portales.src = 'portales.png';
-export const listo = Promise.all([
+portales.src = 'portales.webp';
+const rejilla = (n) => Array.from({ length: n + 1 }, (_, k) => k * 128);
+let leidos = 0;
+const recursos = [
   portales.decode(),
+  cargarPoses(),
   cargarReliquias(),
-  cargarCriaturas('santuario.png', 'santuario', nuevas.slice(0, 20)),
-  cargarCriaturas('jardin.png', 'jardin', nuevas.slice(20, 40)),
-  cargarCriaturas('ceniza.png', 'ceniza', nuevas.slice(40)),
-  cargarCriaturas('legiones.png', 'legiones', legiones),
-  cargarCriaturas('refuerzos.png', 'refuerzos', refuerzos),
-  cargarCriaturas('criaturas.png', 'criaturas', fauna),
-  cargar('hitos.png', hitos, [0, 419, 835, 1254], [0, 414, 834, 1254]),
-  cargar('elenco.png', actores, [0, 312, 627, 933, 1254], [0, 312, 627, 936, 1254]),
-  cargar('biomas.png', decorado, [0, 372, 720, 1090, 1448], [0, 354, 720, 1086]),
-]);
+  cargar('fichas.webp', fichas, rejilla(18), rejilla(9)),
+  cargar('hitos.webp', hitos, [0, 419, 835, 1254], [0, 414, 834, 1254]),
+  cargar('elenco.webp', actores, [0, 312, 627, 933, 1254], [0, 312, 627, 936, 1254]),
+  cargar('biomas.webp', decorado, [0, 372, 720, 1090, 1448], [0, 354, 720, 1086]),
+];
+export const progreso = () => Math.floor((100 * leidos) / recursos.length);
+export const listo = Promise.all(recursos.map((p) => p.then(() => leidos++)));
 // Genera un contorno frío una sola vez para separar siluetas de la lava.
 const perfiles = new Map();
 function perfilar(sprite) {
@@ -166,8 +118,8 @@ export function paisaje(m, w, h) {
 }
 // Dos orientaciones y ocho fases de cada tropa, con la misma coreografía del bestiario.
 const atlas = new Map();
-function soldado(m, id, z) {
-  const llave = m * 4096 + id * 100 + z;
+function soldado(m, id, z, accion = false) {
+  const llave = m * 16384 + id * 200 + z * 2 + Number(accion);
   if (atlas.has(llave)) return atlas.get(llave);
   const c = lienzo(8 * 56, 112),
     g = c.getContext('2d');
@@ -182,6 +134,7 @@ function soldado(m, id, z) {
     g.beginPath();
     g.ellipse(0, z * 0.29, z * 0.33, 3, 0, 0, 6.284);
     g.fill();
+    e.fotograma = (accion ? 8 : 0) + (i % 8);
     animar(g, m === 2 ? perfilar(sprite) : sprite, m, e, ritmo * (1 + (i % 8) / 8), z);
     g.restore();
   }
@@ -216,14 +169,30 @@ function impacto(color) {
   destellos.set(color, c);
   return c;
 }
+// Los dibujos puramente decorativos ceden tiempo al control y a las señales
+// de ataque si la vista se acerca al presupuesto de 33 ms por paso.
+const cargas = new WeakMap();
+const salidas = new WeakMap();
+const balas = ['#ff4175', '#b14aff', '#ff5026'].map((color) => {
+  const c = lienzo(18, 18);
+  const [, , o] = utiles(c.getContext('2d'));
+  o(9, 9, 8, 8, tinta);
+  o(9, 9, 5, 5, color);
+  o(9, 9, 3, 3, luz);
+  return c;
+});
 export function pintar(c, j, mueve) {
+  const inicioDibujo = performance.now();
+  const carga = cargas.get(c) ?? { media: 0, ligero: false };
+  const ligero = carga.ligero && (j.enemigos.length > 320 || j.efectos.length > 180);
+
   const denso = j.enemigos.length > 120 || j.efectos.length > 180;
   // La cámara abre el encuadre al avanzar la oleada, sin saltos al lanzar un poder.
   const fase = j.t % 600;
   const zoom =
     j.version >= 4 && j.t >= 7200
       ? 1 +
-        Math.min(0.82, 0.13 + (j.t - 7200) / 12500) *
+        (apertura(j.t) - 1) *
           (sinZoom?.matches ? Math.min(1, (j.t - 7200) / 120) : Math.min(1, fase / 100, (600 - fase) / 120))
       : 1;
   const w = Math.ceil(c.width * zoom),
@@ -238,6 +207,18 @@ export function pintar(c, j, mueve) {
   g.save();
   g.scale(1 / zoom, 1 / zoom);
   g.translate(x, y);
+  const [accion, celda] = pose(j, mueve);
+  const dolor = t - j.herida;
+  const sacudida =
+    dolor < 7 && !j.bloqueado
+      ? 4 * (1 - dolor / 7)
+      : t - j.ultimoPoder < 6
+        ? 2.5 * (1 - (t - j.ultimoPoder) / 6)
+        : t - j.criticoFuerte < 3
+          ? 1
+          : 0;
+  if (sacudida && !sinZoom?.matches)
+    g.translate(Math.round(Math.sin(4 * t) * sacudida), Math.round(Math.cos(2 * t) * sacudida));
   const anillo = (p, d, k, b = 1) => {
     g.beginPath();
     g.arc(p.x, p.y, Math.max(0, d), 0, 6.284);
@@ -252,7 +233,7 @@ export function pintar(c, j, mueve) {
   const caida =
     [-0.08, 0.62, -0.42, 0.23, 0.85, -0.23, 0.13, -0.08, -0.64, -1.2, 0.4, -0.75][local?.id] ??
     (m === 2 ? -1 : 1) * 0.3;
-  for (let i = 0; i < 54; i++) {
+  for (let i = 0; i < (ligero ? 12 : 54); i++) {
     const px = ((((i * 131 + t * viento + Math.sin(i + t * 0.04) * 9) % w) + w) % w) - x;
     const py = ((((i * 107 + caida * t * (1 + (i % 3) * 0.36)) % h) + h) % h) - y;
     r(
@@ -333,9 +314,13 @@ export function pintar(c, j, mueve) {
           r(x - q / 2, y - k / 2, q, k, b === 4 ? luz : '#ff89263d');
         }
   }
+  // No enviar a Canvas los miles de cristales y proyectiles que quedaron
+  // fuera de cámara. El motor sigue resolviendo todos los impactos.
+  const fuera = (p, margen) => Math.abs(p.x - j.x) > w / 2 + margen || Math.abs(p.y - j.y) > h / 2 + margen;
   for (const e of j.gemas) {
+    if (fuera(e, 12)) continue;
     g.drawImage(joyas, e.n === 1 ? 0 : 11, 0, 11, 12, Math.round(e.x) - 5, Math.round(e.y) - 5, 11, 12);
-    if ((t + Math.floor(e.x)) % 48 < 6) {
+    if (!ligero && (t + Math.floor(e.x)) % 48 < 6) {
       r(e.x - 5, e.y, 11, 1, luz);
       r(e.x, e.y - 5, 1, 11, luz);
     }
@@ -345,14 +330,18 @@ export function pintar(c, j, mueve) {
   const agrupar = j.enemigos.length > 320 || j.enemigos.some((e) => e.horda);
   if (agrupar) dibujarTropa(g, j, zoom, x, y, soldado, bailes);
   for (const e of j.enemigos) {
-    if (agrupar && agrupable(e)) {
+    if (fuera(e, 55)) continue;
+    if (agrupar && agrupable(e, j.enemigos.length > 600)) {
+      if (e.elite || e.rango > 0 || e.marca >= 0) {
+        const alto = e.y - e.tamano * 0.58;
+        r(e.x - 4, alto - 2, 9, 4, tinta);
+        r(e.x - 3, alto - 1, 7, 2, e.marca >= 0 ? marcas[e.marca][1] : e.elite ? oro : tonos[e.rango]);
+      }
       if (e.flash > t || e.hielo > t || e.veneno > t || e.dosis)
         r(e.x - 2, e.y - 4, 5, 5, e.flash > t ? luz : e.hielo > t ? '#81daff' : '#baff57');
       continue;
     }
-    if (Math.abs(e.x - j.x) > w * 0.5 + 55 || Math.abs(e.y - j.y) > h * 0.5 + 55) continue;
-    if (e.hielo > t || e.lento > t)
-      anillo(e, 10, e.hielo > t ? '#bdfaff' : '#75bdff88', e.hielo > t ? 3 : 1);
+    if (e.hielo > t || e.lento > t) anillo(e, 10, e.hielo > t ? '#bdfaff' : '#75bdff88', e.hielo > t ? 3 : 1);
 
     const z =
       e.tamano ??
@@ -428,7 +417,7 @@ export function pintar(c, j, mueve) {
   }
   for (const p of j.tiros) {
     const { x, y, tipo } = p;
-    if (tipo === 'mal') continue;
+    if (tipo === 'mal' || fuera(p, 44)) continue;
     if (tipo === 'laser') {
       const dx = Math.cos(p.a) * 16,
         dy = Math.sin(p.a) * 16;
@@ -472,14 +461,16 @@ export function pintar(c, j, mueve) {
     }
   }
   const enjambre = j.efectos.length > 180;
-  if (enjambre) chispas(g, j, zoom, x, y, a);
-  const maxCifras = enjambre ? 6 : 18;
+  if (enjambre) chispas(g, j, zoom, x, y, a, ligero);
+  const maxCifras = ligero ? 2 : enjambre ? 6 : 18;
   let cifras = 0;
   for (const e of j.efectos) {
     const { x, y, r: d, q, tipo } = e,
       u = 1 - (e.fin - t) / e.d;
     if (enjambre && (tipo === 'golpe' || tipo === 'polvo' || (tipo === 'crit' && cifras >= maxCifras)))
       continue;
+    if (tipo === 'dolor') continue;
+    if (fuera(e, d + 45) && (!q || fuera(q, d + 45)) && tipo !== 'rayo' && tipo !== 'cobra') continue;
     if (tipo === 'golpe' && j.enemigos.length >= 32) {
       if (denso) {
         g.globalAlpha = 0.7 * (1 - u);
@@ -513,7 +504,7 @@ export function pintar(c, j, mueve) {
     }
     if (tipo === 'estela') {
       g.globalAlpha = (1 - u) * 0.42;
-      g.drawImage(sprites[id], x - 18, y - 22, 36, 36);
+      heroe(g, id, 4, Math.min(7, Math.floor(u * 8)), x, y - 7, 50);
       o(x, y + 6, 3, 2, a);
       continue;
     }
@@ -534,8 +525,9 @@ export function pintar(c, j, mueve) {
     if (tipo === 'rayo' || tipo === 'cobra') {
       let ax = x,
         ay = y;
-      for (let k = 1; k <= 14; k++) {
-        const v = k / 14,
+      const tramos = ligero ? 6 : 14;
+      for (let k = 1; k <= tramos; k++) {
+        const v = k / tramos,
           z = tipo === 'rayo' ? Math.sin(k * 78 + t) * 5 : Math.sin(v * 10 + t * 0.4) * 9;
         const bx = x + v * (q.x - x) + z,
           by = y + v * (q.y - y) - z;
@@ -545,6 +537,20 @@ export function pintar(c, j, mueve) {
         ay = by;
       }
     } else if (tipo === 'crit' || tipo === 'golpe') {
+      if (u < 0.36 && !denso) {
+        const alcance = (tipo === 'crit' ? 16 : 8) * (1 - u * 1.6);
+        for (let k = 0; k < 4; k++) {
+          const b = k * 1.571 + 0.38;
+          l(
+            x + 3 * Math.cos(b),
+            y + 3 * Math.sin(b),
+            x + alcance * Math.cos(b),
+            y + alcance * Math.sin(b),
+            k % 2 ? luz : a,
+            2,
+          );
+        }
+      }
       if (tipo === 'crit' || j.enemigos.length < 32) {
         g.fillStyle = tipo === 'crit' ? oro : luz;
         g.font = (tipo === 'crit' ? 14 : 9) + 'px Umbra';
@@ -573,10 +579,6 @@ export function pintar(c, j, mueve) {
           i % 2 ? luz : tipo === 'astillas' ? oro : a,
         );
       }
-    } else if (tipo === 'dolor') {
-      g.strokeStyle = '#ff345daa';
-      g.lineWidth = 12;
-      g.strokeRect(-x, -y, w, h);
     } else {
       const k =
         tipo === 'pulso'
@@ -601,7 +603,7 @@ export function pintar(c, j, mueve) {
   }
   g.globalAlpha = 1;
   for (const e of j.enemigos)
-    if (e.carrera > t) {
+    if (e.carrera > t && !fuera(e, 160)) {
       g.save();
       g.translate(e.x, e.y);
       g.rotate(e.angulo);
@@ -617,11 +619,14 @@ export function pintar(c, j, mueve) {
     }
   for (const z of j.zonas)
     if (z.tipo === 'corte') {
-      if (z.inicio > t) continue;
+      if (z.inicio > t || fuera(z, 222)) continue;
       g.save();
       g.translate(z.x, z.y);
       g.rotate(z.a);
-      const d = (z.fin - t) / 34;
+      const d = Math.min(1, (z.fin - t) / Math.max(1, z.fin - z.inicio));
+      for (let i = 0; i < (z.refuerzos || 0); i++) {
+        for (const lado of [-1, 1]) r(lado * (138 + 12 * i), -5, 5, 10, '#ffe989');
+      }
       if (denso) r(-205, -16, 410, 32, '#140927ae');
       r(-205, -14, 410, 28, d < 0.24 ? '#ff404ab0' : '#ff3c6055');
       for (const lado of [-1, 1]) {
@@ -630,6 +635,22 @@ export function pintar(c, j, mueve) {
       }
       g.restore();
     } else if (z.tipo === 'riesgo') {
+      if (fuera(z, z.r + 28)) continue;
+      if (z.cerco) {
+        anillo(z, z.r, '#270721', 6);
+        for (let k = 0; k < 8; k++) {
+          const b = k * 0.7854 + t * 0.04;
+          const d = z.r + 4 + (z.fin - t) * 0.28;
+          l(
+            z.x + Math.cos(b) * d,
+            z.y + Math.sin(b) * d,
+            z.x + Math.cos(b) * z.r,
+            z.y + Math.sin(b) * z.r,
+            '#fff198',
+            3,
+          );
+        }
+      }
       if (z.fuerza) {
         const q = ((t - z.inicio) % 16) / 16;
         for (let k = 0; k < 8; k++) {
@@ -645,8 +666,9 @@ export function pintar(c, j, mueve) {
           );
         }
       }
-      if (denso) {
-        anillo(z, z.r, '#170a2ae6', 6);
+      const urgente = z.fin - t <= 12 || z.cerco;
+      if (denso || urgente || m === 2) {
+        anillo(z, z.r, urgente ? '#120623' : '#170a2a99', urgente ? 6 : 4);
         if (z.fin - t < 10) {
           g.fillStyle = '#ff323841';
           g.beginPath();
@@ -655,13 +677,35 @@ export function pintar(c, j, mueve) {
         }
         o(z.x, z.y, 6, 9, '#170a2a');
       }
-      anillo(z, z.r, '#ff634d', denso ? 3 : 2);
-      anillo(z, z.r * Math.min(1, (z.fin - t) / 42), '#ffde83', denso ? 2 : 1);
+      anillo(z, z.r, urgente ? '#ff4269' : '#ff977ccc', urgente ? 3 : 1.5);
+      if (urgente || m !== 2) anillo(z, z.r * Math.min(1, (z.fin - t) / 42), '#fff2ab', urgente ? 2 : 1);
       r(z.x - 1, z.y - 6, 3, 7, '#ff725b');
       r(z.x - 1, z.y + 3, 3, 2, luz);
     }
+  if (j.flanco) {
+    const { x, y, a, inicio, hueco } = j.flanco;
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    const px = -148 + ((t - inicio) % 8);
+    for (let i = -12; i <= 12; i++) {
+      if (Math.abs(i - hueco) <= 1) continue;
+      for (const lado of [-1, 1]) {
+        l(px, 15 * i + lado * 4, px + 6, 15 * i, tinta, 5);
+        l(px, 15 * i + lado * 4, px + 6, 15 * i, '#ff6576', 2);
+      }
+    }
+    for (let k = 0; k <= 10; k++) {
+      const x = -140 + k * 16;
+      for (const lado of [-1, 1]) {
+        r(x, hueco * 15 + lado * 21 - 2, 9, 4, tinta);
+        r(x + 1, hueco * 15 + lado * 21 - 1, 7, 2, '#6dffb7');
+      }
+    }
+    g.restore();
+  }
   for (const p of j.tiros)
-    if (p.tipo === 'mal') {
+    if (p.tipo === 'mal' && !fuera(p, 22)) {
       if (p.forma) {
         const dx = Math.cos(p.a),
           dy = Math.sin(p.a);
@@ -678,7 +722,11 @@ export function pintar(c, j, mueve) {
           g.stroke();
         }
       }
-      o(p.x, p.y, denso ? 8 : 6, denso ? 8 : 6, '#150628');
+      if (denso) {
+        g.drawImage(balas[m], Math.round(p.x) - 9, Math.round(p.y) - 9);
+        continue;
+      }
+      o(p.x, p.y, 6, 6, '#150628');
       o(p.x, p.y, 5, 5, ['#ff4175', '#b14aff', '#ff5026'][m]);
       o(p.x, p.y, 3, 3, luz);
     }
@@ -691,7 +739,7 @@ export function pintar(c, j, mueve) {
     for (let i = 0; i < 3; i++) {
       const b = i * 2.094 + t * 0.04;
       g.globalAlpha = 0.65;
-      g.drawImage(sprites[id], j.x + 65 * Math.cos(b) - 19, j.y + 65 * Math.sin(b) - 27, 38, 38);
+      heroe(g, id, accion, celda, j.x + 65 * Math.cos(b), j.y + 65 * Math.sin(b) - 8, 52);
     }
   g.globalAlpha = 1;
   o(j.x, j.y + 8, 12, 3, '#0c042982');
@@ -702,30 +750,88 @@ export function pintar(c, j, mueve) {
     g.lineWidth = 3;
     g.stroke();
   }
+  if (j.selloTiempo) {
+    const z = j.selloTiempo;
+    const u = (z.fin - t) / 90;
+    anillo(z, z.r, '#1c073c', 6);
+    anillo(z, z.r, '#d298ff', 3);
+    anillo(z, z.r * u, '#efa6ff', 1);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6 - Math.PI / 2;
+      const x = z.x + Math.cos(a) * z.r,
+        y = z.y + Math.sin(a) * z.r;
+      o(x, y, 4, 4, tinta);
+      o(x, y, 3, 3, i < 12 * u ? '#fff2ce' : '#7533a8');
+    }
+    for (const [i, p] of z.ruta.entries()) {
+      const d = i === z.ruta.length - 1 ? 6 : (i - Math.floor(t / 3)) % 5 === 0 ? 4 : 2;
+      o(p.x, p.y, d + 1, d + 1, tinta);
+      o(p.x, p.y, d, d, '#6dffb7');
+    }
+  }
+  if (j.mira?.fin > t && !j.selloTiempo) {
+    let guia = salidas.get(j.mira);
+    if (!guia || t - guia.t >= 6) {
+      guia = { t, ruta: salidaSello(j, j.mira) };
+      salidas.set(j.mira, guia);
+    }
+    if (guia.ruta) {
+      const meta = guia.ruta.at(-1);
+      for (const p of guia.ruta) {
+        o(p.x, p.y, 4, 4, tinta);
+        o(p.x, p.y, 2, 2, '#57ffc8');
+      }
+      g.save();
+      g.translate(meta.x, meta.y);
+      g.rotate(Math.atan2(meta.y - j.y, meta.x - j.x));
+      for (const d of [-1, 1]) {
+        l(-7, 8 * d, 2, 0, tinta, 8);
+        l(-7, 8 * d, 2, 0, '#83ffac', 4);
+      }
+      g.restore();
+    }
+  }
+  if (j.ventana) {
+    // Marcas abiertas, sin tapar al personaje ni el contorno del impacto.
+    const cerca = j.ventana === 2;
+    for (const lado of [-1, 1]) {
+      const x = j.x + lado * (cerca ? 20 : 25);
+      for (const dy of [-1, 1]) {
+        l(x + lado * 5, j.y + dy * 5, x, j.y, '#160920', 5);
+        l(x + lado * 5, j.y + dy * 5, x, j.y, cerca ? '#fff7ab' : '#ffae52', 2);
+      }
+    }
+  }
   if (j.inv > 0 || j.escudo) anillo(j, 19, j.escudo ? oro : '#fff5c4bb', 2);
   g.save();
   g.translate(Math.round(j.x), Math.round(j.y));
   if (zoom > 1.15) {
-    const escala = 1 + (zoom - 1) * 0.32;
+    const escala = 1 + (zoom - 1) * 0.48;
+    if (denso) {
+      // Los anillos no cambian el radio de colisión. El contraste se conserva
+      // sobre lava, avisos de impacto y grupos de cientos de sprites.
+      anillo({ x: 0, y: -6 }, 28, '#0b0628', 6);
+      anillo({ x: 0, y: -6 }, 28, '#8afcff', 2.5);
+    }
     g.scale(escala, escala);
     g.strokeStyle = '#14092d';
     g.lineWidth = 2;
     g.beginPath();
-    g.moveTo(-5, -37);
-    g.lineTo(0, -32);
-    g.lineTo(5, -37);
+    g.moveTo(-8, -43);
+    g.lineTo(0, -35);
+    g.lineTo(8, -43);
     g.lineWidth = 6;
     g.stroke();
     g.strokeStyle = '#fff6c6';
     g.lineWidth = 3;
     g.stroke();
-    g.fillStyle = '#120832ab';
+    g.fillStyle = '#120832cf';
     g.beginPath();
     g.arc(0, -7, 17, 0, 6.284);
     g.fill();
   }
-  if (j.izquierda) g.scale(-1, 1);
-  const golpe = t - j.ultimoGolpe < 3;
+  if (accion === 2 && Math.abs(Math.cos(j.anguloGolpe)) > 0.15 ? Math.cos(j.anguloGolpe) < 0 : j.izquierda)
+    g.scale(-1, 1);
   if (j.nube > t) {
     const altura = Math.sin(((j.nube - t) * Math.PI) / 21) * 19;
     g.translate(0, -altura);
@@ -737,21 +843,64 @@ export function pintar(c, j, mueve) {
       l(20 * Math.cos(ang), 20 * Math.sin(ang), 22 * Math.cos(ang - 0.8), 22 * Math.sin(ang - 0.8), a, 2);
     }
   }
-  const paso = mueve ? Math.sin(t * 0.58) : 0;
-  g.drawImage(
-    sprites[id],
-    golpe ? -17 : -20,
-    -28 - Math.round(mueve ? 3 * Math.abs(paso) : Math.sin(t * 0.13)),
-    40,
-    40,
-  );
+  heroe(g, id, accion, celda, 0, -9, 58);
   g.restore();
   if (id === 2)
-    for (let i = 0; i < 4; i++) r(j.x - 9 + i * 5, j.y + 17, 4, 2, i < j.turnos % 4 ? a : tinta);
-  if (j.escudo) r(j.x - 12, j.y + 17, (24 * j.escudo) / 50, 2, oro);
+    for (let i = 0; i < 4; i++)
+      r(j.x - 9 + i * 5, j.y + (j.escudo ? 21 : 17), 4, 2, i < j.turnos % 4 ? a : tinta);
+  if (j.escudo) r(j.x - 12, j.y + 17, (24 * j.escudo) / 60, 2, oro);
 
   rotulo?.();
+  if (j.leccion) {
+    const x = Math.round(j.x);
+    const y = Math.round(j.y) - 47;
+    g.save();
+    g.textAlign = 'center';
+    g.font = '10px Negra';
+    const d = Math.ceil(g.measureText(j.leccion).width / 2) + 6;
+    r(x - d - 2, y - 2, d * 2 + 4, 19, tinta);
+    r(x - d, y, d * 2, 15, '#ffdd6b');
+    r(x - 3, y + 15, 6, 2, '#ffdd6b');
+    r(x - 1, y + 17, 2, 2, '#ffdd6b');
+    g.fillStyle = tinta;
+    g.fillText(j.leccion, x, y + 11);
+    g.restore();
+  }
+  if (j.sobrecarga > t) {
+    const tiempo = (j.sobrecarga - t) / 45;
+    for (const lado of [-1, 1]) {
+      const x = j.x + 16 * lado;
+      l(x, j.y + 14, x + lado * 8 * tiempo, j.y + 14 - 5 * tiempo, tinta, 5);
+      l(x, j.y + 14, x + lado * 8 * tiempo, j.y + 14 - 5 * tiempo, '#ffe47d', 2);
+    }
+  }
   r(j.x - 13, j.y + 12, 26, 4, tinta);
-  r(j.x - 12, j.y + 13, (24 * Math.max(0, j.vida)) / j.max, 2, '#72fbb1');
+  if (dolor < 15) {
+    const col = j.bloqueado ? '#89efff' : '#ff596f';
+    if (!j.bloqueado) r(j.x - 12, j.y + 13, (24 * j.vidaAntes) / j.max, 2, col);
+    g.font = 'bold 12px Umbra';
+    g.textAlign = 'center';
+    const txt = j.bloqueado ? 'Bloqueo' : '−' + j.recibido;
+    g.strokeStyle = '#130a20';
+    g.lineWidth = 3;
+    g.strokeText(txt, j.x, j.y - 31 - dolor);
+    g.fillStyle = col;
+    g.fillText(txt, j.x, j.y - 31 - dolor);
+  }
+  r(j.x - 12, j.y + 13, (24 * Math.max(0, j.vida)) / j.max, 2, j.vida <= j.max * 0.3 ? '#ff506c' : '#72fbb1');
   g.restore();
+  // Marco en píxeles de pantalla, independiente del zoom y de la posición
+  // donde se sufrió la herida. Un bloqueo tiene su propio color.
+  if (dolor < 12) {
+    g.save();
+    g.globalAlpha = (1 - dolor / 12) * (sinZoom?.matches ? 0.45 : 1);
+    g.strokeStyle = j.bloqueado ? '#4af5ff9c' : '#ff345db8';
+    g.lineWidth = j.bloqueado ? 8 : 14;
+    g.strokeRect(0, 0, c.width, c.height);
+    g.restore();
+  }
+  carga.media = 0.84 * carga.media + 0.16 * Math.min(70, performance.now() - inicioDibujo);
+  if (carga.media > 12) carga.ligero = true;
+  if (carga.media < 6) carga.ligero = false;
+  cargas.set(c, carga);
 }

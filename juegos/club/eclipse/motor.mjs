@@ -1,6 +1,9 @@
+import { jugarFortuna, elegirGiro } from './fortuna.mjs';
 import {
   dificultad,
   metaNivel,
+  intervaloNivel,
+  costeNivel,
   tasaCritica,
   multiplicadorCritico,
   emisores,
@@ -8,8 +11,8 @@ import {
 } from './progresion.mjs';
 import { cruzar } from './travesia.mjs';
 import { expediciones, avanzar } from './regiones.mjs';
-import { Rejilla, oleada, alLimite } from './horda.mjs';
-import { cuerpo, rangos, niveles, esMini, siguienteEspecie } from './rangos.mjs';
+import { Rejilla, flanco, oleada, alLimite, trayectoria, esquirla, abanico } from './horda.mjs';
+import { cuerpo, rangos, niveles, esMini, siguienteEspecie, rotarPatrulla } from './rangos.mjs';
 import { legiones, guion } from './legiones.mjs';
 export const evasiones = [
   ['Rayo', 'Impulso que electrifica el punto de salida.'],
@@ -21,11 +24,13 @@ export const evasiones = [
   ['Áspid', 'Esquiva dejando una nube venenosa.'],
   ['Giro', 'Rueda disparando tres flechas hacia atrás.'],
 ];
-import { potencia, tecnicas } from './reliquias.mjs';
+import { potencia, tecnicas, crecimiento } from './reliquias.mjs';
 import { ofrecerRunas, grabarRuna, activarRunas } from './runas.mjs';
 import { especialista, marcas } from './bestiario.mjs';
 import {
   accesible,
+  entradaExterior,
+  salidaSello,
   relieve,
   baldosa,
   chocar,
@@ -36,7 +41,7 @@ import {
   tierra,
 } from './mundo.mjs';
 import { disparar } from './arsenal.mjs';
-import { iniciarBotin, explorar, elegirBotin, evento, quitar, mensaje } from './botin.mjs';
+import { comprar, iniciarBotin, explorar, elegirBotin, evento, quitar, mensaje } from './botin.mjs';
 // Paso fijo de 30 Hz. La partida y su auditoría consumen las mismas entradas.
 export const mapas = [
   ['Santuario lunar', 'Esquiva junto a campanas', 'luna'],
@@ -175,7 +180,7 @@ export const heroes = [
     15,
   ],
 ];
-export function crear(h, m, semilla, u, version = 7) {
+export function crear(h, m, semilla, u, version = 8) {
   let s = semilla;
   for (const c of u) s = Math.imul(s ^ c.charCodeAt(0), 16777619);
   const azar = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -202,7 +207,7 @@ export function crear(h, m, semilla, u, version = 7) {
     rumbo: 1,
     objetos: [],
     xp: 0,
-    meta: 4,
+    meta: version >= 8 ? costeNivel(1) : 4,
     bajas: 0,
     racha: 0,
     ultima: -100,
@@ -226,6 +231,8 @@ export const orbita = (j, i) => punto(j, j.t * 0.145 + (i * 6.283) / emisores(j,
 export function paso(j, entrada) {
   if (j.fin) return;
   const { h, m, mod: b, azar, efectosDe: item, piezas } = j;
+  if (j.tienda) return comprar(j, entrada);
+  if (j.maquina) return elegirGiro(j, entrada);
   if (j.grabando) return grabarRuna(j, entrada);
   if (j.reto) {
     if (j.opciones[entrada] === undefined) throw Error('Duelo inválido');
@@ -272,7 +279,7 @@ export function paso(j, entrada) {
     reloj = t % 18000,
     asedio = nuevo && reloj >= 16200,
     infinito = j.version >= 5,
-    escala = infinito ? dificultad(t, j.version >= 6 ? b[12] : 0, j.version >= 6) : null,
+    escala = infinito ? dificultad(t, j.version >= 6 ? b[12] : 0, j.version >= 6, j.version) : null,
     densidad = escala?.densidad ?? 1,
     libre = j.version >= 6,
     f = infinito
@@ -281,9 +288,7 @@ export function paso(j, entrada) {
         ? Math.min(1, (ciclo ? 0.35 : 0) + reloj / 15000)
         : Math.min(1, t / turnoFinal),
     minutos = nuevo ? Math.min(7, t / 1800) : t / 1800,
-    peligro = infinito
-      ? escala.resistencia
-      : 1 + 1.1 * f + Math.log2(1 + ciclo) * 0.65 + (asedio ? 0.65 : 0),
+    peligro = infinito ? escala.resistencia : 1 + 1.1 * f + Math.log2(1 + ciclo) * 0.65 + (asedio ? 0.65 : 0),
     lista = j.enemigos;
   const masivo = j.version >= 4;
   const radioExtra = infinito ? Math.min(12, b[11]) : b[11];
@@ -309,13 +314,21 @@ export function paso(j, entrada) {
       j.oro--;
       j.pagado = t + 30;
     }
-    if (item.caliz && t % 240 === 0) j.vida = Math.min(j.max, j.vida + Math.ceil(j.max * 0.1));
+    if (!(j.maldicion > t) && item.caliz && t % 240 === 0)
+      j.vida = Math.min(j.max, j.vida + Math.ceil(j.max * 0.1));
     if (dir) j.rumbo = dir;
     if (j.recarga > 0) j.recarga--;
     if (j.rodar > 0) j.rodar--;
     if (entrada & 64 && j.recarga === 0) {
       if (masivo && j.inv <= 0 && alLimite(j)) {
         j.perfecta = t;
+        if (item.era111) j.carga = Math.min(100, j.carga + 7);
+        j.perfectas = (j.perfectas || 0) + 1;
+        if (j.maldicion > t) j.maldicion = t;
+        if (item.era108) {
+          j.oro += 8;
+          j.iman = Math.max(j.iman || 0, t + 30);
+        }
         j.sobrecarga = Math.max(j.sobrecarga || 0, t + 45);
         fx('perfecta', j, 42, 12);
       }
@@ -369,6 +382,7 @@ export function paso(j, entrada) {
           ((dir - 1) * Math.PI) / 8,
           heroes[h][7] *
             (item.marcha || 1) *
+            (item.era114 && j.perfecta + 90 > t ? 1.35 : 1) *
             (item.era57 && j.carga >= 100 ? 1.2 : 1) *
             (1 + velocidad * 0.12) *
             (j.corriente > t ? 1.55 : 1) *
@@ -384,6 +398,27 @@ export function paso(j, entrada) {
   if (nuevo && !j.rodar && !(j.nube > t)) chocar(j);
   if (j.version >= 7) cruzar(j, fx, mensaje);
   if (nuevo) navegar(j);
+  if (j.version >= 8) {
+    // Los sellos reaparecen al final de los avances. Los tres segundos
+    // disponibles permiten recorrer la ruta incluso con una reliquia pesada.
+    if (t >= 7200 && t % 600 === 245) {
+      const ruta = salidaSello(j);
+      if (ruta) j.selloTiempo = { x: j.x, y: j.y, r: 104, ruta, inicio: t, fin: t + 90 };
+    }
+    // Cada isla bombardea una posición sostenida. Salir del círculo
+    // cancela el aviso y reinicia la potencia. No depende de pulsar teclas.
+    if (!j.ancla || distancia(j, j.ancla) >= 44 ** 2) {
+      j.ancla = { x: j.x, y: j.y, siguiente: t + 120, fuerza: 0 };
+      if (j.mira) j.mira.fin = t - 1;
+      j.mira = null;
+    }
+    if (t === j.ancla.siguiente) {
+      const a = j.ancla;
+      j.mira = { tipo: 'riesgo', x: a.x, y: a.y, r: 44, inicio: t, fin: t + 42, cerco: ++a.fuerza };
+      j.zonas.push(j.mira);
+      a.siguiente = t + Math.max(55, 85 - 5 * a.fuerza);
+    }
+  }
   if (piezas[7] >= 2 && baldosa(j.x, j.y, j.terreno) === 2) {
     if (t % 30 === 0) j.vida = Math.min(j.max, j.vida + 2);
     if (piezas[7] === 3 && !j.enRio) j.recarga = 0;
@@ -400,6 +435,7 @@ export function paso(j, entrada) {
     );
   };
   const primero = (p, omitidos, r = 230) => {
+    if (j.version >= 8 && lista.length > 500 && j.rejilla) return j.rejilla.primero(p, r, omitidos);
     let blanco,
       mejor = r * r;
     for (const e of lista) {
@@ -444,17 +480,32 @@ export function paso(j, entrada) {
         : 1;
     const crit = factor > 1;
     if (crit) j.criticos++;
+    if (j.fiebreDoble > t) n *= 2;
+    else if (j.fiebreHasta > t) n *= 1.5;
     if (e.expuesto > t) n *= 1.75;
     j.impactos++;
     if (item.potencia) {
       n *= potencia(j, e, crit, distancia(j, e), dir);
       if (crit && item.era22 && j.criticos % 6 === 0) j.destello = true;
-      if (crit && item.era63 && j.criticos % 7 === 0) j.vida = Math.min(j.max, j.vida + 1);
+      if (
+        !(j.maldicion > t) &&
+        crit &&
+        item.era63 &&
+        j.criticos % 7 === 0 &&
+        (j.version < 8 || t >= (j.proximaPerla || 0))
+      ) {
+        j.vida = Math.min(j.max, j.vida + 1);
+        j.proximaPerla = t + 6;
+      }
       if (item.era39 && j.impactos % 12 === 0) e.hielo = t + 60;
       if (item.era61) e.veneno = t + 120;
     }
     if (item.s8 && j.impactos % 8 === 0) e.hielo = t + 30;
-    if (item.balanza) n *= 1 + Math.floor(j.max / 10) * 0.02;
+    if (item.balanza) {
+      const decenas = Math.floor(j.max / 10);
+      const peso = j.version >= 8 && decenas > 30 ? 30 + Math.sqrt(decenas - 30) : decenas;
+      n *= 1 + peso * 0.02;
+    }
     if (j.pagado > t) n *= 1.3;
     if (piezas[12] === 3) n *= 1 + j.dados * 0.08;
     if (item.catalizador && e.veneno > t) n *= 1.6;
@@ -483,6 +534,10 @@ export function paso(j, entrada) {
     }
     if (item.hoz && e.hp <= e.max * (jefe ? 0.1 : 0.25)) e.hp = 0;
     e.flash = t + 2;
+    if (crit && !(j.criticoFuerte > t - 8)) {
+      j.criticoFuerte = t;
+      j.blancoCritico = { x: e.x, y: e.y };
+    }
     fx(crit ? 'crit' : 'golpe', e, dano, crit ? 18 : 8);
     if (e.hp <= 0) {
       j.bajas++;
@@ -496,9 +551,9 @@ export function paso(j, entrada) {
         }
       }
       if (item.era27 && j.bajas % 15 === 0) j.oro += 5;
-      if (item.era80 && j.bajas % 25 === 0) {
+      if (item.era80 && (j.version >= 8 ? crecimiento(j, 'cubiertos', 25) : j.bajas % 25 === 0)) {
         j.max += 5;
-        j.vida = Math.min(j.max, j.vida + 18);
+        if (!(j.maldicion > t)) j.vida = Math.min(j.max, j.vida + 18);
       }
       if (item.era85 && e.elite) for (let i = 0; i < 6; i++) espiritu(punto(e, i * 1.047, 24));
       if (item.era107 && j.bajas % 45 === 0) j.dados = Math.min(5, j.dados + 1);
@@ -514,9 +569,11 @@ export function paso(j, entrada) {
         j.carga = Math.min(100, j.carga + 5);
       }
       if (j.version >= 2) {
-        if (item.s6 && j.bajas % 12 === 0) j.escudo = Math.min(60, j.escudo + 4);
-        if (e.especie === 8 && m === 1)
-          for (let i = 0; i < 4; i++) tiro('mal', e, i * 1.571, 1.9, 90, 11, 8);
+        if (item.s6 && j.bajas % 12 === 0 && (j.version < 8 || t >= (j.proximoBastion || 0))) {
+          j.escudo = Math.min(60, j.escudo + 4);
+          j.proximoBastion = t + 24;
+        }
+        if (e.especie === 8 && m === 1) for (let i = 0; i < 4; i++) tiro('mal', e, i * 1.571, 1.9, 90, 11, 8);
         if ((e.especie === 8 && m !== 1) || e.marca === 3) zona('riesgo', e, e.especie === 8 ? 43 : 30, 32);
         if (e.especie === 8 && m === 2) zona('riesgo', e, 58, 56);
         if (e.mini) {
@@ -553,11 +610,13 @@ export function paso(j, entrada) {
       j.ultima = t;
       fx('polvo', e, e.tipo, 14);
       if (e.veneno > t)
-        for (const a of cerca(e, piezas[2] >= 2 ? 84 : 42).slice(0, 3))
-          a.veneno = Math.max(a.veneno, t + 36);
+        for (const a of cerca(e, piezas[2] >= 2 ? 84 : 42).slice(0, 3)) a.veneno = Math.max(a.veneno, t + 36);
       if (
         e.tipo === 3 ||
-        (j.bajas % Math.max(3, 12 - b[9] * 2) === 0 && b[9] && (!nuevo || t >= (j.proximaCura || 0)))
+        (!(j.maldicion > t) &&
+          j.bajas % Math.max(3, 12 - b[9] * 2) === 0 &&
+          b[9] &&
+          (!nuevo || t >= (j.proximaCura || 0)))
       ) {
         j.vida = Math.min(j.max, j.vida + (e.tipo === 3 ? 30 : 3 + (infinito ? Math.max(0, b[9] - 5) : 0)));
         j.proximaCura = t + 12;
@@ -570,8 +629,26 @@ export function paso(j, entrada) {
       if (e.tipo === 3) j.iman = t + 90;
     }
   };
-  const sufrir = (n) => {
-    if (j.inv > 0) return;
+  const sufrir = (n, causa = 'contacto') => {
+    const cerco = causa === 'cerco' || causa === 'sello';
+    // El breve respiro tras un roce no anula el cerco. Se conservan
+    // la inmunidad de los poderes, las reliquias, el renacer y la evasión.
+    if (
+      j.inv > 0 &&
+      !(
+        cerco &&
+        j.inv + t === j.finRespiro &&
+        !j.rodar &&
+        !(j.nube > t) &&
+        !(j.esquiva + 13 > t) &&
+        !((j.finProteccion ?? j.proximaProteccion - 15) > t)
+      )
+    )
+      return;
+    // Da margen para aprender la primera evasión, sin debilitar el cerco.
+    if (j.version >= 8 && !cerco && t < 900) n *= 0.32 + (0.68 * t) / 900;
+    if (j.version >= 8 && causa === 'contacto' && dir && t < 1200)
+      n *= 1 - 0.2 * Math.min(1, t / 450, (1200 - t) / 300);
     if (nuevo)
       n = Math.max(
         1,
@@ -583,16 +660,21 @@ export function paso(j, entrada) {
         ) - (item.cota ? 3 : 0),
       );
     j.herida = t;
+    j.causa = causa;
     j.bloqueado = j.escudo >= n;
+    j.recibido = j.bloqueado ? n : n - j.escudo;
+    j.vidaAntes = j.vida;
+    if (item.era109 && !j.bloqueado)
+      for (let k = 0; k < 6; k++) tiro('hielo', j, (k * Math.PI) / 3, 6, 34, 54, 11, 5);
     if (item.era64) for (let i = 0; i < 10; i++) tiro('nota', j, i * 0.628, 6, 35, 26, 10, 3);
     if (item.era97) for (const e of cerca(j, 104)) e.hielo = t + 60;
     j.vida -= Math.max(0, n - j.escudo);
     j.escudo = Math.max(0, j.escudo - n);
-    j.inv = nuevo ? 15 : 22;
+    j.inv = j.version >= 8 && t < 450 && !cerco ? 21 : nuevo ? 15 : 22;
+    j.finRespiro = t + j.inv;
     if (item.espejo) for (let i = 0; i < 10; i++) tiro('hielo', j, i * 0.628, 6, 28, 42, 13);
-    if (piezas[5] >= 2)
-      for (const p of j.tiros) if (p.tipo === 'mal' && distancia(j, p) < 130 ** 2) p.d = 0;
-    fx('dolor', j, 0, 12);
+    if (piezas[5] >= 2) for (const p of j.tiros) if (p.tipo === 'mal' && distancia(j, p) < 130 ** 2) p.d = 0;
+    if (j.version < 8) fx('dolor', j, 0, 12);
   };
   const area = (p, r, n, tipo = 'pulso') => {
     if (p.tipo !== 'pozo' && p.tipo !== 'mina')
@@ -619,6 +701,19 @@ export function paso(j, entrada) {
     j.tiros.push(disparo);
     return disparo;
   };
+  if (j.version >= 8) flanco(j, tiro);
+  const sello = j.selloTiempo;
+  if (sello && (distancia(j, sello) >= sello.r ** 2 || t === sello.fin)) {
+    j.selloTiempo = null;
+    if (distancia(j, sello) >= sello.r ** 2) {
+      j.escudo = Math.min(60, j.escudo + 12);
+      mensaje(j, 'Sello roto · +12 escudo', 46);
+      fx('perfecta', j, 46, 12);
+    } else {
+      sufrir(12 + Math.ceil(j.max * 0.18), 'sello');
+      if (j.causa === 'sello' && j.herida === t && !j.bloqueado) j.maldicion = t + 120;
+    }
+  }
   function espiritu(origen) {
     if (j.tiros.length < 100) tiro('anima', origen, t * 0.8, 5, 44, 17, 9, 1);
   }
@@ -703,12 +798,7 @@ export function paso(j, entrada) {
     const grado = niveles[rango];
     const ficha = especie >= 10 ? legiones[m][especie - 10] : null;
     const elite =
-      !horda &&
-      !mini &&
-      nuevo &&
-      tipo !== 3 &&
-      minutos > 1 &&
-      azar() < Math.min(0.22, (minutos - 1) * 0.04);
+      !horda && !mini && nuevo && tipo !== 3 && minutos > 1 && azar() < Math.min(0.22, (minutos - 1) * 0.04);
     const marca = elite ? Math.floor(azar() * marcas.length) : -1;
     const hp = nuevo
       ? Math.ceil(
@@ -724,8 +814,12 @@ export function paso(j, entrada) {
     const vuela = ficha
       ? !!ficha[3]
       : nuevo && (rol < 0 ? volador(m, tipo) : especie === 5 || (m === 0 && especie === 8));
+    const talla = masivo ? cuerpo(m, especie, elite) : null;
     let origen = punto(j, a, r);
-    if (nuevo && !vuela) {
+    if (j.version >= 8) {
+      origen = entradaExterior(j, a, talla.tamano, vuela, r % 34);
+      if (!origen) return;
+    } else if (nuevo && !vuela) {
       for (let k = 1; k <= 12 && !accesible(j, origen); k++) origen = punto(j, a + k * 0.524, r);
       if (j.version >= 7 && !accesible(j, origen)) {
         // Al final de un espigón puede no haber tierra en el anillo exterior.
@@ -735,7 +829,6 @@ export function paso(j, entrada) {
       }
       origen = tierra(origen, j.terreno);
     }
-    const talla = masivo ? cuerpo(m, especie, elite) : null;
     const salud = horda ? Math.ceil(hp * 0.32) : hp;
     const e = {
       x: origen.x,
@@ -755,9 +848,7 @@ export function paso(j, entrada) {
           ? Math.min(12, 3 + Math.floor(minutos))
           : (elite ? 2 : 0) + (marca === 1 ? 4 : 0) + (especie === 6 ? 3 : 0),
       variante:
-        especie === 4 || (especie === 5 && m === 2) || (rol < 0 && !horda && nuevo && azar() < 0.45)
-          ? 1
-          : 0,
+        especie === 4 || (especie === 5 && m === 2) || (rol < 0 && !horda && nuevo && azar() < 0.45) ? 1 : 0,
       hp: salud,
       max: salud,
       v: horda
@@ -777,15 +868,22 @@ export function paso(j, entrada) {
       id: t + azar(),
     };
     if (j.version >= 6) e.v *= escala.velocidad;
+    if (j.version >= 8) e.aproxima = true;
     lista.push(e);
     j.rejilla?.mover(e);
   };
+  function patrulla(a, radio) {
+    const id = rotarPatrulla(j);
+    const tipo = id <= 2 ? id : id === 8 || legiones[m][id - 10][3] ? 1 : 0;
+    aparece(tipo, a, radio, id);
+  }
   if (t === 1)
-    for (let i = 0; i < (nuevo ? 13 : 14); i++)
+    for (let i = 0; i < (j.version >= 8 ? 18 : nuevo ? 13 : 14); i++)
       if (j.version >= 3 && (i === 0 || i === 6)) {
         const id = 34 + (((j.inicio >>> 0) + i / 3) % 5);
         aparece(legiones[m][id - 10][3] ? 2 : 0, i * 2.4, 149, id);
       } else if (nuevo && (i === 2 || i === 9)) aparece(1, i * 2.4, 152, i === 2 ? 4 : 5);
+      else if (j.version >= 8) patrulla(i * 2.4, 145 + azar() * 37);
       else aparece(nuevo && i % 6 === 1 ? 1 : 0, i * 2.4, (nuevo ? 83 : 65) + azar() * 96);
   if (nuevo && t % 1800 === 720) {
     const id = 32 + (Math.floor(t / 1800) % 2);
@@ -806,7 +904,12 @@ export function paso(j, entrada) {
   if (nuevo)
     j.presion =
       (j.presion || 0) +
-      Math.min(3, densidad * (t < 240 ? 0.68 : 1) * (1 + (infinito ? Math.min(10, b[12]) : b[12]) * 0.2)) /
+      Math.min(
+        3,
+        densidad *
+          (j.version >= 8 ? (t < 150 ? 0.85 : 1) : t < 240 ? 0.68 : 1) *
+          (1 + (infinito ? Math.min(10, b[12]) : b[12]) * 0.2),
+      ) /
         Math.max(3, 9 - 8 * f);
   if (nuevo ? j.presion >= 1 : t % Math.max(3, Math.floor(14 - 13 * f)) === 0) {
     if (nuevo) {
@@ -815,15 +918,13 @@ export function paso(j, entrada) {
     }
     if (
       nuevo &&
-      t > 225 &&
+      t > (j.version >= 8 ? 150 : 225) &&
       (libre || lista.length - tropa < 155) &&
       (libre
         ? azar() < 0.18 + 0.06 * f
         : azar() < 0.48 &&
           lista.filter((e) => e.especie >= 4).length <
-            (j.version >= 3
-              ? Math.min(22, 5 + Math.floor(t / 138))
-              : Math.min(16, 2 + Math.floor(t / 180))))
+            (j.version >= 3 ? Math.min(22, 5 + Math.floor(t / 138)) : Math.min(16, 2 + Math.floor(t / 180))))
     ) {
       if (j.version < 3 && !j.rotacion?.length) {
         j.rotacion = Array.from({ length: 28 }, (_, i) => 4 + i);
@@ -846,11 +947,13 @@ export function paso(j, entrada) {
     }
     if (libre || lista.length - tropa < 155)
       for (let k = 0; k < 1 + Math.floor(f * 3) + (nuevo && j.paridad ? 1 : 0); k++)
-        aparece(
-          t > 600 && azar() < 0.14 ? 2 : t > 240 && azar() < 0.32 ? 1 : 0,
-          azar() * 6.283,
-          175 + azar() * 35,
-        );
+        if (j.version >= 8) patrulla(azar() * 6.283, 175 + azar() * 35);
+        else
+          aparece(
+            t > 600 && azar() < 0.14 ? 2 : t > 240 && azar() < 0.32 ? 1 : 0,
+            azar() * 6.283,
+            175 + azar() * 35,
+          );
   }
   if (t % 30 === 0 && (libre || lista.length - tropa < 145))
     for (let k = 0; k < Math.min(2 + Math.floor(f * 6), Math.floor(j.racha / (t < 1800 ? 25 : 15))); k++)
@@ -858,8 +961,11 @@ export function paso(j, entrada) {
   if (j.version >= 2) evento(j, aparece, tropa);
   if (nuevo && t % 300 === 180) {
     const a = azar() * Math.PI * 2;
-    const extremos = t === 180 ? 1.5 : 3;
-    for (let k = -extremos; k <= extremos; k++) aparece(1, a + k * 0.23, 157);
+    // Cada ronda suma un perseguidor a la misma formación. El ángulo
+    // se reparte entre todos para dejar siempre una salida lateral.
+    const extremos = (t === 180 ? 1.5 : 3) + (j.version >= 8 ? Math.floor(t / 1800) / 2 : 0);
+    for (let k = -extremos; k <= extremos; k++)
+      aparece(1, a + k * (j.version >= 8 ? 0.85 / extremos : 0.23), 157);
   }
   if (asedio && reloj % 180 === 0) {
     if (reloj === 16200) mensaje(j, 'Asedio · Resiste un minuto', 90);
@@ -878,7 +984,7 @@ export function paso(j, entrada) {
   if (t % 1800 === 1350) aparece(3, azar() * 6.283, 140);
   if (t % 210 === 150) {
     const a = azar() * 6.283;
-    for (let i = 0; i < [3, 5, 6][m]; i++)
+    for (let i = 0; i < (j.version >= 8 && t < 450 ? [2, 3, 3] : [3, 5, 6])[m]; i++)
       zona(
         'riesgo',
         m === 1 ? punto(j, i * 1.571, i === 4 ? 0 : 55) : punto(j, a + i * 2.4, i * (m === 2 ? 14 : 36)),
@@ -892,7 +998,11 @@ export function paso(j, entrada) {
     if (piezas[3] === 3) for (let i = 0; i < 12; i++) tiro('chispa', j, i * 0.5236, 8, 26, 48, 12);
     if (!nuevo || t >= (j.proximaProteccion || 0)) {
       j.inv = Math.max(j.inv, item.eclipse ? 88 : 28);
-      j.proximaProteccion = t + j.inv + 15;
+      // La ofensiva se puede encadenar. Para encadenar inmunidad hay que
+      // alternar el poder con evasiones, incluso al recuperar carga sin pausa.
+      j.finProteccion = t + j.inv;
+      j.proximaProteccion =
+        j.finProteccion + 15 + (j.version >= 8 ? 3 * Math.min(10, Math.floor(t / 1800)) : 0);
     }
     if (piezas[11] >= 2) j.iman = t + 75;
     if (piezas[11] === 3) zona('negro', j, 145, 54);
@@ -907,7 +1017,7 @@ export function paso(j, entrada) {
     if (h === 4) for (let i = 0; i < 16; i++) zona('fision', punto(j, i * 0.393, 65), 65, 12 + 4 * i);
     if (h === 5) {
       zona('cruz', j, 175, 120);
-      j.escudo = 50;
+      j.escudo = j.version >= 8 ? Math.max(j.escudo, 50) : 50;
     }
     let rayos = 0;
     if (h === 6)
@@ -930,9 +1040,7 @@ export function paso(j, entrada) {
   if (--j.ataque <= 0 && objetivos.length) {
     const p = objetivos[0],
       a = angulo(j, p);
-    j.ataque = Math.round(
-      heroes[h][8] / (item.cadencia || 1) / (1 + cadencia * 0.16 + (item.s3 ? 0.1 : 0)),
-    );
+    j.ataque = Math.round(heroes[h][8] / (item.cadencia || 1) / (1 + cadencia * 0.16 + (item.s3 ? 0.1 : 0)));
     j.turnos++;
     j.disparo = t;
     if (item.s7 && j.turnos % 4 === 0) espiritu(j);
@@ -944,11 +1052,12 @@ export function paso(j, entrada) {
       for (let i = -2; i <= 2; i++) tiro('aguja', j, a + i * 0.25, 8, 30, 16, 8, 2);
     if (item.eco && j.turnos % 5 === 0) j.ataque = 1;
     j.ultimoGolpe = t;
+    j.anguloGolpe = a;
     if (h === 0) {
       let origen = j;
       const cadena = new Set();
       for (let i = 0; i < 4; i++) {
-        const e = primero(origen, cadena, i === 0 ? 230 : 110);
+        const e = i === 0 && objetivoUnico ? objetivoUnico : primero(origen, cadena, i === 0 ? 230 : 110);
         if (!e) break;
         cadena.add(e);
         fx('rayo', origen, 0, 8, e);
@@ -967,8 +1076,7 @@ export function paso(j, entrada) {
     }
     if (h === 3) {
       area(j, 53 + Math.min(35, j.racha * 2), 26, 'giro');
-      if (j.clones > t)
-        for (let i = 0; i < 3; i++) area(punto(j, i * 2.094 + t * 0.04, 65), 58, 28, 'giro');
+      if (j.clones > t) for (let i = 0; i < 3; i++) area(punto(j, i * 2.094 + t * 0.04, 65), 58, 28, 'giro');
     }
     if (h === 4)
       zona('mina', p, 72 * (1 + 0.18 * radioExtra + (item.s2 ? 0.12 : 0) + (item.era103 ? 0.9 : 0)), 13);
@@ -992,7 +1100,8 @@ export function paso(j, entrada) {
         );
       }
   }
-  if (h === 5 && t % 30 === 0 && cerca(j, 65).length) j.escudo = Math.min(50, j.escudo + 5);
+  if (h === 5 && t % 30 === 0 && (j.version < 8 || j.escudo < 50) && cerca(j, 65).length)
+    j.escudo = Math.min(50, j.escudo + 5);
   if (b[6] && t % 75 === 0) {
     area(j, 70 + 10 * b[6], 15 * b[6]);
     if (activa(j, fusiones[1]))
@@ -1014,7 +1123,7 @@ export function paso(j, entrada) {
     j.vida = Math.min(j.max, j.vida + 10);
     area(j, 115, 52);
   }
-  if (item.elixir && t % 150 === 0) j.vida = Math.min(j.max, j.vida + 3);
+  if (!(j.maldicion > t) && item.elixir && t % 150 === 0) j.vida = Math.min(j.max, j.vida + 3);
   if (item.fenix && t % 60 === 0) {
     const objetivo = primero(j);
     if (objetivo)
@@ -1047,6 +1156,7 @@ export function paso(j, entrada) {
           tiro('laser', origen, angulo(origen, blanco) + k * 0.18, 9, 28, 13 * fuerzaEmisor(j, 15), 9, 1);
     }
   }
+  if (j.fortuna || item.era112) jugarFortuna(j, area);
   if (item.potencia)
     tecnicas(j, dir, {
       orden,
@@ -1076,7 +1186,7 @@ export function paso(j, entrada) {
           Math.abs(-dx * Math.sin(z.a) + dy * Math.cos(z.a)) < 14 &&
           Math.abs(dx * Math.cos(z.a) + dy * Math.sin(z.a)) < 205
         )
-          sufrir(26 + (z.extra || 0));
+          sufrir(26 + (z.extra || 0) + (z.refuerzos || 0) * 2, 'corte');
         break;
       }
       case 'raices':
@@ -1105,7 +1215,10 @@ export function paso(j, entrada) {
             j.activacion = t;
           }
           fx('peligro', z, z.r, 12);
-          if (distancia(j, z) < z.r ** 2) sufrir(18 + (z.extra || 0));
+          if (distancia(j, z) < z.r ** 2) {
+            if (z.cerco) sufrir(Math.ceil(j.max * (0.12 + 0.08 * z.cerco)) + 8, 'cerco');
+            else sufrir(18 + (z.extra || 0), z.volcan ? 'volcan' : 'explosion');
+          }
         }
         break;
       case 'negro':
@@ -1175,32 +1288,43 @@ export function paso(j, entrada) {
       mensaje(j, '¡Furia! ' + guardianes[m]);
     }
     if (piezas[15] >= 2 && e.veneno > t) e.lento = t + 2;
+    // Atraviesan el margen de aparición deprisa, pero no ganan
+    // velocidad otra vez cuando el héroe se aleja.
+    if (e.aproxima && distancia(e, j) < 195 ** 2) e.aproxima = false;
+    const entradaRapida = e.aproxima ? 2.35 : 1;
     if (e.horda && t % 600 >= 480) {
       e.hp = 0;
       continue;
     }
     if (e.hielo > t) continue;
-    if (e.especie >= 10) guion(j, e, { tiro, zona, fx, aparece, punto, angulo, distancia, mover });
+    if (!e.horda && e.especie >= 10)
+      guion(j, e, { tiro, zona, fx, aparece, punto, angulo, distancia, mover });
     if ((e.especie >= 4 && e.especie < 10) || e.marca >= 0)
       especialista(j, e, { tiro, zona, fx, aparece, punto, angulo, distancia });
-    const a = angulo(e, j),
-      d = distancia(e, j);
+    const d = distancia(e, j);
     if (e.horda) {
       const fase = t % 600;
 
       // Escalonar la búsqueda de caminos sin omitir la colisión con el terreno.
-      if (e.guia === undefined || (t + Math.floor(e.id * 113)) % 5 === 0) e.guia = rumboEnemigo(j, e, a);
+      if (e.guia === undefined || (t + Math.floor(e.id * 113)) % 5 === 0)
+        e.guia = rumboEnemigo(j, e, angulo(e, j));
       const grupo = j.rejilla?.celdas.get(e.celda);
       const ocupacion = grupo?.length || 0;
       const huida = fase >= 360;
-      let dir = huida ? a + Math.PI : e.guia;
+      let dir = huida ? angulo(e, j) + Math.PI : e.guia;
       if (!huida && ocupacion > 4) {
         const otro = grupo[(e.indice + 1 + (t % 3)) % ocupacion];
         const dx = e.x - otro.x,
           dy = e.y - otro.y;
         if (dx * dx + dy * dy < 196) dir = Math.atan2(Math.sin(dir) + dy * 0.22, Math.cos(dir) + dx * 0.22);
       }
-      const v = huida ? 3.6 : e.v * (e.lento > t ? 0.7 : 1) * Math.min(1, 7 / Math.max(1, ocupacion));
+      // La infantería ligera emplea la misma navegación que la horda.
+      // Los alados zigzaguean y los corredores aceleran en el último tramo.
+      if (e.especie >= 10 && e.vuela && !huida) dir += 0.45 * Math.sin(t * 0.17 + e.id);
+      const carrera = e.especie >= 10 && !e.vuela && d < 90 ** 2 ? 1.26 : 1;
+      const v = huida
+        ? 3.6
+        : carrera * entradaRapida * e.v * (e.lento > t ? 0.7 : 1) * Math.min(1, 7 / Math.max(1, ocupacion));
       // La tropa no carga. Si avanza menos de tres unidades basta el
       // mismo barrido horizontal y vertical de mover, sin crear otro punto.
       if (libre && v <= 3) {
@@ -1213,6 +1337,7 @@ export function paso(j, entrada) {
       if (!huida && d < (e.radio + 5) ** 2) sufrir(8);
       continue;
     }
+    const a = angulo(e, j);
     let rumbo = rumboEnemigo(j, e, a);
     if (nuevo && e.especie === 0) {
       const fase = (t + Math.floor(e.id * 37)) % 135;
@@ -1257,7 +1382,7 @@ export function paso(j, entrada) {
         punto(
           e,
           (nuevo ? rumbo : a) + (e.tipo === 1 ? (nuevo ? 0.27 : 0.52) * Math.sin(t * 0.15 + e.id) : 0),
-          e.lento > t ? e.v * 0.7 : e.prisa > t ? e.v * 1.45 : e.v,
+          entradaRapida * (e.lento > t ? e.v * 0.7 : e.prisa > t ? e.v * 1.45 : e.v),
         ),
       );
     if (!(e.especie >= 4) && e.tipo === 2 && (t + Math.floor(e.id)) % 90 === 0) {
@@ -1308,6 +1433,7 @@ export function paso(j, entrada) {
             ? 32
             : 26
           : (niveles[e.rango]?.contacto ?? (nuevo ? 16 : 13)) + (e.carrera ? 5 : 0),
+        e.carrera ? 'carga' : 'contacto',
       );
   }
   for (const p of j.tiros) {
@@ -1315,16 +1441,9 @@ export function paso(j, entrada) {
     p.d--;
     if (p.tipo === 'mal' && p.forma) {
       const edad = 95 - p.d;
-      if (p.forma === 'curva') p.a += p.giro;
-      if (p.forma === 'onda') p.a = p.origen + Math.sin(edad * 0.21) * p.giro * 9;
-      if (p.forma === 'retorno' && edad === p.cambio) p.a += Math.PI;
-      if (p.forma === 'busca' && edad < p.cambio) {
-        const giro = angulo(p, j) - p.a;
-        p.a += Math.max(-0.041, Math.min(0.041, Math.atan2(Math.sin(giro), Math.cos(giro))));
-      }
+      p.a = trayectoria(p, j, edad);
       if (p.forma === 'divide' && edad === p.cambio) {
-        for (let k = 0; k < p.fragmentos; k++)
-          tiro('mal', p, p.a + (k - (p.fragmentos - 1) / 2) * p.apertura, 2.65, 52, p.n, 6);
+        for (let k = 0; k < p.fragmentos; k++) tiro('mal', p, abanico(p, k), esquirla.v, 52, p.n, esquirla.r);
         p.d = 0;
         fx('peligro', p, 13, 7);
         continue;
@@ -1351,7 +1470,7 @@ export function paso(j, entrada) {
         continue;
       }
       if (distancia(j, p) < p.r * p.r) {
-        sufrir(p.n);
+        sufrir(p.n, p.salva ? 'salva' : 'proyectil');
         p.d = 0;
       }
     } else
@@ -1377,7 +1496,8 @@ export function paso(j, entrada) {
   for (const p of explosiones) area(p, p === j ? 85 : 48, 25, 'fuego');
   j.tiros = j.tiros.filter((p) => p.d > 0);
   j.enemigos = lista.filter(
-    (e) => e.hp > 0 && (!nuevo || e.tipo === 3 || e.mini || distancia(e, j) < 640 ** 2),
+    (e) =>
+      e.hp > 0 && (!nuevo || e.tipo === 3 || e.mini || distancia(e, j) < (j.version >= 8 ? 1050 : 640) ** 2),
   );
   j.gemas = j.gemas.filter((g) => {
     const d = distancia(g, j);
@@ -1390,9 +1510,9 @@ export function paso(j, entrada) {
         j.mediaXP %= 2;
       }
       if (item.era48 && j.gemasTotales % 8 === 0) j.cuervo = true;
-      if (item.era70 && j.gemasTotales % 20 === 0) {
+      if (item.era70 && (j.version >= 8 ? crecimiento(j, 'laurel', 20) : j.gemasTotales % 20 === 0)) {
         j.max += 4;
-        j.vida += 4;
+        if (!(j.maldicion > t)) j.vida += 4;
       }
       if (item.prisma && j.gemasTotales % 15 === 0) j.prismas = true;
       if (infinito && b[5] > 14) {
@@ -1424,41 +1544,64 @@ export function paso(j, entrada) {
         95,
       );
   }
-  if (j.vida <= 0 && item.era29 && !j.anj) {
+  // Desde v8 la resurrección es una carga compartida entre todas las fuentes.
+  const puedeRevivir = j.version < 8 || !j.resurreccion;
+  if (j.vida <= 0 && puedeRevivir && item.era110) {
+    j.resurreccion = t;
+    j.euridice = t;
+    j.vida = j.max;
+    j.inv = 90;
+    j.tiros = j.tiros.filter((p) => p.tipo !== 'mal');
+    for (const e of j.enemigos) e.hielo = Math.max(e.hielo || 0, t + 90);
+    fx('poder', j, 180, 26);
+    return;
+  }
+  if (j.vida <= 0 && puedeRevivir && item.era29 && !j.anj) {
     j.anj = true;
+    j.resurreccion = t;
     j.vida = Math.ceil(j.max * 0.8);
     j.carga = 100;
     j.inv = 90;
     fx('poder', j, 144, 21);
   }
-  if (j.vida <= 0 && !j.revivio && activa(j, fusiones[5])) {
+  if (j.vida <= 0 && puedeRevivir && !j.revivio && activa(j, fusiones[5])) {
     j.revivio = true;
+    j.resurreccion = t;
     j.vida = Math.ceil(j.max / 2);
     j.inv = 75;
     fx('poder', j, 140, 25);
   }
-  if (j.vida <= 0 && !j.sombra && piezas[5] === 3) {
+  if (j.vida <= 0 && puedeRevivir && !j.sombra && piezas[5] === 3) {
     j.sombra = true;
+    j.resurreccion = t;
     j.vida = j.max;
     j.inv = 90;
     fx('poder', j, 140, 25);
   }
   if (j.vida <= 0 || (!nuevo && t === turnoFinal)) j.fin = true;
-  else if (j.xp >= j.meta && (!nuevo || j.t - (j.ultimaEleccion ?? -150) >= 120)) {
+  else if (
+    j.xp >= j.meta &&
+    (!nuevo || j.t - (j.ultimaEleccion ?? (j.version >= 8 ? 0 : -150)) >= intervaloNivel(j))
+  ) {
     j.xp -= j.meta;
     j.nivel++;
     if (item.era24 && j.nivel % 5 === 0) j.dados = Math.min(5, j.dados + 1);
     if (item.era26) j.carga = 100;
-    j.vida = Math.min(j.max, j.vida + (item.era26 ? 20 : 0) + (item.era45 ? 7 : 0));
+    j.vida = Math.min(
+      j.max,
+      j.vida + (j.version >= 8 && j.nivel <= 8 ? 7 : 0) + (item.era26 ? 20 : 0) + (item.era45 ? 7 : 0),
+    );
     j.escudo = Math.min(60, j.escudo + (item.era73 ? 50 : 0) + (item.era96 ? 5 : 0));
-    j.meta = infinito
-      ? metaNivel(j.nivel)
-      : 3 + j.nivel * 3 + Math.floor(Math.max(0, j.nivel - 7) ** 2 * 0.49);
+    j.meta =
+      j.version >= 8
+        ? costeNivel(j.nivel)
+        : infinito
+          ? metaNivel(j.nivel)
+          : 3 + j.nivel * 3 + Math.floor(Math.max(0, j.nivel - 7) ** 2 * 0.49);
     const bolsa = mejoras
       .map((_, i) => i)
       .filter(
-        (i) =>
-          infinito || ((nuevo || i < 12) && b[i] < [9, 7, 5, 4, 6, 4, 5, 5, 6, 4, 5, 5, 4, 5, 4, 3][i]),
+        (i) => infinito || ((nuevo || i < 12) && b[i] < [9, 7, 5, 4, 6, 4, 5, 5, 6, 4, 5, 5, 4, 5, 4, 3][i]),
       );
     if (bolsa.length >= (nuevo ? 1 : 3))
       j.opciones = Array.from(
