@@ -87,6 +87,7 @@
         /* Frente a algo cerrado, o a un ronin en guardia, espera; así mide también al que llega tarde. */
         if (m.tapado(est) || a && a.espera) en.ax = en.az = 0;
       }
+      if (est.reglas && est.reglas.robot) est.reglas.robot(est, en, m);   // lo que sabe hacer quien juega en esa zona de «Sin fin»
       return en;
     };
     /* Con la maza el golpe sale tarde: se lanza cuando el rival va a estar a mano. */

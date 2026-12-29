@@ -40,7 +40,7 @@
   /* Cae y sale volando hacia (dx, dz); los que estaban detrás, al suelo. */
   function mata(e, i, dx, dz, u) {
     const v = e.malos[i], x = v.x, y = v.y, z = v.z;
-    e.impacto = [dx, dz]; u.corta(e, i, MAZAZO); e.congela = M.congela;
+    e.impacto = [dx, dz]; if (!u.corta(e, i, MAZAZO)) return; e.congela = M.congela;
     for (let k = 0; k < e.malos.length; k++) {
       const m = e.malos[k]; if (!m.vivo || m.lanzado || abs(m.y - y) > 1.4) continue;
       const X = m.x - x, Z = m.z - z, a = X * dx + Z * dz, l = abs(X * dz - Z * dx);

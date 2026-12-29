@@ -11,13 +11,14 @@ const suave = (a, b, k) => a + (b - a) * k, lim = (x, a, b) => Math.max(a, Math.
 const LEJOS = { alta: 11, media: 5.5, baja: 0 };
 
 export function crea(ctx) {
-  const { escena, trazado: T } = ctx, D = ctx.destellos = destellos.crea(ctx), ilumina = luces(ctx), tipos = [...new Set(T.malos.map(m => m.tipo))];
+  const { escena, trazado: T } = ctx, D = ctx.destellos = destellos.crea(ctx), ilumina = luces(ctx), tipos = [...new Set(T.malos.filter(m => !m.propio).map(m => m.tipo))];   // los de una zona los dibuja su módulo (zonas/<id>.js)
   let L = [], lejos = LEJOS[ctx.calidad] ?? 8, reloj = 0, muerte = 0, delata = null, choque = null, listos = false, tibio = false;
   const p = V(), q = V(), r = V(), codo = V(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4();
 
   const listo = Promise.all(tipos.map(t => trae(ctx, t))).then(ms => {
     const de = Object.fromEntries(tipos.map((t, i) => [t, ms[i]]));
     L = T.malos.map((m, i) => {
+      if (m.propio) return null;
       const M = de[m.tipo], mat = material(ctx, M), malla = new THREE.Mesh(M.cerca, mat); malla.frustumCulled = true; malla.rotation.order = 'YXZ'; malla.visible = false; escena.add(malla);
       return { M, malla, mat, u: mat.userData.u, P: new Pose(M.huesos), i, tipo: m.tipo, apu: 0, ap: 0, susto: 0, culata: 0, paso: i * 1.7, x: m.x, z: m.z, v: 0, vl: 0, alza: 0, abre: 0, golpe: 0, est: '', t: 0, salto: 0, agacha: 0, boca: 0, ve: 0, visto: false, va: 1, cub: 0, vuelco: 0, ron: m.tipo === 'ronin' ? ronin.memoria() : null };
     }); listos = true; ctx.rivales = L;
@@ -177,7 +178,7 @@ export function crea(ctx) {
 
   return {
     listo,
-    reinicia() { for (const c of L) c.visto = false; muerte = 0; choque = null; D.limpia(); },
+    reinicia() { for (const c of L) if (c) c.visto = false; muerte = 0; choque = null; D.limpia(); },
     evento(ev, est) {
       if (ev[0] === 'llega') { const c = L[ev[1]]; if (c) c.visto = false; return; }          // en «Sin fin» un puesto vuelve con otro rival en otra parte
       const [k, i, x, y, z] = ev, c = L[i];
@@ -194,17 +195,17 @@ export function crea(ctx) {
       else if (k === 'chispa') D.chispas(i, x, y, 14, { v: 5, piso: x - 3 });
       else if (k === 'devuelve' || k === 'desvia') D.chispas(i, x, y, k === 'devuelve' ? 34 : 18, { v: 8, tono: 1, piso: est.y });
       else if (k === 'muere') { muerte = .32; delata = ev[1] === 'bala' && est.tiro ? [...est.tiro, est.x, est.y + 1, est.z] : null; }
-      else if (k === 'revive') { muerte = 0; for (const q0 of L) q0.visto = false; }
+      else if (k === 'revive') { muerte = 0; for (const q0 of L) if (q0) q0.visto = false; }
     },
     cuadro, calidad(q) { lejos = LEJOS[q] ?? 8; },
     /* Un rival de cada tipo delante de la cámara, y un poco de cada destello. */
     calienta(si) {
       tibio = si;
-      if (!si) { for (const c of L) c.malla.visible = false; return; }
+      if (!si) { for (const c of L) if (c) c.malla.visible = false; return; }
       const v = new Set(), d = ctx.camara.getWorldDirection(V()), o = ctx.camara.position;
-      for (const c of L) if (!v.has(c.tipo)) { v.add(c.tipo); c.malla.visible = true; c.malla.position.copy(o).addScaledVector(d, 4 + v.size); c.malla.position.y = o.y - 1.2; c.malla.geometry = v.size % 2 ? c.M.cerca : c.M.lejos; c.P.quieta(); c.P.todo(); c.P.vuelca(c.u); ilumina(c.u, o.x, o.y, o.z); }
+      for (const c of L) if (c && !v.has(c.tipo)) { v.add(c.tipo); c.malla.visible = true; c.malla.position.copy(o).addScaledVector(d, 4 + v.size); c.malla.position.y = o.y - 1.2; c.malla.geometry = v.size % 2 ? c.M.cerca : c.M.lejos; c.P.quieta(); c.P.todo(); c.P.vuelca(c.u); ilumina(c.u, o.x, o.y, o.z); }
       const x = o.x + d.x * 3, y = o.y, z = o.z + d.z * 3; D.hilo(x, y, z, x + .2, y, z, .01, .1, .1, .1); D.brillo(x, y, z, .2, .1, .1, .1); D.sombra(x, y - 1, z, .5);
     },
-    suelta() { for (const c of L) { escena.remove(c.malla); c.mat.dispose(); } D.suelta(); },
+    suelta() { for (const c of L) if (c) { escena.remove(c.malla); c.mat.dispose(); } D.suelta(); },
   };
 }

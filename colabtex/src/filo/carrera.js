@@ -20,7 +20,7 @@ const DA = { corta: 1, abre: 1, rebota: 1, blanco: 1, choca: 1 };
 const quieta = e => !e.ax && !e.az && !R.BOTONES.some(b => e[b]);
 
 export function crea({ nivel, opciones }) {
-  const g = R.graba(), info = nivelFilo(nivel), club = typeof window !== "undefined" ? window.Club : null;
+  const info = nivelFilo(nivel), largo = !!(info && info.infinito), PASOS = largo ? R.MAX_SINFIN : R.MAX_PASOS, TEXTO = largo ? R.TEXTO_SINFIN - 2000 : TEXTO_MAX, g = R.graba(PASOS), club = typeof window !== "undefined" ? window.Club : null;
   const cuenta = (typeof location !== "undefined" && new URLSearchParams(location.search).get("cuenta")) || "local";
   let o = opciones && opciones.poder ? { poder: opciones.poder } : {}, tope = null;
   let puntos, cortes, devueltas, tiros, aciertos, tiroT, partio, cerrada, t0, a, w, pa, pw, corre = false;   // a y w: lo jugado sin pausas en cada reloj
@@ -32,10 +32,10 @@ export function crea({ nivel, opciones }) {
   reinicia();
   /* «Sin fin»: compiten los metros y siempre termina igual, sin vidas. */
   function finInfinito(est) {
-    const prueba = arma(), x = est.inf, metros = Math.floor(x.metros), vale = tope ? tope.metros : metros, tranquilo = !!est.op.tranquilo, compite = !tranquilo && !est.op.inmune && vale > 0;
-    const m = est.op.inmune ? { record: false, antes: 0 } : marcas().anotaMetros(nivel, compite ? vale : 0);
+    const ensayo = !!(est.op.desde || est.op.arma), prueba = arma(), x = est.inf, metros = Math.floor(x.metros), vale = tope ? tope.metros : metros, tranquilo = !!est.op.tranquilo, compite = !tranquilo && !est.op.inmune && !ensayo && vale > 0;
+    const m = est.op.inmune || ensayo ? { record: false, antes: 0 } : marcas().anotaMetros(nivel, compite ? vale : 0);
     if (compite && club && club.result) club.result({ categoria: categoriaFilo(nivel), puntos: vale, tiempo: R.msDe(prueba.n) }, prueba);
-    return { infinito: true, ms: motor.tiempo(est), metros, vale, record: m.record, antes: m.antes, tranquilo, tramos: x.n, limpios: x.limpios, bajas: x.bajas, devueltas, muertes: est.muertes };
+    return { infinito: true, ms: motor.tiempo(est), metros, vale, record: m.record, antes: m.antes, tranquilo, ensayo, zona: x.zona, tramos: x.n, limpios: x.limpios, bajas: x.bajas, devueltas, muertes: est.muertes };
   }
 
   return {
@@ -49,7 +49,7 @@ export function crea({ nivel, opciones }) {
     evento(ev, est) {
       /* «Sin fin» puede durar más de lo que cabe en una prueba: se guarda lo que iba
          justo antes de llenarla. Los metros solo suben, así que esa parte vale. */
-      if (est.inf && !tope && (g.n >= R.MAX_PASOS - 2 || g.largo > TEXTO_MAX - 400)) { suma(); tope = { n: g.n, j: g.texto(), metros: Math.floor(est.inf.metros), r: Date.now() - t0, a: Math.round(a), w: Math.round(w) }; }
+      if (est.inf && !tope && (g.n >= PASOS - 2 || g.largo > TEXTO - 400)) { suma(); tope = { n: g.n, j: g.texto(), metros: Math.floor(est.inf.metros), r: Date.now() - t0, a: Math.round(a), w: Math.round(w) }; }
       // Puntería: un tiro acierta si en su mismo paso le da a algo que no es un muro.
       if (tiroT === est.t && DA[ev[0]] && (ev[0] !== "corta" || ev[2] === -3)) { aciertos++; tiroT = -1; }
       if (ev[0] === "corta") cortes++;
@@ -65,7 +65,7 @@ export function crea({ nivel, opciones }) {
       if (cerrada) return null;
       cerrada = true; suma(); corre = false;
       if (est.inf) return finInfinito(est);
-      const ms = motor.tiempo(est), prueba = arma(), larga = prueba.n > R.MAX_PASOS || prueba.j.length > TEXTO_MAX;
+      const ms = motor.tiempo(est), prueba = arma(), larga = prueba.n > PASOS || prueba.j.length > TEXTO;
       const tranquilo = !!est.op.tranquilo, compite = !tranquilo && !larga && !est.op.inmune && !(info && info.enObra);
       const previos = marcas().de(nivel).p.slice();
       const m = est.op.inmune ? { record: false, antes: 0 } : marcas().anota(nivel, ms, puntos, !compite);
