@@ -68,6 +68,9 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
   ]).then(() => {});
   /* Los sonidos de la pistola y de la maza solo los baja un nivel que las usa. */
   const pideTira = (n, T) => { if (deco) tiras[n] ||= Promise.all([listo, baja(n)]).then(([, b]) => { efectos = { ...efectos, ...corta(b, T) }; }).catch(e => { tiras[n] = null; calla(e); }); };
+  /* «Sin fin»: lo que suena distinto en una zona (`audio` de su ficha, ZONAS.md). */
+  let ficha = null; const lazosZ = new Set();
+  const cancionDe = a => ficha?.cancion && CANCIONES[ficha.cancion] ? ficha.cancion : DE_ARMA[a];
   const capasDe = n => guardada && guardada.n === n ? guardada.p : Promise.all(CAPAS.map(c => baja(n + '-' + c)));
   /* La canción del arma que viene se baja antes, para que entre justo al cruzar el arco. */
   function anticipa(n) { if (!deco || !n || n === cancion || guardada?.n === n) return; const p = capasDe(n); p.catch(() => { if (guardada?.p === p) guardada = null; }); guardada = { n, p }; }
@@ -278,10 +281,12 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     terremoto() { toca('grieta', { eco: .45 }); agacha(.8, .5); calor += .3; },
     grieta() {},                                  // ya se oyó correr
     // --- «Sin fin» ---
-    arma(est, a) { ponArma(a); toca('arco', { eco: .3, g: 1.1 }); sacada = -9; saca(1, .1); pideCancion(DE_ARMA[a]); },
+    arma(est, a) { ponArma(a); toca('arco', { eco: .3, g: 1.1 }); sacada = -9; saca(1, .1); pideCancion(cancionDe(a)); },
     brasa() { toca('brasa', { eco: .3, tono: nota() }); },
     vida() { toca('vida', { eco: .45, tono: nota() }); agacha(.6, .6); },
-    tramo(est) { corte = 0; const g = est.inf, q = g.armas[Math.floor((g.n + 2) / 3)]; if (q) anticipa(DE_ARMA[q]); },
+    tramo(est) { corte = 0; const g = est.inf, q = g.armas[Math.floor((g.n + 2) / 3)]; if (q) anticipa(cancionDe(q)); },
+    zona(est) { ponMuerto(false); ponLento(false); corte = 0; toca('fin', { eco: .5, fijo: true, tono: nota(), g: .8 }); pideCancion(cancionDe(est.arma)); },
+    tapa(est, i, como) { toca('bloquea', { de: enMalo(est, i), est, g: .9, tono: 1.1, eco: .2 }); agacha(.2, .06); },   // un rival de zona paró el golpe
     llega() {}, va() {},                          // los rivales que entran y salen de lejos no suenan
     // --- la pistola ---
     tiro(est, n, quedan) { sueltaCambio(); varia('tiro', 4, { g: .8, pan: .06, eco: .26 }); if (quedan === 0) toca('carro', { cuando: .045, g: 1.3, pan: .1 }); agacha(.35, .05); calor += .03; },
@@ -350,11 +355,17 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       lleva(N.musF.frequency, e === 'pausa' ? 480 : e === 'portada' || e === 'carga' ? 1500 : 20000, .15);
     },
     reinicia(est) {
-      corte = 0; if (infinito && est?.arma) { ponArma(est.arma); pideCancion(DE_ARMA[est.arma]); }
+      corte = 0; if (infinito && est?.arma) { ponArma(est.arma); pideCancion(cancionDe(est.arma)); }
       calor = 0; ardido = 0; corriendo = 0; if (!A) return;
       for (const s of [...vivas]) calma(s, .015); avisos.clear(); piezas.clear(); cambio = []; vuelo = null; ponMuerto(false); ponLento(false);
       if (estado === 'juega') { toca('revive', { fijo: true, eco: .15 }); saca(.5, .12); }
     },
+    /* La zona que empieza (o la que viene, con `solo`: nada más baja lo suyo). */
+    zona(z, solo) { const a = z?.audio || null; if (a?.efectos) pideTira(a.archivo, a.efectos); if (solo) return; if (ficha) for (const n of lazosZ) if (N?.lazos[n]) lleva(N.lazos[n].gain, 0, .3); ficha = a; },
+    /* Para los módulos de zona: un efecto suelto (mismas opciones que `toca`) y
+       un lazo de su tira, al que solo se le mueve el volumen y la velocidad. */
+    efecto(n, o) { return A ? toca(n, o) : null; }, calma,
+    lazo(n, v, rate = 1, t = .06) { if (!A || !efectos?.[n]) return; if (!N.lazos[n]) { if (v <= 0) return; const g = gana(0, N.fx), s = fuente(efectos[n], g, true); s.start(); N.lazos[n] = g; N[n] = s; lazosZ.add(n); } lleva(N.lazos[n].gain, estado === 'juega' ? v : 0, t); lleva(N[n].playbackRate, rate * (lento ? .5 : 1), t); },
     evento(ev, est) { if (A && S[ev[0]]) S[ev[0]](est, ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]); },
     /* Un sonido del menú: 'pasa', 'elige', 'medalla'. */
     toca(n) { if (A) toca(n, { fijo: true, eco: .1, tono: nota() }); },
@@ -387,7 +398,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       lleva(N.amb.gain, juega ? .5 : estado === 'pausa' ? .4 : .9, .3);
       const L = N.lazos;
       {
-        if (L.lluvia) lleva(L.lluvia.gain, .34 * (1 - .62 * cubierto)); if (L.techo) lleva(L.techo.gain, .21 * cubierto); if (L.ciudad) lleva(L.ciudad.gain, .75);
+        if (L.lluvia) lleva(L.lluvia.gain, .34 * (1 - .62 * cubierto) * (ficha?.lluvia ?? 1)); if (L.techo) lleva(L.techo.gain, .21 * cubierto * (ficha?.lluvia ?? 1)); if (L.ciudad) lleva(L.ciudad.gain, .75);
         if (L.hondo) lleva(L.hondo.gain, lento ? .55 : 0, lento ? .16 : .06);
         if (L.roce) { const d = juega && est.desl && est.suelo !== false && !est.muerto; lleva(L.roce.gain, d ? .24 + .34 * acota(v / 16) : 0, d ? .03 : .05); lleva(N.roce.playbackRate, (.7 + .4 * acota(v / 16)) * (lento ? .5 : 1)); }
         // la punta de la espada: en el piso al deslizarse, y en el muro de la derecha (no mientras corta)

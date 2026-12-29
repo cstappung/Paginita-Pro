@@ -13,25 +13,7 @@
      (cierres.js), con fachadas a los dos lados. `barril`: dónde va un bidón.
    Si cambia una caja hay que volver a calcular la luz (filo3d/LEEME.md). */
 'use strict';
-const HUECO = 5;
-const crea = require('./piezas.js');
-const arma = [];
-/* fondo: hasta dónde se cae antes de morir. desde: con cuántos tramos ya
-   terminados puede salir. */
-const tramo = (id, nombre, L, sale, desde, haz) => {
-  const p = crea(), sitios = [], cierres = []; let barril;
-  p.sitio = (x, y, z, t, mas) => sitios.push({ x, y, z, t, ...mas });
-  p.cierre = (x, y, z, k) => cierres.push({ x, y, z, k });
-  p.barril = (x, y, z) => { barril = { x, y, z }; };
-  haz(p); const T = p.arma({});
-  let y0 = 0; for (const c of T.cajas) if (c[6].papel === 'piso' && c[4] < y0) y0 = c[4];
-  arma.push({ id, nombre, L, sale, desde, cajas: T.cajas, ruta: T.ruta, sitios, cierres, barril, fondo: y0 - 10 });
-};
-/* costados de una azotea de media anchura `a`: qué lados llevan fachada */
-const costados = (p, a, z0, z1, izq, der, y = 0) => {
-  if (izq) p.lado(-a - 3.3, z0, -a - 0.1, z1, y - 9, y + izq);
-  if (der) p.lado(a + 0.1, z0, a + 3.3, z1, y - 9, y + der);
-};
+const { tramo, costados, lista: arma } = require('../zonas/escribe.js')(), HUECO = 5;
 
 tramo('callejon', 'El callejón', 84, [0, 0], 0, p => {
   p.techo(-5, 0, 5, -36, 0); costados(p, 5, -0.2, -17, 7.6, 5.2); costados(p, 5, -17.4, -36, 5.4, 3.1);
