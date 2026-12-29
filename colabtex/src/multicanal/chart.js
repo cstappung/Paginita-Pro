@@ -11,6 +11,9 @@ function ticks(max) {
   return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step);
 }
 
+/** La cifra de un día; «≈» si es una estimación. */
+const about = (s, i) => (s.est?.[i] && s.values[i] ? '≈ ' : '') + numFull(s.values[i]);
+
 /** Líneas de vistas diarias, una por plataforma, con lectura al pasar el mouse o con las flechas. */
 export function lineChart({ dates, series }) {
   const plot = h('div.plot');
@@ -35,9 +38,13 @@ export function lineChart({ dates, series }) {
       root.append(label);
     });
     for (const s of series) {
-      let path = '';
-      s.values.forEach((v, i) => { if (v != null) path += `${i && s.values[i - 1] != null ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; });
-      root.append(svg('path', { class: `line c-${s.platform}`, d: path }));
+      // El tramo que llega a un día estimado, o que sale de él, va punteado.
+      const paths = { line: '', 'line.est': '' };
+      s.values.forEach((v, i) => {
+        if (!i || v == null || s.values[i - 1] == null) return;
+        paths[s.est?.[i] || s.est?.[i - 1] ? 'line.est' : 'line'] += `M${x(i - 1).toFixed(1)} ${y(s.values[i - 1]).toFixed(1)}L${x(i).toFixed(1)} ${y(v).toFixed(1)}`;
+      });
+      for (const [cls, d] of Object.entries(paths)) if (d) root.append(svg('path', { class: `${cls.replace('.', ' ')} c-${s.platform}`, d }));
       s.values.forEach((v, i) => { if (v != null && s.values[i - 1] == null && s.values[i + 1] == null) root.append(svg('circle', { class: `dot c-${s.platform}`, r: 4, cx: x(i), cy: y(v) })); });
     }
     const focus = svg('g');
@@ -49,7 +56,7 @@ export function lineChart({ dates, series }) {
       if (i == null) return;
       focus.append(svg('line', { class: 'cross', x1: x(i), x2: x(i), y1: M.top, y2: HEIGHT - M.bottom }));
       for (const s of series) if (s.values[i] != null) focus.append(svg('circle', { class: `dot c-${s.platform}`, r: 5, cx: x(i), cy: y(s.values[i]) }));
-      tip.replaceChildren(h('span.muted', dateShort(dates[i])), ...series.map((s) => h(`div.c-${s.platform}`, h('i'), h('b', numFull(s.values[i])), h('span.muted', PLATFORM[s.platform]))));
+      tip.replaceChildren(h('span.muted', dateShort(dates[i])), ...series.map((s) => h(`div.c-${s.platform}`, h('i'), h('b', about(s, i)), h('span.muted', PLATFORM[s.platform]))));
       const w = tip.offsetWidth;
       tip.style.left = `${x(i) + 14 + w > width ? x(i) - w - 14 : x(i) + 14}px`;
     };
@@ -72,5 +79,5 @@ export function lineChart({ dates, series }) {
   new ResizeObserver(() => { if (plot.clientWidth !== last) { last = plot.clientWidth; draw(); } }).observe(plot);
   return h('div.stack.tight', plot, h('details', h('summary', 'Ver como tabla'), h('div.scroll', { tabIndex: 0 }, h('table',
     h('thead', h('tr', h('th', 'Día'), series.map((s) => h('th.num', PLATFORM[s.platform])))),
-    h('tbody', dates.map((d, i) => h('tr', h('td', dateShort(d)), series.map((s) => h('td.num', numFull(s.values[i]))))).reverse())))));
+    h('tbody', dates.map((d, i) => h('tr', h('td', dateShort(d)), series.map((s) => h('td.num', about(s, i))))).reverse())))));
 }

@@ -46,7 +46,8 @@ export async function sync(channel) {
   } while (cursor && videos.length < 1000);
 
   const sum = (key) => videos.reduce((n, v) => n + (v[key] ?? 0), 0);
-  await recordSnapshot(channel.id, day(), { views: sum('view_count'), interactions: sum('like_count') + sum('comment_count') + sum('share_count'), followers: u.follower_count ?? null });
+  await recordSnapshot(channel.id, day(), { views: sum('view_count'), interactions: sum('like_count') + sum('comment_count') + sum('share_count'), followers: u.follower_count ?? null },
+    videos.map((v) => ({ publishedAt: v.create_time * 1000, views: v.view_count, interactions: (v.like_count ?? 0) + (v.comment_count ?? 0) + (v.share_count ?? 0) })));
   await saveVideos(channel.id, videos.slice(0, 50).map((v) => ({
     id: v.id, title: v.title || v.video_description, url: v.share_url, thumb: v.cover_image_url, publishedAt: v.create_time * 1000,
     views: v.view_count, likes: v.like_count, comments: v.comment_count,

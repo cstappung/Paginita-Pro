@@ -51,6 +51,21 @@ function change(m, days) {
   return h('span.small', h(`span.${pct > 0 ? 'up' : pct < 0 ? 'down' : 'muted'}`, pct > 0 ? `▲ ${pct} %` : pct < 0 ? `▼ ${-pct} %` : 'Sin cambios'), h('span.muted', ` vs. ${days} días antes`));
 }
 
+/** Qué parte del gráfico es una estimación y por qué: cada red entrega algo distinto. */
+function notes(d) {
+  const est = Object.fromEntries(d.series.map((s) => [s.platform, s.est.some((e, i) => e && s.values[i] != null)]));
+  return [
+    est.youtube && 'YouTube entrega las vistas por día con 2 o 3 días de atraso. Las más recientes son una estimación y se corrigen solas.',
+    ...Object.entries(d.since).map(([p, day]) => `${PLATFORM[p]} no entrega el historial de vistas por día: las contamos desde el ${dateShort(day)}.${est[p] ? ' Antes de esa fecha estimamos con los videos recientes.' : ''}`),
+    Object.values(est).some(Boolean) && 'La línea punteada marca lo estimado.',
+  ].filter(Boolean).map((t) => h('p.muted.small', t));
+}
+const missing = (v, show) => (v == null ? h('span.muted.small', 'Sin dato') : show(v));
+const videoRow = (v) => h('div.item',
+  v.thumb ? h('img.thumb', { src: v.thumb, alt: '', referrerPolicy: 'no-referrer', loading: 'lazy' }) : h('span.thumb', icon(v.platform, 18)),
+  h('div.grow', v.url ? h('a', { href: v.url, target: '_blank', rel: 'noreferrer', translate: 'no' }, v.title || 'Sin título') : h('span', { translate: 'no' }, v.title || 'Sin título'), h('div', { translate: 'no' }, platformLabel(v.platform, v.channel)), v.published_at && h('div.muted.small', dateTime(v.published_at))),
+  h('div.num', h('div', v.views == null ? 'Sin dato' : `${num(v.views)} vistas`), v.likes != null && h('div.muted.small', `${num(v.likes)} me gusta`)));
+
 function dashboard(d) {
   if (!d.channels.length) return h('section.card.empty', h('h2', 'No hay canales con estos filtros'), h('p.muted', 'Prueba con otra marca u otra plataforma.'));
   const tile = (label, value, foot) => h('div.tile', h('div.muted.small', label), h('div.v', num(value)), foot);
@@ -62,22 +77,29 @@ function dashboard(d) {
       tile('Vistas', d.views.value, change(d.views, d.days)), tile('Interacciones', d.interactions.value, change(d.interactions, d.days)),
       tile('Videos publicados', d.publishedCount, h('span.muted.small', `Últimos ${d.days} días`))),
     h('section.card', h('header', h('h2', 'Vistas por día'), d.series.length > 1 ? h('div.legend', d.series.map((s) => h(`span.c-${s.platform}`, h('i'), PLATFORM[s.platform]))) : d.series[0] && platformLabel(d.series[0].platform)),
-      d.series.length ? lineChart(d) : h('p.muted', 'Todavía no hay vistas diarias. TikTok no entrega historial: empieza a contar desde el día después de conectar la cuenta.')),
+      d.series.length ? lineChart(d) : h('p.muted', 'Todavía no hay vistas por día. Pulsa «Actualizar datos» para leerlas ahora.'), notes(d)),
     h('section.card', h('header', h('h2', 'Rendimiento por canal'), h('span.muted.small', `${dateShort(d.from)} al ${dateShort(d.to)}`)),
       h('div.tablewrap', h('table', h('thead', h('tr', h('th', 'Canal'), h('th', 'Vistas'), h('th.num', 'Seguidores'), h('th.num', 'Nuevos'), h('th.num.hide-s', 'Interacciones'))),
         h('tbody', d.channels.map((c) => {
           const bar = h('i'); bar.style.width = `${((c.views ?? 0) / max) * 100}%`;
-          return h('tr', h('td', who(c), c.last_error && h('p.err-t', { translate: 'no' }, c.last_error)), h('td', h(`div.bar.c-${c.platform}`, h('span', c.views != null && bar), h('b', num(c.views)))), h('td.num', num(c.followers)), h('td.num', signed(c.followersDelta)), h('td.num.hide-s', num(c.interactions)));
+          return h('tr', h('td', who(c), c.last_error && h('p.err-t', { translate: 'no' }, c.last_error)), h('td', h(`div.bar.c-${c.platform}`, h('span', c.views != null && bar), h('b', missing(c.views, num)))), h('td.num', missing(c.followers, num)), h('td.num', missing(c.followersDelta, signed)), h('td.num.hide-s', missing(c.interactions, num)));
         }))))),
     h('section.card', h('header', h('h2', 'Videos más vistos'), h('span.muted.small', `Publicados en los últimos ${d.days} días`)),
-      d.videos.length ? h('div.videos', d.videos.map((v) => h('div.item',
-        v.thumb ? h('img.thumb', { src: v.thumb, alt: '', referrerPolicy: 'no-referrer', loading: 'lazy' }) : h('span.thumb', icon(v.platform, 18)),
-        h('div.grow', v.url ? h('a', { href: v.url, target: '_blank', rel: 'noreferrer', translate: 'no' }, v.title || 'Sin título') : h('span', { translate: 'no' }, v.title || 'Sin título'), h('div', { translate: 'no' }, platformLabel(v.platform, v.channel))),
-        h('div.num', h('div', v.views == null ? 'Sin dato' : `${num(v.views)} vistas`), h('div.muted.small', `${num(v.likes)} me gusta`)))))
+      d.videos.length ? h('div.videos', d.videos.map(videoRow))
         : h('p.muted', 'No hay videos publicados en este período.')));
 }
 
 /* ---------- Publicaciones ---------- */
+/** Lo que ya está en los canales, se haya subido desde aquí o no. */
+function channelVideos(videos) {
+  if (!videos.length) return h('p.muted', state.channels.length ? 'Todavía no vemos videos en tus canales. Se leen cada 6 horas; también puedes pulsar «Actualizar datos» en el Panel.' : 'Conecta un canal para ver aquí sus videos.');
+  const list = h('div.videos');
+  const more = h('button.btn', { onclick: () => show() }, 'Ver más');
+  let seen = 0;
+  const show = () => { list.append(...videos.slice(seen, seen += 20).map(videoRow)); more.hidden = seen >= videos.length; };
+  show();
+  return [list, more];
+}
 const POST = { queued: ['En cola', ''], scheduled: ['Programada', ''], publishing: ['Publicando', ''], done: ['Lista', 'ok'], partial: ['Con errores', 'warn'], error: ['Falló', 'err'], missed: ['No se publicó', 'warn'] };
 const TARGET = { pending: ['En espera', ''], uploading: ['Subiendo', ''], processing: ['Procesando', ''], done: ['Enviado', 'ok'], phone: ['Termina en el celular', 'warn'], error: ['Error', 'err'] };
 const tag = ([text, cls]) => h(`span.tag${cls ? `.${cls}` : ''}`, text);
@@ -88,7 +110,7 @@ async function postsView() {
   const load = async () => {
     const posts = await api('GET', '/api/posts');
     const key = JSON.stringify(posts);
-    if (key !== previous) { previous = key; list.replaceChildren(...(posts.length ? posts.map(card) : [h('section.card.empty', h('h2', 'Aún no publicas nada'), h('p.lede', 'Aquí verás el avance de cada subida y los videos programados.'), h('a.btn.primary', { href: go('publicar') }, 'Publicar video'))])); }
+    if (key !== previous) { previous = key; list.replaceChildren(...(posts.length ? posts.map(card) : [h('section.card.empty', h('h2', 'No hay subidas en curso'), h('p.lede', 'Aquí verás el avance de lo que publiques desde Multicanal y los videos programados.'), h('a.btn.primary', { href: go('publicar') }, 'Publicar video'))])); }
     const busy = posts.some((p) => ['publishing', 'queued'].includes(p.status));
     clearTimeout(timer);
     if (list.isConnected || !previous) timer = setTimeout(() => list.isConnected && load().catch(() => {}), busy ? 3000 : 30_000);
@@ -105,8 +127,9 @@ async function postsView() {
   p.status === 'missed' && h('p.note.warn', 'No se pudo publicar a tiempo. Publícala ahora o quítala.'),
   h('div.list', p.targets.map((t) => h('div.item', h('div.grow', h('strong', { translate: 'no' }, t.channel_name), h('div', platformLabel(t.platform)), t.note && h(`p.${t.status === 'error' ? 'err-t' : 'muted.small'}`, { translate: 'no' }, t.note), t.status === 'uploading' && h('progress', { max: 100, value: t.progress, translate: 'no', 'aria-label': `Subida a ${t.channel_name}` })),
     tag(t.status === 'uploading' ? [`Subiendo ${t.progress} %`, ''] : TARGET[t.status]), t.url && h('a', { href: t.url, target: '_blank', rel: 'noreferrer' }, 'Ver'), t.status === 'error' && !p.old && !['publishing', 'queued'].includes(p.status) && h('button.btn', { onclick: act('POST', `/api/posts/${p.id}/targets/${t.id}/retry`) }, 'Reintentar')))));
-  await load();
-  return h('div', h('div.head', h('h1', 'Publicaciones'), h('a.btn.primary', { href: go('publicar') }, 'Publicar video')), list);
+  const [videos] = await Promise.all([api('GET', '/api/videos'), load()]);
+  return h('div', h('div.head', h('h1', 'Publicaciones'), h('a.btn.primary', { href: go('publicar') }, 'Publicar video')), h('div.stack', list,
+    h('section.card', h('header', h('h2', 'En tus canales'), h('span.muted.small', 'Lo más reciente primero')), channelVideos(videos))));
 }
 
 /* ---------- Canales ---------- */
