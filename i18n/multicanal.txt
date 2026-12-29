@@ -1,0 +1,66 @@
+# Multicanal (multicanal.html)
+Todos tus canales, manejados en grupo || All your channels, managed as a group || Tutti i tuoi canali, gestiti in gruppo
+Crea tu grupo de canales || Create your channel group || Crea il tuo gruppo di canali
+Crear grupo de canales || Create channel group || Crea gruppo di canali
+Nuevo grupo de canales || New channel group || Nuovo gruppo di canali
+Tus grupos de canales || Your channel groups || I tuoi gruppi di canali
+Nuevo grupo || New group || Nuovo gruppo
+Nombre del grupo || Group name || Nome del gruppo
+Cambiar de grupo || Change group || Cambia gruppo
+Este grupo || This group || Questo gruppo
+Salir del grupo || Leave group || Esci dal gruppo
+Eliminar grupo || Delete group || Elimina gruppo
+¿Eliminar el grupo? || Delete the group? || Eliminare il gruppo?
+¿Salir del grupo? || Leave the group? || Uscire dal gruppo?
+Entrar al grupo || Join the group || Entra nel gruppo
+Te invitaron a  || You were invited to  || Ti hanno invitato a 
+Sin canales todavía || No channels yet || Ancora nessun canale
+1 persona || 1 person || 1 persona
+{} personas || {} people || {} persone
+Administra el grupo || Runs the group || Gestisce il gruppo
+Integrante || Member || Membro
+Sacar || Remove || Rimuovi
+¿Sacar a esta persona? || Remove this person? || Rimuovere questa persona?
+Crear enlace de invitación || Create invite link || Crea link d'invito
+Copiar enlace || Copy link || Copia link
+Enlace copiado. || Link copied. || Link copiato.
+Crear otro || Create another || Creane un altro
+Anular || Cancel link || Annulla link
+Vence en {} días. || Expires in {} days. || Scade tra {} giorni.
+Panel || Dashboard || Pannello
+Publicar || Publish || Pubblica
+Publicaciones || Posts || Pubblicazioni
+Canales || Channels || Canali
+Marcas || Brands || Marchi
+Conexiones || Connections || Connessioni
+Personas || People || Persone
+Actualizar datos || Refresh data || Aggiorna dati
+Publicar video || Publish video || Pubblica video
+Todas las marcas || All brands || Tutti i marchi
+Todas las plataformas || All platforms || Tutte le piattaforme
+Seguidores || Followers || Follower
+Vistas || Views || Visualizzazioni
+Interacciones || Interactions || Interazioni
+Videos publicados || Published videos || Video pubblicati
+Vistas por día || Views per day || Visualizzazioni al giorno
+Rendimiento por canal || Performance by channel || Rendimento per canale
+Videos más vistos || Most viewed videos || Video più visti
+Dónde publicar || Where to publish || Dove pubblicare
+Cuándo || When || Quando
+Ahora || Now || Adesso
+Programar || Schedule || Programma
+Programar publicación || Schedule post || Programma pubblicazione
+Publicar ahora || Publish now || Pubblica ora
+Falta elegir el video. || Choose the video first. || Scegli prima il video.
+Falta el título. || The title is missing. || Manca il titolo.
+Programada || Scheduled || Programmata
+Publicando || Publishing || In pubblicazione
+Termina en el celular || Finish on your phone || Completa sul telefono
+Desconectar || Disconnect || Scollega
+Nueva marca || New brand || Nuovo marchio
+Aún no hay canales || No channels yet || Ancora nessun canale
+Ir a Conexiones || Go to Connections || Vai a Connessioni
+Dirección de redirección || Redirect address || Indirizzo di reindirizzamento
+✓ Configurado || ✓ Set up || ✓ Configurato
+Sin configurar || Not set up || Non configurato
+Guardar claves || Save keys || Salva chiavi

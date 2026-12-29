@@ -1295,6 +1295,12 @@
       ".read": false,
       ".write": false
     },
+    "multicanal": {
+      ".read": false,
+      ".write": false,
+      "datos": { "$grupo": { "posts": { ".indexOn": ["sort", "file_id"] } } },
+      "agenda": { ".indexOn": ["at"] }
+    },
     "betaTesters": {
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
       "$uid": {

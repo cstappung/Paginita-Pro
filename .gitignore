@@ -31,3 +31,6 @@ colabtex/yemas2-armas3d/__pycache__/
 colabtex/yemas3d/__pycache__/
 juegos/trastienda/audio/fuente/__pycache__/
 colabtex/trastienda3d/__pycache__/
+
+# clave de prueba del servidor de Multicanal (emulador)
+functions-multicanal/.secret.local

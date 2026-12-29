@@ -1,0 +1,104 @@
+name: Publicar servidor de Multicanal
+# Sube las Cloud Functions de Multicanal (functions-multicanal/) cuando cambian en main. Van aparte de las de Pro Kingdoms
+# (funciones-firebase.yml): otro codebase y otro archivo de configuración, así que publicar unas nunca toca las otras.
+#
+# En un pull request solo corren las pruebas, en los emuladores.
+#
+# Secreto: FIREBASE_SERVICE_ACCOUNT, el mismo de los otros flujos, con tres roles más. Pasos en
+# firebase/CONFIGURAR-FIREBASE.md, «Multicanal».
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &rutas
+      - 'functions-multicanal/**'
+      - 'firebase-multicanal.json'
+      - '.github/workflows/multicanal-firebase.yml'
+  pull_request:
+    paths: *rutas
+permissions:
+  contents: read
+concurrency:
+  group: multicanal-firebase-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PROYECTO: mi-pagina-pro
+  FIREBASE_TOOLS: firebase-tools@15
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: functions-multicanal/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --prefix functions-multicanal
+      - name: Pruebas del servidor
+        run: npm test --prefix functions-multicanal
+      - name: Prueba de punta a punta en los emuladores
+        run: npm run prueba --prefix functions-multicanal
+
+  publicar:
+    needs: probar
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: functions-multicanal/package-lock.json
+      # la CLI carga functions-multicanal/index.js para saber qué funciones hay
+      - run: npm ci --prefix functions-multicanal
+      - name: Preparar la clave de la cuenta de servicio
+        env:
+          CLAVE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$CLAVE" ]; then
+            echo "::error title=Multicanal sin publicar::Falta el secreto FIREBASE_SERVICE_ACCOUNT (firebase/CONFIGURAR-FIREBASE.md §6)."
+            exit 1
+          fi
+          archivo="$RUNNER_TEMP/cuenta-servicio.json"
+          printf '%s' "$CLAVE" > "$archivo"
+          chmod 600 "$archivo"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$archivo" >> "$GITHUB_ENV"
+      # La llave que cifra los permisos y claves de los grupos. Se crea UNA vez: con otra, nadie podría abrir lo guardado.
+      # Por eso solo se crea si la nube dice que no existe, y no ante cualquier error.
+      - name: La llave de cifrado existe
+        run: |
+          salida="$RUNNER_TEMP/llave.txt"
+          if npx --yes "$FIREBASE_TOOLS" functions:secrets:get MULTICANAL_LLAVE --project "$PROYECTO" --non-interactive > "$salida" 2>&1 && grep -q ENABLED "$salida"; then
+            echo "Ya estaba."
+          elif grep -q 'HTTP Error: 404' "$salida"; then
+            openssl rand -base64 32 | tr -d '\n' | npx --yes "$FIREBASE_TOOLS" functions:secrets:set MULTICANAL_LLAVE --project "$PROYECTO" --non-interactive --force --data-file - > "$salida" 2>&1 \
+              || { cat "$salida"; echo "::error title=Multicanal sin publicar::No se pudo crear la llave. ¿La cuenta tiene el rol «Administrador de Secret Manager»? (firebase/CONFIGURAR-FIREBASE.md, «Multicanal»)"; exit 1; }
+            echo "Creada."
+          else
+            cat "$salida"
+            echo "::error title=Multicanal sin publicar::No se pudo revisar la llave. ¿La cuenta tiene el rol «Administrador de Secret Manager»? (firebase/CONFIGURAR-FIREBASE.md, «Multicanal»)"
+            exit 1
+          fi
+      - name: Publicar el servidor
+        run: npx --yes "$FIREBASE_TOOLS" deploy --config firebase-multicanal.json --only functions --project "$PROYECTO" --non-interactive --force
+      - name: Todas las piezas responden
+        run: |
+          for i in $(seq 1 12); do
+            curl -fsS --max-time 75 "https://us-central1-$PROYECTO.cloudfunctions.net/multicanal/api/salud" -o "$RUNNER_TEMP/salud.json" || true
+            if [ -s "$RUNNER_TEMP/salud.json" ] && node -e 'process.exit(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).ok===true?0:1)' "$RUNNER_TEMP/salud.json"; then echo "Todo responde."; exit 0; fi
+            sleep 20
+          done
+          cat "$RUNNER_TEMP/salud.json" || true
+          echo "::error title=Multicanal publicado, pero algo no responde::La pieza en «false» no tiene permisos: firebase/CONFIGURAR-FIREBASE.md, «Multicanal»."
+          exit 1
+      - name: Borrar la clave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cuenta-servicio.json" "$RUNNER_TEMP/llave.txt"

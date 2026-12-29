@@ -9,8 +9,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Brand in `marca/`: the logo (`paginita-pro.png` is the master,
 `-128` the header copy), the favicons every main page links, and the
 Halloween version (`paginita-pro-halloween.svg` + its favicons), which
-juegos.html swaps in with its Halloween mode. There is **no application backend**: everything
-runs client-side, and persistence for the collaborative tools lives in Firebase.
+juegos.html swaps in with its Halloween mode. Everything runs client-side with
+Firebase, except Pro Kingdoms online and Multicanal, which have Cloud Functions.
 `index.html` redirects to `Inicio.dc.html`, the landing menu.
 
 - **CSV·Scope** (`CSV Oscilloscope.dc.html` + `scope-engine.js`) — offline oscilloscope for CSV captures.
@@ -20,6 +20,7 @@ runs client-side, and persistence for the collaborative tools lives in Firebase.
 - **ColabDraw** (`colabdraw.html` + `colabdraw-app.js`, source in `colabtex/src/draw/`) — Inkscape-style collaborative SVG editor.
 - **Informes** (`informes.html` + `informes-app.js`) — the shared bug tracker.
 - **Viajes** (`viajes.html` + `viajes-app.js`, source in `colabtex/src/viajes/`) — Splitwise-style trip expense splitting: currencies, invite links, simplified debts.
+- **Multicanal** (`multicanal.html`, source in `colabtex/src/multicanal/`, server in `functions-multicanal/`) — shared video channels.
 - **Radar Inmobiliario** (`radar.html` + `radar-app.js`, source in `colabtex/src/radar/`, Python engine in `radar/motor/`) — investment map of Santiago listings; data in Firebase Storage, refreshed in the background by `.github/workflows/radar-datos.yml`.
 - **Juegos** (`juegos.html` + `juegos-app.js`, source in `colabtex/src/juegos/`, iframe games in `juegos/`) — multiplayer room games, the Solo Club (single-player games with rankings), coins, logros, profiles, the Casino, PRODROP, Mascotas (3D pets, source in `colabtex/src/mascotas/`) and PRO HERO (`juegos/hero/`, Clone Hero–style, songs in Firebase Storage) and Pro Kingdoms (`juegos/prokingdoms/`).
 
@@ -48,6 +49,7 @@ before the first edit. Read only the docs the task needs.
 | ColabDraw, dibujo, figuras, SVG | `colabtex/src/draw/CLAUDE.md` |
 | Informes, reportes, errores, ⚑ | `docs/claude/informes.md` |
 | Viajes, dividir gastos, boletas, propina, Splitwise, saldos, monedas | `docs/claude/viajes.md` |
+| Multicanal, grupo de canales, YouTube, TikTok, Instagram, claves, Buffer | `docs/claude/multicanal.md` |
 | Radar Inmobiliario, propiedades, avisos, portales, rentabilidad, mapa de calor | `docs/claude/radar.md` |
 | Firebase rules, Storage, security, deploy, any new RTDB node | `docs/claude/firebase.md` |
 | Idiomas, traducción, i18n | `docs/claude/i18n.md` |
@@ -166,11 +168,9 @@ every place a new game must be added to. Then the docs it names.
 
 ## Commands
 
-`colabtex/` is the build workspace for **both** web apps — it is the only
-web-side folder with `node_modules` (the other is `functions/`, the Cloud
-Function behind Pro Kingdoms online, deployed on merge by
-`funciones-firebase.yml`; see `juegos/prokingdoms/CLAUDE.md`), and duplicating it for Firebase + Yjs would
-cost ~200 MB. Run everything from there:
+`colabtex/` is the build workspace for the web apps — it is the only
+web-side folder with `node_modules` (besides `functions/`, Pro Kingdoms
+online, and `functions-multicanal/`, deployed on merge). Run everything from there:
 
 ```
 cd colabtex
@@ -238,7 +238,7 @@ must be bundled first): steps in `docs/claude/firebase.md`.
   workflow on `main`. After a merge that touches rules, check that run is
   green instead of listing «publicar reglas» as a manual step; if it is red,
   the rules were NOT published. Cloud Functions publish the same way
-  (`funciones-firebase.yml`); Storage CORS stays manual.
+  (`funciones-firebase.yml`, `multicanal-firebase.yml`); Storage CORS stays manual.
   Every new node is written assuming a stranger with a console. Full model and invariants: `docs/claude/firebase.md`.
 - **i18n** (`i18n.js`, every page): anything that paints what a person wrote
   carries `translate="no"`; never compare against a UI string you wrote
@@ -260,6 +260,4 @@ Plain `.html` files (`colabtex.html`, `index.html`) are ordinary pages.
 `Inicio.dc.html` (the landing): Juegos is the big card on top; its
 thumbnails are the lobby's covers, `juegos/portadas/*.webp`. The game count is «más de 50» on purpose. The i18n selector is moved to the header by CSS (`.i18n-flota`).
 
-`ColabTeX.dc.html` at the root is **dead** — a landing page from the very first
-ColabTeX commit, never touched since, linked from nowhere and absent from
-`stamp-version.js`'s `PAGES`. The live editor is `colabtex.html`; edit that one.
+`ColabTeX.dc.html` at the root is **dead** (unlinked). The live editor is `colabtex.html`; edit that one.

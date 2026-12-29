@@ -1,0 +1,74 @@
+/* Piezas de pantalla de Multicanal. Notas: docs/claude/multicanal.md. */
+import { api } from './api.js';
+export { api };
+
+/** Crea un elemento: h('div.card', { onclick }, hijos…). El texto siempre entra como texto, nunca como HTML. */
+export function h(spec, props, ...children) {
+  const [tag, ...classes] = spec.split('.');
+  const el = document.createElement(tag || 'div');
+  if (classes.length) el.className = classes.join(' ');
+  if (props instanceof Node || typeof props !== 'object' || Array.isArray(props) || props === null) { children.unshift(props); props = {}; }
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'translate') el.setAttribute(k, v); // como propiedad es un sí o no: 'no' lo encendería
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k in el && !['list', 'form'].includes(k)) el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...children.flat(3).filter((c) => c != null && c !== false));
+  return el;
+}
+export function svg(tag, attrs, ...children) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs ?? {})) el.setAttribute(k, v);
+  el.append(...children.flat());
+  return el;
+}
+
+const PATHS = {
+  panel: 'M3 13V8M8 13V3M13 13V6', publicar: 'M8 11V2.5M4.5 6 8 2.5 11.5 6M2.5 11v2.5h11V11', publicaciones: 'M2.5 4h11M2.5 8h11M2.5 12h7',
+  canales: 'M2 4.5h12v8H2zM5.5 1.5 8 4.5l2.5-3', grupos: 'M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z', personas: 'M8.300 5a2.300 2.300 0 1 1-4.600 0 2.300 2.300 0 0 1 4.600 0M1.800 13q0-4 4.200-4t4.200 4M10.500 2.900a2.300 2.300 0 0 1 0 4.200M12 9.400q2.200.800 2.200 3.600', conexiones: 'M6.5 9.5l3-3M7 4.5l1.5-1.5a3 3 0 0 1 4.5 4.5L11.5 9M9 11.5 7.5 13A3 3 0 0 1 3 8.500L4.500 7',
+  youtube: 'M2 4.500q0-1.500 1.500-1.500h9q1.500 0 1.500 1.500v7q0 1.500-1.500 1.500h-9Q2 13 2 11.500zM6.800 6v4l3.300-2z', tiktok: 'M9 2v8.500a2.500 2.500 0 1 1-2.500-2.500M9 2q.500 3.500 4 3.800', instagram: 'M2 5q0-3 3-3h6q3 0 3 3v6q0 3-3 3H5q-3 0-3-3zM10.500 8a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M11.600 4.400v.01',
+  facebook: 'M2 5q0-3 3-3h6q3 0 3 3v6q0 3-3 3H5q-3 0-3-3zM8.500 14V7.500q0-2 2.200-1.900M6.500 9h4',
+};
+export const icon = (name, size = 16) => svg('svg', { viewBox: '0 0 16 16', width: size, height: size, 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg('path', { d: PATHS[name] }));
+
+export const PLATFORM = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook' };
+export const platformLabel = (p, extra) => h(`span.pf.c-${p}`, icon(p, 15), PLATFORM[p] + (extra ? ` · ${extra}` : ''));
+
+const compact = new Intl.NumberFormat('es-CL', { notation: 'compact', maximumFractionDigits: 1 });
+const full = new Intl.NumberFormat('es-CL');
+export const num = (n) => (n == null ? '—' : Math.abs(n) < 10_000 ? full.format(n) : compact.format(n));
+export const numFull = (n) => (n == null ? '—' : full.format(n));
+export const signed = (n) => (n == null ? '—' : (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n)));
+export const dateShort = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
+export const dateTime = (ms) => new Date(ms).toLocaleString('es-CL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+
+/** `own`: puede traer nombres de personas o canales, así que no se manda a traducir. */
+export function toast(message, own) {
+  const t = h('div.toast', { translate: own && 'no' }, message);
+  document.getElementById('toasts').append(t);
+  setTimeout(() => t.remove(), 6000);
+}
+/** Ejecuta una acción con el botón bloqueado y muestra el error si falla. */
+export const action = (fn) => async (event) => {
+  const b = event.currentTarget;
+  b.disabled = true;
+  try { await fn(event); } catch (e) { toast(e.message, true); } finally { b.disabled = false; }
+};
+export function confirmDialog(title, text, label, name) {
+  return new Promise((resolve) => {
+    const d = h('dialog', { onclose: () => { resolve(d.returnValue === 'yes'); d.remove(); } },
+      h('div.stack', h('h2', title), name && h('strong', { translate: 'no' }, name), h('p.muted', text), h('div.row', h('button.btn', { onclick: () => d.close() }, 'Cancelar'), h('button.btn.danger', { onclick: () => d.close('yes') }, label))));
+    document.body.append(d);
+    d.showModal();
+  });
+}
+export function avatar(c) {
+  const initials = h('span.avatar', { 'aria-hidden': 'true', translate: 'no' }, String(c.name).split(/\s+/).filter((w) => w.length > 2 || c.name.length < 4).slice(0, 2).map((w) => w[0]).join('').toUpperCase());
+  if (!c.avatar) return initials;
+  const img = h('img.avatar', { src: c.avatar, alt: '', referrerPolicy: 'no-referrer' });
+  img.addEventListener('error', () => img.replaceWith(initials));
+  return img;
+}
+export const who = (c) => h('div.who', { translate: 'no' }, avatar(c), h('div', h('strong', c.name), platformLabel(c.platform, c.handle)));

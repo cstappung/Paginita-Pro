@@ -1112,6 +1112,15 @@ console.log("— Administración: revisiones, auditoría, ajustes y suspensiones
   await denied("ni se pone en la Serie 01", () => s1(ua.uid, {}));
 }
 
+console.log("— Multicanal: solo lo toca su servidor —");
+{
+  const ua = await loginAs(A);
+  await denied("nadie lee los grupos de canales", () => get(ref(db, "multicanal/grupos")));
+  await denied("ni los datos de uno", () => get(ref(db, "multicanal/datos/g1/posts")));
+  await denied("ni se agrega a uno", () => set(ref(db, `multicanal/miembros/${ua.uid}`), { j: "{}" }));
+  await denied("ni mete un aviso en la agenda", () => set(ref(db, "multicanal/agenda/g1~p1"), { j: "{}", at: 1 }));
+}
+
 console.log("— Radar Inmobiliario: estado, pedidos y lo de cada cuenta —");
 {
   const { serverTimestamp } = await import("firebase/database");
