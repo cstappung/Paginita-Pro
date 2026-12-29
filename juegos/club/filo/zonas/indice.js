@@ -7,7 +7,7 @@ const ciudad = zona({ id: 'sinfin', nombre: 'Los Techos', desde: 0 }, require('.
 module.exports = [
   ciudad,
   null,                                 //  5.000 m  require('./canales.zona.js')
-  null,                                 // 10.000 m  require('./fundicion.zona.js')
+  require('./fundicion.zona.js'),       // 10.000 m
   null,                                 // 15.000 m  require('./apagon.zona.js')
   null,                                 // 20.000 m  require('./corona.zona.js')
 ].map((z, i) => z && { ...z, desde: i * 5000 });

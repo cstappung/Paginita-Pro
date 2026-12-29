@@ -13,7 +13,8 @@ from texturas import CAPAS
 warnings.filterwarnings('ignore')
 T0 = json.load(open(sys.argv[1])); SAL = sys.argv[2]; LADO = int(sys.argv[3]) if len(sys.argv) > 3 else 2048; SPP = int(sys.argv[4]) if len(sys.argv) > 4 else 48
 os.makedirs(SAL, exist_ok=True)
-V = (viste_tramos if 'tramos' in T0 else viste)(T0); MS = V['mallas']; ID = T0['id']; CUALES = [int(q) for q in sys.argv[5].split(',')] if len(sys.argv) > 5 else range(len(MS))
+import importlib; V = (importlib.import_module(T0['tema']).viste_tramos if T0.get('tema') else viste_tramos if 'tramos' in T0 else viste)(T0);
+MS = V['mallas']; ID = T0['id']; CUALES = [int(q) for q in sys.argv[5].split(',')] if len(sys.argv) > 5 else range(len(MS))
 B = lambda p: (p[0], -p[2], p[1])
 ALB = dict(techo=.10, loseta=.15, hormigon=.13, tabla=.12, revoque=.36, ladrillo=(.13, .04, .03), pintado=.38, mosaico=.2, chapa=.25, plancha=.2, acero=.06, rombo=.12, madera=(.15, .12, .09), lona=.35)
 print('empaque'); EMP = [empaca(M, LADO) for M in MS]; print('texel', [round(e[1], 3) for e in EMP])
@@ -75,7 +76,7 @@ def hornea(k):
     w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; nt = w.node_tree; bg = next(x for x in nt.nodes if x.type == 'BACKGROUND'); tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Generated'], sp.inputs[0]); mr = nt.nodes.new('ShaderNodeMapRange'); nt.links.new(sp.outputs['Z'], mr.inputs[0]); mr.inputs[1].default_value = -1; r = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(mr.outputs[0], r.inputs[0])
     e = r.color_ramp.elements; e[0].position = 0; e[0].color = (.26, .13, .10, 1); e[1].position = 1; e[1].color = (.050, .060, .115, 1)
     for p, c in ((.5, (.20, .10, .20)), (.62, (.10, .085, .185))): x = e.new(p); x.color = (*c, 1)
-    bg.inputs['Strength'].default_value = 1.35; nt.links.new(r.outputs[0], bg.inputs[0])
+    bg.inputs['Strength'].default_value = 1.35*V.get('cielo', 1); nt.links.new(r.outputs[0], bg.inputs[0])
     bpy.context.view_layer.objects.active = ob; ob.select_set(True); b = S.render.bake; b.use_pass_direct = True; b.use_pass_indirect = True; b.use_pass_color = False; b.margin = 3
     bpy.ops.object.bake(type='DIFFUSE'); a = np.empty(LADO*LADO*4, np.float32); img.pixels.foreach_get(a); a = a.reshape(LADO, LADO, 4)[:, :, :3].copy(); print(k, 'luz', round(time.time()-t0), 's  media', a.mean(), flush=True)
     a = suaviza(a, pos)
@@ -120,5 +121,5 @@ S, D = [], b''
 for k in range(len(MS)): i, b = columnas(k); i['b'] = [len(D), len(b)]; i['via'] = MS[k].via; D += b; S.append(i)
 z = zlib.compress(D, 9); open(f'{SAL}/{ID}.bin', 'wb').write(z)
 r3 = lambda q: [round(float(v), 3) for v in q]
-json.dump(dict(id=ID, sectores=S, torres=[[round(float(v), 2) for v in t] for t in V['torres']], halos=[r3(h) for h in V['halos']], vapor=[r3(h) for h in V['vapor']], **{k: [r3(h) for h in V[k]] for k in ('fans', 'ropa', 'chorros', 'palomas')}, corona=V['corona'], vuelta=V['vuelta'], tren=T0.get('tren'), **({'rangos': V['rangos'], 'aparte': T0['aparte']} if 'tramos' in T0 else {}), ruta=[r3(q) for q in V['ruta']], luces=[q for M in MS for q in M.luces]), open(f'{SAL}/{ID}.json', 'w'), separators=(',', ':'))
+json.dump(dict(id=ID, sectores=S, torres=[[round(float(v), 2) for v in t] for t in V['torres']], halos=[r3(h) for h in V['halos']], vapor=[r3(h) for h in V['vapor']], **{k: [r3(h) for h in V[k]] for k in ('fans', 'ropa', 'chorros', 'palomas')}, corona=V['corona'], **({'nave': V['nave']} if V.get('nave') else {}), vuelta=V['vuelta'], tren=T0.get('tren'), **({'rangos': V['rangos'], 'aparte': T0['aparte']} if 'tramos' in T0 else {}), ruta=[r3(q) for q in V['ruta']], luces=[q for M in MS for q in M.luces]), open(f'{SAL}/{ID}.json', 'w'), separators=(',', ':'))
 print('cuadros', [sum(i['n'].values()) for i in S], 'malla', round(len(D)/1e6, 2), '→', round(len(z)/1e6, 2), 'MB;  json', round(os.path.getsize(f'{SAL}/{ID}.json')/1e3), 'KB')
