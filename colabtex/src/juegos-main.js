@@ -3519,6 +3519,10 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
+  { id: "eclipse", color: "#ffbe45", alta: "2026-12-29", titulo: "PRO HordaBonk",
+    gancho: "Ocho héroes contra una horda infinita", datos: [["8", "héroes"], ["3", "islas"], ["150", "enemigos"]],
+    lema: "Encadena rayos con Tesla, deja un rastro radiactivo con Marie Curie o cruza el río en la nube de Wukong. Esquiva en el último instante para duplicar tu cadencia, abre cofres y combina reliquias. Cada minuto llega una ronda más dura. ¿Cuántas bajas consigues?",
+    ruta: "#solo/eclipse", juego: "eclipse", boton: "Jugar", reglas: ["eclipse"], modo: "solo" },
   { id: "minigolf", color: "#2fae66", alta: "2026-12-29", titulo: "PRO GOLFITO",
     gancho: "Minigolf en seis mundos, 54 mapas y un solo palo", datos: [["54", "mapas"], ["6", "mundos"], ["1–8", "jugadores"]],
     lema: "Pasa la bola entre las aspas de un molino, dispárala con un cañón pirata, salta un río de lava, aguanta el viento sobre el hielo o rodea un agujero negro. Recoge poderes por la pista (imán, cohete, fantasma…) y gástalos cuando más sirvan. ¿Va ganando tu amigo? Lánzale niebla, una bola gigante o ponle un muro en el camino. Solo contra bots, por turnos con tus amigos o en equipos, con mapas fáciles, normales y expertos.",
