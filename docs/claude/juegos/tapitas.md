@@ -98,3 +98,10 @@ Pruebas: `tests/tapitas.test.cjs`.
 - Pantalla completa: en la sala es la del sitio (`html.jg-inm`); en la
   práctica, `#llena`, que en el iPhone (sin esa función) solo esconde la
   cabecera.
+- **Gol en contra**: letrero blanco «Gol de X» (`cartel(..., "mal")`), sin
+  confeti ni acercamiento. El dorado «¡GOOOL!» es solo para los propios.
+- **Nombres largos**: las tarjetas de teléfono usan `CORTOS`; los títulos se
+  achican con `tpCabe` en vez de cortarse. Un país nuevo de más de diez letras
+  se prueba a 320 px y en teléfono acostado.
+- La mesa de pie con tarjetas al lado (`.lado.depie`) pone al rival arriba,
+  como en la cancha. En la sala el botón `#jgCabSon` se ve también en el PC.

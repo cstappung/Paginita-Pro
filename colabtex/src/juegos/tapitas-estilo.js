@@ -22,6 +22,9 @@ html[data-tema=oscuro] .jg-tp{--tp-v:#3fbf6d;--tp-sup:#1b211d;--tp-sup2:#252d27;
 .jg-tp.juego{touch-action:pan-y}
 body.llena .jg-tp,html.jg-inm .jg-tp{max-width:none}
 .jg-tp [hidden]{display:none!important}
+.tp-hud,.tp-pie{position:relative;z-index:2}
+.tp-seg:empty{display:none}.tp-est{text-wrap:balance}
+.tp-cartel.mal b{white-space:nowrap;font-size:clamp(34px,9vmin,70px);rotate:none}.tp-cartel.mal>*{animation-name:tpCae}@keyframes tpCae{from{transform:translateY(-30px);opacity:0}}
 .tp-hud{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch;margin:0 auto 8px;max-width:var(--tp-ancho,none)}
 .tp-eq{display:flex;align-items:center;gap:10px;min-width:0;padding:6px 12px 9px;border-radius:14px;background:var(--tp-sup);border:2px solid var(--tp-bor);position:relative;overflow:hidden;transition:border-color .2s,background .2s}
 .tp-eq.rival{flex-direction:row-reverse;text-align:right}
@@ -57,7 +60,7 @@ html[data-tema=oscuro] .tp-eq.apura .tp-seg{color:#ff8478}
 .tp-cartel b{font-size:clamp(56px,15.5vmin,124px);line-height:1;font-weight:400;rotate:-4deg}
 .tp-cartel span{line-height:1.1;font-size:clamp(20px,5.2vmin,44px);max-width:88%;text-wrap:balance;animation-delay:.12s}
 /* El aviso corto va en una línea sobre el borde de arriba, donde no hay tapas. */
-.tp-cartel.chico{display:flex;justify-content:center;align-items:flex-start;gap:10px;padding-top:8px}.tp-cartel.chico span{white-space:nowrap;font-size:clamp(20px,4.6vmin,34px);line-height:1.25}
+.tp-cartel.chico{display:flex;justify-content:center;align-items:baseline;align-content:flex-start;flex-wrap:wrap;gap:0 10px;padding-top:8px}.tp-cartel.chico span{white-space:nowrap;font-size:clamp(20px,4.6vmin,34px);line-height:1.25}
 .tp-cartel.chico b{rotate:none;white-space:nowrap;font-size:clamp(24px,5.6vmin,42px);line-height:1}
 .tp-cartel.sale>*{transition:opacity .25s;animation:none;opacity:0}
 @keyframes tpCartel{from{transform:scale(.3) rotate(-6deg);opacity:0}}
@@ -67,7 +70,7 @@ html[data-tema=oscuro] .tp-eq.apura .tp-seg{color:#ff8478}
 /* En el PC los botones van juntos al centro: las esquinas de abajo son del
    chat y del ⚑ de la página, que flotan encima. */
 @media(min-width:701px){.jg-tp:not(.lado) .tp-est{flex:0 1 auto;flex:0 0 min(600px,66%)}}
-@media(max-width:700px){.tp-eq small{white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.1}.tp-eq small.larga{font-size:11px!important;letter-spacing:-.04em}}
+@media(max-width:700px),(max-height:520px){.tp-eq small{white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.1}.tp-eq small.larga{font-size:11px!important;letter-spacing:-.04em}}
 .tp-b{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--tp-bor);background:var(--tp-sup);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
 .tp-b{white-space:nowrap}.tp-b:hover{border-color:var(--tp-v)}
 .tp-b svg{width:27px;height:17px}.tp-b[data-giro] svg{width:24px;height:24px}.tp-giro .corto{display:none}
@@ -101,7 +104,7 @@ html[data-tema=oscuro] .tp-eq.apura .tp-seg{color:#ff8478}
 .tp-op small{font-size:13px;font-weight:500;color:var(--tp-tx2)}
 .tp-ali-pie{display:flex;flex-direction:column;align-items:center;gap:8px}
 .tp-ali-pie p{margin:0;font-size:14px;font-weight:500;color:var(--tp-tx2);text-align:center}
-.tp-hoja{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:10px;background:#07130caa;border-radius:16px;touch-action:auto}
+.tp-hoja{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:10px;background:#07130cb8;touch-action:auto}
 .tp-hoja>div{background:var(--tp-sup);border-radius:16px;padding:14px;width:min(430px,100%);max-height:100%;overflow:auto;display:grid;gap:10px}
 .tp-hoja>div{align-content:start}
 @media(orientation:landscape) and (max-height:520px){.tp-hoja{position:fixed;z-index:80;border-radius:0}.tp-hoja>div{width:min(620px,100%);padding:10px;gap:7px}.tp-hoja .tp-fos{grid-template-columns:repeat(6,minmax(0,1fr))}}
@@ -133,6 +136,8 @@ html.jg-inm:has(.jg-tp) .jg-quien-chip{padding:3px 6px 3px 4px!important;gap:4px
 .jg-tp.juego.lado .tp-escena{grid-area:1/1/3/2;align-items:center;min-width:0}
 .jg-tp.juego.lado .tp-hud{grid-area:1/2;grid-template-columns:1fr;gap:7px;margin:0}
 .jg-tp.juego.lado .tp-eq,.jg-tp.juego.lado .tp-eq.rival{flex-direction:row;text-align:left}
+/* Cada tarjeta, del lado de su arco. */
+.jg-tp.juego.lado.depie .tp-eq.rival{order:-1}.jg-tp.juego.lado.depie .tp-eq.mio{order:1}
 .jg-tp.juego.lado .rival .tp-rel{transform-origin:left}
 .jg-tp.juego.lado .tp-pie{grid-area:2/2;flex-direction:column;justify-content:flex-start;align-items:stretch;margin:0;min-height:0}
 .jg-tp.juego.lado .tp-marc{justify-content:center;padding:10px 16px}.jg-tp.juego.lado .tp-est{flex:0 1 auto;text-align:center;order:-1;padding:6px 4px;font-size:17px}.jg-tp.juego.lado .tp-b{justify-content:center}
@@ -153,6 +158,9 @@ html.jg-inm:has(.jg-tp) .jg-quien-chip{padding:3px 6px 3px 4px!important;gap:4px
 .tp-cols.solof{grid-template-columns:minmax(0,1fr);width:min(620px,100%);margin:0 auto}.tp-cols.solof .tp-previa{flex:none;height:clamp(150px,calc(100vh/var(--z) - 460px),560px)}
 @media(max-width:700px) and (orientation:portrait){.tp-cols.solof .tp-previa{display:grid;height:clamp(150px,calc(100vh - 380px),420px)}.tp-parejas canvas{width:34px!important;height:34px!important}.tp-parejas small{font-size:12px!important;line-height:1.2}}
 @media(orientation:landscape) and (max-height:520px){.tp-cols.sinf .tp-previa,.tp-cols.solof .tp-previa{display:grid;min-height:130px;height:auto;flex:1 1 0}.tp-cols.solof{width:100%;grid-template-columns:minmax(0,1fr)}.tp-cols.solof>div{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.tp-cols.solof h4{grid-column:1/3}.tp-cols.solof .tp-previa{height:max(130px,calc(100vh - 190px));margin:0}.tp-parejas canvas{width:26px!important;height:26px!important;grid-row:auto!important}.tp-fin .jg-fin-btns{flex-wrap:nowrap}}
+.tp-cols.sinf .tp-previa{place-items:start center}.tp-copa:empty{display:none}@media(min-width:701px) and (min-height:521px){.tp-copa:not(:empty)~.tp-cols .tp-eqs{height:calc(var(--tp-3f,clamp(300px,calc(100vh/var(--z) - 400px),1000px)) - 62px)}}
+/* El sonido, a la vista también en el PC y en pantalla completa. */
+body:has(.jg-tp) #jgCabSon{display:inline-flex!important;align-items:center;justify-content:center;min-width:44px;font-size:17px;line-height:1}
 .tp-parejas>div{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 9px;grid-auto-flow:row}.tp-parejas canvas{width:44px;height:44px;grid-row:1/3}.tp-parejas p{margin:0}
 @media(min-width:701px) and (min-height:521px){.tp-cols>div{container-type:inline-size}@container (max-width:440px){.tp-ali .tp-fos{grid-template-columns:repeat(3,minmax(0,1fr))}.tp-ali .tp-fos .tp-op{padding:4px 1px}.tp-ali .tp-fos svg{max-width:62px}}}
 @media(orientation:portrait) and (min-width:701px){.tp-cols{grid-template-columns:minmax(0,1fr)}.tp-cols:not(.solof,.sinf)>div:last-child{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 16px;align-items:start}.tp-cols:not(.solof,.sinf) h4{grid-column:1/3}.tp-ali .tp-fos{grid-template-columns:repeat(3,minmax(0,1fr))!important}.tp-ali .tp-fos .tp-op{padding:8px 2px!important}.tp-ali .tp-fos svg{max-width:92px!important}.tp-ali .tp-previa{height:270px;margin:0;flex:none}.tp-ali .tp-eqs{--tp-3f:clamp(260px,calc(100vh/var(--z) - 740px),900px)!important}.tp-ali.dos .tp-eqs{--tp-3f:clamp(260px,calc(100vh - 860px),900px)!important}.tp-op,.tp-fos .tp-op span{font-size:14.5px!important}.tp-op.larga{font-size:12px!important}.tp-op canvas{width:52px;height:52px}.tp-ali h4,.tp-ali-pie p,.tp-est,.tp-eq small{font-size:16px!important}.tp-hoja>div{width:min(580px,100%);padding:22px;gap:14px}.tp-hoja h4{font-size:26px}.tp-hoja p{font-size:16px}.tp-hoja .tp-op svg{max-width:140px}.tp-cols.solof .tp-previa{display:grid;height:420px}}
@@ -174,6 +182,12 @@ export function ponEstilo() {
   document.head.appendChild(s);
 }
 /* Mantiene la copia de un letrero igual a su texto. */
+/* Achica la letra hasta que el texto entre en `ancho` (o en su propia caja). */
+export function tpCabe(el, ancho) {
+  el.style.fontSize = "";
+  const w = ancho || el.clientWidth, t = ancho ? el.offsetWidth : el.scrollWidth;
+  if (w > 0 && t > w) el.style.fontSize = Math.floor(parseFloat(getComputedStyle(el).fontSize) * w / t * 0.98 * 10) / 10 + "px";
+}
 export function tpLetra(el) {
   const copia = () => { const t = el.textContent; if (el.dataset.t !== t) el.dataset.t = t; };
   copia(); if (el.tpMira) return el;
