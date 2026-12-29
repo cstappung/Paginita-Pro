@@ -221,7 +221,8 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
       for (const s of SEC) { const d = s.via ? 0 : s.c.distanceToPoint(c); s.ver = d < L && s.puesto !== false; for (const g in s.G) s.G[g].visible = s.ver; s.fino = s.ver && d < LF; if (s.G.fino) s.G.fino.visible = s.fino; }
       // el plano del espejo sigue a la azotea en que se está; en el aire, la que viene
       let mejor = null, md = 1e9; const px = e.x + e.vx * .45, pz = e.z + e.vz * .45; for (const b of pisos) if (b[4] < e.y + 1.2) { const d = Math.hypot(Math.max(b[0] - px, 0, px - b[3]), Math.max(b[2] - pz, 0, pz - b[5])) + Math.max(0, e.y - b[4]) * .3; if (d < md) { md = d; mejor = b; } }
-      const meta = mejor ? mejor[4] : planoV; if (Math.abs(meta - planoV) > .02) { fuerza -= dt * 9; if (fuerza <= 0) { planoV = meta; fuerza = 0; } } else fuerza = Math.min(1, fuerza + dt * 7); U.uPlano.value = planoV;
+      const meta = ctx.zona?.agua ?? (mejor ? mejor[4] : planoV);   // en una ciudad con agua refleja el agua
+      if (Math.abs(meta - planoV) > .02) { fuerza -= dt * 9; if (fuerza <= 0) { planoV = meta; fuerza = 0; } } else fuerza = Math.min(1, fuerza + dt * 7); U.uPlano.value = planoV;
       if (cal === 'baja' || turno % 4 === 0) { // los letreros más cercanos: tiñen la lluvia y, en baja, el agua
         const ce = LET.map(l => [(l.p[0] - c.x) ** 2 + (l.p[2] - c.z) ** 2 - (l.w * l.d) * 6, l]).sort((a, b) => a[0] - b[0]).slice(0, 5);
         ce.forEach(([, l], i) => { U.uLc.value[i].set(...l.p); const f = Math.min(1, l.pot / 9); U.uLk.value[i].set(l.c[0] * f, l.c[1] * f, l.c[2] * f); U.uLu.value[i].set(l.n[2], 0, -l.n[0]).multiplyScalar(l.w / 2); U.uLv.value[i].set(0, l.d / 2, 0); U.uLe.value[i].set(...l.k); });

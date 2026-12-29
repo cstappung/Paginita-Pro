@@ -6,7 +6,7 @@ const { zona } = require('./escribe.js')();
 const ciudad = zona({ id: 'sinfin', nombre: 'Los Techos', desde: 0 }, require('../niveles/tramos.js').TRAMOS);
 module.exports = [
   ciudad,
-  null,                                 //  5.000 m  require('./canales.zona.js')
+  require('./canales.zona.js'),         //  5.000 m
   null,                                 // 10.000 m  require('./fundicion.zona.js')
   null,                                 // 15.000 m  require('./apagon.zona.js')
   null,                                 // 20.000 m  require('./corona.zona.js')
