@@ -22,6 +22,11 @@
      (unos 230 por segundo jugando con mouse). Una primera pasada con muchas
      caídas cabe; más que eso no es una marca. */
   const MAX_PASOS = 13 * 60 * PASOS_SEG;
+  /* «Sin fin» no tiene meta: a 8 m/s, 30.000 m son una hora. Con trece minutos
+     la marca se quedaba pegada cerca de los 6.500 m aunque se llegara más lejos
+     (lo vio Pía el 29 dic 2026). Su prueba tiene un tope propio de texto en
+     verifica.js y en las reglas: `TEXTO_SINFIN`. */
+  const MAX_SINFIN = 120 * 60 * PASOS_SEG, TEXTO_SINFIN = 1600000;
   const VUELTA = 4096, ALZA = 1010;      // los topes de motor.limpia: una vuelta, y casi un cuarto arriba o abajo
   const BOTONES = ['salta', 'desliza', 'impulso', 'tajo', 'poder', 'recarga'];
   const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -53,7 +58,7 @@
   /* La grabadora. No crea objetos ni textos mientras se corre: escribe letras
      en un arreglo que ya existe y presta dos entradas que se turnan (el motor
      puede quedarse con la del paso anterior; con la de hace dos, no). */
-  function graba() {
+  function graba(tope = MAX_PASOS) {
     let buf = new Uint8Array(1 << 16), l = 0, n = 0, ult = -1;
     const par = [nueva(), nueva()], cero = nueva();
     const pon = v => { if (l === buf.length) { const b = new Uint8Array(l * 2); b.set(buf); buf = b; } buf[l++] = LETRAS.charCodeAt(v); };
@@ -65,7 +70,7 @@
       reinicia() { l = 0; n = 0; ult = -1; Object.assign(par[0], cero); Object.assign(par[1], cero); },
       paso(e) {
         const antes = n ? par[(n + 1) & 1] : cero, r = limpia(e, n, n ? antes : null, par[n & 1]);
-        if (n < MAX_PASOS) {
+        if (n < tope) {
           let dg = r.giro - antes.giro; if (dg >= VUELTA / 2) dg -= VUELTA; else if (dg < -VUELTA / 2) dg += VUELTA;
           const da = r.alza - antes.alza, m = mascara(r), ejes = r.ax !== antes.ax || r.az !== antes.az;
           const que = (dg ? 1 : 0) | (da ? 2 : 0) | (m !== mascara(antes) ? 4 : 0) | (ejes ? 8 : 0);
@@ -139,6 +144,23 @@
     return { est, fin, error: L.error };
   }
 
+  /* Lo mismo, de a pedazos: una hora de carrera son 430 mil pasos y rehacerla
+     de una vez dejaba la página pegada. Cede el turno cada pocos milésimos. */
+  async function rehaceSuave(motor, trazado, opciones, texto, n) {
+    const L = lee(texto), est = motor.crea(trazado, opciones || {}), ocio = typeof requestIdleCallback === 'function';
+    const turno = () => new Promise(ya => ocio ? requestIdleCallback(d => ya(Math.max(4, d.timeRemaining())), { timeout: 200 }) : setTimeout(ya, 0, 24));
+    let i = 0, fin = 0;
+    while (i < n && !fin) {
+      const hasta = Date.now() + await turno();
+      do for (let k = 0; k < 60 && i < n && !fin; k++, i++) {
+        const e = L.paso(); if (L.error) return { est, fin, error: L.error };
+        motor.paso(est, e); if (est.fin) fin = i + 1;
+      } while (i < n && !fin && Date.now() < hasta);
+    }
+    if (!L.error && L.queda) return { est, fin, error: 'La grabación sigue después de la meta.' };
+    return { est, fin, error: L.error };
+  }
+
   /* El sello ata la grabación a la cuenta, al nivel y al tiempo: la prueba de
      otra persona, copiada tal cual con otro nombre, no pasa. No es un secreto
      (este archivo es público): frena la copia fácil, no a quien lea esto. */
@@ -149,5 +171,5 @@
     return (a >>> 0).toString(36) + (b >>> 0).toString(36);
   }
 
-  return { PASOS_SEG, MAX_PASOS, VUELTA, ALZA, BOTONES, msDe, nueva, limpia, graba, lee, rehace, sello };
+  return { PASOS_SEG, MAX_PASOS, MAX_SINFIN, TEXTO_SINFIN, VUELTA, ALZA, BOTONES, msDe, nueva, limpia, graba, lee, rehace, rehaceSuave, sello };
 });
