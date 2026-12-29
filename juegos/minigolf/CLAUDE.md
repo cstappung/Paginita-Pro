@@ -123,3 +123,5 @@ edit, `npm run build`.
 - Sonido de fondo: `S.fondo(velocidad, mundo, viento)` en cada cuadro (rodado,
   viento, aire del mundo). La canción cambia con fundido (`pedido` → `tema`).
   Al final hay un tope suave: probar el peor caso si se suben volúmenes.
+- **La fuerza no se escribe en %** (pedido del dueño): se ve en la flecha y el
+  aro de la bola.

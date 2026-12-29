@@ -1118,7 +1118,6 @@
   function estado() {
     let t = "";
     const e = $("estado");
-    e.setAttribute("aria-live", apunta ? "off" : "polite"); // apuntando, la fuerza cambia a cada rato: que el lector no la recite
     if (ver && ver.fase === "jugando") {
       if (ONLINE && est.desde && fase === "listo") {
         const r = Math.ceil(M.RELOJ - (ahora() - est.desde) / 1000);
@@ -1129,10 +1128,8 @@
         t += Date.now() - enviadoT > 4000 ? "Sin conexión, reintentando…" : "Enviando…";
       else if (fase === "listo")
         t += esMio()
-          ? apunta
-            ? apunta.f < 0.02
-              ? "Suelta aquí para cancelar"
-              : "Fuerza " + Math.round(apunta.f * 100) + " %"
+          ? apunta && apunta.f < 0.02 // la fuerza no se escribe: la muestran la flecha y el aro de la bola
+            ? "Suelta aquí para cancelar"
             : "Te toca"
           : "Juega " + jug(ver.turno).nombre + (jug(ver.turno).bot ? "…" : "");
     } else if (ONLINE && !ver) t = "Esperando la partida…";
