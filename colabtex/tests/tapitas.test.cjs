@@ -19,7 +19,7 @@ function jugar(p,g,niv=['normal','normal'],max=400){
 }
 
 test('tapitas: ficha del juego y opciones',()=>{
- assert.equal(JUEGOS.tapitas.minimo,2);assert.equal(cupoDe({juego:'tapitas',cupo:6}),2);
+ assert.equal(JUEGOS.tapitas.minimo,2);assert.equal(cupoDe({juego:'tapitas',cupo:6}),4);
  const e=reducir(sala(2,{goles:99,turno:7}));assert.equal(e.meta,3);assert.equal(e.segundos,25);assert.equal(e.guia,1);
  assert.equal(reducir(sala(2,{turno:0,guia:0})).segundos,0);
 });
@@ -120,4 +120,22 @@ test('tapitas: al arco solo entra la pelota',()=>{
  const g=rng(5);
  for(let n=0;n<250;n++){const m=tpMesa(n%6,(n*5)%6),i=Math.floor(g()*12),q=m.q[i];q.y=300+g()*160;q.x=i<6?120:TP.L-120;tpSimula(m,{i,dx:i<6?-1:1,dy:0,f:1});
   m.q.slice(0,12).forEach((b,k)=>assert.ok(b.x>=tpRadio(k)-6&&b.x<=TP.L-tpRadio(k)+6,'tapa '+k+' en la red '+b.x));}
+});
+
+function sala4(extra={}){const p=sala(2,{cupo:4,...extra});p.jugadores.u2={nombre:'C',orden:2};p.jugadores.u3={nombre:'D',orden:3};return p}
+test('tapitas: dos contra dos, los bandos se alternan y cada pareja se turna',()=>{
+ const p=sala4({pareja:2});assert.equal(cupoDe(p),4);assert.equal(vm.runInContext('minimoDe',context)(p),4);
+ const tres=sala4();delete tres.jugadores.u3;assert.equal(reducir(tres).fase,'espera');
+ let e=reducir(p);assert.deepEqual(copia(e.bandos),[['u0','u2'],['u1','u3']]);
+ assert.equal(poner(p,{t:'listo',uid:'u2',f:0,e:5,at:900}).listo[0],null,'la pareja no elige por el jefe');
+ e=lista(p);const orden=[];let at=9000;
+ for(let i=0;i<8;i++){orden.push(e.turno);const mal=poner(p,{t:'tiro',uid:e.bandos[e.bando[e.turno]].find(x=>x!==e.turno),i:0,dx:0,dy:1,f:.1,at});assert.equal(mal.tiros,i,'solo tira el de turno');e=poner(p,{t:'tiro',uid:e.turno,i:0,dx:0,dy:i%2?1:-1,f:.1,at:at+=9000})}
+ assert.deepEqual(orden,['u0','u1','u2','u3','u0','u1','u2','u3']);
+});
+test('tapitas: en pareja, si uno se va sigue el otro, y gana el equipo entero',()=>{
+ const p=sala4({pareja:2});lista(p);let e=poner(p,{t:'abandona',uid:'u1',at:5000});assert.equal(e.fase,'jugando');assert.deepEqual(copia(e.sigue),['u0','u3'].map((x,k)=>k?x:e.sigue[0]));
+ e=jugar(p,rng(4),['dificil','facil']);assert.equal(e.fase,'fin');
+ assert.ok(!e.hist.some(h=>h.uid==='u1'));if(e.ganador){const g=e.ganador==='eq:a'?0:1;for(const u of ['u0','u1','u2','u3'])assert.equal(ganoEn(p,e.ganador,u),e.bando[u]===g,u)}
+ const q=sala4({pareja:2});lista(q);poner(q,{t:'abandona',uid:'u1',at:5000});e=poner(q,{t:'abandona',uid:'u3',at:6000});assert.equal(e.ganador,'eq:a');assert.equal(e.motivo,'abandono');
+ assert.equal(cupoDe({juego:'tapitas',cupo:3}),4);assert.equal(cupoDe({juego:'tapitas'}),2);
 });

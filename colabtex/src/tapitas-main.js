@@ -30,10 +30,10 @@ document.addEventListener("visibilitychange", musica);
 let op = { rival: "normal", goles: 3, guia: 1 };
 try { op = { ...op, ...JSON.parse(localStorage.getItem(LL)) }; } catch (e) { /* primera vez */ }
 let p = null, est = null, ctl = null, espera = 0, finT = 0, partidos = 0;
-const local = () => op.rival === "dos";
+const local = () => op.rival === "dos" || op.rival === "cuatro";
 
 const LISTAS = {
-  rival: [...Object.keys(TP_NIVELES).map(k => [k, TP_NIVELES[k].n]), ["dos", "2 jugadores aquí"]],
+  rival: [...Object.keys(TP_NIVELES).map(k => [k, TP_NIVELES[k].n]), ["dos", "2 aquí"], ["cuatro", "4 aquí"]],
   goles: [[2, "2"], [3, "3"], [5, "5"]], guia: [[1, "Con guía"], [0, "Sin guía"]]
 };
 function pintaMenu() {
@@ -70,7 +70,7 @@ function parte(con, mismos) {
   $("menu").hidden = true; $("fin").hidden = true; $("campo").hidden = false; $("aMenu").hidden = false;
   document.body.classList.add("jugando");
   if (con) op = { ...op, ...con.op };
-  p = con ? con.p : { juego: "tapitas", semilla: partidos++, goles: op.goles, guia: op.guia, turno: 0, lista: listos, jugadores: local() ? { yo: { nombre: "Jugador 1" }, dos: { nombre: "Jugador 2" } } : { yo: { nombre: "Tú" }, bot: { nombre: "Robot" } } };
+  p = con ? con.p : { juego: "tapitas", semilla: partidos++, goles: op.goles, guia: op.guia, turno: 0, lista: listos, cupo: op.rival === "cuatro" ? 4 : 2, jugadores: op.rival === "cuatro" ? { yo: { nombre: "Jugador 1" }, tres: { nombre: "Jugador 3" }, dos: { nombre: "Jugador 2" }, cuatro: { nombre: "Jugador 4" } } : local() ? { yo: { nombre: "Jugador 1" }, dos: { nombre: "Jugador 2" } } : { yo: { nombre: "Tú" }, bot: { nombre: "Robot" } } };
   ctl = crearTapitas({ uid: "yo", local: local(), margen: 6, jugar: mete, salidaFx, ahora: () => Date.now(), terminar: acaba, listo: () => { if (est.fase === "fin") muestraFin(); } });
   ctl.montar($("campo")); reduce(); ctl.actualizar(p, est); window.scrollTo(0, 0); robot();
 }
@@ -79,7 +79,7 @@ const COPA = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 7H35V18A1
 function muestraFin() {
   clearTimeout(finT);
   finT = setTimeout(() => {
-    const g = est.ganador, k = tpKits(...est.equipo), gana = g ? est.bando[g] : -1, bien = !!g && (local() || g === "yo"), n = u => p.jugadores[u].nombre;
+    const g = est.ganador, k = tpKits(...est.equipo), gana = !g ? -1 : g === "eq:a" ? 0 : g === "eq:b" ? 1 : est.bando[g], bien = !!g && (local() || g === "yo"), n = u => (est.dos ? est.bandos[est.bando[u]].map(x => p.jugadores[x].nombre.replace("Jugador ", "J")).join(" y ") : p.jugadores[u].nombre);
     $("fin").className = !g ? "" : bien ? "bien" : "mal";
     $("finT").className = bien ? "tp-letra" : "";
     $("finT").textContent = !g ? "Empate" : local() ? `¡Ganó ${k[gana].n}!` : g === "yo" ? "¡Ganaste!" : "Ganó el robot";

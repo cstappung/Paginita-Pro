@@ -352,8 +352,10 @@ const OPCIONES = {
     { clave: "guia", etiqueta: "Línea guía", valores: [{ v: 1, t: "Con línea guía", c: "Con línea" }, { v: 0, t: "Sin línea guía", c: "Sin línea" }] },
     { clave: "pareja", etiqueta: "Mi compañero", si: o => Number(o.cupo) === 4, valores: [{ v: 1, t: "El primero que entre", c: "El 1.º" }, { v: 2, t: "El segundo que entre", c: "El 2.º" }, { v: 3, t: "El tercero que entre", c: "El 3.º" }] }
   ],
-  /* Fútbol Tapitas: siempre dos. `turno` son los segundos por tiro (0 = sin reloj). */
+  /* Fútbol Tapitas: uno contra uno o dos contra dos, como el pool. `turno` son los segundos por tiro (0 = sin reloj). */
   tapitas: [
+    { clave: "cupo", etiqueta: "Formato", valores: [{ v: 2, t: "1 contra 1" }, { v: 4, t: "2 contra 2" }] },
+    { clave: "pareja", etiqueta: "Mi compañero", si: o => Number(o.cupo) === 4, valores: [{ v: 1, t: "El primero que entre", c: "El 1.º" }, { v: 2, t: "El segundo que entre", c: "El 2.º" }, { v: 3, t: "El tercero que entre", c: "El 3.º" }] },
     { clave: "goles", etiqueta: "Goles para ganar", por: 3, valores: [2, 3, 5].map(v => ({ v, t: v + " goles", c: String(v) })) },
     { clave: "turno", etiqueta: "Tiempo por tiro", por: 25, valores: [15, 25, 40, 0].map(v => ({ v, t: v ? v + " s" : "Sin reloj" })) },
     { clave: "guia", etiqueta: "Guía de puntería", por: 1, valores: [{ v: 1, t: "Con guía" }, { v: 0, t: "Sin guía" }] }
@@ -4589,7 +4591,7 @@ function panelEspera(p, est) {
   const dentro = p.juego === "mkw" ? (est.jugadores || []).filter(j => !(est.fuera && est.fuera[j.uid])).length : (est.jugadores || []).length;
   const min = minimoDe(p);
   const anfitrion = p.anfitrion === state.user.uid;
-  const varios = cupo > min || (p.juego === "pool" && cupo > 2);
+  const varios = cupo > min || ((p.juego === "pool" || p.juego === "tapitas") && cupo > 2);
   return `
     <div class="jg-invita">
       <b>${varios ? `${dentro} de ${cupo} dentro.` : "Falta el otro jugador."}</b>
@@ -4602,7 +4604,7 @@ function panelEspera(p, est) {
       ${p.juego === "haxball" ? `<div class="jg-nota">Elijan equipo abajo: quien abrió la sala empieza el partido.</div>`
         : p.juego === "mkw" ? `<div class="jg-nota">El anfitrión abre las carreras abajo cuando estén todos (la CPU completa los lugares libres); quien llegue con la copa andando se suma en la carrera siguiente.</div>`
         : p.juego === "bt3" ? `<div class="jg-nota">${varios ? "Cuando estén todos, el organizador empieza el torneo abajo." : "Elijan abajo quién es el anfitrión: él empieza la pelea."}</div>`
-        : p.juego === "pool" ? `<div class="jg-nota">Dos contra dos: empieza sola cuando entren los cuatro. Quien abrió la sala juega con el compañero que eligió.</div>`
+        : p.juego === "pool" || p.juego === "tapitas" && varios ? `<div class="jg-nota">Dos contra dos: empieza sola cuando entren los cuatro. Quien abrió la sala juega con el compañero que eligió.</div>`
         : !varios ? ""
         : anfitrion && dentro >= min
           ? `<button class="btn jg-empezar" id="jgEmpezar">Empezar con ${dentro}</button>`

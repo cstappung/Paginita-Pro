@@ -47,9 +47,9 @@ export const TP_SAQUE = 0.55;
    el arquero. Ninguna pisa el círculo central: el saque queda libre. */
 export const TP_FORMAS = [
   { id: "clasica", n: "Clásica", t: "2-2-1", d: "Equilibrada", p: [[75, 380], [230, 235], [230, 525], [380, 130], [380, 630], [455, 380]] },
-  { id: "ataque", n: "Ataque", t: "1-2-2", d: "Todo adelante", p: [[75, 380], [180, 440], [290, 270], [320, 520], [450, 190], [470, 610]] },
+  { id: "ataque", n: "Ataque", t: "1-2-2", d: "Todo adelante", p: [[75, 380], [205, 380], [300, 215], [300, 545], [440, 310], [440, 450]] },
   { id: "muralla", n: "Muralla", t: "3-2", d: "Cierra atrás", p: [[75, 380], [215, 200], [195, 380], [215, 560], [410, 270], [410, 490]] },
-  { id: "candado", n: "Candado", t: "4-1", d: "Casi no pasa nada", p: [[75, 380], [190, 150], [165, 285], [165, 475], [190, 610], [405, 380]] },
+  { id: "candado", n: "Candado", t: "4-1", d: "Casi no pasa nada", p: [[75, 380], [215, 160], [190, 300], [190, 460], [215, 600], [330, 250]] },
   { id: "rombo", n: "Rombo", t: "1-2-1-1", d: "Dueña del medio", p: [[75, 380], [190, 310], [300, 530], [330, 220], [430, 400], [455, 160]] },
   { id: "diagonal", n: "Diagonal", t: "2-3", d: "Ataca por un lado", p: [[75, 380], [185, 320], [230, 520], [335, 150], [405, 330], [470, 560]] }
 ];
@@ -213,15 +213,35 @@ export function tpOpciones(p) {
   return {
     goles: TP_GOLES.includes(g) ? g : 3,
     turno: p && p.turno !== undefined && TP_TURNOS.includes(t) ? t : 25,
+    dos: tpDos(p),
     guia: !p || p.guia === undefined ? 1 : Number(p.guia) ? 1 : 0
   };
 }
 const dentro = (v, n) => { v = Math.floor(Number(v)); return v >= 0 && v < n ? v : 0; };
 
+/* Los dos bandos: con `cupo` 4 (dos contra dos) quien abrió la sala juega con
+   el puesto `pareja` (1 a 3) y los otros dos van juntos. */
+export const tpDos = p => Number(p && p.cupo) >= 3;
+export function tpBandos(p, uids) {
+  const u = uids.filter(Boolean); if (!tpDos(p)) return [u.slice(0, 1), u.slice(1, 2)];
+  const k = Math.max(1, Math.min(3, Math.floor(Number(p.pareja)) || 1));
+  return [[u[0], u[k]].filter(Boolean), u.slice(0, 4).filter((x, i) => i && i !== k)];
+}
+/* Quién tira por un bando: en pareja se van turnando los que siguen. */
+const activos = (S, eq, b) => eq[b].filter(x => !S.fuera[x]);
+const tirador = (S, eq, b) => { const a = activos(S, eq, b); return a.length ? a[S.van[b] % a.length] : ""; };
+const gana = (eq, b, dos) => (dos ? "eq:" + (b ? "b" : "a") : eq[b][0] || "");
+/* Se va alguien: pierde su bando solo cuando no queda nadie. */
+function saca(S, uid, motivo, eq, o) {
+  S.fuera = { ...S.fuera, [uid]: true };
+  const b = eq[0].includes(uid) ? 0 : 1;
+  if (!activos(S, eq, b).length) { S.ganador = gana(eq, 1 - b, o.dos); S.motivo = motivo; }
+}
+
 function inicial(p) {
   return {
     listo: [null, null], sale: (Number(p.semilla) || 0) % 2, desde: 0, forma: [0, 0], equipo: [0, 1],
-    mesa: tpMesa(0, 0), t: -1, goles: [0, 0], hist: [], datos: [0, 1].map(() => ({ tiros: 0, toques: 0, palos: 0 })), movs: 0, tiros: 0, faltas: [0, 0],
+    mesa: tpMesa(0, 0), t: -1, goles: [0, 0], hist: [], datos: [0, 1].map(() => ({ tiros: 0, toques: 0, palos: 0 })), movs: 0, tiros: 0, faltas: {}, fuera: {}, van: [0, 0],
     at: 0, espera: 0, saque: true, ultima: null, ganador: null, motivo: ""
   };
 }
@@ -236,14 +256,19 @@ function plazo(S, o) {
   return o.turno ? S.at + S.espera + o.turno * 1000 : 0;
 }
 
-function aplica(S0, j, u, o) {
+function aplica(S0, j, eq, o) {
   if (S0.ganador !== null) return S0;
-  const b = u.indexOf(j.uid);
-  if (b < 0) return S0;
+  const b = eq[0].includes(j.uid) ? 0 : eq[1].includes(j.uid) ? 1 : -1;
+  if (b < 0 || S0.fuera[j.uid]) return S0;
   const at = Math.max(S0.at, Number(j.at) || 0);
-  if (j.t === "abandona") return { ...S0, ganador: u[1 - b], motivo: "abandono" };
-  if (j.t === "listo") {
-    if (S0.t >= 0 || S0.listo[b]) return S0;
+  if (j.t === "abandona") {
+    const S = { ...S0 }, suyo = S0.t >= 0 && tirador(S0, eq, S0.t) === j.uid;
+    saca(S, j.uid, "abandono", eq, o);
+    if (suyo) S.at = at;
+    return S;
+  }
+  if (j.t === "listo") {                       // el equipo lo elige el primero de cada bando
+    if (S0.t >= 0 || S0.listo[b] || activos(S0, eq, b)[0] !== j.uid) return S0;
     const S = { ...S0, listo: S0.listo.slice(), at };
     S.listo[b] = { f: dentro(j.f, TP_FORMAS.length), e: dentro(j.e, TP_EQUIPOS.length) };
     if (S.listo[1 - b]) arranca(S);
@@ -255,7 +280,7 @@ function aplica(S0, j, u, o) {
     S.forma[b] = dentro(j.f, TP_FORMAS.length);
     return S;
   }
-  if (j.t === "pasa") {                        // se acabó el tiempo: lo puede escribir cualquiera de los dos
+  if (j.t === "pasa") {                        // se acabó el tiempo: lo puede escribir cualquiera
     const pl = plazo(S0, o);
     if (!pl || Number(j.n) !== S0.movs || !(Number(j.at) >= pl)) return S0;
     if (S0.t < 0) {
@@ -263,19 +288,20 @@ function aplica(S0, j, u, o) {
       arranca(S);
       return S;
     }
-    const S = { ...S0, faltas: S0.faltas.slice(), movs: S0.movs + 1, t: 1 - S0.t, at, espera: 0 };
-    S.ultima = { t: "pasa", uid: u[S0.t], b: S0.t };
-    if (++S.faltas[S0.t] >= TP_FALTAS) { S.ganador = u[1 - S0.t]; S.motivo = "ausente"; }
+    const q = tirador(S0, eq, S0.t), S = { ...S0, faltas: { ...S0.faltas, [q]: (S0.faltas[q] || 0) + 1 }, van: S0.van.slice(), movs: S0.movs + 1, t: 1 - S0.t, at, espera: 0 };
+    S.van[S0.t]++;
+    S.ultima = { t: "pasa", uid: q, b: S0.t };
+    if (S.faltas[q] >= TP_FALTAS) saca(S, q, "ausente", eq, o);
     return S;
   }
-  if (j.t !== "tiro" || b !== S0.t) return S0;
+  if (j.t !== "tiro" || b !== S0.t || tirador(S0, eq, b) !== j.uid) return S0;
   const i = Number(j.i), dx = Number(j.dx), dy = Number(j.dy), f = Number(j.f);
   const l = Math.sqrt(dx * dx + dy * dy);
   if (!(i >= 0 && i < 6 && Math.floor(i) === i) || !(l > 0.9 && l < 1.1) || !(f >= 0.03 && f <= 1)) return S0;
   const tiro = { i: i + b * 6, dx: dx / l, dy: dy / l, f: S0.saque && f > TP_SAQUE ? TP_SAQUE : f };
   const antes = S0.mesa, mesa = tpClona(antes), r = tpSimula(mesa, tiro);
-  const S = { ...S0, mesa, movs: S0.movs + 1, tiros: S0.tiros + 1, t: 1 - b, at, espera: r.ms, faltas: S0.faltas.slice() };
-  S.faltas[b] = 0; S.saque = mesa.gol >= 0;
+  const S = { ...S0, mesa, movs: S0.movs + 1, tiros: S0.tiros + 1, t: 1 - b, at, espera: r.ms, faltas: { ...S0.faltas, [j.uid]: 0 }, van: S0.van.slice() };
+  S.van[b]++; S.saque = mesa.gol >= 0;
   S.datos = S.datos.map((d, k) => (k === b ? { tiros: d.tiros + 1, toques: d.toques + (r.toque >= 0 ? 1 : 0), palos: d.palos + (r.palo ? 1 : 0) } : d));
   S.ultima = { t: "tiro", uid: j.uid, b, tiro, antes, tras: mesa, gol: mesa.gol, ms: r.ms, contra: false };
   if (mesa.gol >= 0) {
@@ -286,10 +312,10 @@ function aplica(S0, j, u, o) {
     S.mesa = tpMesa(S.forma[0], S.forma[1]);
     S.t = 1 - g;                               // saca quien recibió el gol
     S.espera += TP_FESTEJO_MS;
-    if (S.goles[g] >= o.goles) { S.ganador = u[g]; S.motivo = "goles"; return S; }
-    if (S.tiros > TP_LIMITE) { S.ganador = u[S.goles[0] > S.goles[1] ? 0 : 1]; S.motivo = "oro"; return S; }
+    if (S.goles[g] >= o.goles) { S.ganador = gana(eq, g, o.dos); S.motivo = "goles"; return S; }
+    if (S.tiros > TP_LIMITE) { S.ganador = gana(eq, S.goles[0] > S.goles[1] ? 0 : 1, o.dos); S.motivo = "oro"; return S; }
   }
-  if (S.tiros >= TP_LIMITE && S.goles[0] !== S.goles[1]) { S.ganador = u[S.goles[0] > S.goles[1] ? 0 : 1]; S.motivo = "reloj"; }
+  if (S.tiros >= TP_LIMITE && S.goles[0] !== S.goles[1]) { S.ganador = gana(eq, S.goles[0] > S.goles[1] ? 0 : 1, o.dos); S.motivo = "reloj"; }
   else if (S.tiros >= TP_TOPE) { S.ganador = ""; S.motivo = "empate"; }
   return S;
 }
@@ -301,28 +327,31 @@ function hash(h, s) { for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.cha
 
 /* `jugadas` ya en orden y `uids` por asiento. */
 export function tpReduce(p, jugadas, uids, listos = true) {
-  const u = [uids[0] || "", uids[1] || ""], o = tpOpciones(p);
-  const base = [p.semilla, o.goles, o.turno, u.join()].join("|");
+  const o = tpOpciones(p), eq = tpBandos(p, uids), u = eq.map(x => x[0] || "");
+  const base = [p.semilla, o.goles, o.turno, eq.join("/")].join("|");
   let S = null, desde = 0;
-  if (listos && u[0] && u[1]) {
+  if (listos && u[0] && u[1] && (!o.dos || uids.filter(Boolean).length >= 4)) {
     let h = hash(2166136261, base);
     const claves = jugadas.map((x, i) => { h = hash(h, [x.t, x.uid, x.i, x.dx, x.dy, x.f, x.e, x.n, x.at].join()); return base + "#" + i + "#" + h; });
     for (let i = jugadas.length - 1; i >= 0; i--) if (cache.has(claves[i])) { S = cache.get(claves[i]); desde = i + 1; break; }
     if (!S) S = inicial(p);
-    for (let i = desde; i < jugadas.length; i++) { S = aplica(S, jugadas[i], u, o); cache.set(claves[i], S); }
+    for (let i = desde; i < jugadas.length; i++) { S = aplica(S, jugadas[i], eq, o); cache.set(claves[i], S); }
     if (cache.size > 500) { let n = 0; for (const k of cache.keys()) { cache.delete(k); if (++n >= 200) break; } }
   } else S = inicial(p);
   const fin = S.ganador !== null, jugando = listos && !fin, bando = {}, puntos = {};
-  u.forEach((x, k) => { if (x) { bando[x] = k; puntos[x] = S.goles[k]; } });
+  eq.forEach((l, k) => l.forEach(x => { bando[x] = k; puntos[x] = S.goles[k]; }));
+  /* Quien elige el equipo de cada bando (si se va, le toca al otro). */
+  const jefes = eq.map((l, k) => activos(S, eq, k)[0] || l[0] || "");
   const est = {
     fase: !listos ? "espera" : fin ? "fin" : "jugando", etapa: S.t < 0 ? "alinea" : "juego",
-    turno: jugando && S.t >= 0 ? u[S.t] : "", bando, asientos: u, puntos, goles: S.goles, meta: o.goles, guia: o.guia, segundos: o.turno,
+    turno: jugando && S.t >= 0 ? tirador(S, eq, S.t) : "", bando, asientos: jefes, dos: o.dos, bandos: eq, fuera: S.fuera,
+    sigue: eq.map((l, k) => tirador(S, eq, k)), nombresEq: { a: (TP_EQUIPOS[S.equipo[0]] || {}).n, b: (TP_EQUIPOS[S.equipo[1]] || {}).n }, puntos, goles: S.goles, meta: o.goles, guia: o.guia, segundos: o.turno,
     mesa: S.mesa, forma: S.forma, equipo: S.equipo, listo: S.listo, hist: S.hist, datos: S.datos, saque: S.saque, movs: S.movs, tiros: S.tiros,
     oro: S.tiros >= TP_LIMITE, faltas: S.faltas, ultima: S.ultima, plazo: jugando ? plazo(S, o) : 0,
     ganador: S.ganador, motivo: S.motivo
   };
-  if (jugando && S.t < 0) est.debe = u.filter((x, k) => !S.listo[k]);
+  if (jugando && S.t < 0) est.debe = jefes.filter((x, k) => !S.listo[k]);
   return est;
 }
 
-globalThis.TapitasMotor = { reduce: tpReduce };
+globalThis.TapitasMotor = { reduce: tpReduce, bandos: tpBandos };

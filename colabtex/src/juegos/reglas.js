@@ -209,6 +209,7 @@ const REGLAS = {
     lema: "Fútbol de mesa: un tiro cada uno, y a meterla en el arco del otro.",
     secciones: [
       ["El objetivo", "Cada uno tiene seis tapitas (el arquero es la más grande) y hay una pelota. Gana quien llega primero a los goles que pide la sala: 2, 3 o 5."],
+      ["Dos contra dos", "Con cuatro personas se juega en <b>parejas</b>: quien abrió la sala forma equipo con el compañero que eligió. Cada pareja maneja las mismas seis tapitas y sus dos jugadores se van <b>turnando los tiros</b>. El primero de cada pareja elige el país; la formación la puede cambiar cualquiera de los dos."],
       ["Antes de empezar", "Elige tu <b>país</b> (hay más de 200, por continente o con el buscador) y tu <b>formación</b>. Si las dos latas se parecen, el segundo en entrar usa su color de repuesto. La formación se puede cambiar cuando quieras con el botón de abajo, y vale desde el próximo saque."],
       ["La cancha", "Se acomoda sola a tu pantalla. Con el botón de abajo la pones <b>vertical</b> u <b>horizontal</b>: solo cambia cómo la ves tú, y se recuerda."],
       ["Cómo se tira", lista([

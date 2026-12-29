@@ -1,8 +1,8 @@
 # Fútbol Tapitas (id `tapitas`)
 
 Fútbol de mesa por turnos, como el de Plato: seis tapitas por lado, un tiro
-cada uno. Es juego de sala (dos personas) y página de práctica
-(`juegos/tapitas/`: contra el robot, o dos en el mismo aparato).
+cada uno. Es juego de sala (1 contra 1, o 2 contra 2 con `cupo` 4) y página de
+práctica (`juegos/tapitas/`: contra el robot, o dos o cuatro en el mismo aparato).
 
 ## Archivos (`colabtex/src/juegos/`)
 
@@ -31,9 +31,15 @@ Pruebas: `tests/tapitas.test.cjs`.
 - **El saque va con fuerza ≤ `TP_SAQUE`**: la mesa parte siempre igual y un
   tiro aprendido era gol casi seguro. Lo aplica el reductor (`est.saque`); la
   pantalla y el robot lo respetan.
+- **Dos contra dos**: como el pool, quien abrió la sala juega con el puesto
+  `pareja` (1–3). Los bandos alternan y dentro de cada uno se turnan
+  (`tirador`, `S.van`). `asientos[b]` es el jefe (elige país; si se va, pasa al
+  otro), `turno` es quien tira, y el ganador es `"eq:a"` / `"eq:b"`
+  (`equiposTapitas` para `ganoEn`). No comparar `ganador` con un uid. Un bando
+  pierde por abandono o ausencia solo cuando no le queda nadie.
 - Si se toca `TP`, `TP_FORMAS` o el robot, volver a medir con partidos de
-  robots: hoy 45 tiros por partido a 3, ninguna formación bajo 40 % ni sobre
-  61 %, 0 goles de saque, y Difícil > Normal > Fácil (cerca de 9 de cada 10).
+  robots: hoy 45 tiros por partido a 3, las formaciones entre 40 y 60 % aprox.
+  (medir con 80 partidos o más: con 13 el número salta 20 puntos), 0 goles de saque, y Difícil > Normal > Fácil (cerca de 9 de cada 10).
 - Lo que se ve al apuntar es lo que se tira: `afina()` cambia `tira.dir`, y la
   guía y el tiro leen ese mismo valor.
 - La línea guía corre la física de verdad (`traza()`): si se cambia el motor
@@ -46,6 +52,11 @@ Pruebas: `tests/tapitas.test.cjs`.
   un anillo, **sin porcentaje** (lo pidió el dueño).
 
 ## Pantalla
+
+- **Letras propias**: `titulo.woff2` (Paytone One) y `texto.woff2` (Rubik), OFL,
+  recortadas a las latinas y guardadas en `juegos/tapitas/`. Desde Google a
+  veces no llegaban y los títulos salían en Arial. Los letreros usan
+  `.tp-letra`: el borde son sombras, porque `text-stroke` deja puntas.
 
 - El menú de la práctica tiene de fondo un partido de robots: es
   `crearTapitas` con `demo: true` (sin sonido, sin botones).

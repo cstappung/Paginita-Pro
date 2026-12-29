@@ -28,6 +28,8 @@ body.llena .jg-tp,html.jg-inm .jg-tp{max-width:none}
 .tp-eq canvas{flex:none;width:42px;height:42px}
 .tp-eq>div{min-width:0;flex:1}
 .tp-eq b{display:block;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-eq b span{opacity:.62;font-weight:500}.tp-eq b .le{opacity:1;font-weight:700}
+.tp-parejas{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;width:min(620px,100%);margin:0 auto}.tp-parejas>div{padding:9px 8px;border-radius:12px;background:var(--tp-sup2);border:2px solid var(--tp-bor);text-align:center;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}.tp-parejas .mia{border-color:var(--tp-v)}.tp-parejas i{font-style:normal;opacity:.5;margin:0 6px}.tp-parejas small{display:block;font-size:13px;font-weight:500;color:var(--tp-tx2)}.tp-parejas em{font:400 20px/1 var(--tp-tit)}
 .tp-eq small{display:block;font-size:12.5px;color:var(--tp-tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tp-seg{flex:none;min-width:30px;font:700 20px/1 var(--tp-tit);font-variant-numeric:tabular-nums;text-align:center;visibility:hidden}
 .tp-eq.toca .tp-seg.con{visibility:visible}
@@ -125,6 +127,14 @@ html[data-tema=oscuro] .tp-eq.apura .tp-seg{color:#ff8478}
 @media(orientation:landscape) and (max-height:350px){.jg-tp.juego.lado .tp-marc{padding:1px 8px}.jg-tp.juego.lado .tp-marc b{font-size:26px}.jg-tp.juego.lado .tp-marc small{margin-top:0}.jg-tp.juego.lado .tp-est{padding:0;font-size:12.5px;line-height:1.2}.tp-ali{padding:4px 10px;gap:3px}.tp-elegido,.tp-tabs{margin-bottom:3px}.tp-elegido b{font-size:17px}.tp-elegido small,.tp-ali h4,.tp-ali-pie p,.tp-ali .tp-fos small{display:none}.tp-elegido label,.tp-elegido .tp-b{height:40px;min-height:40px}.tp-tabs button{min-height:34px}.tp-eqs{--tp-3f:max(116px,calc(100vh - 196px))}.tp-op svg{max-width:62px}.tp-op{font-size:11.5px;padding:3px 2px}}
 /* Notebook bajo: todo el panel sin bajar */
 @media(min-width:701px) and (min-height:521px) and (max-height:720px){.tp-ali{padding:10px 16px;gap:8px}.tp-ali h3{display:none}.tp-eqs{--tp-3f:clamp(240px,calc(100vh - 330px),400px)}.tp-prim{min-height:48px}.tp-previa{min-height:120px}}
+.tp-fos .tp-op span{display:block;white-space:nowrap}.tp-ali .tp-fos .tp-op{padding-left:1px;padding-right:1px}
+.tp-eq b i{font-style:normal;opacity:.5;margin:0 5px}
+/* Dos contra dos: la fila de parejas le quita alto a los países, y en lo
+   angosto los dos nombres van uno sobre otro en vez del país. */
+@media(min-width:701px) and (min-height:521px){.tp-fos .tp-op span{font-size:12px}.tp-ali.dos h3{display:none}.tp-ali.dos .tp-eqs{--tp-3f:clamp(210px,calc(100vh - 440px),460px)}}
+@media(max-width:700px) and (orientation:portrait){.tp-ali.dos .tp-eqs{--tp-3f:clamp(150px,calc(100vh - 510px),300px)}.tp-parejas>div{padding:6px 5px;font-size:14px}}
+@media(max-width:700px),(orientation:landscape) and (max-height:520px){.tp-eq.dos b{white-space:normal}.tp-eq.dos b i,.tp-eq.dos small{display:none}.tp-eq.dos b span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}}
+@media(orientation:landscape) and (max-height:520px){.tp-parejas>div{padding:3px 6px;font-size:13px}.tp-ali.dos:has(.tp-eqs) .tp-parejas small{display:none}.tp-ali.dos .tp-eqs{--tp-3f:max(100px,calc(100vh - 262px))}}
 @media(prefers-reduced-motion:reduce){.tp-cartel>*,.tp-marc b.sube,.tp-eq.apura .tp-seg{animation:none}}
 `;
 export function ponEstilo() {
