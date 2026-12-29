@@ -534,6 +534,18 @@ export const pollo=etapa=>{
  else{c=ave(90,150,'mal')+globo(20,30,150,'«¡Ya, ya!»')+barra(56,'Ablande',1,0,'#ff8a4c')+rect(200,112,250,78,'#8cddb322',C.verde,10)+txt(325,142,'📼 PISTA SEGURA',16,C.verde,'middle')+txt(325,170,'«Está bajo techo: SÍ»',17,'#fff','middle');}
  return svg(nombre,c);
 };
+/* PRO GOLFITO: 0 la honda, 1 el molino, 2 el hoyo que escupe. */
+export const minigolf=etapa=>{
+ const nombre=['El dedo tira hacia abajo y la flecha apunta hacia arriba','La bola espera frente a un molino cuyo túnel está abierto','Una bola lenta cae en el hoyo y una rápida pasa de largo'][etapa];
+ const pista=(x,y,w,h)=>rect(x-7,y-7,w+14,h+14,'#f3e3bd','#a9743f',16)+rect(x,y,w,h,'#3fae55','#2c7f3d',11);
+ const bola=(x,y)=>circle(x,y,9,'#fff','#17243b'),hoyo=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="17" ry="14" fill="#10241a"/>`,bandera=(x,y)=>line(x,y,x,y-58,'#fff',4)+`<path d="M${x+2} ${y-58}l30 11l-30 11z" fill="#ff4d5e"/>`;
+ const puntos=(l,c='#fff')=>l.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4" fill="${c}" opacity="${1-i/(l.length+2)}"/>`).join('');
+ let c='';
+ if(etapa===0)c=pista(60,20,120,210)+hoyo(120,60)+bandera(120,60)+puntos([[120,132],[120,114],[120,97]])+line(120,178,120,150,C.oro,9)+`<path d="M104 154L120 132L136 154Z" fill="${C.oro}"/>`+bola(120,190)+`<path d="M300 80V178" stroke="${C.azul}" stroke-width="5" stroke-dasharray="9 8"/><path d="M286 170L300 194L314 170Z" fill="${C.azul}"/>`+circle(300,70,13,'none',C.azul)+circle(300,206,17,C.azul,'#fff')+txt(334,76,'pones el dedo',16)+txt(334,212,'y sueltas',16);
+ else if(etapa===1)c=pista(30,80,420,90)+bola(80,125)+puntos([[110,125],[135,125],[160,125],[185,125],[210,125],[235,125],[260,125],[285,125],[310,125]])+hoyo(400,125)+bandera(400,125)+rect(205,66,70,36,'#f6ead2','#7a4e2a',6)+rect(205,148,70,36,'#f6ead2','#7a4e2a',6)+[45,135,225,315].map(a=>`<g transform="rotate(${a} 240 84)"><rect x="237" y="28" width="6" height="56" fill="#7a4e2a"/><rect x="243" y="30" width="16" height="38" fill="#fffdf2" stroke="#7a4e2a"/></g>`).join('')+circle(240,84,8,'#d9534a')+txt(240,226,'Las aspas no tapan el túnel: ahora sí',16,C.verde,'middle');
+ else c=pista(30,30,190,150)+hoyo(150,105)+puntos([[128,105],[108,105],[88,105]])+bola(150,103)+txt(125,220,'Despacio: cae',16,C.verde,'middle')+pista(260,30,190,150)+hoyo(355,105)+`<path d="M280 118C320 112 335 82 358 84S392 100 425 62" stroke="#fff" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" fill="none"/>`+bola(427,60)+txt(355,220,'Rápido: sigue de largo',16,C.rojo,'middle');
+ return svg(nombre,c);
+};
 /* Dibuja Pro: la cadena de un cuaderno. 0 escribir la frase, 1 dibujarla,
    2 adivinar el dibujo, 3 abrir el cuaderno y darle ❤ a la mejor parte;
    4 un turno En vivo, con las respuestas al lado; 5 las tres palabras. */

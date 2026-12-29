@@ -1,4 +1,4 @@
-import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, filo, saltos, trastienda, pollo} from './reglas-ilustraciones.js';
+import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, filo, saltos, trastienda, minigolf, pollo} from './reglas-ilustraciones.js';
 const p=(titulo,texto,imagen)=>({titulo,texto,imagen});
 const e=(id,titulo,...pasos)=>({id,titulo,pasos});
 const fichas=(titulo,...cs)=>cart([titulo,cs]);
@@ -33,6 +33,10 @@ export const EJEMPLOS={
  cuadritos:[e('caja','Cerrar una caja y volver a jugar',
   p('Tres lados todavía no puntúan','Una raya une puntos vecinos. Si trazas el tercer lado y no cierras otra caja, dejas una oportunidad al siguiente jugador.',cajas(false)),
   p('El cuarto lado es tuyo','La raya dorada cierra la caja: sumas uno y repites turno. Si tu siguiente raya cierra otra, puedes seguir encadenando cajas.',cajas(true)))],
+ minigolf:[e('honda','Apuntar como con una honda',
+  p('Arrastra hacia atrás','Pones el dedo en cualquier parte y tiras hacia abajo: la flecha sale hacia arriba. El aro alrededor de la bola se llena con la fuerza.',minigolf(0)),
+  p('Suelta en el momento justo','Las aspas tapan el túnel cada cierto rato. Los puntos llegan al otro lado solo cuando está abierto.',minigolf(1)),
+  p('Ni muy fuerte ni muy suave','Despacio cae. Muy rápido, da la vuelta en el borde y sigue de largo.',minigolf(2)))],
  cantapollo:[e('preguntar','Preguntar, dudar y pillar un chamullo',
   p('Pregunta de sí o no','Preguntas si lo que robó tiene patas. Él contesta que no, y la carpeta tacha todo lo que tiene patas. Todavía no es seguro: puede estar mintiendo.',pollo(0)),
   p('Mírale la cara','Mientras responde aguanta la burbuja en el centro. Si se le va, suda y se le nota. Aquí va mal, pero también pasa diciendo la verdad.',pollo(1)),

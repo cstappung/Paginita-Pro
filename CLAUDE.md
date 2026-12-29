@@ -95,6 +95,7 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Yemas 2 | `juegos/yemas2/CLAUDE.md` |
 | Clue | `juegos/clue/CLAUDE.md` |
 | ¡Canta, Pollo! (interrogatorio) | `juegos/cantapollo/CLAUDE.md` |
+| PRO GOLFITO (minigolf) | `juegos/minigolf/CLAUDE.md` |
 | Pro BoxHead (boxhead, zombis, diablos) | `juegos/boxhead/CLAUDE.md` |
 | HaxBall | `juegos/haxball/CLAUDE.md` |
 | Trastienda (Backrooms) | `juegos/trastienda/CLAUDE.md` |
@@ -216,9 +217,8 @@ npm start        # preview at http://localhost:8123
   the security-rules test below. ColabTeX/ColabDraw have `npm run test:colab`
   (Node) and `npm run test:colab-navegador` (browser + real engine; see
   `docs/claude/colabtex.md`). For the rest there is no suite. The pure
-  modules (`reports.js`, `draw/geom.js`, and the path/format arithmetic in
-  `file-move.js` and `format.js`) are written to be exercisable from Node
-  without a browser, so ad-hoc checks are cheap — there is just no runner.
+  modules (`reports.js`, `draw/geom.js`, the arithmetic in `file-move.js` and
+  `format.js`) run in Node without a browser, so ad-hoc checks are cheap.
 
 ### Security-rules test (Firebase emulator)
 
