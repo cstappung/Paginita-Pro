@@ -98,6 +98,7 @@ export const APODOS = {
   pokemon: "pokemon showdown combates equipos entrenador",
   trastienda: "backrooms back rooms terror miedo horror susto oficinas pasillos amarillo inquilino tuneles vapor farolero lampara piscinas agua bañista reflejo poolrooms hotel ascensor botones reloj maleta fiesta cumpleaños globo payaso animador torta careta fila trencito invitados hospital camillero camilla urgencias enfermero cumbre cerro nieve pajaros opium bird erosion bird plumas canto supermercado rastrera congelador huellas",
   boxhead: "box head zombis demonios disparos armas",
+  tapitas: "futbol soccer mesa table soccer tapas chapitas chapas botones arco goles plato penales",
   haxball: "futbol soccer pelota arco goles",
   bt3: "dragon ball budokai tenkaichi goku pelea ps2",
   mkw: "mario kart wii retro rewind carreras autos karts nintendo",

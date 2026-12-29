@@ -306,6 +306,14 @@ export const JUEGOS = {
     minimo: 1,
     cupo: 4,
     alta: "2026-12-25"
+  },
+  tapitas: {
+    nombre: "Fútbol Tapitas",
+    lema: "Fútbol de mesa por turnos: arrastra una tapita, suelta y mete la pelota en el arco del otro. Elige tu equipo y tu formación",
+    color: "#2f9e4f",
+    minimo: 2,
+    cupo: 2,
+    alta: "2026-12-29"
   }
 };
 
@@ -1124,6 +1132,7 @@ export function reducir(p) {
   if (p.juego === "garabato") return { ...base, ...redGarabato(p, js, listos) };
   if (p.juego === "trastienda") return { ...base, ...redTrastienda(p, js, listos) };
   if (p.juego === "yemas2") return { ...base, ...redYemas2(p, js, listos) };
+  if (p.juego === "tapitas") return { ...base, ...redTapitas(p, js, listos) };
   return base;
 }
 
@@ -1241,6 +1250,7 @@ export function progreso(est, juego) {
   if (juego === "cartas" && est.ganadas) return c(Math.max(0, ...Object.values(est.ganadas).map(g => g.length)) / 5);
   /* En el pool, cuántas de las quince bolas ya cayeron. */
   if (juego === "pool" && est.mesa) return c(1 - est.en / 15);
+  if (juego === "tapitas" && est.goles) return c(Math.max(...est.goles) / est.meta);
   return 0;
 }
 
@@ -7212,6 +7222,16 @@ export function redTulones(p, js = jugadoresDe(p), listos = true) {
   if (!TM) return { fase: "espera", turno: "", ganador: null, motivo: "" };
   return TM.reducirSala(jugadasDe(p), js.map(j => ({ uid: j.uid, nombre: j.nombre || "" })),
     { tiempo: p.tiempo, rondas: p.rondas, acumula: p.acumula, listos });
+}
+
+/* ---------- Fútbol Tapitas ----------
+   Su motor (física y reductor) es `tapitas-motor.js`, aparte para que la
+   práctica suelta no cargue este archivo. Llega por `globalThis`, como el
+   de Tulones: los tests cargan este archivo en un `vm`, sin `import`. */
+export function redTapitas(p, js = jugadoresDe(p), listos = true) {
+  const M = globalThis.TapitasMotor;
+  if (!M) return { fase: "espera", turno: "", ganador: null, motivo: "" };
+  return M.reduce(p, jugadasDe(p), js.map(j => j.uid), listos);
 }
 
 /* ---------- gato (tres en raya) y super gato ----------

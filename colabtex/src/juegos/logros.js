@@ -71,6 +71,8 @@ const pkDe = c => { const i = (c.est.lados || []).indexOf(c.me); return (i >= 0 
 const trMio = c => (c.est.hechos || {})[c.me] || {};
 /* Pool: el bando de `me` (0 o 1) y las bolas que cada bando embolsó
    (`hist` guarda quién tiraba, no de qué grupo era la bola). */
+/* Los goles que hizo él (los en contra no cuentan). */
+const tpGoles = c => (c.est.hist || []).filter(h => h.uid === c.me && !h.contra);
 const plBando = c => ((c.est.equipos || {}).de || {})[c.me] === "a" ? 0 : ((c.est.equipos || {}).de || {})[c.me] === "b" ? 1 : -1;
 const plRacha = c => { const t = plBando(c); let m = 0, r = 0; for (const h of c.hist) { r = h.t === t && h.id !== 8 ? r + 1 : 0; if (r > m) m = r; } return m; };
 /* ¡Canta, Pollo!: mis cuentas de toda la partida (el motor las lleva en `stats`). */
@@ -251,6 +253,14 @@ const SALA = {
     { id: "parejas", n: "Mejor en pareja", d: "Gana una partida de dos contra dos.", i: "🤝", x: c => c.gano && !!c.est.dos },
     { id: "pelos", n: "Por los pelos", d: "Gana cuando al rival solo le quedaba la 8 por embolsar.", i: "😅", x: c => { if (!c.gano) return false; const g = c.est.grupos || {}, b = plBando(c) === 0 ? "b" : "a", r = c.est.restan || {}; return !!g[b] && r[g[b]] === 0; } },
     { id: "regalo", n: "Regalo del rival", d: "Gana porque el rival metió la 8 antes de tiempo.", i: "🎁", x: c => c.gano && ["ocho-pronto", "ocho-mal", "ocho-falta"].includes(c.est.motivo) }
+  ],
+  tapitas: [
+    { id: "gol", n: "A la malla", d: "Mete un gol.", i: "⚽", x: c => tpGoles(c).length >= 1 },
+    { id: "banda", n: "Por la banda", d: "Mete un gol con la pelota rebotando antes en una banda.", i: "📐", x: c => tpGoles(c).some(h => h.banda > 0) },
+    { id: "palo", n: "Palo y adentro", d: "Mete un gol en un tiro que dio en el palo.", i: "🥅", x: c => tpGoles(c).some(h => h.palo) },
+    { id: "cero", n: "Arco cerrado", d: "Gana por goles sin recibir ninguno.", i: "🧤", x: c => c.gano && c.est.motivo === "goles" && margen(c.est.puntos || {}, c) === c.est.meta },
+    { id: "remonta", n: "Dos abajo", d: "Gana después de ir perdiendo por dos goles.", i: "🧗", x: c => { const b = (c.est.bando || {})[c.me]; return c.gano && (c.est.hist || []).some(h => h.m[1 - b] - h.m[b] >= 2); } },
+    { id: "arquero", n: "Gol de arquero", d: "Mete un gol tirando con tu arquero.", i: "🦸", x: c => tpGoles(c).some(h => h.i % 6 === 0) }
   ],
   ajedrez: [
     { id: "mate", n: "Jaque mate", d: "Gana una partida dando mate.", i: "♚", x: c => c.gano && c.est.motivo === "mate" },

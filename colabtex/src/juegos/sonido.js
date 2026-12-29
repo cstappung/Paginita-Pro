@@ -30,6 +30,7 @@
 "use strict";
 import Chip from "../../../juegos/audio/chip.js";
 import Temas from "../../../juegos/audio/temas.js";
+import { TAPITAS } from "./tapitas-musica.js";
 
 const LLAVE = "jg.sonido";
 
@@ -472,7 +473,7 @@ export function suena(nombre, x) {
    eran un hueco en cada vuelta. `loop` no sabe de puntos de corte, así que se
    salta a mano al inicio desde `timeupdate`. `vol` equilibra cada pista con
    los efectos. */
-const TEMAS = Temas.temas;
+const TEMAS = { ...Temas.temas, tapitas: TAPITAS };
 const POKER = { url: "juegos/audio/flip7-poker-night.mp3", fin: 124.3 };
 export const GRUPOS = ["De los juegos", "Intensas", "Electrónicas", "Chill y fiesta", "Aventura", "Pokémon"];
 export const CANCIONES = [
@@ -538,6 +539,7 @@ export const CANCIONES = [
   { id: "neon", nombre: "Neón 84", grupo: "Electrónicas", desc: "Synthwave · Tetris Club en solitario", chip: "neon" },
   { id: "pulso", nombre: "Pulso de datos", grupo: "Electrónicas", desc: "Techno con bombeo · 126", chip: "pulso" },
   { id: "lofi", nombre: "Turno de noche", grupo: "Chill y fiesta", desc: "Lo-fi con 808 · estilo Schedule I · Clue", chip: "lofi", juegos: ["clue"] },
+  { id: "tapitas", nombre: "Fiesta en la tribuna", grupo: "Chill y fiesta", desc: "Bronces, bombo y palmas de estadio · Fútbol Tapitas", chip: "tapitas", juegos: ["tapitas"] },
   { id: "cumbia", nombre: "Cumbia de la mesa", grupo: "Chill y fiesta", desc: "Cumbia de 8 bits con güiro · Momazo", chip: "cumbia", juegos: ["memazo"] },
   { id: "laboratorio", nombre: "Laboratorio casero", grupo: "Chill y fiesta", desc: "Hip-hop con 808 · estilo Schedule I", chip: "laboratorio" },
   { id: "reparto", nombre: "Reparto nocturno", grupo: "Electrónicas", desc: "Deep house de furgoneta · estilo Schedule I", chip: "reparto" },

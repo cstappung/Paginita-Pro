@@ -87,7 +87,8 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Presidente | `docs/claude/juegos/presidente.md` |
 | Spicy | `docs/claude/juegos/spicy.md` |
 | Ajedrez | `docs/claude/juegos/ajedrez.md` |
-| Pool 8 (billar, 1 contra 1 y 2 contra 2, física, línea guía) | `docs/claude/juegos/pool.md` |
+| Pool 8 (billar, 1v1 y 2v2, línea guía) | `docs/claude/juegos/pool.md` |
+| Fútbol Tapitas (fútbol de mesa) | `docs/claude/juegos/tapitas.md` |
 | El Topo (estilo Among Us, impostor, tareas, mapa, tiempo real, sabotajes) | `docs/claude/juegos/topo.md` (+ `topo-rediseno.md`, the module map) |
 | Tetris (room and Tetris Club, Batalla ELO, ex VS Bots, furia, pantalla completa, acomodar pantalla) | `juegos/club/tetris/CLAUDE.md` |
 | Circuit Breakers (worms) | `juegos/worms/CLAUDE.md` |
@@ -95,17 +96,17 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Yemas 2 | `juegos/yemas2/CLAUDE.md` |
 | Clue | `juegos/clue/CLAUDE.md` |
 | ¡Canta, Pollo! (interrogatorio) | `juegos/cantapollo/CLAUDE.md` |
-| Pro BoxHead (boxhead, zombis, diablos) | `juegos/boxhead/CLAUDE.md` |
+| Pro BoxHead (zombis, diablos) | `juegos/boxhead/CLAUDE.md` |
 | HaxBall | `juegos/haxball/CLAUDE.md` |
 | Trastienda (Backrooms) | `juegos/trastienda/CLAUDE.md` |
 | Budokai Tenkaichi 3 (BT3, PS2 port, ISO, online rooms) | `juegos/bt3/CLAUDE.md` |
 | Mario Kart Wii (MKW, Retro Rewind, WiiCompiled port, online rooms, VR) | `juegos/mkw/CLAUDE.md` (the port) and `juegos/mkw/docs/en-linea.md` + the header of `colabtex/src/juegos/mkw.js` (the room) |
 | Pokémon (rooms, team editor) | `colabtex/src/juegos/pokemon/CLAUDE.md` |
 | Tulones en línea (room) | `juegos/club/tulones/CLAUDE.md` |
-| Memazo (memes, plantillas, estilo Make It Meme) | `docs/claude/juegos/memazo.md` |
-| Basta (Bachillerato, Stop, Tutti Frutti; temas, hot topics, chat de voz) | `docs/claude/juegos/basta.md` |
+| Memazo (memes, plantillas, Make It Meme) | `docs/claude/juegos/memazo.md` |
+| Basta (Bachillerato, Stop; temas, hot topics, voz) | `docs/claude/juegos/basta.md` |
 | Dibuja Pro (id `garabato`, ex Teléfono Garabato: dibujar y adivinar, en vivo, cuadernos) | `docs/claude/juegos/garabato.md` |
-| Type Race (mecanografía, ppm, copa, puestos, turbos, Viaje por Chile) | `juegos/typerace/CLAUDE.md` |
+| Type Race (mecanografía, ppm, copa, Viaje por Chile) | `juegos/typerace/CLAUDE.md` |
 | PRO HERO (guitarra, canciones, estrellas, modo batalla, videos; club card and online room) | `juegos/hero/CLAUDE.md` |
 | Batalla de Rock (fondo 3D de PRO HERO, tu rockero, cajas de rock) | `juegos/hero/js/rock/CLAUDE.md` |
 

@@ -205,6 +205,31 @@ const REGLAS = {
       ["Si te da mucho miedo", "En Opciones puedes quitar los sustos de golpe, las luces que parpadean y el movimiento de cámara, o poner subtítulos que dicen qué suena y hacia dónde. El modo tranquilo es solo para una persona."]
     ]
   },
+  tapitas: {
+    lema: "Fútbol de mesa: un tiro cada uno, y a meterla en el arco del otro.",
+    secciones: [
+      ["El objetivo", "Cada uno tiene seis tapitas (el arquero es la más grande) y hay una pelota. Gana quien llega primero a los goles que pide la sala: 2, 3 o 5."],
+      ["Antes de empezar", "Elige tu <b>país</b> (hay más de 200, por continente o con el buscador) y tu <b>formación</b>. Si las dos latas se parecen, el segundo en entrar usa su color de repuesto. La formación se puede cambiar cuando quieras con el botón de abajo, y vale desde el próximo saque."],
+      ["La cancha", "Se acomoda sola a tu pantalla. Con el botón de abajo la pones <b>vertical</b> u <b>horizontal</b>: solo cambia cómo la ves tú, y se recuerda."],
+      ["Cómo se tira", lista([
+        "Toca una tapita tuya, <b>arrastra hacia atrás</b> como una honda y suelta: sale hacia el lado contrario. Mientras más estiras, más fuerte: lo dice el <b>anillo</b> alrededor de la tapita.",
+        "Si la tapita ya está elegida, puedes arrastrar desde <b>cualquier parte</b> de la cancha: sirve cuando está pegada al borde.",
+        "Para arrepentirte, vuelve al punto donde empezaste y suelta.",
+        "Con teclado: <b>1 a 6</b> eligen la tapita, ← → giran (con Shift, más fino), ↑ ↓ cambian la fuerza y <b>Espacio</b> tira."
+      ])],
+      ["Los turnos", "Un tiro cada uno, siempre. Cuando todo queda quieto le toca al otro, aunque haya sido gol o no hayas tocado nada. No hay faltas: puedes empujar las tapitas del rival."],
+      ["El gol", lista([
+        "Vale cuando la pelota cruza <b>entera</b> la línea.",
+        "Si la metes en tu propio arco, el gol es del rival.",
+        "Después de un gol todos vuelven a su formación y <b>saca quien lo recibió</b>.",
+        "El saque va con <b>fuerza limitada</b>: no se puede hacer un gol directo de un zapatazo.",
+        "Al arco solo entra la pelota: tus tapas pueden defender la línea, pero no meterse adentro."
+      ])],
+      ["El reloj", "La sala puede dar 15, 25 o 40 segundos por tiro. Si se acaban, pierdes el turno; con <b>tres turnos seguidos</b> sin tirar pierdes el partido."],
+      ["Si se alarga", "A los 70 tiros gana quien vaya arriba. Si van empatados sigue con <b>gol de oro</b>, y a los 110 tiros es empate."],
+      ["Practicar", "Desde el salón puedes jugar contra el robot (fácil, normal o difícil) o de a dos en el mismo equipo, sin cuenta."]
+    ]
+  },
   pool: {
     lema: "Billar a ocho bolas: tus bolas primero, la negra al final.",
     secciones: [

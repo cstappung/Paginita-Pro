@@ -962,6 +962,12 @@ Race no se puede crear (la práctica de un jugador, `juegos/typerace/`, no
 toca Firebase y funciona igual). Pegar `firebase/database.rules.json` entero y
 **Publicar**.
 
+### Fútbol Tapitas (2026-12-29)
+
+`'tapitas'` entra en la lista del campo `juego`, en la de `jugadas/$n/at` (el
+reloj de cada tiro se juzga con esa hora) y en la de `logros`. No hay nodo
+nuevo: el partido entero va por `jugadas`. Se publica solo al entrar a `main`.
+
 ### ⚠ Los desafíos de plantilla piden publicar otra vez (2026-10-27)
 
 Un nodo nuevo, `plantillas` (`s`: lo que cada uno sube a la clasificación

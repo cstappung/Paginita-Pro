@@ -17,7 +17,7 @@ export const CEL_PROPIO = new Set(["tetris", "bt3", "mkw"]);
 export const GIRA = new Set([]);
 /* Salas que en partida se reparten solas el alto que queda (html.jg-cel-lleno,
    sección «Tableros» de juegos/celular.css): ajuste-pantalla.js no las escala. */
-export const LLENO = new Set(["reversi", "cuadritos", "gato", "cadena", "orbita", "escondite", "cartas", "ajedrez", "pool", "catan", "pokemon"]);
+export const LLENO = new Set(["reversi", "cuadritos", "gato", "cadena", "orbita", "escondite", "cartas", "ajedrez", "pool", "tapitas", "catan", "pokemon"]);
 
 /* La pantalla completa del navegador y nada más: en el celular el juego ya
    ocupa todo, así que ⛶ no cambia el diseño (no hay nada que se descuadre).

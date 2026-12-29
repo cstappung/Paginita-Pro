@@ -1,0 +1,328 @@
+/* Fútbol Tapitas — el motor: física, formaciones, equipos y reductor.
+ *
+ * Cada tiro es UNA jugada del registro, `{t:"tiro", uid, i, dx, dy, f, at}`
+ * (qué tapa, hacia dónde y con cuánta fuerza), y las dos máquinas simulan
+ * la misma cancha a partir de ella. Para que salga igual en las dos:
+ * paso fijo, nada de `Math.random`, y solo + − × ÷ y `sqrt`, que IEEE-754
+ * define al bit (`sin` o `pow` no: cada navegador redondea a su manera).
+ * Por eso la dirección viaja como vector y no como ángulo.
+ *
+ * Vive fuera de `motor.js` y se deja en `globalThis.TapitasMotor` (como
+ * Tulones): así la práctica suelta (`juegos/tapitas/`) carga solo esto y
+ * no los reductores de los demás juegos.
+ *
+ * Unidades: la cancha mide 1200 × 760. El asiento 0 (bando 0) defiende el
+ * arco de la izquierda y el asiento 1 (bando 1), el de la derecha. Los
+ * cuerpos van en un arreglo: 0–5 las tapas del bando 0, 6–11 las del
+ * bando 1 (la primera de cada uno es el arquero) y 12 la pelota. */
+
+export const TP = {
+  L: 1200, W: 760,
+  R: 40, RA: 47, RP: 25,         // radio de la tapa, del arquero y de la pelota
+  ARCO: 280, FONDO: 72, PALO: 9, // ancho y fondo del arco, radio del palo
+  ESQ: 80,                       // las esquinas van cortadas: ahí la pelota se quedaba sin salida
+  DT: 1 / 240,
+  V: 1950,                       // rapidez con la fuerza al máximo
+  FT: 780, FP: 390,              // cuánto frena el pasto a una tapa y a la pelota (u/s²)
+  AIRE: 0.35,                    // y un poco más cuanto más rápido va
+  MT: 1, MA: 1.5, MP: 0.42,      // masas
+  EC: 0.9, EB: 0.74, EP: 0.7,    // rebote entre tapas, en la banda y en el palo
+  ROCE: 0.14, ROCEB: 0.2,        // cuánto agarra un canto dentado a otro, y a la banda
+  FW: 26,                        // cuánto frena el pasto el giro (rad/s²)
+  TRAS_GOL: 0.8,                 // segundos que se deja correr la red
+  MAX: 240 * 14
+};
+export const TP_GOLES = [2, 3, 5];
+export const TP_TURNOS = [15, 25, 40, 0];
+export const TP_LIMITE = 70;      // tiros: ahí gana quien va arriba…
+export const TP_TOPE = 110;       // …y, empatados, hay gol de oro hasta aquí
+export const TP_FALTAS = 3;       // turnos seguidos sin jugar para perder
+export const TP_ALINEA_MS = 45000;
+export const TP_FESTEJO_MS = 3600;
+/* El saque va con fuerza limitada: la mesa parte siempre igual, y un tiro
+   fuerte aprendido de memoria era gol casi seguro. */
+export const TP_SAQUE = 0.55;
+
+/* Las formaciones, para el bando 0 (el otro las usa en espejo). Primero
+   el arquero. Ninguna pisa el círculo central: el saque queda libre. */
+export const TP_FORMAS = [
+  { id: "clasica", n: "Clásica", t: "2-2-1", d: "Equilibrada", p: [[75, 380], [230, 235], [230, 525], [380, 130], [380, 630], [455, 380]] },
+  { id: "ataque", n: "Ataque", t: "1-2-2", d: "Todo adelante", p: [[75, 380], [180, 440], [290, 270], [320, 520], [450, 190], [470, 610]] },
+  { id: "muralla", n: "Muralla", t: "3-2", d: "Cierra atrás", p: [[75, 380], [215, 200], [195, 380], [215, 560], [410, 270], [410, 490]] },
+  { id: "candado", n: "Candado", t: "4-1", d: "Casi no pasa nada", p: [[75, 380], [190, 150], [165, 285], [165, 475], [190, 610], [405, 380]] },
+  { id: "rombo", n: "Rombo", t: "1-2-1-1", d: "Dueña del medio", p: [[75, 380], [190, 310], [300, 530], [330, 220], [430, 400], [455, 160]] },
+  { id: "diagonal", n: "Diagonal", t: "2-3", d: "Ataca por un lado", p: [[75, 380], [185, 320], [230, 520], [335, 150], [405, 330], [470, 560]] }
+];
+
+/* Los equipos son países, con su bandera en `tapitas-banderas.js`, agrupados
+   por continente: `código:nombre:colores`. El primer color es el de la lata
+   —lo que distingue a los dos bandos— y el segundo, el de repuesto.
+   **El índice viaja en las jugadas**: con salas ya jugadas, uno nuevo va al
+   final de la lista entera (otra entrada del mismo continente), no en medio. */
+const LATA = {r: "#d5232b", R: "#8a1a34", b: "#1b4ea8", n: "#1a2a63", c: "#5fb0e4", g: "#0f8a4b", y: "#fcd116", o: "#ee6a12", k: "#20242c", w: "#f3f5f7"};
+const PAISES = [
+  ["América", "cl:Chile:rb,ar:Argentina:cw,br:Brasil:yg,uy:Uruguay:cw,pe:Perú:rw,co:Colombia:yb,ec:Ecuador:yb,py:Paraguay:rb,bo:Bolivia:gy,ve:Venezuela:Ry,mx:México:gw,us:Estados Unidos:bw,ca:Canadá:rw,cr:Costa Rica:bw,pa:Panamá:rb,jm:Jamaica:gy,hn:Honduras:cw,gt:Guatemala:cw,cu:Cuba:bw,do:República Dominicana:br,bs:Bahamas:cy,bb:Barbados:by,bz:Belice:br,ag:Antigua:rk,dm:Dominica:gy,gd:Granada:ry,gy:Guyana:gy,ht:Haití:br,kn:San Cristóbal:gr,lc:Santa Lucía:cy,vc:San Vicente:gy,ni:Nicaragua:cw,sv:El Salvador:bw,sr:Surinam:gr,tt:Trinidad:rk,pr:Puerto Rico:rb,cw:Curazao:by,aw:Aruba:cy,bm:Bermudas:rb,gl:Groenlandia:wr"],
+  ["Europa", "es:España:ry,fr:Francia:bw,it:Italia:bw,de:Alemania:kw,pt:Portugal:Rg,gb:Inglaterra:wr,nl:Países Bajos:ob,be:Bélgica:ky,hr:Croacia:rw,ch:Suiza:rw,se:Suecia:yb,dk:Dinamarca:rw,no:Noruega:rn,pl:Polonia:wr,ua:Ucrania:yb,at:Austria:rw,tr:Turquía:rw,gr:Grecia:bw,sct:Escocia:bw,ie:Irlanda:go,ru:Rusia:wb,by:Bielorrusia:rg,rs:Serbia:rb,ro:Rumania:yb,bg:Bulgaria:wg,hu:Hungría:gr,cz:Chequia:br,sk:Eslovaquia:br,si:Eslovenia:wb,ba:Bosnia:by,mk:Macedonia del Norte:ry,me:Montenegro:ry,al:Albania:rk,xk:Kosovo:by,md:Moldavia:yb,ee:Estonia:bk,lv:Letonia:Rw,lt:Lituania:yg,fi:Finlandia:wb,is:Islandia:br,fo:Islas Feroe:wr,lu:Luxemburgo:cr,li:Liechtenstein:br,mc:Mónaco:rw,sm:San Marino:cw,ad:Andorra:yb,va:Vaticano:yw,mt:Malta:wr,cy:Chipre:wo,wls:Gales:gr,nir:Irlanda del Norte:rw,ge:Georgia:wr,am:Armenia:or,az:Azerbaiyán:cg,gi:Gibraltar:wr"],
+  ["África", "ma:Marruecos:rg,sn:Senegal:gy,ng:Nigeria:gw,cm:Camerún:gy,gh:Ghana:yg,eg:Egipto:kw,dz:Argelia:gw,tn:Túnez:rw,ci:Costa de Marfil:og,za:Sudáfrica:gy,ao:Angola:rk,bj:Benín:gy,bw:Botsuana:ck,bf:Burkina Faso:gr,bi:Burundi:rg,cv:Cabo Verde:by,cf:Rep. Centroafricana:by,td:Chad:by,km:Comoras:gy,cg:Congo:gy,cd:RD Congo:cr,dj:Yibuti:cg,gq:Guinea Ecuatorial:gr,er:Eritrea:rg,sz:Esuatini:br,et:Etiopía:gy,ga:Gabón:gy,gm:Gambia:rb,gn:Guinea:ry,gw:Guinea-Bisáu:yg,ke:Kenia:kr,ls:Lesoto:bg,lr:Liberia:rb,ly:Libia:kg,mg:Madagascar:rg,mw:Malaui:kr,ml:Malí:gy,mr:Mauritania:gy,mu:Mauricio:rb,mz:Mozambique:gk,na:Namibia:br,ne:Níger:og,rw:Ruanda:cy,st:Santo Tomé:gy,sc:Seychelles:rb,sl:Sierra Leona:gb,so:Somalia:cw,ss:Sudán Sur:kr,sd:Sudán:rk,tz:Tanzania:gk,tg:Togo:gy,ug:Uganda:ky,zm:Zambia:go,zw:Zimbabue:gy,eh:Sahara Occidental:kr"],
+  ["Asia", "jp:Japón:bw,kr:Corea del Sur:rw,cn:China:ry,in:India:og,id:Indonesia:rw,ir:Irán:gw,qa:Catar:Rw,vn:Vietnam:ry,th:Tailandia:bw,ph:Filipinas:by,kp:Corea del Norte:rb,af:Afganistán:kg,sa:Arabia Saudí:gw,bh:Baréin:rw,bd:Bangladés:gr,bn:Brunéi:yk,bt:Bután:yo,kh:Camboya:br,kz:Kazajistán:cy,kg:Kirguistán:ry,kw:Kuwait:gk,la:Laos:br,lb:Líbano:rg,my:Malasia:ry,mv:Maldivas:rg,mn:Mongolia:rb,mm:Birmania:yg,np:Nepal:rb,om:Omán:rg,pk:Pakistán:gw,ps:Palestina:kg,sg:Singapur:rw,lk:Sri Lanka:Ry,sy:Siria:gk,tw:Taiwán:rb,tj:Tayikistán:rg,tl:Timor Oriental:ry,tm:Turkmenistán:gr,uz:Uzbekistán:cg,ae:Emiratos Árabes:gr,ye:Yemen:rk,iq:Irak:rk,jo:Jordania:kr,il:Israel:wb,hk:Hong Kong:rw"],
+  ["Oceanía", "au:Australia:by,nz:Nueva Zelanda:kw,fj:Fiyi:cr,pg:Papúa Nueva Guinea:kr,ws:Samoa:rb,to:Tonga:rw,vu:Vanuatu:gr,sb:Islas Salomón:bg,ki:Kiribati:rb,nr:Nauru:by,fm:Micronesia:cw,mh:Islas Marshall:bo,pw:Palaos:cy,tv:Tuvalu:cy,ck:Islas Cook:bw,hm:Heard y McDonald:bw"]
+];
+export const TP_EQUIPOS = PAISES.flatMap(([pais, t]) => t.split(",").map(x => { const [id, n, c] = x.split(":"); return { id, n, a: LATA[c[0]], b: LATA[c[1]], pais }; }));
+
+/* Con qué se viste cada bando. Si las dos latas se parecen, el segundo usa
+   su color de repuesto y, si también se parece, blanco o negro. */
+const lejos = (x, y) => [1, 3, 5].reduce((n, i) => n + Math.abs(parseInt(x.slice(i, i + 2), 16) - parseInt(y.slice(i, i + 2), 16)), 0) >= 130;
+export function tpKits(e0, e1) {
+  const A = TP_EQUIPOS[e0] || TP_EQUIPOS[0], B = TP_EQUIPOS[e1] || TP_EQUIPOS[1], a = [B.a, B.b, LATA.w, LATA.k].find(c => lejos(A.a, c));
+  return [{ ...A, alt: false }, { ...B, a, alt: a !== B.a, igual: A.id === B.id }];
+}
+
+const RAD = i => (i === 12 ? TP.RP : i % 6 === 0 ? TP.RA : TP.R);
+const MAS = i => (i === 12 ? TP.MP : i % 6 === 0 ? TP.MA : TP.MT);
+export const tpRadio = RAD;
+
+export function tpMesa(f0, f1) {
+  const q = [], pon = (x, y) => q.push({ x, y, vx: 0, vy: 0 });
+  for (const [x, y] of (TP_FORMAS[f0] || TP_FORMAS[0]).p) pon(x, y);
+  for (const [x, y] of (TP_FORMAS[f1] || TP_FORMAS[0]).p) pon(TP.L - x, TP.W - y);
+  pon(TP.L / 2, TP.W / 2);
+  return { q, gol: -1, tg: 0 };
+}
+export const tpClona = m => ({ q: m.q.map(b => ({ ...b })), gol: m.gol, tg: m.tg });
+
+export function tpGolpe(m, t) {
+  const b = m.q[t.i];
+  /* Con poca fuerza se quiere precisión y con mucha, distancia: la curva
+     cuadrática reparte mejor el recorrido del dedo que una recta. */
+  const v = TP.V * t.f * (0.45 + 0.55 * t.f);
+  b.vx = t.dx * v; b.vy = t.dy * v;
+}
+
+const RAIZ = 0.7071067811865476;
+const Y0 = TP.W / 2 - TP.ARCO / 2, Y1 = TP.W / 2 + TP.ARCO / 2;
+/* Los palos, justo detrás de la línea y por fuera de la boca del arco. */
+export const TP_PALOS = [[-TP.PALO, Y0 - TP.PALO], [-TP.PALO, Y1 + TP.PALO], [TP.L + TP.PALO, Y0 - TP.PALO], [TP.L + TP.PALO, Y1 + TP.PALO]];
+
+/* La banda agarra el canto: el que llega de costado sale girando, y el que
+   llega girando sale desviado. `(nx, ny)` apunta hacia la cancha y `c` es
+   la rapidez con que chocó. Los cuerpos giran como discos (I = m·r²/2). */
+function raspa(b, r, nx, ny, c) {
+  const tx = -ny, ty = nx, vt = b.vx * tx + b.vy * ty - (b.w || 0) * r, tope = TP.ROCEB * (1 + TP.EB) * c;
+  let j = -vt / 3; if (j > tope) j = tope; else if (j < -tope) j = -tope;
+  b.vx += j * tx; b.vy += j * ty; b.w = (b.w || 0) - 2 * j / r;
+}
+
+/* Un paso. Devuelve si algo se sigue moviendo. `ev(k, i, j, v)` avisa de
+   los choques («tapa», «pelota», «banda», «palo») y del «gol». */
+export function tpPaso(m, ev) {
+  const Q = m.q, DT = TP.DT;
+  let vivo = false;
+  for (let i = 0; i < 13; i++) {
+    const b = Q[i];
+    /* El giro se gasta aparte: una tapa puede quedar girando en su lugar. */
+    if (b.w) { const w = b.w < 0 ? -b.w : b.w, k = w - TP.FW * DT; if (k > 0) { b.w = b.w < 0 ? -k : k; if (k > 1) vivo = true; } else b.w = 0; }
+    if (b.vx === 0 && b.vy === 0) continue;
+    const r = RAD(i), v = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+    /* La red frena mucho más que el pasto. */
+    const enRed = b.x < -4 || b.x > TP.L + 4;
+    const n = v - ((i === 12 ? TP.FP : TP.FT) + TP.AIRE * v + (enRed ? 2600 : 0)) * DT;
+    if (n <= 1) { b.vx = 0; b.vy = 0; continue; }
+    vivo = true;
+    b.vx = b.vx * (n / v); b.vy = b.vy * (n / v);
+    b.x += b.vx * DT; b.y += b.vy * DT;
+    let golpe = 0;
+    if (b.y < r) { b.y = r; if (b.vy < 0) { golpe = -b.vy; b.vy = -b.vy * TP.EB; raspa(b, r, 0, 1, golpe); } }
+    else if (b.y > TP.W - r) { b.y = TP.W - r; if (b.vy > 0) { golpe = b.vy; b.vy = -b.vy * TP.EB; raspa(b, r, 0, -1, golpe); } }
+    /* Al arco solo entra la pelota: con dos tapas metidas en la red propia
+       no había por dónde hacer un gol. Para ellas la línea es una banda. */
+    const boca = i === 12 && b.y > Y0 && b.y < Y1;
+    if (!boca) {
+      if (b.x < r) { b.x = r; if (b.vx < 0) { const c = -b.vx; golpe = Math.max(golpe, c); b.vx = c * TP.EB; raspa(b, r, 1, 0, c); } }
+      else if (b.x > TP.L - r) { b.x = TP.L - r; if (b.vx > 0) { const c = b.vx; golpe = Math.max(golpe, c); b.vx = -c * TP.EB; raspa(b, r, -1, 0, c); } }
+      /* Las cuatro esquinas cortadas a 45°. */
+      const sx = b.x < TP.L / 2 ? 1 : -1, sy = b.y < TP.W / 2 ? 1 : -1;
+      const d = ((sx > 0 ? b.x : TP.L - b.x) + (sy > 0 ? b.y : TP.W - b.y) - TP.ESQ) * RAIZ;
+      if (d < r) {
+        b.x += sx * (r - d) * RAIZ; b.y += sy * (r - d) * RAIZ;
+        const vn = (b.vx * sx + b.vy * sy) * RAIZ;
+        if (vn < 0) { golpe = Math.max(golpe, -vn); b.vx -= (1 + TP.EB) * vn * sx * RAIZ; b.vy -= (1 + TP.EB) * vn * sy * RAIZ; raspa(b, r, sx * RAIZ, sy * RAIZ, -vn); }
+      }
+    } else if (b.x < 0 || b.x > TP.L) {
+      /* Adentro del arco: la malla de los lados y la del fondo. */
+      if (b.y < Y0 + r) { b.y = Y0 + r; if (b.vy < 0) b.vy = -b.vy * 0.3; }
+      else if (b.y > Y1 - r) { b.y = Y1 - r; if (b.vy > 0) b.vy = -b.vy * 0.3; }
+      if (b.x < r - TP.FONDO) { b.x = r - TP.FONDO; if (b.vx < 0) b.vx = -b.vx * 0.25; }
+      else if (b.x > TP.L + TP.FONDO - r) { b.x = TP.L + TP.FONDO - r; if (b.vx > 0) b.vx = -b.vx * 0.25; }
+    }
+    if (golpe > 0 && ev) ev("banda", i, -1, golpe);
+    if (b.x < r + 20 || b.x > TP.L - r - 20) for (let k = 0; k < 4; k++) {
+      const dx = b.x - TP_PALOS[k][0], dy = b.y - TP_PALOS[k][1], s = r + TP.PALO, d2 = dx * dx + dy * dy;
+      if (d2 >= s * s || d2 === 0) continue;
+      const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny;
+      b.x += nx * (s - d); b.y += ny * (s - d);
+      if (vn < 0) { b.vx -= (1 + TP.EP) * vn * nx; b.vy -= (1 + TP.EP) * vn * ny; if (ev) ev("palo", i, k, -vn); }
+    }
+  }
+  for (let i = 0; i < 12; i++) for (let j = i + 1; j < 13; j++) {
+    const a = Q[i], b = Q[j], dx = b.x - a.x, dy = b.y - a.y, s = RAD(i) + RAD(j);
+    if (dx > s || dx < -s || dy > s || dy < -s) continue;
+    const d2 = dx * dx + dy * dy;
+    if (d2 >= s * s || d2 === 0) continue;
+    const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, ia = 1 / MAS(i), ib = 1 / MAS(j), it = ia + ib, h = s - d;
+    a.x -= nx * h * ia / it; a.y -= ny * h * ia / it;
+    b.x += nx * h * ib / it; b.y += ny * h * ib / it;
+    const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+    if (vn < 0) {
+      /* Un toque suave casi no rebota y uno fuerte sí: así no tiritan. */
+      const im = -(1 + TP.EC * -vn / (45 - vn)) * vn / it;
+      a.vx -= im * ia * nx; a.vy -= im * ia * ny;
+      b.vx += im * ib * nx; b.vy += im * ib * ny;
+      /* Y el roce entre los dos cantos, que reparte giro y desvía un poco. */
+      const ra = RAD(i), rb = RAD(j), tx = -ny, ty = nx, vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty - (a.w || 0) * ra - (b.w || 0) * rb, tope = TP.ROCE * im;
+      let jt = -vt / (3 * it); if (jt > tope) jt = tope; else if (jt < -tope) jt = -tope;
+      a.vx -= jt * ia * tx; a.vy -= jt * ia * ty; b.vx += jt * ib * tx; b.vy += jt * ib * ty;
+      a.w = (a.w || 0) - 2 * jt * ia / ra; b.w = (b.w || 0) - 2 * jt * ib / rb;
+      vivo = true;
+      if (ev) ev(j === 12 ? "pelota" : "tapa", i, j, -vn);
+    }
+  }
+  if (m.gol < 0) {
+    const x = Q[12].x;
+    if (x < -TP.RP || x > TP.L + TP.RP) { m.gol = x < 0 ? 1 : 0; if (ev) ev("gol", m.gol, 0, 0); }
+  } else {
+    m.tg++;
+    if (m.tg * DT >= TP.TRAS_GOL) return false;
+    return true;
+  }
+  return vivo;
+}
+
+/* El tiro entero de una vez. Devuelve los pasos y quién tocó la pelota. */
+export function tpSimula(m, t) {
+  let n = 0, toque = -1, palo = false, bandaP = 0;
+  const ev = (k, i) => { if (k === "pelota" && m.gol < 0) toque = i; else if (k === "palo" && i === 12) palo = true; else if (k === "banda" && i === 12 && m.gol < 0) bandaP++; };
+  tpGolpe(m, t);
+  while (tpPaso(m, ev) && ++n < TP.MAX);
+  for (const b of m.q) { b.vx = 0; b.vy = 0; b.w = 0; }
+  return { pasos: n, ms: Math.round(n * 1000 * TP.DT), toque, palo, bandaP };
+}
+
+/* ---------- el partido ---------- */
+export function tpOpciones(p) {
+  const g = Number(p && p.goles), t = Number(p && p.turno);
+  return {
+    goles: TP_GOLES.includes(g) ? g : 3,
+    turno: p && p.turno !== undefined && TP_TURNOS.includes(t) ? t : 25,
+    guia: !p || p.guia === undefined ? 1 : Number(p.guia) ? 1 : 0
+  };
+}
+const dentro = (v, n) => { v = Math.floor(Number(v)); return v >= 0 && v < n ? v : 0; };
+
+function inicial(p) {
+  return {
+    listo: [null, null], sale: (Number(p.semilla) || 0) % 2, desde: 0, forma: [0, 0], equipo: [0, 1],
+    mesa: tpMesa(0, 0), t: -1, goles: [0, 0], hist: [], datos: [0, 1].map(() => ({ tiros: 0, toques: 0, palos: 0 })), movs: 0, tiros: 0, faltas: [0, 0],
+    at: 0, espera: 0, saque: true, ultima: null, ganador: null, motivo: ""
+  };
+}
+function arranca(S) {
+  S.forma = S.listo.map(x => x.f); S.equipo = S.listo.map(x => x.e);
+  S.mesa = tpMesa(S.forma[0], S.forma[1]); S.t = S.sale; S.espera = 1200;
+}
+/* La hora límite de lo que se está esperando (0 = sin reloj). */
+function plazo(S, o) {
+  if (S.ganador !== null || !S.at) return 0;
+  if (S.t < 0) return S.listo[0] || S.listo[1] ? S.at + TP_ALINEA_MS : 0;
+  return o.turno ? S.at + S.espera + o.turno * 1000 : 0;
+}
+
+function aplica(S0, j, u, o) {
+  if (S0.ganador !== null) return S0;
+  const b = u.indexOf(j.uid);
+  if (b < 0) return S0;
+  const at = Math.max(S0.at, Number(j.at) || 0);
+  if (j.t === "abandona") return { ...S0, ganador: u[1 - b], motivo: "abandono" };
+  if (j.t === "listo") {
+    if (S0.t >= 0 || S0.listo[b]) return S0;
+    const S = { ...S0, listo: S0.listo.slice(), at };
+    S.listo[b] = { f: dentro(j.f, TP_FORMAS.length), e: dentro(j.e, TP_EQUIPOS.length) };
+    if (S.listo[1 - b]) arranca(S);
+    return S;
+  }
+  if (j.t === "forma") {                       // vale desde el próximo saque
+    if (S0.t < 0) return S0;
+    const S = { ...S0, forma: S0.forma.slice() };
+    S.forma[b] = dentro(j.f, TP_FORMAS.length);
+    return S;
+  }
+  if (j.t === "pasa") {                        // se acabó el tiempo: lo puede escribir cualquiera de los dos
+    const pl = plazo(S0, o);
+    if (!pl || Number(j.n) !== S0.movs || !(Number(j.at) >= pl)) return S0;
+    if (S0.t < 0) {
+      const S = { ...S0, listo: S0.listo.map((x, k) => x || { f: 0, e: k ? 1 : 0 }), at };
+      arranca(S);
+      return S;
+    }
+    const S = { ...S0, faltas: S0.faltas.slice(), movs: S0.movs + 1, t: 1 - S0.t, at, espera: 0 };
+    S.ultima = { t: "pasa", uid: u[S0.t], b: S0.t };
+    if (++S.faltas[S0.t] >= TP_FALTAS) { S.ganador = u[1 - S0.t]; S.motivo = "ausente"; }
+    return S;
+  }
+  if (j.t !== "tiro" || b !== S0.t) return S0;
+  const i = Number(j.i), dx = Number(j.dx), dy = Number(j.dy), f = Number(j.f);
+  const l = Math.sqrt(dx * dx + dy * dy);
+  if (!(i >= 0 && i < 6 && Math.floor(i) === i) || !(l > 0.9 && l < 1.1) || !(f >= 0.03 && f <= 1)) return S0;
+  const tiro = { i: i + b * 6, dx: dx / l, dy: dy / l, f: S0.saque && f > TP_SAQUE ? TP_SAQUE : f };
+  const antes = S0.mesa, mesa = tpClona(antes), r = tpSimula(mesa, tiro);
+  const S = { ...S0, mesa, movs: S0.movs + 1, tiros: S0.tiros + 1, t: 1 - b, at, espera: r.ms, faltas: S0.faltas.slice() };
+  S.faltas[b] = 0; S.saque = mesa.gol >= 0;
+  S.datos = S.datos.map((d, k) => (k === b ? { tiros: d.tiros + 1, toques: d.toques + (r.toque >= 0 ? 1 : 0), palos: d.palos + (r.palo ? 1 : 0) } : d));
+  S.ultima = { t: "tiro", uid: j.uid, b, tiro, antes, tras: mesa, gol: mesa.gol, ms: r.ms, contra: false };
+  if (mesa.gol >= 0) {
+    const g = mesa.gol;
+    S.goles = S.goles.slice(); S.goles[g]++;
+    S.ultima.contra = g !== b;
+    S.hist = S.hist.concat({ b: g, uid: j.uid, contra: g !== b, i: tiro.i, tiro: S.tiros, banda: r.bandaP, palo: r.palo, m: S.goles.slice() });
+    S.mesa = tpMesa(S.forma[0], S.forma[1]);
+    S.t = 1 - g;                               // saca quien recibió el gol
+    S.espera += TP_FESTEJO_MS;
+    if (S.goles[g] >= o.goles) { S.ganador = u[g]; S.motivo = "goles"; return S; }
+    if (S.tiros > TP_LIMITE) { S.ganador = u[S.goles[0] > S.goles[1] ? 0 : 1]; S.motivo = "oro"; return S; }
+  }
+  if (S.tiros >= TP_LIMITE && S.goles[0] !== S.goles[1]) { S.ganador = u[S.goles[0] > S.goles[1] ? 0 : 1]; S.motivo = "reloj"; }
+  else if (S.tiros >= TP_TOPE) { S.ganador = ""; S.motivo = "empate"; }
+  return S;
+}
+
+/* Cada tiro se simula una sola vez: caché por prefijo del registro (sin
+   ella cada repintado volvería a jugar el partido entero). */
+const cache = new Map();
+function hash(h, s) { for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; }
+
+/* `jugadas` ya en orden y `uids` por asiento. */
+export function tpReduce(p, jugadas, uids, listos = true) {
+  const u = [uids[0] || "", uids[1] || ""], o = tpOpciones(p);
+  const base = [p.semilla, o.goles, o.turno, u.join()].join("|");
+  let S = null, desde = 0;
+  if (listos && u[0] && u[1]) {
+    let h = hash(2166136261, base);
+    const claves = jugadas.map((x, i) => { h = hash(h, [x.t, x.uid, x.i, x.dx, x.dy, x.f, x.e, x.n, x.at].join()); return base + "#" + i + "#" + h; });
+    for (let i = jugadas.length - 1; i >= 0; i--) if (cache.has(claves[i])) { S = cache.get(claves[i]); desde = i + 1; break; }
+    if (!S) S = inicial(p);
+    for (let i = desde; i < jugadas.length; i++) { S = aplica(S, jugadas[i], u, o); cache.set(claves[i], S); }
+    if (cache.size > 500) { let n = 0; for (const k of cache.keys()) { cache.delete(k); if (++n >= 200) break; } }
+  } else S = inicial(p);
+  const fin = S.ganador !== null, jugando = listos && !fin, bando = {}, puntos = {};
+  u.forEach((x, k) => { if (x) { bando[x] = k; puntos[x] = S.goles[k]; } });
+  const est = {
+    fase: !listos ? "espera" : fin ? "fin" : "jugando", etapa: S.t < 0 ? "alinea" : "juego",
+    turno: jugando && S.t >= 0 ? u[S.t] : "", bando, asientos: u, puntos, goles: S.goles, meta: o.goles, guia: o.guia, segundos: o.turno,
+    mesa: S.mesa, forma: S.forma, equipo: S.equipo, listo: S.listo, hist: S.hist, datos: S.datos, saque: S.saque, movs: S.movs, tiros: S.tiros,
+    oro: S.tiros >= TP_LIMITE, faltas: S.faltas, ultima: S.ultima, plazo: jugando ? plazo(S, o) : 0,
+    ganador: S.ganador, motivo: S.motivo
+  };
+  if (jugando && S.t < 0) est.debe = u.filter((x, k) => !S.listo[k]);
+  return est;
+}
+
+globalThis.TapitasMotor = { reduce: tpReduce };
