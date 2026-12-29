@@ -1,7 +1,7 @@
 /* El gráfico de vistas por día. */
 import { h, svg, num, numFull, dateShort, PLATFORM } from './ui.js';
 
-const HEIGHT = 260;
+const HEIGHT = 280;
 const M = { top: 12, right: 14, bottom: 26, left: 52 };
 
 function ticks(max) {
@@ -33,11 +33,16 @@ export function lineChart({ dates, series }) {
       root.append(svg('line', { class: v ? 'grid' : 'base', x1: M.left, x2: width - M.right, y1: y(v), y2: y(v) }), label);
     }
     dates.forEach((d, i) => {
-      if (i % every || (i && x(i) > width - 34)) return;
+      if (i % every || (i && x(i) > width - 74)) return;
       const label = svg('text', { x: x(i), y: HEIGHT - 6, 'text-anchor': i ? 'middle' : 'start' }); label.textContent = dateShort(d);
       root.append(label);
     });
+    const today = svg('text', { class: 'hoy', x: width - M.right, y: HEIGHT - 6, 'text-anchor': 'end' }); today.textContent = 'Hoy';
+    root.append(today);
     for (const s of series) {
+      // El relleno solo cuando hay una red: con varias, los colores se mezclarían.
+      const known = s.values.flatMap((v, i) => (v == null ? [] : [i]));
+      if (series.length === 1 && known.length > 1) root.append(svg('path', { class: `area c-${s.platform}`, d: `M${x(known[0]).toFixed(1)} ${y(0)}${known.map((i) => `L${x(i).toFixed(1)} ${y(s.values[i]).toFixed(1)}`).join('')}L${x(known.at(-1)).toFixed(1)} ${y(0)}Z` }));
       // El tramo que llega a un día estimado, o que sale de él, va punteado.
       const paths = { line: '', 'line.est': '' };
       s.values.forEach((v, i) => {

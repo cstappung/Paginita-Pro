@@ -6,9 +6,12 @@
 <title>Condiciones del servicio de Multicanal</title>
 <meta name="description" content="Condiciones de uso de Multicanal.">
 <link rel="icon" href="icon.svg">
+<script>try { var t = localStorage.getItem("jg.tema"); if (t) document.documentElement.dataset.tema = t; } catch (e) {} // el tema elegido en la página</script>
 <style>
 :root { color-scheme: light dark; --bg: #f6f6f4; --ink: #1b1b1a; --soft: #62625e; --line: #deded9; }
-@media (prefers-color-scheme: dark) { :root { --bg: #121212; --ink: #f0f0ee; --soft: #a5a5a0; --line: #30302e; } }
+@media (prefers-color-scheme: dark) { :root:not([data-tema]) { --bg: #121212; --ink: #f0f0ee; --soft: #a5a5a0; --line: #30302e; } }
+:root[data-tema=claro] { color-scheme: light; }
+:root[data-tema=oscuro] { color-scheme: dark; --bg: #121212; --ink: #f0f0ee; --soft: #a5a5a0; --line: #30302e; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 system-ui, "Segoe UI", sans-serif; }
 .wrap { max-width: 680px; margin: 0 auto; padding: 32px 20px 64px; }
 header, footer { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }

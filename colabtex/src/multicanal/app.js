@@ -1,5 +1,5 @@
 /* Las pantallas de un grupo de canales y la navegación. Notas: docs/claude/multicanal.md. */
-import { h, api, icon, num, numFull, signed, dateTime, dateShort, toast, action, confirmDialog, who, platformLabel, PLATFORM } from './ui.js';
+import { h, api, icon, ago, ribbon, allNetworks, num, numFull, signed, dateTime, dateShort, toast, action, confirmDialog, who, platformLabel, PLATFORM } from './ui.js';
 import { lineChart } from './chart.js';
 import { composeView, resetDraft } from './compose.js';
 import { useGroup, common } from './api.js';
@@ -14,7 +14,8 @@ const go = (view) => `#/g/${gid}/${view}`;
 let filters = { days: 28, marca: '', platform: '' };
 let timer; // actualización de Publicaciones mientras hay subidas
 
-const NAV = [['', 'panel', 'Panel'], ['publicar', 'publicar', 'Publicar'], ['publicaciones', 'publicaciones', 'Publicaciones'], ['canales', 'canales', 'Canales'], ['marcas', 'grupos', 'Marcas'], ['conexiones', 'conexiones', 'Claves'], ['personas', 'personas', 'Personas']];
+const NAV = [['publicar', 'publicar', 'Publicar'], ['', 'panel', 'Panel'], ['publicaciones', 'publicaciones', 'Publicaciones'], ['canales', 'canales', 'Canales'], ['marcas', 'grupos', 'Marcas'], ['personas', 'personas', 'Personas'], ['conexiones', 'conexiones', 'Claves']];
+const THUMB = ['', 'publicaciones', 'publicar', 'canales']; // lo que en el celular va siempre a la vista; el resto, en «Más»
 const refresh = async () => { state = await api('GET', '/api/state'); };
 
 /* ---------- Panel ---------- */
@@ -33,13 +34,14 @@ async function panel() {
   drawSeg();
   const pick = (key, label, options, cast) => h('select', { 'aria-label': label, onchange: (e) => { filters[key] = cast(e.target.value); load().catch((err) => toast(err.message, true)); } }, options.map(([v, t]) => h('option', { value: v, translate: key === 'marca' && v && 'no', selected: filters[key] === v }, t)));
   await load();
-  return h('div', h('div.head', h('h1', 'Panel'), h('div.row', h('button.btn', { onclick: action(async () => { const r = await api('POST', '/api/sync'); state = r.state; await load(); toast(r.finished ? 'Datos actualizados.' : 'Algunos canales tardan más. Se actualizarán solos en unos minutos.'); }) }, 'Actualizar datos'), h('a.btn.primary', { href: go('publicar') }, 'Publicar video'))),
-    h('div.filters', seg, pick('marca', 'Marca', [['', 'Todas las marcas'], ...state.marcas.map((g) => [g.id, g.name])], String), pick('platform', 'Plataforma', [['', 'Todas las plataformas'], ...Object.entries(PLATFORM)], String)),
+  const read = Math.max(0, ...state.channels.map((c) => c.last_sync ?? 0));
+  return h('div', h('div.head', h('h1', 'Panel'), h('div.row', read > 0 && h('span.muted.small', `Actualizado ${ago(read)}`), h('button.btn', { onclick: action(async () => { const r = await api('POST', '/api/sync'); state = r.state; await render(); toast(r.finished ? 'Datos actualizados.' : 'Algunos canales tardan más. Se actualizarán solos en unos minutos.'); }) }, 'Actualizar datos'))),
+    h('div.filters', seg, pick('marca', 'Marca', [['', 'Todas las marcas'], ...state.marcas.map((g) => [g.id, g.name])], String), pick('platform', 'Plataforma', [['', 'Todas las redes'], ...Object.entries(PLATFORM)], String)),
     body);
 }
 
 function welcome() {
-  return h('div', h('div.head', h('h1', 'Tus canales, en un solo lugar')), h('section.card.empty', h('h2', 'Conecta el primer canal'),
+  return h('div', h('div.head', h('h1', 'Tus canales, en un solo lugar')), h('section.card.empty', allNetworks(), h('h2', 'Conecta el primer canal'),
     h('p.lede', 'Verán las estadísticas de YouTube, TikTok, Instagram y Facebook juntas y podrán publicar un video en varios canales a la vez.'),
     h('div.row', h('a.btn.primary', { href: go('canales') }, 'Conectar un canal'), h('a.btn', { href: go('personas') }, 'Invitar a alguien'))));
 }
@@ -61,45 +63,57 @@ function notes(d) {
   ].filter(Boolean).map((t) => h('p.muted.small', t));
 }
 const missing = (v, show) => (v == null ? h('span.muted.small', 'Sin dato') : show(v));
-const videoRow = (v) => h('div.item',
-  v.thumb ? h('img.thumb', { src: v.thumb, alt: '', referrerPolicy: 'no-referrer', loading: 'lazy' }) : h('span.thumb', icon(v.platform, 18)),
-  h('div.grow', v.url ? h('a', { href: v.url, target: '_blank', rel: 'noreferrer', translate: 'no' }, v.title || 'Sin título') : h('span', { translate: 'no' }, v.title || 'Sin título'), h('div', { translate: 'no' }, platformLabel(v.platform, v.channel)), v.published_at && h('div.muted.small', dateTime(v.published_at))),
-  h('div.num', h('div', v.views == null ? 'Sin dato' : `${num(v.views)} vistas`), v.likes != null && h('div.muted.small', `${num(v.likes)} me gusta`)));
+const cover = (v) => (v.thumb ? h('img.thumb', { src: v.thumb, alt: '', referrerPolicy: 'no-referrer', loading: 'lazy' }) : h(`span.thumb.c-${v.platform}`, icon(v.platform, 22)));
+const videoRow = (v) => h('div.item', cover(v),
+  h('div.grow', v.url ? h('a', { href: v.url, target: '_blank', rel: 'noreferrer', translate: 'no' }, v.title || 'Sin título') : h('span', { translate: 'no' }, v.title || 'Sin título'), platformLabel(v.platform)),
+  h('div.num', v.views == null ? h('span.muted.small', 'Sin dato') : h('strong', `${num(v.views)} vistas`), v.likes != null && h('div.muted.small', `${num(v.likes)} me gusta`)));
+/** Un video con su portada, para mirar muchos de una vez. */
+const videoCard = (v) => h(v.url ? 'a.ficha' : 'div.ficha', v.url ? { href: v.url, target: '_blank', rel: 'noreferrer' } : {},
+  h('div.tapa', cover(v), platformLabel(v.platform)), h('strong', { translate: 'no' }, v.title || 'Sin título'),
+  h('div.cifras', h('span', v.views == null ? 'Sin dato' : [h('b', num(v.views)), ' vistas']), v.likes != null && h('span', h('b', num(v.likes)), ' me gusta')),
+  h('span.muted.small', { translate: 'no' }, [v.published_at && dateTime(v.published_at), v.channel].filter(Boolean).join(' · ')));
 
 function dashboard(d) {
   if (!d.channels.length) return h('section.card.empty', h('h2', 'No hay canales con estos filtros'), h('p.muted', 'Prueba con otra marca u otra plataforma.'));
-  const tile = (label, value, foot) => h('div.tile', h('div.muted.small', label), h('div.v', num(value)), foot);
+  const tile = (label, value, foot, extra) => h('div.tile', h('div.muted.small', label), h('div.v', num(value)), h('div.pie', foot), extra);
+  const share = (key) => ribbon(Object.keys(PLATFORM).map((p) => [p, d.channels.filter((c) => c.platform === p).reduce((n, c) => n + (c[key] ?? 0), 0)]));
   const g = d.followers.gained;
   const max = Math.max(1, ...d.channels.map((c) => c.views ?? 0));
   return h('div.stack',
     h('section.tiles', { 'aria-label': 'Resumen' },
-      tile('Seguidores', d.followers.value, g == null ? h('span.muted.small', 'Total actual') : h('span.small', h(`span.${g > 0 ? 'up' : g < 0 ? 'down' : 'muted'}`, signed(g)), h('span.muted', ` en ${d.days} días`))),
-      tile('Vistas', d.views.value, change(d.views, d.days)), tile('Interacciones', d.interactions.value, change(d.interactions, d.days)),
-      tile('Videos publicados', d.publishedCount, h('span.muted.small', `Últimos ${d.days} días`))),
-    h('section.card', h('header', h('h2', 'Vistas por día'), d.series.length > 1 ? h('div.legend', d.series.map((s) => h(`span.c-${s.platform}`, h('i'), PLATFORM[s.platform]))) : d.series[0] && platformLabel(d.series[0].platform)),
-      d.series.length ? lineChart(d) : h('p.muted', 'Todavía no hay vistas por día. Pulsa «Actualizar datos» para leerlas ahora.'), notes(d)),
+      tile('Seguidores', d.followers.value, g == null ? h('span.muted.small', 'Total actual') : h('span.small', h(`span.${g > 0 ? 'up' : g < 0 ? 'down' : 'muted'}`, signed(g)), h('span.muted', ` en ${d.days} días`)), share('followers')),
+      tile('Vistas', d.views.value, change(d.views, d.days), share('views')), tile('Interacciones', d.interactions.value, change(d.interactions, d.days), share('interactions')),
+      tile('Videos publicados', d.publishedCount, h('span.muted.small', `Últimos ${d.days} días`), share('published'))),
+    h('div.duo', h('section.card', h('header', h('h2', 'Vistas por día'), d.series.length > 1 ? h('div.legend', d.series.map((s) => h(`span.c-${s.platform}`, h('i'), PLATFORM[s.platform]))) : d.series[0] && platformLabel(d.series[0].platform)),
+      d.series.length ? lineChart(d) : h('p.muted', 'Todavía no hay vistas por día. Pulsa «Actualizar datos» para leerlas ahora.'), h('div.avisos', notes(d))),
+      h('section.card', h('header', h('h2', 'Videos más vistos')), d.videos.length ? h('div.videos', d.videos.slice(0, 6).map(videoRow)) : h('p.muted', 'No hay videos publicados en este período.'))),
     h('section.card', h('header', h('h2', 'Rendimiento por canal'), h('span.muted.small', `${dateShort(d.from)} al ${dateShort(d.to)}`)),
-      h('div.tablewrap', h('table', h('thead', h('tr', h('th', 'Canal'), h('th', 'Vistas'), h('th.num', 'Seguidores'), h('th.num', 'Nuevos'), h('th.num.hide-s', 'Interacciones'))),
+      h('div', h('table.fichas', h('thead', h('tr', h('th', 'Canal'), h('th', 'Vistas'), h('th.num', 'Seguidores'), h('th.num', 'Nuevos'), h('th.num', 'Interacciones'))),
         h('tbody', d.channels.map((c) => {
           const bar = h('i'); bar.style.width = `${((c.views ?? 0) / max) * 100}%`;
-          return h('tr', h('td', who(c), c.last_error && h('p.err-t', { translate: 'no' }, c.last_error)), h('td', h(`div.bar.c-${c.platform}`, h('span', c.views != null && bar), h('b', missing(c.views, num)))), h('td.num', missing(c.followers, num)), h('td.num', missing(c.followersDelta, signed)), h('td.num.hide-s', missing(c.interactions, num)));
-        }))))),
-    h('section.card', h('header', h('h2', 'Videos más vistos'), h('span.muted.small', `Publicados en los últimos ${d.days} días`)),
-      d.videos.length ? h('div.videos', d.videos.map(videoRow))
-        : h('p.muted', 'No hay videos publicados en este período.')));
+          return h('tr', h('td', who(c), c.last_error && h('p.err-t', { translate: 'no' }, c.last_error)), h('td', h(`div.bar.c-${c.platform}`, h('span', c.views != null && bar), h('b', missing(c.views, num)))), h('td.num', h('span.et', 'Seguidores'), missing(c.followers, num)), h('td.num', h('span.et', 'Nuevos'), missing(c.followersDelta, signed)), h('td.num', h('span.et', 'Interacciones'), missing(c.interactions, num)));
+        }))))));
 }
 
 /* ---------- Publicaciones ---------- */
 /** Lo que ya está en los canales, se haya subido desde aquí o no. */
 function channelVideos(videos) {
   if (!videos.length) return h('p.muted', state.channels.length ? 'Todavía no vemos videos en tus canales. Se leen cada 6 horas; también puedes pulsar «Actualizar datos» en el Panel.' : 'Conecta un canal para ver aquí sus videos.');
-  const list = h('div.videos');
+  const networks = Object.keys(PLATFORM).filter((p) => videos.some((v) => v.platform === p));
+  let only = ''; let order = 'date'; let seen = 0; let list;
+  const grid = h('div.galeria'); const chips = h('div.chips', { role: 'group', 'aria-label': 'Red' });
   const more = h('button.btn', { onclick: () => show() }, 'Ver más');
-  let seen = 0;
-  const show = () => { list.append(...videos.slice(seen, seen += 20).map(videoRow)); more.hidden = seen >= videos.length; };
-  show();
-  return [list, more];
+  const show = () => { grid.append(...list.slice(seen, seen += 20).map(videoCard)); more.hidden = seen >= list.length; };
+  const start = () => {
+    list = videos.filter((v) => !only || v.platform === only); // ya vienen de más nuevo a más antiguo
+    if (order === 'views') list.sort((a, b) => (b.views ?? -1) - (a.views ?? -1));
+    chips.replaceChildren(...['', ...networks].map((p) => h(`button.chip${p && `.c-${p}`}`, { type: 'button', 'aria-pressed': String(only === p), onclick: () => { only = p; start(); } }, p && icon(p, 15), p ? PLATFORM[p] : 'Todas')));
+    grid.replaceChildren(); seen = 0; show();
+  };
+  start();
+  return [h('div.barrafiltro', networks.length > 1 ? chips : h('span.muted.small', platformLabel(networks[0])), h('select', { 'aria-label': 'Orden', onchange: (e) => { order = e.target.value; start(); } }, h('option', { value: 'date' }, 'Más recientes'), h('option', { value: 'views' }, 'Más vistos'))), grid, more];
 }
+
 const POST = { queued: ['En cola', ''], scheduled: ['Programada', ''], publishing: ['Publicando', ''], done: ['Lista', 'ok'], partial: ['Con errores', 'warn'], error: ['Falló', 'err'], missed: ['No se publicó', 'warn'] };
 const TARGET = { pending: ['En espera', ''], uploading: ['Subiendo', ''], processing: ['Procesando', ''], done: ['Enviado', 'ok'], phone: ['Termina en el celular', 'warn'], error: ['Error', 'err'] };
 const tag = ([text, cls]) => h(`span.tag${cls ? `.${cls}` : ''}`, text);
@@ -110,7 +124,7 @@ async function postsView() {
   const load = async () => {
     const posts = await api('GET', '/api/posts');
     const key = JSON.stringify(posts);
-    if (key !== previous) { previous = key; list.replaceChildren(...(posts.length ? posts.map(card) : [h('section.card.empty', h('h2', 'No hay subidas en curso'), h('p.lede', 'Aquí verás el avance de lo que publiques desde Multicanal y los videos programados.'), h('a.btn.primary', { href: go('publicar') }, 'Publicar video'))])); }
+    if (key !== previous) { previous = key; list.replaceChildren(...(posts.length ? posts.map(card) : [h('section.card.empty', allNetworks(), h('h2', 'No hay subidas en curso'), h('p.lede', 'Aquí verás el avance de lo que publiques desde Multicanal y los videos programados.'), h('a.btn.primary', { href: go('publicar') }, 'Publicar video'))])); }
     const busy = posts.some((p) => ['publishing', 'queued'].includes(p.status));
     clearTimeout(timer);
     if (list.isConnected || !previous) timer = setTimeout(() => list.isConnected && load().catch(() => {}), busy ? 3000 : 30_000);
@@ -128,8 +142,8 @@ async function postsView() {
   h('div.list', p.targets.map((t) => h('div.item', h('div.grow', h('strong', { translate: 'no' }, t.channel_name), h('div', platformLabel(t.platform)), t.note && h(`p.${t.status === 'error' ? 'err-t' : 'muted.small'}`, { translate: 'no' }, t.note), t.status === 'uploading' && h('progress', { max: 100, value: t.progress, translate: 'no', 'aria-label': `Subida a ${t.channel_name}` })),
     tag(t.status === 'uploading' ? [`Subiendo ${t.progress} %`, ''] : TARGET[t.status]), t.url && h('a', { href: t.url, target: '_blank', rel: 'noreferrer' }, 'Ver'), t.status === 'error' && !p.old && !['publishing', 'queued'].includes(p.status) && h('button.btn', { onclick: act('POST', `/api/posts/${p.id}/targets/${t.id}/retry`) }, 'Reintentar')))));
   const [videos] = await Promise.all([api('GET', '/api/videos'), load()]);
-  return h('div', h('div.head', h('h1', 'Publicaciones'), h('a.btn.primary', { href: go('publicar') }, 'Publicar video')), h('div.stack', list,
-    h('section.card', h('header', h('h2', 'En tus canales'), h('span.muted.small', 'Lo más reciente primero')), channelVideos(videos))));
+  return h('div', h('div.head', h('h1', 'Publicaciones')), h('div.stack', list,
+    h('section.card', h('header', h('h2', 'En tus canales'), videos.length > 0 && h('span.muted.small', videos.length === 1 ? '1 video' : `${videos.length} videos`)), channelVideos(videos))));
 }
 
 /* ---------- Canales ---------- */
@@ -139,9 +153,10 @@ const ABOUT = { youtube: 'Entra con la cuenta de Google del canal.', tiktok: 'En
 function connectCard() {
   return h('section.card.stack', h('h2', state.channels.length ? 'Conectar otro canal' : 'Conecta tu primer canal'),
     h('p.muted', 'Inicias sesión en la red y le das permiso a Multicanal. No necesitas claves, y tu contraseña no pasa por aquí.'),
-    h('div.list', Object.keys(SETUP).map((p) => {
+    h('div.redes3', Object.keys(SETUP).map((p) => {
       const { app, testing } = state.connections[p];
-      return h('div.item.red', h(`span.pf.c-${p}`, icon(p, 22)), h('div.grow', h('strong', appName(p)), h('div.muted.small', app ? ABOUT[p] : 'Todavía no se puede conectar.'), testing && h('div.muted.small', 'En prueba: por ahora solo la ves tú.')),
+      return h(`div.red.c-${p}`, h('div.row', h('span.sello', icon(p, 22)), h('strong', appName(p))),
+        h('p.muted.small', app ? ABOUT[p] : 'Todavía no se puede conectar.', testing && ' En prueba: por ahora solo la ves tú.'),
         app ? connectButton(p, 'Conectar') : h('span.tag', 'Próximamente'));
     })));
 }
@@ -149,13 +164,15 @@ function channelsView(query) {
   const brandsOf = (c) => state.marcas.filter((g) => g.channels.includes(c.id)).map((g) => g.name);
   return h('div.stack', h('div.head', h('h1', 'Canales')),
     query.get('error') && h('p.note.err', { translate: 'no' }, query.get('error')), query.get('ok') && h('p.note', 'Conectado: ', h('b', { translate: 'no' }, query.get('ok')), '. Estamos trayendo sus estadísticas.'),
-    state.channels.length ? h('section.card.list', state.channels.map((c) => h('div.item', h('div.grow', who(c), c.last_error && h('p.err-t', { translate: 'no' }, c.last_error)),
-      h('span.muted.small', brandsOf(c).join(', ') || 'Sin marca'), c.buffer ? h('span.muted.small', 'Mediante Buffer') : h('span.num', `${num(c.followers)} seguidores`),
-      c.last_error && (c.buffer ? h('a.btn', { href: go('conexiones') }, 'Revisar Buffer') : connectButton(c.platform, 'Volver a conectar')),
-      h('button.btn.quiet.danger', { onclick: action(async () => {
-        if (await confirmDialog('¿Desconectar este canal?', 'Se borran para todo el grupo sus estadísticas y su permiso, y fallarán las publicaciones que tenga programadas. El canal no cambia en la plataforma.', 'Desconectar', c.name)) { await api('DELETE', `/api/channels/${c.id}`); await refresh(); render(); }
-      }) }, 'Desconectar'))))
-      : null,
+    state.channels.length > 0 && h('div.cards', state.channels.map((c) => h('section.card.canal', who(c),
+      c.buffer ? h('p.muted.small', 'Mediante Buffer, que no entrega seguidores.') : h('div.dato', h('b', num(c.followers)), h('span.muted', 'seguidores')),
+      brandsOf(c).length > 0 && h('div.row', { translate: 'no' }, brandsOf(c).map((name) => h('span.tag', name))),
+      c.last_error && h('p.err-t', { translate: 'no' }, c.last_error),
+      c.last_error && h('div', c.buffer ? h('a.btn', { href: go('conexiones') }, 'Revisar Buffer') : connectButton(c.platform, 'Volver a conectar')),
+      h('div.row.pie', h('span.muted.small', c.last_sync ? `Actualizado ${ago(c.last_sync)}` : 'Trayendo sus datos…'),
+        h('button.btn.quiet.danger', { onclick: action(async () => {
+          if (await confirmDialog('¿Desconectar este canal?', 'Se borran para todo el grupo sus estadísticas y su permiso, y fallarán las publicaciones que tenga programadas. El canal no cambia en la plataforma.', 'Desconectar', c.name)) { await api('DELETE', `/api/channels/${c.id}`); await refresh(); render(); }
+        }) }, 'Desconectar'))))),
     connectCard());
 }
 
@@ -175,11 +192,11 @@ function brandsView() {
     d.showModal();
   };
   return h('div', h('div.head', h('h1', 'Marcas'), state.channels.length > 0 && h('button.btn.primary', { onclick: () => edit() }, 'Nueva marca')),
-    state.marcas.length ? h('div.cards', state.marcas.map((g) => h('section.card.stack', h('h2', { translate: 'no' }, g.name),
+    state.marcas.length ? h('div.cards', state.marcas.map((g) => h('section.card.stack', ribbon(Object.keys(PLATFORM).map((p) => [p, state.channels.filter((c) => c.platform === p && g.channels.includes(c.id)).length])), h('h2', { translate: 'no' }, g.name),
       g.channels.length ? h('div.stack.tight', state.channels.filter((c) => g.channels.includes(c.id)).map(who)) : h('p.muted', 'Sin canales todavía.'),
       h('div.row', h('button.btn', { onclick: () => { filters.marca = g.id; location.hash = go(''); } }, 'Ver estadísticas'), h('button.btn.quiet', { onclick: () => edit(g) }, 'Editar'),
         h('button.btn.quiet.danger', { onclick: action(async () => { if (await confirmDialog('¿Eliminar esta marca?', 'Los canales siguen conectados; solo se borra la marca.', 'Eliminar marca', g.name)) { await api('DELETE', `/api/marcas/${g.id}`); await refresh(); render(); } }) }, 'Eliminar')))))
-      : h('section.card.empty', h('h2', 'Junta canales que van de la mano'), h('p.lede', 'Por ejemplo, el YouTube, TikTok, Instagram y Facebook de una misma marca. Después filtras el panel por marca o publicas en todos sus canales con un clic.'), state.channels.length ? h('button.btn.primary', { onclick: () => edit() }, 'Crear marca') : h('a.btn.primary', { href: go('canales') }, 'Conectar un canal')));
+      : h('section.card.empty', allNetworks(), h('h2', 'Junta canales que van de la mano'), h('p.lede', 'Por ejemplo, el YouTube, TikTok, Instagram y Facebook de una misma marca. Después filtras el panel por marca o publicas en todos sus canales con un clic.'), state.channels.length ? h('button.btn.primary', { onclick: () => edit() }, 'Crear marca') : h('a.btn.primary', { href: go('canales') }, 'Conectar un canal')));
 }
 
 /* ---------- Conexiones ---------- */
@@ -225,7 +242,7 @@ const moveCard = () => h('details.card', h('summary', '¿Usabas Multicanal en tu
 function connectionsView() {
   const draw = (next) => { state = next; render(); };
   const own = Object.keys(SETUP).some((p) => state.connections[p].ready) || state.buffer.ready;
-  return h('div.stack', h('div.head', h('div.stack.tight', h('h1', 'Claves propias'), h('p.lede', 'Esto es opcional: para conectar un canal basta con «Conectar». Si tu grupo tiene su propia app registrada en una red, pega aquí sus claves y se usará esa. Se guardan cifradas, sirven para todo el grupo y no se vuelven a mostrar.'))),
+  return h('div.stack.lado', h('div.head', h('div.stack.tight', h('h1', 'Claves propias'), h('p.lede', 'Esto es opcional: para conectar un canal basta con «Conectar». Si tu grupo tiene su propia app registrada en una red, pega aquí sus claves y se usará esa. Se guardan cifradas, sirven para todo el grupo y no se vuelven a mostrar.'))),
     !own && h('p.note', 'Tu grupo no tiene claves propias. No hace falta agregarlas.'),
     Object.keys(SETUP).map((p) => {
       const c = state.connections[p];
@@ -239,6 +256,19 @@ function connectionsView() {
    #/ mis grupos · #/unirse/<token> · #/conectar?… vuelta de una plataforma · #/g/<grupo>/<pantalla> */
 const reload = async () => { await refresh(); await render(); };
 const VIEWS = { '': panel, publicar: () => composeView({ state, go }), publicaciones: postsView, canales: channelsView, marcas: brandsView, conexiones: connectionsView, personas: () => peopleView({ state, reload }) };
+const link = ([r, i, t], name, size) => h(`a${r === 'publicar' ? '.publicar' : ''}`, { href: go(r), 'aria-current': r === name ? 'page' : null }, h('span', icon(i, size)), t);
+/** El menú del celular, abajo. «Más» abre una hoja con las pantallas que se usan menos. */
+function drawThumbBar(name) {
+  const rest = NAV.filter(([r]) => !THUMB.includes(r));
+  const more = () => {
+    const d = h('dialog.hoja', { 'aria-label': 'Más pantallas', onclose: () => d.remove(), onclick: (e) => { if (e.target === d || e.target.closest('a')) d.close(); } },
+      rest.map((n) => link(n, name, 20)), h('a', { href: '#/' }, h('span', icon('cambiar', 20)), 'Cambiar de grupo'), h('button', { type: 'button' , onclick: () => d.close() }, h('span', icon('cerrar', 20)), 'Cerrar'));
+    document.body.append(d);
+    d.showModal();
+  };
+  document.getElementById('barra').replaceChildren(...THUMB.map((r) => link(NAV.find((n) => n[0] === r), name, 20)),
+    h('button', { type: 'button', 'aria-haspopup': 'dialog', 'aria-current': rest.some(([r]) => r === name) ? 'page' : null, onclick: more }, h('span', icon('mas', 20)), 'Más'));
+}
 let turn = 0;
 const wait = (text) => h('p.muted.espera', text);
 function problem(title, e, retry) {
@@ -266,8 +296,8 @@ async function render() {
   document.title = `${label} · ${state.group.name} · Multicanal`;
   shell.classList.remove('fuera');
   document.getElementById('grupo').textContent = state.group.name;
-  document.getElementById('nav').replaceChildren(...NAV.map(([r, i, t]) => h('a', { href: go(r), 'aria-current': r === name ? 'page' : null }, icon(i, 17), t)));
-  document.querySelector('#nav [aria-current]').scrollIntoView({ block: 'nearest', inline: 'center' });
+  document.getElementById('nav').replaceChildren(...NAV.map((n) => link(n, name, 17)));
+  drawThumbBar(name);
   let next;
   try { next = await VIEWS[name](new URLSearchParams(query)); } catch (e) { next = problem('No se pudo cargar esta pantalla', e, route); }
   if (mine === turn) main.replaceChildren(next);
