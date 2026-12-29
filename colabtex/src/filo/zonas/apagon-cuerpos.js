@@ -44,6 +44,15 @@ export function crea(ctx, luz, zona) {
   
   // el abanico: ancho según el coseno del motor
   const AB = Math.acos(reglas.P.bAbre), LAR = reglas.P.bFoco, conoG = new THREE.CylinderGeometry(LAR * Math.tan(AB), .13, LAR, 28, 1, true); conoG.translate(0, LAR / 2, 0).rotateX(-Math.PI / 2); cosas.push(conoG);
+  // lo que se dibuja en el piso bajo los farsantes
+  const plano = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), lienzos = {}; cosas.push(plano);
+  const lienzo = (n, w, h, haz) => { if (lienzos[n]) return lienzos[n]; const k = document.createElement('canvas'); k.width = w; k.height = h; haz(k.getContext('2d')); const t = lienzos[n] = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; cosas.push(t); return t; };
+  const mancha = () => lienzo('mancha', 128, 128, g => { const q = g.createRadialGradient(64, 64, 4, 64, 64, 63); q.addColorStop(0, 'rgba(255,196,118,1)'); q.addColorStop(.55, 'rgba(255,172,84,.62)'); q.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
+  const figura = () => lienzo('figura', 160, 256, g => { // los pies arriba, la cabeza abajo (hacia quien juega)
+    g.filter = 'blur(2px)'; g.fillStyle = g.strokeStyle = '#000'; g.lineCap = g.lineJoin = 'round'; const t = (a, ...q) => { g.lineWidth = a; g.beginPath(); q.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
+    t(15, [66, 8], [70, 60], [78, 104]); t(15, [96, 8], [90, 60], [82, 104]); t(34, [80, 104], [80, 158]); t(12, [66, 158], [36, 140], [24, 112]); t(12, [94, 158], [124, 140], [136, 112]); t(5, [24, 112], [10, 70]); t(5, [136, 112], [150, 70]);
+    g.beginPath(); g.arc(80, 186, 17, 0, 7); g.fill(); t(13, [72, 196], [52, 222], [34, 214]); t(13, [88, 196], [108, 222], [126, 214]); g.beginPath(); g.arc(32, 212, 7, 0, 7); g.arc(128, 212, 7, 0, 7); g.fill(); });
+  const suelo = (map, blending, w, h, orden) => { const mt = new THREE.MeshBasicMaterial({ map, blending, transparent: true, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), o = new THREE.Mesh(plano, mt); o.scale.set(w, 1, h); o.visible = false; o.renderOrder = orden; cosas.push(mt); return o; };
   const listo = Promise.all(TIPOS.map(t => trae(ctx, t))).then(ms => {
     const de = Object.fromEntries(TIPOS.map((t, i) => [t, ms[i]]));
     T.malos.forEach((m, i) => {
@@ -52,7 +61,7 @@ export function crea(ctx, luz, zona) {
       c.u.uAro.value.setRGB(.0, .0, .0);
       if (m.tipo === 'sombra') { c.u.uOjo.value.setRGB(1.6, 2.2, 3.0); const h = c.hm = humoMat(c.u.uH.value.length); c.humo = new THREE.Mesh(M.lejos, h); c.humo.rotation.order = 'YXZ'; c.humo.visible = false; c.humo.renderOrder = 3; escena.add(c.humo); cosas.push(h); h.uniforms.uH.value = c.u.uH.value; }
       if (m.tipo === 'buho') { c.u.uOjo.value.setRGB(7, 4.2, 1.7); const h = c.cm = conoMat(); c.cono = new THREE.Mesh(conoG, h); c.cono.rotation.order = 'YXZ'; c.cono.visible = false; c.cono.renderOrder = 5; escena.add(c.cono); cosas.push(h); }
-      if (m.tipo === 'farsante') { c.u.uOjo.value.setRGB(3.6, .5, 1.5); c.dos = [0, 1].map(() => { const k = new THREE.Mesh(M.lejos, mat); k.rotation.order = 'YXZ'; k.visible = false; escena.add(k); return { malla: k, y: null }; }); }
+      if (m.tipo === 'farsante') { c.u.uOjo.value.setRGB(3.6, .5, 1.5); c.dos = [0, 1].map(() => { const k = new THREE.Mesh(M.lejos, mat); k.rotation.order = 'YXZ'; k.visible = false; escena.add(k); return { malla: k, y: null }; }); c.larga = suelo(figura(), THREE.NormalBlending, 1.9, 3.1, 4); c.larga.rotation.y = .15; const u0 = suelo(mancha(), THREE.AdditiveBlending, 3.6, 3.6, 3); c.charco = [u0, u0.clone(), u0.clone()]; escena.add(c.larga, ...c.charco); }
       L[i] = c;
     }); listos = true;
   });
@@ -164,12 +173,17 @@ export function crea(ctx, luz, zona) {
     sombraDe(m, D, .7);
   }
   function verFarsante(c, m, d, w, D, est) {
-    const lu = Math.max(c.u.uLc.value[1].r, c.u.uLc.value[2].r); sombraDe(m, D, .85, 1); if (lu > .2) larga(c, m, D);
+    sombraDe(m, D, .85, 1); piso(c, m);
     c.dos.forEach((o, j) => { const q0 = m.copias[j], si = o.malla.visible = !!(q0 && q0.vivo && q0.pisa); if (!si) return; o.malla.position.set(q0.x, q0.y, q0.z); o.malla.rotation.y = Math.atan2(-q0.fx, -q0.fz); o.malla.geometry = c.malla.geometry; });
   }
   const sombraDe = (m, D, r, n = 0) => { const s = m.estado === 'salta' ? destellos.piso(ctx.est || { cajas: ctx.trazado.cajas }, m.x, m.y, m.z) : m.y; if (s !== null) for (let i = 0; i <= n; i++) D.sombra(m.x, s, m.z, r - .15 * i); };
-  /* La sombra larga del verdadero: del lado contrario a la luz que le pega. */
-  function larga(c, m, D) { const l = c.u.uLc.value[2].r > c.u.uLc.value[1].r ? c.u.uLd.value[2] : c.u.uLd.value[1], h = Math.hypot(l.x, l.z) || 1, t = Math.min(1.5, .35 + h / Math.max(.2, l.y) * .8); for (let i = 1; i < 6; i++) for (let j = 0; j < 2; j++) D.sombra(m.x - l.x / h * t * i / 5, m.y, m.z - l.z / h * t * i / 5, i === 5 ? .36 : .46); }
+  /* La luz que los delata cae bajo los tres; la figura recortada en ella, solo bajo el verdadero.
+     La luna está al fondo: la sombra cae hacia quien juega y se ve siempre. */
+  function piso(c, m) {
+    const ver = m.copias.length > 0 && m.abierto <= 0, f = ver ? sm(m.abre) : 0, uno = (o, x, y, z, si) => { o.visible = si && f > .02; if (o.visible) o.position.set(x, y + .03, z); };
+    c.larga.material.opacity = .94 * f; c.charco[0].material.opacity = .62 * f; uno(c.larga, m.x + .22, m.y + .01, m.z + 1.42, ver); uno(c.charco[0], m.x, m.y, m.z, ver);
+    for (const j of [0, 1]) { const q0 = m.copias[j]; uno(c.charco[j + 1], q0 ? q0.x : 0, q0 ? q0.y : 0, q0 ? q0.z : 0, !!(ver && q0 && q0.vivo && q0.pisa)); }
+  }
 
   /* Los mismos signos de siempre: aro dorado = córtalo ahora; aro rojo que se cierra = viene. */
   function avisos(c, m, d, D, est) {
@@ -204,8 +218,8 @@ export function crea(ctx, luz, zona) {
     },
     calienta(si) {
       tibio = si; const v = new Set(), d = ctx.camara.getWorldDirection(V()), o = ctx.camara.position;
-      for (const c of L) { if (!c) continue; const ver = si && !v.has(c.tipo); for (const m of [c.malla, c.humo, c.cono, ...(c.dos || []).map(e => e.malla)]) if (m) { m.visible = ver; if (ver) { m.position.copy(o).addScaledVector(d, 5 + v.size); m.position.y -= 1.2; } } if (ver) { v.add(c.tipo); c.P.quieta(); c.P.todo(); c.P.vuelca(c.u); } }
+      for (const c of L) { if (!c) continue; const ver = si && !v.has(c.tipo); for (const m of [c.malla, c.humo, c.cono, ...(c.dos || []).map(e => e.malla), c.larga, ...(c.charco || [])]) if (m) { m.visible = ver; if (ver) { m.position.copy(o).addScaledVector(d, 5 + v.size); m.position.y -= 1.2; } } if (ver) { v.add(c.tipo); c.P.quieta(); c.P.todo(); c.P.vuelca(c.u); } }
     },
-    suelta() { for (const c of L) if (c) for (const m of [c.malla, c.humo, c.cono, ...(c.dos || []).map(e => e.malla)]) if (m) escena.remove(m); for (const c of cosas) c.dispose(); },
+    suelta() { for (const c of L) if (c) for (const m of [c.malla, c.humo, c.cono, ...(c.dos || []).map(e => e.malla), c.larga, ...(c.charco || [])]) if (m) escena.remove(m); for (const c of cosas) c.dispose(); },
   };
 }
