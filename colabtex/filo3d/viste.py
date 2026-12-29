@@ -9,7 +9,7 @@ no se corre. Cada caja se viste según su `papel`; el tramo de la ruta más cerc
 decide su sector (un mapa de luz y un color dominante por sector)."""
 import json, math, os, random
 from malla import Malla, uni, cruz, entera
-import puerto
+import puerto, canales
 AQUI = os.path.dirname(os.path.abspath(__file__)); CEL = json.load(open(f'{AQUI}/celdas.json')); LET, CAL = CEL['letrero'], CEL['calco']
 COL = {'M': (1, .10, .42), 'C': (.08, .72, 1), 'A': (1, .52, .14), 'V': (.12, 1, .42), 'R': (1, .13, .06), 'B': (.80, .88, 1), 'S': (1, .70, .42), 'L': (.45, .20, 1)}
 DOMINA = 'MRCALMCA'                    # color de cada sector, en orden
@@ -40,7 +40,7 @@ def viste(T):
             if y is not None: d += .25*abs(y-a[1]-(b[1]-a[1])*t)
             if d < o[0]: o = (d, s0+l*t, a[1]+(b[1]-a[1])*t)
         return o
-    TREN = T.get('tren'); PUERTO = TEMA.get(T['id']) == 'puerto'; NS = T.get('sectores') or max(1, round(L/(54 if PUERTO else LARGO))); TONO = T.get('tono', 0); sector = lambda x, z: min(NS-1, int(cerca(x, z)[1]/L*NS)); MS = [Malla(random.Random(f"{T['id']}{k}")) for k in range(NS)]
+    TREN = T.get('tren'); PUERTO = TEMA.get(T['id']) == 'puerto'; CANAL = T.get('tema') == 'canales'; NS = T.get('sectores') or max(1, round(L/(54 if PUERTO else LARGO))); TONO = T.get('tono', 0); sector = lambda x, z: min(NS-1, int(cerca(x, z)[1]/L*NS)); MS = [Malla(random.Random(f"{T['id']}{k}")) for k in range(NS)]
     torres, halos, vapor, fans, climas, ropa = [], [], [], [], [], []; veda = None
     if T.get('partes') or T.get('blancos'):   # a tiros se mueven cosas: su recorrido y la línea de tiro quedan libres
         veda = puerto.Veda(T, C, ruta)
@@ -226,7 +226,7 @@ def viste(T):
     cruces = []   # dónde la ruta entra y sale de cada azotea
     for c in C:
         if c['p'] != 'piso': continue
-        b = c['b']; M = MS[sector(c['c'][0], c['c'][2])]; w, d = c['t'][0], c['t'][2]; y = b[4]; mat = R.choice(('techo', 'techo', 'loseta', 'techo')); tt = R.choice([(1, 1, 1), (.9, .95, 1), (1, .95, .88)]); c['agua'] = sum(o['p'] == 'piso' and .6 < o['b'][4]-y < 2 and o['b'][0] < b[3] and o['b'][3] > b[0] and (abs(o['b'][5]-b[2]) < .1 or abs(o['b'][2]-b[5]) < .1) for o in C) > 1; W = M.panel((b[0], y, b[5]), (1, 0, 0), (0, 0, -1), w, d, mat, tinte=(0, 0, 0) if c['agua'] else tt); c['P'] = W   # hondo entre dos azoteas: canaleta con agua
+        b = c['b']; M = MS[sector(c['c'][0], c['c'][2])]; w, d = c['t'][0], c['t'][2]; y = b[4]; mat = R.choice(('techo', 'techo', 'loseta', 'techo')); tt = R.choice([(1, 1, 1), (.9, .95, 1), (1, .95, .88)]); c['tabla'] = CANAL and (w < 9.5 or w > 18); mat, tt = (('madera', (.80, .74, .66)) if c['tabla'] else ('loseta', (.92, 1, .98))) if CANAL else (mat, tt); c['agua'] = sum(o['p'] == 'piso' and .6 < o['b'][4]-y < 2 and o['b'][0] < b[3] and o['b'][3] > b[0] and (abs(o['b'][5]-b[2]) < .1 or abs(o['b'][2]-b[5]) < .1) for o in C) > 1; W = M.panel((b[0], y, b[5]), (1, 0, 0), (0, 0, -1), w, d, mat, tinte=(0, 0, 0) if c['agua'] else tt); c['P'] = W   # hondo entre dos azoteas: canaleta con agua
         for k in 'xXzZ':   # canto de la losa y remate de lata
             tap, _ = cubre(c, k, .3); P = cara(M, c, k, 'hormigon', (1, 1, 1)); l = P.w; lib = [(0, l)]
             for t in tap:
@@ -236,7 +236,8 @@ def viste(T):
                 e = P.p((a0+a1)/2, P.h-.10, .02); M.caja(e[0], e[1], e[2], .05 if ej else a1-a0, .115, a1-a0 if ej else .05, 'chapa', tinte=(.5, .5, .52), dens=.8); e = P.p((a0+a1)/2, P.h, -.09); M.caja(e[0], e[1]-.002, e[2], .2 if ej else a1-a0, .025, a1-a0 if ej else .2, 'chapa', 'xXYzZ', 1., (.42, .43, .45)); M.tubo(P.p(a0+.1, P.h-.42, .09), P.p(a1-.1, P.h-.42, .09), .05, 'chapa', 8, .6, (.5, .5, .5))
                 x = a0+.4
                 while x < a1-1: M.calco(P, x, 0, .5, .98, CAL[R.choice(('hollin', 'oxido', 'hollin'))]); x += R.uniform(1, 3)
-        torres.append([c['c'][0], b[1], c['c'][2], w-.1, 60, d-.1, R.random(), .55+R.random()*.4])
+        if CANAL: c['muelle'] = M
+        else: torres.append([c['c'][0], b[1], c['c'][2], w-.1, 60, d-.1, R.random(), .55+R.random()*.4])
     pisos = [c for c in C if c['p'] == 'piso']
     for a, q, s0, l in seg:
         n = max(2, int(l/.1)); an_ = None
@@ -280,30 +281,33 @@ def viste(T):
             t = .5; x, z = a[0]+(q[0]-a[0])*t, a[2]+(q[2]-a[2])*t
             if b[0]+1 < x < b[3]-1 and b[2]+1 < z < b[5]-1 and abs(b[4]-a[1]-(q[1]-a[1])*t) < .4 and cabeen(x-b[0]-.8, b[5]-z-.8, 1.6, 1.6): M.calco(W, x-b[0]-.8, b[5]-z-.42, 1.6, .85, CAL['flecha'], giro=math.atan2(-(q[2]-a[2]), q[0]-a[0]))
     from types import SimpleNamespace; from malla import Panel; import tren
-    UT = SimpleNamespace(hacia=lambda x, z: nearest(seg, x, z)[:2], C=C, blancos=T.get('blancos') or [], CARAS=CARAS, cubre=cubre, cerca=cerca, estanque=estanque, equipo=equipo, vapor=vapor, climas=climas, R=R, LET=LET, CAL=CAL, COL=COL, ESTILOS=ESTILOS, halos=halos, neon=neon, letv=letv, cara=cara, fachada=fachada, techoalto=techoalto, pan=lambda o, s: Panel(o, (0, 0, s), (0, 1, 0), 10., .9, 0) if s < 0 else Panel(o, (0, 0, -1), (0, 1, 0), 10., .9, 0))
+    UT = SimpleNamespace(hacia=lambda x, z: nearest(seg, x, z)[:2], C=C, blancos=T.get('blancos') or [], CARAS=CARAS, cubre=cubre, cerca=cerca, estanque=estanque, equipo=equipo, vapor=vapor, climas=climas, R=R, LET=LET, CAL=CAL, COL=COL, ESTILOS=ESTILOS, halos=halos, neon=neon, letv=letv, cara=cara, fachada=fachada, techoalto=techoalto, antena=antena, leth=leth, torres=torres, elige=eligeletra, pan=lambda o, s: Panel(o, (0, 0, s), (0, 1, 0), 10., .9, 0) if s < 0 else Panel(o, (0, 0, -1), (0, 1, 0), 10., .9, 0))
     # ---- 2. edificios, muros para correr y cosas
     def guia_(M, P, l, y0, y1):
         """seña de «por aquí se corre»: dos tubos iguales y flechas que avanzan. Se reconoce por la forma, no solo por el color"""
         for yy in (y0, y1): neon(M, P.p(.25, yy, .05), P.p(l-.25, yy, .05), 'C', .7, P.n)
         av = nearest(seg, *(P.p(l/2, 0)[i] for i in (0, 2)))[2]; M.letra(P, .3, y1-.36, l-.6, .28, (0, 0, 1, 1), .03, COL['C'], 1 if sum(av[i]*P.u[i] for i in range(3)) > 0 else 2)
     for c in C:
+        if c.get('muelle'): canales.muelle(c['muelle'], c, UT)
+    for c in C:
         b, p = c['b'], c['p']; x, _, z = c['c']; w, h, d = c['t']; y = b[1]; s = sector(x, z); M = MS[s]
         if p == 'piso': continue
         M.veda = veda if p in ('fachada', 'pantalla') else None   # lo que choca del trazado no se quita
         if p == 'vagon': tren.vagon(M, c, UT, sum(o['p'] == 'vagon' and o['i'] < c['i'] for o in C)); continue
         if p == 'cabina': tren.cabina(M, c, UT); continue
+        if CANAL and p in ('ponton', 'puesto'): getattr(canales, p)(M, c, UT); continue
         if PUERTO and p == 'fachada':
             if min(w, d) < 1: puerto.mampara(M, c, UT, s); continue
             for k in 'xXzZ': puerto.bodega(M, c, k, UT, s)
             puerto.techo_puerto(M, c, UT, s); torres.append([x, b[1], z, w-.02, 60, d-.02, R.random(), .4+R.random()*.5]); continue
         if p in ('fachada', 'pantalla') and max(w, d) > 3:
-            corre = c['m'].get('muro'); mat, ti = R.choice(ESTILOS) if not corre else (('mosaico', R.choice([(.26, .42, .50), (.48, .26, .40)])) if p == 'fachada' else ('plancha', (.42, .43, .47)))
+            corre = c['m'].get('muro'); mat, ti = R.choice(canales.FACHADAS if CANAL else ESTILOS) if not corre else (('mosaico', R.choice([(.26, .42, .50), (.48, .26, .40)])) if p == 'fachada' else ('plancha', (.42, .43, .47)))
             for k in 'xXzZ':
                 n = CARAS[k]; l = d if k in 'xX' else w; mx, mz = x+n[0]*(w/2+.6), z+n[2]*(d/2+.6)
                 D, S_, yr = min((cerca(x+n[0]*(w/2+.02)+(0 if n[0] else (q-.5)*w), z+n[2]*(d/2+.02)+(0 if n[2] else (q-.5)*d)) for q in (.2, .5, .8)), key=lambda t: t[0])
                 if not corre:
                     if l < 2: P = cara(M, c, k, mat, ti, dens=.5); continue
-                    P = fachada(M, c, k, mat, ti, s); continue
+                    P = fachada(M, c, k, mat, ti, s); CANAL and canales.casa(M, c, k, P, UT); continue
                 P = cara(M, c, k, mat, ti)
                 # la cara que se corre es la que mira a la ruta
                 lado_ = (mx-x)*(nearest(seg, x, z)[0]-x)+(mz-z)*(nearest(seg, x, z)[1]-z) > 0
@@ -513,8 +517,9 @@ def viste(T):
         c = P.p(r, r, .2); M.letra(P, 0, 0, 2*r, 2*r, LET['aro'], 0, (1.5, 1.5, 1.5), 3); M.luz(c, 2*r, 2*r, n, 60, COL['B']); halos.append([*c, *COL['B'], 1.6])
     # ---- 5. la ciudad alrededor: volúmenes detrás de los muros y torres
     if PUERTO: puerto.alrededor(MS, UT, T, sector)
+    if CANAL: canales.alrededor(MS[0], UT, T)
     for c in C:
-        if TREN or PUERTO or c['p'] not in ('fachada', 'pantalla') or max(c['t'][0], c['t'][2]) < 6: continue   # sobre el tren las torres se van hacia atrás: ninguna va pegada a un muro
+        if TREN or PUERTO or CANAL or c['p'] not in ('fachada', 'pantalla') or max(c['t'][0], c['t'][2]) < 6: continue   # sobre el tren las torres se van hacia atrás: ninguna va pegada a un muro
         x, _, z = c['c']; b = c['b']; lar = c['t'][2] > c['t'][0]; nx, nz, _ = nearest(seg, x, z); s = (1 if x > nx else -1) if lar else (1 if z > nz else -1); hon = R.uniform(8, 13); se = R.uniform(1.2, 2.4); l = (c['t'][2] if lar else c['t'][0])*R.uniform(.7, 1.)
         for f in (1., .6):   # se achica si toca otra parte del recorrido
             h2 = hon*f; X = (b[3] if s > 0 else b[0])+s*(se+h2/2) if lar else x; Z = z if lar else (b[5] if s > 0 else b[2])+s*(se+h2/2); w, d = (h2, l) if lar else (l, h2)
@@ -536,12 +541,13 @@ def viste(T):
         Z = math.floor((min(zs)-330)/G)
         while Z*G < max(zs)+330:
             x, z = X*G+R.uniform(-4, 4), Z*G+R.uniform(-4, 4); Z += 1; dd, _, yr = cerca(x, z)
-            if dd < (150 if PUERTO else 23) or dd > 330 or R.random() < (.12 if dd < 90 else .30 if dd < 180 else .5): continue
+            if dd < (150 if PUERTO else 40 if CANAL else 23) or dd > 330 or R.random() < (.12 if dd < 90 else .30 if dd < 180 else .5): continue
             w, d = R.uniform(12, 20), R.uniform(12, 20)
             if any(q['b'][0] < x+w/2+2.5 and q['b'][3] > x-w/2-2.5 and q['b'][2] < z+d/2+2.5 and q['b'][5] > z-d/2-2.5 for q in C): continue
             ang = abs(math.degrees(math.atan2((x-mx)*dv[2]-(z-mz)*dv[0], (x-mx)*dv[0]+(z-mz)*dv[2])))   # abre la vista hacia La Corona
             up = yr+(R.uniform(-26, -4) if R.random() < .42 else R.uniform(6, 34) if R.random() < .55 else R.uniform(40, 120)); 
             if ang < 24 or (abs((x-ix)*dv[2]-(z-iz)*dv[0]) < 60 and (x-ix)*dv[0]+(z-iz)*dv[2] > 0): up = min(up, yr+R.uniform(-22, 5))
+            if CANAL and up < 0: continue
             torres.append([x, up, z, w, up+70, d, R.random(), R.random()])
             if up > yr+18 and R.random() < .6: k = R.uniform(.45, .75); torres.append([x+R.uniform(-1, 1), up+R.uniform(4, 16), z, w*k, 22, d*k, R.random(), R.random()])
         X += 1
@@ -578,8 +584,9 @@ def viste_tramos(T):
     T.setdefault('aparte', 1000)   # las zonas no lo dicen
     V = dict(mallas=[], corona=[0, 0], vuelta=0, ruta=[], largo=0, cajas=[]); LISTAS = ('torres', 'halos', 'vapor', 'fans', 'ropa', 'chorros', 'palomas'); V.update({k: [] for k in LISTAS}); V['rangos'] = []; V['listas'] = []
     for i, t in enumerate(T['tramos']):
+        if T.get('agua') and T['id'] == 'canales': t = dict(t, cajas=canales.prepara(t))
         dx = i*T['aparte']; q = lambda c: [c[0]+dx, c[1], c[2], c[3]+dx, c[4], c[5], *c[6:]]
-        v = viste(dict(id='sinfin-'+t['id'], sectores=1, tono=i*3, dx=dx, L=t['L'], inicio=dict(x=dx, y=0, z=-.5), malos=[], puntos=[], cajas=[q(c) for c in t['cajas']], ruta=[[p[0]+dx, *p[1:]] for p in t['ruta']]+[[t['sale'][0]+dx, t['sale'][1], -t['L']]]))
+        v = viste(dict(id='sinfin-'+t['id'], tema=T['id'], sitios=t.get('sitios'), datos=t.get('datos'), sectores=1, tono=i*3, dx=dx, L=t['L'], inicio=dict(x=dx, y=0, z=-.5), malos=[], puntos=[], cajas=[q(c) for c in t['cajas']], ruta=[[p[0]+dx, *p[1:]] for p in t['ruta']]+[[t['sale'][0]+dx, t['sale'][1], -t['L']]]))
         # las torres se quedan en la franja del tramo: así no topan con el que toque al lado
         v['torres'] = [o for o in v['torres'] if en_franja(o, t['L'])]
         V['rangos'].append({k: [len(V[k]), len(V[k])+len(v[k])] for k in LISTAS}); V['mallas'] += v['mallas']; V['ruta'] += v['ruta']
