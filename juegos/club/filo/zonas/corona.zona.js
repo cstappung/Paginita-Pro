@@ -11,7 +11,7 @@ module.exports = zona({
   cuerpos: [['reflejo', 6], ['plomo', 3], ['satelite', 4], ['gemelo', 6]],
   letras: { R: 'reflejo', P: 'plomo', S: 'satelite', G: 'gemelo' }, salen: { R: 0, v: 0, S: 1, G: 2, P: 2, m: 3, e: 3, r: 5 },
   causas: {
-    onda: ['Te barrió la onda', 'Corre pegada al piso: sáltala o date vuelta'],
+    onda: ['Te barrió la onda', 'Corre pegada al piso: sáltala, crúzala con impulso o date vuelta'],
     cortina: ['Te cruzó una cortina de luz', 'Solo tapa una mitad: pásate a la otra cara'],
     estrella: ['Te alcanzó la estrella', 'Dobla mal: córtala, o date vuelta a último momento'],
   },

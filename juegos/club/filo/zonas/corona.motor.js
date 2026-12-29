@@ -79,11 +79,11 @@
   const yo = {};
 
   // ---------- partida ----------
-  const nuevo = () => ({ volt: false, X: 0, Y: 0, q: 1, pide: 0, no: 0, fondo: null, tope: 20, ondas: [], reloj: 0, peso: 0, vueltas: 0, ant: true });
+  const nuevo = () => ({ volt: false, X: 0, Y: 0, q: 1, pide: 0, no: 0, fondo: null, tope: 20, ondas: [], guia: null, reloj: 0, peso: 0, vueltas: 0, ant: true });
   function inicia(e) { e.cor = nuevo(); }
   function endereza(e) { if (e.cor && e.cor.volt) gira(e); }
   function antesRevive(e) { endereza(e); }
-  function revive(e) { const v = e.cor; v.q = 1; v.pide = v.no = 0; v.ondas.length = 0; v.reloj = 0; v.peso = 0; v.ant = true; for (const m of e.malos) if (!m.sellado) { m.inv = 0; limpia(m); } acomoda(e); }
+  function revive(e) { const v = e.cor; v.q = 1; v.pide = v.no = 0; v.guia = null; v.ondas.length = 0; v.reloj = 0; v.peso = 0; v.ant = true; for (const m of e.malos) if (!m.sellado) { m.inv = 0; limpia(m); } acomoda(e); }
   const limpia = m => { m.roto = false; m.levanta = 0; m.cae = 0; m.cruza = 0; m.lista = 0; };
   function sale(e) { endereza(e); e.cor = null; for (const m of e.malos) m.inv = 0; }
   /* Hasta dónde se cae para arriba: el techo más alto de lo que hay puesto. */
@@ -126,7 +126,7 @@
       while (t < C.busca) {
         t += 1 / 40; const n = y0 + u * t + 11 * t * t, x = e.x + vx * t, z = e.z + vz * t; let hay = null;
         for (const b of e.cajas) if (b[1] >= y - 0.05 && b[1] <= n && roza(b, x, z, solo ? 0.1 : C.margen) && (!hay || b[1] < hay[1])) hay = b;
-        if (hay) { if (hay[6] && (hay[6].papel === 'columna' || hay[6].papel === 'altar')) break; return { x, y: hay[1], z, t }; }
+        if (hay) { if (hay[6] && (hay[6].papel === 'columna' || hay[6].papel === 'altar')) break; return { x, y: hay[1], z, t, k: ES[k] }; }
         y = n;
       }
     }
@@ -139,8 +139,10 @@
     return false;
   }
   const puede = e => !e.suelo && !e.muro && e.cor.q > 0 && e.cor.peso <= 0 && e.vuelo < 0 && !(e.estoca > 0) && !(e.maza === 2) && !(e.trepa > 0) && !e.muerto;
-  function antes(e, en) {
+  function antes(e, en, dt) {
     const v = e.cor; if (!v) return;
+    /* Si a la velocidad que traía se pasaba del borde, el aire lo acompaña hasta donde sí hay piso. */
+    const g = v.guia; if (g) { if (e.suelo || e.muro || g.t <= 0 || e.dash > 0 || e.estoca > 0 || e.vuelo >= 0 || e.muerto) v.guia = null; else { const t = max(g.t, 0.05); e.vx = (g.x - e.x) / t; e.vz = (g.z - e.z) / t; g.t -= dt; } }
     if (v.no > 0) v.no--;
     const baja = en.salta && !v.ant; v.ant = en.salta; if (v.pide > 0) v.pide--;
     if (e.suelo || e.muro) { v.q = 1; v.pide = 0; return; }
@@ -150,9 +152,9 @@
   function vuelta(e) {
     const v = e.cor; if (!v.pide || e.pasos % 2) return;      // la mirada se graba en los pasos pares: ahí se da vuelta
     if (!puede(e)) { if (e.cor.peso > 0) { e.ev.push(['pesado']); v.pide = 0; } return; }
-    if (!destino(e)) { v.pide = 0; e.ev.push(['vacio']); return; }
+    const D = destino(e); if (!D) { v.pide = 0; e.ev.push(['vacio']); return; }
     const p = tramoDe(e); v.pide = 0; v.q = 0; v.no = C.deja; v.vueltas++; e.buf = 0; e.dash = 0; e.lento = 0;
-    gira(e, p ? p.x : 0, (p ? p.y : 0) + C.alto / 2); e.vy = min(e.vy, -C.cae); e.ev.push(['voltea', v.volt ? 1 : 0]);
+    gira(e, p ? p.x : 0, (p ? p.y : 0) + C.alto / 2); v.guia = D.k === 1 ? null : { x: v.X - D.x, z: D.z, t: D.t }; e.vy = min(e.vy, -C.cae); e.ev.push(['voltea', v.volt ? 1 : 0]);
   }
   const tramoDe = e => { const g = e.inf; return g && g.puestos.find(p => p.n === g.n); };
 

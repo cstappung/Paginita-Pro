@@ -13,7 +13,7 @@ module.exports = (e, en, m) => {
   const cara = v.volt ? 1 : 0, p = Z.tramoDe(e), t = p && T.tramos[p.k], yo = Z.derecho(e, {}); let espera = false;
   // se cambió de cara peleando: vuelve antes de que se acabe el piso
   const sig = L[m.i]; if (e.suelo && !q.plan && q.no <= 0 && sig && Math.abs(sig[1] - e.y) > 5 && Math.abs(sig[2] - e.z) < 24) haz = true;
-  q.quieto = Math.abs(e.vx) + Math.abs(e.vz) < 1 && e.suelo ? (q.quieto || 0) + 1 : 0; if (q.quieto > 30 && !q.plan && q.no <= 0) haz = true;   // un altar cierra el paso por esta cara
+  q.quieto = Math.abs(e.vx) + Math.abs(e.vz) < 1 && e.suelo && !en.tajo && !(m.espera > 0) ? (q.quieto || 0) + 1 : 0; if (q.quieto > 30 && !q.plan && q.no <= 0) haz = true;   // un altar cierra el paso por esta cara
   if (e.suelo && !q.plan && !haz && q.no <= 0 && en.az) {
     if (t && t.cortinas) Z.cortinas(e, p, t, (c, z) => { const d = yo.z - z; if (c.cara === cara && d > 0 && d < 19) haz = true; return true; });
     // ¿alguien que solo se alcanza desde la otra cara? Un Reflejo que apunta, un gemelo que levanta a su hermano, un Plomo al que hay que caerle
@@ -25,8 +25,10 @@ module.exports = (e, en, m) => {
     }
     if (haz && !Z.destino({ ...e, vy: 0 })) haz = false;
   }
+  // cayendo sin nada debajo: la vuelta salva (la segunda pulsación, que ya va en el aire)
+  if (!q.plan && !e.suelo && !e.muro && e.vy < -5 && v.q > 0 && !e.cajas.some(b => b[4] <= e.y + 0.1 && b[0] - 0.5 < e.x + e.vx * 0.4 && b[3] + 0.5 > e.x + e.vx * 0.4 && b[2] - 0.5 < e.z + e.vz * 0.4 && b[5] + 0.5 > e.z + e.vz * 0.4) && Z.destino(e)) ya = true;
   if ((haz || ya) && !q.plan) { q.plan = haz ? q.n : q.n - 14; q.no = 70; }
-  if (q.plan) { const k = q.n - q.plan; en.salta = DOS.some(([a, b]) => k >= a && k < b); if (k > 28) q.plan = null; }
+  if (q.plan) { const k = q.n - q.plan; en.salta = DOS.some(([a, b]) => k >= a && k < b); if (k > 28) q.plan = null; en.tajo = false; }       // con la maza, un golpe en el aire la clava y ya no da la vuelta
   // la onda se salta
   else for (const o of v.ondas) { if (o.cara !== cara || !e.suelo) continue; const d = Math.sqrt((yo.x - o.x) ** 2 + (yo.z - o.z) ** 2) - o.r; if (d > 0 && d < (o.v + 7) * 0.13 && o.r + d < o.R) en.salta = true; }
 };
