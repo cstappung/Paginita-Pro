@@ -739,7 +739,15 @@ export function evento(j, aparece, tropa = 0) {
     }
   }
   const disponibles = j.sucesos.length === 4 && j.ultimoEvento !== undefined ? 3 : j.sucesos.length;
-  const id = j.sucesos.splice(Math.floor(j.suerte() * disponibles), 1)[0];
+  // El primer evento recompensa explorar. La emboscada y la cacería
+  // siguen en la bolsa y llegarán en las rondas siguientes.
+  const indice =
+    j.version >= 10 && j.t < calendario(j.version).duracion
+      ? j.suerte() < 0.5
+        ? 0
+        : 3
+      : Math.floor(j.suerte() * disponibles);
+  const id = j.sucesos.splice(indice, 1)[0];
   if (j.version >= 8) j.ultimoEvento = id;
   mensaje(j, sucesos[id][0] + ' · ' + sucesos[id][1], 100);
   if (id === 0) j.fiebre = j.t + 360;

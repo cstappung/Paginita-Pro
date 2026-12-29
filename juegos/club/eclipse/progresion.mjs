@@ -9,6 +9,9 @@ export function cambioRonda(j) {
   return Math.ceil((duracion - (j.t % duracion)) / 30);
 }
 export function dificultad(t, riesgo = 0, expedicion = false, version = 7) {
+  // Durante las tres primeras rondas entran primero los grupos pequeños,
+  // luego los velocistas y por último el caudal completo de refuerzos.
+  const apertura = version >= 10 ? Math.min(1, t / 2700) : 1;
   const minutos = t / calendario(version).duracion;
   const pasadas = ronda(t, version) - 1;
   const veterania = Math.max(0, pasadas - 7);
@@ -21,12 +24,17 @@ export function dificultad(t, riesgo = 0, expedicion = false, version = 7) {
   const empuje = version >= 8 ? Math.min(1, Math.max(0, (t - 300) / 1500)) + pasadas / (pasadas + 6) : 0;
   return {
     ritmo,
-    velocidad: 1 + 0.09 * empuje + (0.2 * presion) / (presion + 24),
-    densidad: (version >= 8 ? 1.32 : 1) + 0.18 * empuje + (0.9 * presion) / (presion + 14),
+    velocidad: (0.75 + 0.25 * apertura) * (1 + 0.09 * empuje + (0.2 * presion) / (presion + 24)),
+    densidad:
+      (0.2 + 0.8 * apertura) * ((version >= 8 ? 1.32 : 1) + 0.18 * empuje + (0.9 * presion) / (presion + 14)),
     resistencia:
+      (0.65 + 0.35 * apertura) *
       (1 + 0.14 * empuje + 1.1 * ritmo + 0.08 * veterania + 0.0009 * veterania * veterania) *
       (1 + 0.12 * riesgo),
-    golpe: (1 + 0.13 * empuje + 0.12 * Math.min(7, minutos) + 0.028 * veterania) * (1 + 0.08 * riesgo),
+    golpe:
+      (0.55 + 0.45 * apertura) *
+      (1 + 0.13 * empuje + 0.12 * Math.min(7, minutos) + 0.028 * veterania) *
+      (1 + 0.08 * riesgo),
   };
 }
 export function metaNivel(n) {

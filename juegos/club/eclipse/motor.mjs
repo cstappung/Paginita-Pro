@@ -190,7 +190,7 @@ export const heroes = [
     15,
   ],
 ];
-export function crear(h, m, semilla, u, version = 9) {
+export function crear(h, m, semilla, u, version = 10) {
   let s = semilla;
   for (const c of u) s = Math.imul(s ^ c.charCodeAt(0), 16777619);
   const azar = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -296,6 +296,7 @@ export function paso(j, entrada) {
     lista = j.enemigos;
   const { duracion, mini: pasoMini, jefe: pasoJefe } = calendario(j.version);
   const tramoRonda = t % duracion;
+  const primera = j.version >= 10 && t < duracion;
   const masivo = j.version >= 4;
   const radioExtra = infinito ? Math.min(12, b[11]) : b[11];
   const cadencia = infinito ? Math.min(10, b[1]) : b[1];
@@ -414,7 +415,7 @@ export function paso(j, entrada) {
     // Cada isla bombardea una posición sostenida. Salir del círculo
     // cancela el aviso y reinicia la potencia. No depende de pulsar teclas.
     if (!j.ancla || distancia(j, j.ancla) >= 44 ** 2) {
-      j.ancla = { x: j.x, y: j.y, siguiente: t + 120, fuerza: 0 };
+      j.ancla = { x: j.x, y: j.y, siguiente: primera ? Math.max(600, t + 120) : t + 120, fuerza: 0 };
       if (j.mira) j.mira.fin = t - 1;
       j.mira = null;
     }
@@ -422,7 +423,7 @@ export function paso(j, entrada) {
       const a = j.ancla;
       j.mira = { tipo: 'riesgo', x: a.x, y: a.y, r: 44, inicio: t, fin: t + 42, cerco: ++a.fuerza };
       j.zonas.push(j.mira);
-      a.siguiente = t + Math.max(55, 85 - 5 * a.fuerza);
+      a.siguiente = t + (primera ? 120 : Math.max(55, 85 - 5 * a.fuerza));
     }
   }
   if (piezas[7] >= 2 && baldosa(j.x, j.y, j.terreno) === 2) {
@@ -779,7 +780,7 @@ export function paso(j, entrada) {
         mensaje(j, 'Cráter sellado · +25 de escudo');
       }
     }
-    if (t > 150 && t % 135 === 80) {
+    if (!primera && t > 150 && t % 135 === 80) {
       const ang = azar() * Math.PI * 2;
       const total = Math.min(5, 1 + Math.floor(minutos));
       for (let i = 0; i < total; i++) {
@@ -888,7 +889,7 @@ export function paso(j, entrada) {
     aparece(tipo, a, radio, id);
   }
   if (t === 1)
-    for (let i = 0; i < (j.version >= 8 ? 18 : nuevo ? 13 : 14); i++)
+    for (let i = 0; i < (primera ? 8 : j.version >= 8 ? 18 : nuevo ? 13 : 14); i++)
       if (j.version >= 3 && (i === 0 || i === 6)) {
         const id = 34 + (((j.inicio >>> 0) + i / 3) % 5);
         aparece(legiones[m][id - 10][3] ? 2 : 0, i * 2.4, 149, id);
@@ -928,7 +929,7 @@ export function paso(j, entrada) {
     }
     if (
       nuevo &&
-      t > (j.version >= 8 ? 150 : 225) &&
+      t > (j.version >= 10 ? 450 : j.version >= 8 ? 150 : 225) &&
       (libre || lista.length - tropa < 155) &&
       (libre
         ? azar() < 0.18 + 0.06 * f
@@ -969,7 +970,7 @@ export function paso(j, entrada) {
     for (let k = 0; k < Math.min(2 + Math.floor(f * 6), Math.floor(j.racha / (t < 1800 ? 25 : 15))); k++)
       aparece(1, azar() * 6.283, 162);
   if (j.version >= 2) evento(j, aparece, tropa);
-  if (nuevo && t % 300 === 180) {
+  if (nuevo && !primera && t % 300 === 180) {
     const a = azar() * Math.PI * 2;
     // Cada ronda suma un perseguidor a la misma formación. El ángulo
     // se reparte entre todos para dejar siempre una salida lateral.
@@ -995,9 +996,9 @@ export function paso(j, entrada) {
     aparece(3, azar() * 6.283, 140);
     if (j.version >= 9) mensaje(j, 'Guardián · ' + guardianes[m], 75);
   }
-  if (t % 210 === 150) {
+  if ((!primera || t >= 450) && t % 210 === 150) {
     const a = azar() * 6.283;
-    for (let i = 0; i < (j.version >= 8 && t < 450 ? [2, 3, 3] : [3, 5, 6])[m]; i++)
+    for (let i = 0; i < (primera ? [1, 1, 1] : j.version >= 8 && t < 450 ? [2, 3, 3] : [3, 5, 6])[m]; i++)
       zona(
         'riesgo',
         m === 1 ? punto(j, i * 1.571, i === 4 ? 0 : 55) : punto(j, a + i * 2.4, i * (m === 2 ? 14 : 36)),
@@ -1311,9 +1312,11 @@ export function paso(j, entrada) {
       continue;
     }
     if (e.hielo > t) continue;
-    if (!e.horda && e.especie >= 10)
+    // El primer contacto enseña a moverse antes de superponer habilidades.
+    const tecnicasActivas = !primera || t >= 450 || e.mini || e.tipo === 3;
+    if (tecnicasActivas && !e.horda && e.especie >= 10)
       guion(j, e, { tiro, zona, fx, aparece, punto, angulo, distancia, mover });
-    if ((e.especie >= 4 && e.especie < 10) || e.marca >= 0)
+    if (tecnicasActivas && ((e.especie >= 4 && e.especie < 10) || e.marca >= 0))
       especialista(j, e, { tiro, zona, fx, aparece, punto, angulo, distancia });
     const d = distancia(e, j);
     if (e.horda) {
@@ -1375,7 +1378,7 @@ export function paso(j, entrada) {
     if (e.especie === 5 && m === 2 && d < 12 ** 2 && j.inv <= 0) e.hp = Math.min(e.max, e.hp + 15);
     if (
       nuevo &&
-      (e.tipo === 3 || (t > 105 && e.tipo === 1 && e.variante)) &&
+      (e.tipo === 3 || (tecnicasActivas && t > 105 && e.tipo === 1 && e.variante)) &&
       !e.carrera &&
       d < 160 ** 2 &&
       t >= (e.descanso || 0)
@@ -1399,7 +1402,12 @@ export function paso(j, entrada) {
           entradaRapida * (e.lento > t ? e.v * 0.7 : e.prisa > t ? e.v * 1.45 : e.v),
         ),
       );
-    if (!(e.especie >= 4) && e.tipo === 2 && (t + Math.floor(e.id)) % 90 === 0) {
+    if (
+      (!primera || t >= pasoMini) &&
+      !(e.especie >= 4) &&
+      e.tipo === 2 &&
+      (t + Math.floor(e.id)) % 90 === 0
+    ) {
       if (nuevo && m === 1) zona('riesgo', j, 26, 39);
       else if (nuevo && m === 2) for (const q of [-0.21, 0, 0.21]) tiro('mal', e, a + q, 2.25, 91, 11, 7);
       else tiro('mal', e, a, 2.5, 112, 12, 8);
@@ -1439,7 +1447,8 @@ export function paso(j, entrada) {
     }
     if (nuevo && m === 2 && e.especie === 1 && e.carrera && t >= e.carrera && t % 6 === 0)
       zona('riesgo', e, 13, 26);
-    if (nuevo && m === 1 && e.especie === 1 && t % 121 === 0 && d < 125 ** 2) zona('riesgo', j, 14, 31);
+    if (tecnicasActivas && nuevo && m === 1 && e.especie === 1 && t % 121 === 0 && d < 125 ** 2)
+      zona('riesgo', j, 14, 31);
     if (d < (e.radio ? e.radio + 5 : e.tipo === 3 ? 19 : 12) ** 2)
       sufrir(
         e.tipo === 3

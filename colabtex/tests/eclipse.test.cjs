@@ -12,7 +12,7 @@ new Function(
   }).outputFiles[0].text,
 )(mod, mod.exports);
 const motor = import('../../juegos/club/eclipse/motor.mjs');
-async function juega(h, m, v = 9) {
+async function juega(h, m, v = 10) {
   const { grabadora } = await import('../../juegos/club/eclipse/repeticion.mjs');
   const registro = grabadora();
   const { crear, paso, categoria } = await motor;
@@ -606,7 +606,7 @@ test('Se conserva la reproducción de la segunda versión', async () => {
   for (let m = 0; m < 3; m++) {
     const j = crear(1, m, 303, 'galeria');
     paso(j, 0);
-    assert.equal(j.version, 9);
+    assert.equal(j.version, 10);
     const nuevos = j.enemigos.filter((e) => e.especie >= 34);
     assert.equal(nuevos.length, 2);
     assert.ok(nuevos.every((e) => e.rango === 0 && !e.mini));
@@ -1174,7 +1174,7 @@ test('El cerco se cancela al salir y evita sobrevivir inmóvil incluso con una c
   Object.assign(j.efectosDe, { s6: true, caliz: true, era28: true, potencia: 1, era63: true });
   while (!j.fin && j.t < 13500) paso(j, 0);
   assert.ok(j.fin);
-  const k = crear(0, 0, 91, 'viajero');
+  const k = crear(0, 0, 91, 'viajero', 9);
   k.inv = 999;
   while (k.t < 121) paso(k, 0);
   assert.ok(k.mira);
@@ -1611,6 +1611,7 @@ test('Las rondas de 30 s alternan minijefes y conservan los encuentros grabados 
   for (const [version, duracion, mini, jefe] of [
     [8, 1800, 720, 1350],
     [9, 900, 300, 660],
+    [10, 900, 300, 660],
   ]) {
     for (const i of [0, 1, 10, 101]) {
       const t = i * duracion;
@@ -1776,4 +1777,41 @@ test('La cámara no cambia con la densidad y cada legendaria tiene ilustración 
   const arte = laminas.flat();
   for (const [i, r] of reliquias.entries())
     if (rareza(i) === 4) assert.equal(arte.filter((id) => id === r[2]).length, 1);
+});
+
+test('El arranque gradual deja explorar, mantiene los jefes y recupera la presión normal en la ronda 4', async () => {
+  const { crear, paso } = await motor;
+  const { dificultad } = await import('../../juegos/club/eclipse/progresion.mjs');
+  for (const riesgo of [0, 3]) {
+    let previa = dificultad(0, riesgo, true, 10);
+    for (const t of [300, 600, 900, 1800, 2700, 5400, 18000, 180000]) {
+      const d = dificultad(t, riesgo, true, 10);
+      for (const campo of ['velocidad', 'densidad', 'resistencia', 'golpe'])
+        assert.ok(d[campo] > previa[campo], campo);
+      if (t >= 2700) assert.deepEqual(d, dificultad(t, riesgo, true, 9));
+      previa = d;
+    }
+  }
+  for (let m = 0; m < 3; m++) {
+    const j = crear(0, m, 982, 'primera');
+    paso(j, 0);
+    assert.equal(j.enemigos.length, 8);
+    while (j.t < 599) {
+      paso(j, 0);
+      assert.ok(!j.fin && !j.mira);
+      if (j.t < 300) assert.ok(!j.tiros.some((p) => p.tipo === 'mal'));
+      if (j.t === 300) assert.ok(j.enemigos.some((e) => e.mini));
+    }
+    assert.ok([0, 3].includes(j.ultimoEvento));
+    paso(j, 0);
+    assert.equal(j.mira.inicio, 600);
+    paso(j, 65);
+    for (let i = 0; i < 7; i++) paso(j, 1);
+    assert.equal(j.mira, null);
+  }
+});
+
+test('El verificador reproduce la versión 9 con el ritmo anterior', async () => {
+  const [p, d] = await juega(0, 2, 9);
+  assert.equal(await mod.exports.verifica(d, p, { uid: p.u }), null);
 });

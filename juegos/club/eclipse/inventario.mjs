@@ -389,7 +389,7 @@ export function inventario(modal, j, volver) {
       'Esquiva y contraataca',
       'Usa Shift, el clic derecho o el botón >>. Las flechas ámbar avisan del peligro. Cuando se vuelvan doradas, esquiva para duplicar tu cadencia durante 1,5 s.',
       'La evasión rompe escudos. Su recarga mínima es de 0,6 s y de 0,87 s con Nube. El escudo azul indica que tu poder también te protegerá. Tras cada protección espera 0,5 s más 0,1 s por ronda superada, hasta 1,5 s. Puedes seguir usando el poder para atacar.',
-      'Tras 4 s en la misma zona aparece un cerco rojo. Sigue la flecha verde para salir y esquiva las balas. Cada golpe será más fuerte.',
+      'Desde el segundo 20, permanecer 4 s en la misma zona activa un cerco rojo. Sigue la flecha verde para salir y esquiva las balas. Cada golpe será más fuerte.',
       'Con 25, 75 y 150 bajas seguidas, y cada 150 más, esquiva mientras veas el aro dorado para atraer cristales y recuperar 15 de poder.',
     ],
     [
