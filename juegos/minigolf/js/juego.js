@@ -304,7 +304,7 @@
     else if (j.bot) { const i = ver.bolaT, k0 = kVis() + (rapido ? 40 : 170), eq = ver.equipos && (q => ver.bolas[q].eq === ver.bolas[i].eq), en = fis.map((b, q) => Object.assign({}, b, { en: b.en || q === i })); bot = { g: B.plan(H, en, mundo, i, k0, j.nivel || "medio", Math.random, eq), t: null, desde: T, muestra: null }; }
   }
   function piensa() {                                                                     // el bot calcula 5 ms por cuadro y después espera SU instante
-    const L = performance.now() + (rapido ? 11 : 5);
+    const L = performance.now() + (rapido || T - bot.desde > 1.2 ? 11 : 5);
     while (!bot.t && performance.now() < L) { const r = bot.g.next(); if (r.done) bot.t = r.value; }
     if (!bot.t) return; const falta = (bot.t.k - kVis()) / HZ;
     if (falta < 0.75) bot.muestra = { dx: bot.t.dx, dy: bot.t.dy, f: bot.t.f * lim(1 - falta / 0.75, 0.05, 1) };

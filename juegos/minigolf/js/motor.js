@@ -291,9 +291,11 @@
     for (const Z of H.zonas) { bb[0] = Math.min(bb[0], Z.bb[0]); bb[1] = Math.min(bb[1], Z.bb[1]); bb[2] = Math.max(bb[2], Z.bb[2]); bb[3] = Math.max(bb[3], Z.bb[3]); }
     H.bb = bb;
     const x0 = bb[0] - 1, y0 = bb[1] - 1, nx = Math.ceil((bb[2] - x0 + 1) / G), ny = Math.ceil((bb[3] - y0 + 1) / G);
-    const rej = Array.from({ length: nx * ny }, () => ({ m: [], z: [] }));
+    const rej = Array.from({ length: nx * ny }, () => ({ m: [], z: [], c: [] }));
+    const alc = H.cosas.map(alcance);
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const cx = x0 + (i + 0.5) * G, cy = y0 + (j + 0.5) * G, c = rej[j * nx + i];
+      H.cosas.forEach((q, k) => { const a = alc[k]; if (largo(a[0] - cx, a[1] - cy) < a[2] + 0.36) c.c.push(q); });      // y qué piezas alcanzan hasta aquí
       for (const m of H.muros) { const p = cerca(m.ax, m.ay, m.bx, m.by, cx, cy); if (largo(p[0] - cx, p[1] - cy) < 0.36 + 0.16 + (m.rr || 0)) c.m.push(m); }
       for (const Z of H.zonas) {
         let borde = false;
@@ -314,7 +316,7 @@
   }
 
   /* ---------- 6. consultas rápidas ---------- */
-  const NADA = { m: [], z: [] };
+  const NADA = { m: [], z: [], c: [] };
   function cuadro(H, x, y) {
     const r = H.rej, i = Math.floor((x - r.x0) / r.G), j = Math.floor((y - r.y0) / r.G);
     return i < 0 || j < 0 || i >= r.nx || j >= r.ny ? NADA : r.c[j * r.nx + i];
@@ -371,6 +373,17 @@
   const prendida = (c, k) => { if (!c.P) return true; const f = k / c.P + (c.fase || 0); return f - Math.floor(f) < (c.abre || 0.5); };
   /* Hacia dónde sopla un viento: 1, 0 (calma) o -1. Con `alterna`, cada ráfaga va al revés que la anterior. */
   const sopla = (c, k) => !prendida(c, k) ? 0 : c.alterna && Math.floor(k / c.P + (c.fase || 0)) % 2 ? -1 : 1;
+
+  /* Círculo [x, y, radio] fuera del cual una pieza no hace nada. Lleva medio cuadro de holgura para que alcance a notar que la bola salió. */
+  function alcance(c) {
+    const H = 0.6;
+    if (c.poli) { let a = 1e9, b = 1e9, d = -1e9, e = -1e9; for (const p of c.poli) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[0]); e = Math.max(e, p[1]); } return [(a + d) / 2, (b + e) / 2, largo(d - a, e - b) / 2 + H]; }
+    if (c.t === "vaiven") return [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2, largo(c.b[0] - c.a[0], c.b[1] - c.a[1]) / 2 + (c.L || 0) + (c.rr || 0.1) + H];
+    if (c.t === "puerta") return [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2, largo(c.b[0] - c.a[0], c.b[1] - c.a[1]) / 2 + H];
+    if (c.t === "molino") return [c.gx, c.gy, c.gl + H];
+    if (c.t === "poste") return [c.x, c.y, -9];             // ya es un muro: no hay nada más que mirar
+    return [c.x, c.y, (c.r || 0) + (c.ro || 0) + (c.L || 0) + (c.rr || 0) + (c.re || 0.3) + H];
+  }
 
   /* ---------- 8. la simulación ----------
      `S` = { H, k (reloj), n (pasos), bolas, m (mundo del hoyo), ev (sucesos) }.
@@ -445,7 +458,7 @@
     }
     /* piezas que empujan sin chocar. Pasados 6 s se van «soltando»: sin esto un carrusel o un planeta se quedaban con la bola dando vueltas */
     const gana = S.n < HZ * 6 ? 1 : Math.max(0, 1 - (S.n - HZ * 6) / (HZ * 1.5));
-    for (const c of H.cosas) {
+    for (const c of cuadro(H, b.x, b.y).c) {
       if (c.t === "iman") {                                 // atrae (o repele, con f < 0) según la distancia
         const dx = c.x - b.x, dy = c.y - b.y, d = largo(dx, dy);
         if (d < c.r && d > 0.05) { const q = 1 - d / c.r, a = c.f * q * (2 - q); ax += dx / d * a * gana; ay += dy / d * a * gana; arrastra = arrastra || (gana > 0 && (a > roce || a < -roce)); }
@@ -512,7 +525,7 @@
       if (v > 0.25) avisa(S, "muro", b, v);
     }
     /* topes, puertas y piezas móviles */
-    for (const c of H.cosas) {
+    for (const c of cuadro(H, b.x, b.y).c) {
       if (c.t === "tope") {
         const dx = b.x - c.x, dy = b.y - c.y, d = largo(dx, dy);
         if (d < c.r + R && b.z < (p.ok ? p.h : b.z) + 0.6) { const nx = dx / (d || 1), ny = dy / (d || 1); rebota(b, nx, ny, c.r + R - d, 0.8, 0, 0); const v = b.vx * nx + b.vy * ny, q = c.v || 4.6; if (v < q) { b.vx += nx * (q - v); b.vy += ny * (q - v); } avisa(S, "tope", b, q, { c: c.i }); }
