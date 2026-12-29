@@ -1,11 +1,14 @@
+import { ventanaEvasion } from './horda.mjs';
 import { consejos } from './costas.mjs';
 import { grabadora, maxSimbolos, maxTiempoClub, maxBajasClub } from './repeticion.mjs';
-import { ronda } from './progresion.mjs';
+import { secuencia } from './escenas.mjs';
+import { heroe, cargarRivales } from './fotogramas.mjs';
+import { ronda, intervaloNivel } from './progresion.mjs';
 let registro;
 import { evasiones } from './motor.mjs';
 import { rareza } from './botin.mjs';
-import { baldosa, extension, orientar, trazar, muestra, isla } from './mundo.mjs';
-import { armas, evolucion } from './arsenal.mjs';
+import { ladoLargo, ladoCorto, baldosa, extension, orientar, trazar, muestra, isla } from './mundo.mjs';
+import { armas, evolucion, refuerzoAutomatico } from './arsenal.mjs';
 import { radar } from './radar.mjs';
 import { inventario, mostrarEleccion } from './inventario.mjs';
 import { copiaIcono } from './iconos.mjs';
@@ -21,9 +24,10 @@ import {
   fusiones,
   activa,
 } from './motor.mjs';
-import { sprites, listo, paisaje, pintar } from './arte.mjs';
+import { sprites, listo, progreso, paisaje, pintar } from './arte.mjs';
 import {
   iniciar,
+  menuMusical,
   musica,
   detener,
   reactivar,
@@ -39,6 +43,30 @@ const mundo = $('#mundo'),
   modal = $('#modal'),
   boton = $('#activar');
 const tactil = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
+const pleno = $('#pleno');
+function reflejarPantalla() {
+  const activa = Club.pleno();
+  pleno.setAttribute('aria-pressed', String(activa));
+  pleno.title = activa ? 'Salir de pantalla completa' : 'Pantalla completa';
+  pleno.setAttribute('aria-label', pleno.title);
+  pleno
+    .querySelector('path')
+    .setAttribute(
+      'd',
+      activa ? 'M8 2V8H2M18 8H12V2M12 18V12H18M2 12H8V18' : 'M2 8V2H8M12 2H18V8M18 12V18H12M8 18H2V12',
+    );
+  const desplegado = $('.vj-pop');
+  if (desplegado) desplegado.hidden = true;
+}
+pleno.onclick = () => {
+  Club.pleno(!Club.pleno());
+  reflejarPantalla();
+  pleno.blur();
+};
+new MutationObserver(reflejarPantalla).observe(document.documentElement, {
+  attributes: true,
+  attributeFilter: ['class'],
+});
 const cuenta = new URLSearchParams(location.search).get('cuenta') || 'local';
 const teclas = new Set();
 let h = 0,
@@ -57,7 +85,9 @@ function dimension() {
   const w = innerWidth,
     y = innerHeight;
   const escala =
-    modo === 'menu' ? Math.max(1, y / 860) : Math.max(0.8, Math.min(w, y) / 300, Math.max(w, y) / 760);
+    modo === 'menu'
+      ? Math.max(1, y / 860)
+      : Math.max(0.8, Math.min(w, y) / ladoCorto, Math.max(w, y) / ladoLargo);
   mundo.width = Math.round(w / escala);
   mundo.height = Math.round(y / escala);
   if (modo === 'menu') {
@@ -163,7 +193,31 @@ function medallas() {
 function mapa(i) {
   m = (i + 3) % 3;
   Club.category(categoria(m));
+  const jugar = $('#jugar');
+  jugar.disabled = true;
+  $('#atlas').disabled = true;
+  let pendiente = true;
+  function estado() {
+    if (!pendiente || actual !== m) return;
+    jugar.textContent = 'Carga ' + Math.floor(progreso() * 0.9) + '%';
+    requestAnimationFrame(estado);
+  }
+  Promise.all([listo, cargarRivales(m)])
+    .then(() => {
+      pendiente = false;
+      if (actual !== m) return;
+      jugar.disabled = false;
+      $('#atlas').disabled = false;
+      jugar.textContent = 'Jugar >';
+      seleccionar(h);
+      dimension();
+    })
+    .catch(() => {
+      pendiente = false;
+      if (actual === m) $('#ayuda').textContent = 'No se pudo cargar el arte. Recarga la página.';
+    });
   const actual = m;
+  estado();
   const preparar = () => {
     if (m === actual) isla(actual);
   };
@@ -215,10 +269,17 @@ function cuadro(titulo, texto, acciones) {
   });
   modal.showModal();
 }
-function jugar() {
-  iniciar(m);
+// Safari puede dejar el contexto suspendido hasta el primer toque.
+function activarPortada() {
+  if (modo === 'menu') menuMusical();
+}
+for (const evento of ['pointerdown', 'click', 'keydown', 'touchend'])
+  addEventListener(evento, activarPortada, { capture: true, passive: true });
+addEventListener('pageshow', activarPortada);
+addEventListener('pagehide', () => detener(true));
+function jugar(reintento = false) {
   soltar();
-  modo = 'juego';
+  modo = 'cine';
   resto = 0;
   ultimo = performance.now();
   const s = crypto.getRandomValues(new Uint32Array(1))[0];
@@ -231,11 +292,17 @@ function jugar() {
   Club.inmersivo(true, { apaisado: true });
   dimension();
   actualizar();
+  secuencia(j, reintento ? 'reintento' : 'inicio', () => {
+    iniciar(m);
+    reanudar();
+    if (document.hidden) pausa();
+  });
 }
-$('#jugar').onclick = jugar;
+$('#jugar').onclick = () => jugar();
 function volver() {
   detener(true);
   modo = 'menu';
+  activarPortada();
   medallas();
   menu.hidden = false;
   hud.hidden = true;
@@ -274,6 +341,13 @@ function pausa() {
       ' · ' +
       heroes[h][0] +
       '. ' +
+      Math.ceil(j.vida) +
+      '/' +
+      j.max +
+      ' PV · ' +
+      j.escudo +
+      ' escudo. ' +
+      (j.resurreccion ? 'Resurrección usada. ' : '') +
       heroes[h][5] +
       ' ' +
       evasiones[h].join(' · ') +
@@ -400,6 +474,7 @@ function ampliar() {
 $('#radar').onclick = ampliar;
 
 $('#atlas').onclick = () => {
+  for (let isla = 0; isla < 3; isla++) cargarRivales(isla).catch(() => {});
   const tabla = modal.querySelector('.club-ranking');
   if (tabla) document.body.append(tabla);
   inventario(modal, null, () => modal.close());
@@ -430,7 +505,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     detener(true);
     pausa();
-  }
+  } else activarPortada();
 });
 function marcas() {
   const filas = leer(categoria(m), []);
@@ -458,6 +533,16 @@ $('#ranking').onclick = () => {
   const tabla = $('.club-ranking');
   if (parent !== window && tabla) modal.insertBefore(tabla, modal.lastChild);
 };
+const consejosDeCombate = {
+  sello: ['Sello del tiempo', 'Cruza el aro violeta siguiendo las luces verdes o esquiva su cierre.'],
+  cerco: ['Cerco', 'Sal del círculo rojo antes de que se cierre.'],
+  corte: ['Corte', 'Cruza la franja roja de lado antes de que las líneas se junten.'],
+  volcan: ['Erupción', 'Esquiva sobre el cráter para sellarlo y ganar escudo.'],
+  explosion: ['Explosión', 'Abandona el círculo rojo cuando el anillo interior se encoja.'],
+  carga: ['Embestida', 'Sal de la trayectoria marcada con flechas.'],
+  contacto: ['Contacto', 'Cruza el frente con tu evasión antes de que te rodeen.'],
+  proyectil: ['Proyectil', 'Esquiva cuando la señal se vuelva dorada para duplicar tu cadencia.'],
+};
 function final() {
   modo = 'fin';
   const medalla = j.t >= 9000;
@@ -477,22 +562,37 @@ function final() {
         prueba,
       );
   }
-  detener();
-  sonido(medalla ? 'victoria' : 'fin');
-  cuadro(
-    medalla ? 'Medalla de supervivencia' : 'Fin de la partida',
-    (record ? '¡Récord personal! ' : '') +
-      j.bajas +
-      ' bajas en ' +
-      tiempo(j.t) +
-      ' · Nivel ' +
-      j.nivel +
-      (enviable ? '' : ' · Récord solo local por el límite de la tabla.'),
-    [
-      ['Reintentar', jugar],
-      ['Cambiar de héroe', volver],
-    ],
-  );
+  soltar();
+  modo = 'cine';
+  secuencia(j, 'fin', () => {
+    modo = 'fin';
+    const causa = consejosDeCombate[j.causa];
+    cuadro(
+      medalla ? 'Medalla de supervivencia' : 'Fin de la partida',
+      (record ? '¡Récord personal! ' : '') +
+        j.bajas +
+        ' bajas en ' +
+        tiempo(j.t) +
+        ' · Nivel ' +
+        j.nivel +
+        ' · ' +
+        (j.perfectas || 0) +
+        ' esquivas perfectas' +
+        (enviable ? '' : ' · Récord solo local por el límite de la tabla.'),
+      [
+        ['Reintentar', () => jugar(true)],
+        ['Cambiar de héroe', volver],
+      ],
+    );
+    if (causa) {
+      const ayuda = document.createElement('p');
+      ayuda.className = 'leccion';
+      const titulo = document.createElement('strong');
+      titulo.textContent = causa[0] + ' · −' + j.recibido + ' PV';
+      ayuda.append(titulo, causa[1]);
+      modal.insertBefore(ayuda, modal.querySelector('button'));
+    }
+  });
 }
 function entrada(n) {
   registro.agregar(n);
@@ -534,6 +634,9 @@ function avanzar() {
     yPrevio = j.y;
   entrada(dir | especial);
   orientar(j, dir, xPrevio, yPrevio);
+  const recorrido = Math.hypot(j.x - xPrevio, j.y - yPrevio);
+  j.caminando = !!dir && recorrido > 0.2;
+  if (j.caminando) j.zancada = ((j.zancada || 0) + Math.min(recorrido, 5)) % 36;
   especial = 0;
   if (j.conquista === j.t) sonido(j.renovacion ? 'legendaria' : 'evolucion');
   if (j.activacion === j.t) sonido(['campana', 'loto', 'crater'][m]);
@@ -548,7 +651,10 @@ function avanzar() {
     jefe = false,
     amenaza = false,
     proximo = Infinity;
+  if (j.selloTiempo?.inicio === j.t) sonido('sello');
   if (j.herida === j.t) sonido(j.bloqueado ? 'bloqueo' : 'herida');
+  else if (j.mira?.inicio === j.t) sonido('alarma');
+  else if (j.criticoFuerte === j.t) sonido('impacto', h, (j.blancoCritico.x - j.x) / 230);
   for (const e of j.enemigos) {
     if (e.horda) continue;
     if ((e.mini || e.tipo === 3) && Math.floor(e.id) === j.t) sonido(e.mini ? 'mini' : 'guardian');
@@ -577,8 +683,31 @@ function avanzar() {
   else if (j.bajas !== prev) sonido('baja', 0, 0, (j.ultimaTalla || 35) / 35);
   else if (j.xp > xp) sonido('cristal', j.xp);
   actualizar();
-  if (j.fin) final();
+  if (j.resurreccion === j.t && !j.euridice) {
+    sonido('legendaria');
+    j.anuncio = '¡Has revivido! · Última vida';
+    j.hasta = j.t + 66;
+  }
+  if (j.euridice === j.t) {
+    soltar();
+    modo = 'cine';
+    secuencia(j, 'lira', () => {
+      reanudar();
+      if (document.hidden) pausa();
+    });
+  } else if (j.fin) final();
   else if (j.opciones) {
+    const arma = autonivel && j.forja ? refuerzoAutomatico(j) : null;
+    if (arma !== null) {
+      const antes = evolucion(j, arma);
+      entrada(j.opciones.indexOf(arma));
+      const evoluciona = !antes && evolucion(j, arma);
+      j.anuncio = armas[arma][evolucion(j, arma) ? 2 : 0] + ' · Nv ' + j.armas[arma];
+      j.hasta = j.t + 60;
+      sonido(evoluciona ? 'evolucion' : 'forja');
+      actualizar();
+      return;
+    }
     if (autonivel && !j.reto && !j.grabando && !j.oferta && !j.forja) {
       const valor = (k) => {
         const f = fusiones.find(([x, y]) => x === k || y === k);
@@ -610,12 +739,24 @@ function avanzar() {
       return;
     }
     detener();
-    modo = 'mejora';
-    sonido(j.forja ? 'forja' : j.oferta ? 'cofre' : j.reto ? 'guardian' : 'nivel');
     soltar();
-    mostrarEleccion(modal, j, elegir, tactil);
+    const mostrar = () => {
+      modo = 'mejora';
+      mostrarEleccion(modal, j, elegir, tactil);
+    };
+    if (j.oferta && j.oferta.tipo !== 'altar') {
+      modo = 'cine';
+      secuencia(j, 'cofre', mostrar);
+    } else {
+      sonido(j.forja ? 'forja' : j.oferta ? 'cofre' : j.reto ? 'guardian' : 'nivel');
+      mostrar();
+    }
   }
 }
+// Una única demostración en combate, hasta aprender la esquiva perfecta.
+// El reloj visual se ralentiza, pero el motor, los controles y la repetición
+// siguen leyendo exactamente una entrada por paso.
+let aprendida = false;
 function actualizar() {
   if (j.destino) {
     const d = Math.hypot(j.destino.x - j.x, j.destino.y - j.y);
@@ -632,24 +773,76 @@ function actualizar() {
   }
   if (j.portalHasta === j.t + 120 && (j.destino?.pasoEspecial || j.destino?.hasta)) j.destino = null;
   if (j.t % 6 === 0) radar($('#radar canvas'), j);
-  oroTexto.textContent =
-    j.oro + ' oro' + (j.descanso > j.t ? ' · ' + Math.ceil((j.descanso - j.t) / 30) + ' s' : '');
-  $('#reloj').textContent = tiempo(j.t) + ' · R' + ronda(j.t) + (j.t % 18000 >= 16200 ? ' · Asedio' : '');
-  $('#rodar').classList.toggle('listo', !j.recarga);
-  $('#rodar span').textContent = j.recarga
-    ? (Math.ceil(j.recarga / 3) / 10).toFixed(1) + ' s'
-    : tactil
-      ? evasiones[h][0]
-      : 'Shift';
+  const oro = j.oro >= 1000000 ? Math.floor(j.oro / 1000) + 'k' : j.oro;
+  const enfriando = j.descanso > j.t;
+  oroTexto.textContent = oro + (enfriando ? ' · ' + Math.ceil((j.descanso - j.t) / 30) + 's' : ' oro');
+  const asedio = j.t % 18000 >= 16200;
+  $('#reloj').textContent = tiempo(j.t) + ' · R' + ronda(j.t) + (asedio ? ' ⚔' : '');
+  $('#reloj').classList.toggle('asedio', asedio);
+  j.ventana = ventanaEvasion(j);
+  const alerta = j.ventana > 0;
+  if (j.perfectas) aprendida = true;
+  if (!aprendida && j.ventana === 2 && !j.leccionHasta && j.t < 1800 && !j.opciones) {
+    j.leccionHasta = j.t + 4;
+    sonido('reflejo');
+  }
+  j.leccion = j.ventana === 2 && j.t < j.leccionHasta ? (tactil ? '¡Esquiva!' : '¡Shift!') : '';
+  $('#rodar b').textContent = j.leccion ? '¡YA!' : '>>';
+  $('#rodar').classList.toggle('aviso', alerta);
+  $('#rodar').classList.toggle('exacta', j.ventana === 2);
+  $('#rodar').classList.toggle('listo', j.recarga <= 1);
+  $('#rodar span').textContent =
+    j.recarga > 1 ? (Math.ceil(j.recarga / 3) / 10).toFixed(1) + ' s' : tactil ? evasiones[h][0] : 'Shift';
+  const espera = j.xp >= j.meta ? Math.ceil((intervaloNivel(j) + (j.ultimaEleccion ?? 0) - j.t) / 30) : 0;
   const detalle = $('#info');
   detalle.classList.toggle('largo', j.bajas >= 100000 || j.nivel >= 1000);
   detalle.textContent =
-    j.bajas.toLocaleString('es-CL') + (j.bajas >= 100000 ? ' · Nv ' : ' bajas · Nv ') + j.nivel;
+    j.bajas.toLocaleString('es-CL') +
+    (espera > 0 || j.bajas >= 10000 || j.nivel >= 100 ? ' · Nv ' : ' bajas · Nv ') +
+    j.nivel;
+  $('#siguiente').textContent = espera > 0 ? '↑ ' + espera + 's' : '';
   $('#barra').max = j.meta;
   $('#barra').value = j.xp;
   boton.classList.toggle('listo', j.carga >= 100);
   boton.querySelector('span').textContent =
     j.carga >= 100 ? (tactil ? 'Poder' : 'Espacio') : Math.floor(j.carga) + '%';
+  if (j.mira && j.mira.fin > j.t) {
+    $('#aviso').textContent = '¡Sal del círculo! · ' + ((j.mira.fin - j.t) / 30).toFixed(1) + ' s';
+    return;
+  }
+  if (j.selloTiempo) {
+    $('#aviso').textContent = 'Sal del sello violeta · ' + ((j.selloTiempo.fin - j.t) / 30).toFixed(1) + 's';
+    return;
+  }
+  if (j.maldicion > j.t) {
+    $('#aviso').textContent =
+      'Cura reducida · Esquiva perfecta para limpiar · ' + Math.ceil((j.maldicion - j.t) / 30) + 's';
+    return;
+  }
+  // Los consejos se aplazan si un corte, una mina o un disparo amenaza
+  // el centro. La guía vuelve en la siguiente ventana segura.
+  const consejo =
+    !j.enclave &&
+    !j.monolito &&
+    !(j.t - j.perfecta < 36) &&
+    !(j.hasta > j.t) &&
+    !(j.rotuloHasta > j.t) &&
+    !alerta &&
+    j.t > 212 &&
+    j.t < 630 &&
+    !j.destino &&
+    !(j.premioRacha > j.t) &&
+    (j.guiaVista || 0) < 80 &&
+    !(j.t - j.herida < 42) &&
+    !j.zonas.some(
+      (z) =>
+        z.inicio <= j.t &&
+        z.fin >= j.t &&
+        (z.tipo === 'corte' ||
+          (z.tipo === 'riesgo' && (z.x - j.x) ** 2 + (z.y - j.y) ** 2 < (z.r + 52) ** 2)),
+    ) &&
+    !j.tiros.some((p) => p.tipo === 'mal' && (p.x - j.x) ** 2 + (p.y - j.y) ** 2 < 88 ** 2);
+  if (consejo) j.guiaVista = (j.guiaVista || 0) + 1;
   const z = j.enclave;
   $('#aviso').textContent = z
     ? z.objetivo + ' · ' + Math.floor((100 * z.progreso) / z.meta) + '%'
@@ -661,14 +854,14 @@ function actualizar() {
           ? j.anuncio
           : j.rotuloHasta > j.t
             ? j.vista.nombre + ' · ' + (j.vista.lista ? 'Listo' : '+1 ' + mejoras[j.vista.mejora][0])
-            : j.t > 212 && j.t < 322 && !j.destino
+            : consejo
               ? (tactil ? 'Toca el mapa' : 'Tab') + ' · 4 retos con mejoras'
               : j.premioRacha > j.t
                 ? '×' +
                   j.umbral +
                   ' · Esquiva para atraer gemas · ' +
                   Math.ceil((j.premioRacha - j.t) / 30) +
-                  ' s'
+                  's'
                 : j.t - j.impulso < 36
                   ? '¡Imán! · +15 de poder'
                   : j.formacion && j.t % 600 < 48
@@ -759,18 +952,34 @@ hud.onlostpointercapture = (e) => {
 };
 let ultimoFondo = 0;
 const reducir = matchMedia('(prefers-reduced-motion:reduce)').matches;
+function presentar(ahora) {
+  const g = $('#figura canvas').getContext('2d');
+  const k = Math.floor(ahora / 100) % 56;
+  const accion = k < 8 ? 2 : k >= 32 && k < 40 ? 3 : 0;
+  g.clearRect(0, 0, 256, 256);
+  g.imageSmoothingEnabled = false;
+  heroe(g, h, accion, k % 8, 128, 128, 256);
+}
 function ciclo(ahora) {
   if (modo === 'juego') {
-    resto += Math.max(0, Math.min(150, ahora - ultimo));
+    const ritmo = j.leccion ? 0.24 : 1;
+    resto += ritmo * Math.max(0, Math.min(150, ahora - ultimo));
+    if (j.leccion && especial) resto = Math.max(resto, 1000 / 30);
     const anterior = j.t;
 
     while (resto >= 1000 / 30 && modo === 'juego') {
       resto -= 1000 / 30;
       avanzar();
+      if (j.leccion) {
+        // Aun en una pantalla lenta, mostrar la primera señal antes de simular el impacto.
+        resto = Math.min(resto, 1000 / 60);
+        break;
+      }
     }
-    if (j.t !== anterior) pintar(mundo, j, rumbo || teclas.size);
+    if (j.t !== anterior) pintar(mundo, j, j.caminando);
   }
   if (modo === 'menu' && fondo && !modal.open && !reducir && ahora - ultimoFondo > 50) {
+    presentar(ahora);
     ultimoFondo = ahora;
     const g = mundo.getContext('2d');
     g.drawImage(fondo, 0, 0);
@@ -790,14 +999,6 @@ function ciclo(ahora) {
   requestAnimationFrame(ciclo);
 }
 seleccionar(0);
-listo
-  .then(() => {
-    seleccionar(h);
-    dimension();
-    $('#jugar').disabled = false;
-  })
-  .catch(() => {
-    $('#ayuda').textContent = 'No se pudo cargar el arte. Recarga la página.';
-  });
 mapa(0);
+activarPortada();
 requestAnimationFrame(ciclo);

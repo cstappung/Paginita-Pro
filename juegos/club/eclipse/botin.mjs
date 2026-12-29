@@ -113,7 +113,11 @@ export const reliquias = [
   ['Pacto de Tesla', 'Gasta 1 de oro por segundo para causar un 30% más de daño.', 'contrato'],
   ['Tambor del trueno', 'Atrae élites cada 5 s. Cada una deja 4 de oro extra.', 'tambor'],
   ['Amuleto del loto', '+30 de vida máxima y cura 30 al equiparlo.', 'vital'],
-  ['Balanza de Curie', 'Cada 10 PV máximos aportan un 2% de daño.', 'balanza'],
+  [
+    'Balanza de Curie',
+    'Cada 10 PV máximos aportan un 2% de daño. Pasados 300 PV, el bono crece más despacio.',
+    'balanza',
+  ],
   ['Cáliz del jardín', 'Cada 8 s recuperas el 10% de tu vida máxima.', 'caliz'],
   ['Carcaj del réquiem', 'Cada 3 ataques lanzas 5 agujas al frente.', 'carcaj'],
   ['Cometa de Viena', 'Al rodar lanzas dos espíritus perseguidores.', 'papel'],
@@ -142,7 +146,7 @@ export const sellos = [
   ['Cadencia', '+10% velocidad de ataque', '#83efad'],
   ['Diana', '+6% crítico', '#f78cd9'],
   ['Ímpetu', 'Rodar recarga un 8% de poder', '#e4a1fd'],
-  ['Bastión', '+4 escudo cada 12 bajas', '#a8bcff'],
+  ['Bastión', '+4 escudo cada 12 bajas, cada 0,8 s como máximo', '#a8bcff'],
   ['Eco', 'Un espíritu cada 4 ataques', '#86f7ea'],
   ['Hielo', 'Cada 8º golpe congela 1 s', '#a1ebff'],
   ['Gong', 'Rodar aturde en 50 pasos', '#ffd581'],
@@ -157,12 +161,7 @@ export const capacidad = 8;
 export const favores = [
   ['Desafío', 'Invoca 15 s de refuerzos de élite. Más peligro, más bajas.', 'desafio', '#ff756d'],
   ['Bastión', 'Recupera 30 PV y gana 40 de escudo.', 'bastion', '#74eaff'],
-  [
-    'Sobrecarga',
-    'Recarga tu poder y duplica tu frecuencia de ataque durante 15 s.',
-    'sobrecarga',
-    '#ffc563',
-  ],
+  ['Sobrecarga', 'Recarga tu poder y duplica tu frecuencia de ataque durante 15 s.', 'sobrecarga', '#ffc563'],
 ];
 export const sucesos = [
   ['Fiebre de oro', 'Cada baja entrega oro'],
@@ -276,8 +275,14 @@ function descubrir(j) {
 export function quitar(j, p) {
   j.lugares.splice(j.lugares.indexOf(p), 1);
 }
+const revive = (id) => id === 77 || id === 158;
+function admite(j, id) {
+  if (j.equipo.includes(id)) return false;
+  if (j.version < 8) return id < 156;
+  return !revive(id) || !(j.resurreccion || j.efectosDe.era29 || j.efectosDe.era110);
+}
 function sortear(j, fuente, anteriores = []) {
-  const bolsa = reliquias.map((_, i) => i).filter((i) => !j.equipo.includes(i));
+  const bolsa = reliquias.map((_, i) => i).filter((i) => admite(j, i));
   const nuevas = bolsa.filter((i) => !anteriores.includes(i));
   const opciones = [];
   for (let k = 0; k < 3 && bolsa.length; k++) {
@@ -321,11 +326,20 @@ function sortear(j, fuente, anteriores = []) {
   return opciones;
 }
 export function ofrece(j, p) {
+  // Se puede haber gastado Renacer tras dejar este cofre pendiente.
+  // Conserva las otras opciones y el sello al sustituir una vida ya usada.
+  if (j.version >= 8 && j.resurreccion && p.cartas?.some(revive)) {
+    const alternativas = reliquias
+      .map((_, i) => i)
+      .filter((i) => admite(j, i) && rareza(i) === 4 && !p.cartas.includes(i));
+    p.cartas = p.cartas.map((i) => (revive(i) ? alternativas.shift() : i));
+  }
   j.oferta = p;
   j.opciones = j.equipo.length === capacidad ? [0, 1, 2] : (p.cartas ??= sortear(j, p.tipo));
   if (j.equipo.length < capacidad && !p.sellos) grabar(j, p);
 }
 export function equipar(j, id, sello = null) {
+  if (j.version >= 8 && revive(id) && !admite(j, id)) throw Error('Resurrección ya adquirida');
   j.sellos.push(sello);
   if (sello !== null) j.efectosDe['s' + sello] = true;
   const clave = reliquias[id][2],
@@ -447,8 +461,7 @@ export function explorar(j, fx) {
     }
     if (p.tipo === 'caja') {
       quitar(j, p);
-      const oro =
-        (4 + (j.efectosDe.s10 ? 2 : 0) + Math.floor(j.suerte() * 7)) * (j.efectosDe.doblon ? 2 : 1);
+      const oro = (4 + (j.efectosDe.s10 ? 2 : 0) + Math.floor(j.suerte() * 7)) * (j.efectosDe.doblon ? 2 : 1);
       j.oro += oro * (j.efectosDe.era43 ? 3 : 1);
       if (j.efectosDe.era18) j.vida = Math.min(j.max, j.vida + 6);
       if (j.efectosDe.era95) {

@@ -25,7 +25,7 @@ export const colores = [
 ];
 const cache = new Map();
 export async function cargarReliquias() {
-  const hojas = ['reliquias.png', 'reliquias2.png'];
+  const hojas = ['reliquias.webp', 'reliquias2.webp'];
   await Promise.all(
     hojas.map(async (url, k) => {
       const im = new Image();
@@ -42,17 +42,7 @@ export async function cargarReliquias() {
         g.imageSmoothingQuality = 'high';
         const x = i % 9,
           y = Math.floor(i / 9);
-        g.drawImage(
-          im,
-          xs[x] + 1,
-          ys[y] + 2,
-          xs[x + 1] - xs[x] - 2,
-          ys[y + 1] - ys[y] - 4,
-          0,
-          0,
-          64,
-          64,
-        );
+        g.drawImage(im, xs[x] + 1, ys[y] + 2, xs[x + 1] - xs[x] - 2, ys[y + 1] - ys[y] - 4, 0, 0, 64, 64);
         cache.set('era' + (54 * k + i), c);
       }
     }),
@@ -122,6 +112,45 @@ export function icono(id) {
     linea(x, y, u, v, luz);
   }
   switch (id) {
+    case 'era108': // Óbolo de Caronte
+      disco(12, 12, 10, '#734340');
+      disco(12, 11, 9, oro);
+      disco(12, 11, 7, '#8f512b');
+      pol(crema, 5, 12, 19, 12, 15, 16, 8, 16);
+      linea(11, 5, 11, 12, oro);
+      pol(azul, 13, 6, 13, 11, 18, 11);
+      estrella(6, 6, 3, luz);
+      break;
+    case 'era109': // Granada de Perséfone
+      pol(oro, 8, 1, 12, 4, 16, 1, 15, 7, 9, 7);
+      disco(12, 14, 9, rojo);
+      disco(13, 14, 7, crema);
+      disco(13, 14, 6, '#79224a');
+      for (let i = 0; i < 7; i++) {
+        const x = 13 + Math.round(4 * Math.cos((i * 6.28) / 7)),
+          y = 14 + Math.round(4 * Math.sin((i * 6.28) / 7));
+        disco(x, y, 1, rosa);
+        p(x, y - 1, luz);
+      }
+      linea(4, 11, 7, 7, rosa, 2);
+      break;
+    case 'era110': // Lira de Eurídice
+      for (let i = 0; i < 5; i++) linea(7 + i * 2, 7, 9 + i, 18, i === 2 ? luz : azul);
+      for (const d of [-1, 1]) {
+        const x = 11 + 7 * d;
+        linea(x, 6, x, 14, '#cd6231', 3);
+        linea(x, 13, 11, 18, oro, 3);
+        linea(x, 6, x, 14, luz);
+        disco(x + 1, 5, 3, oro);
+        disco(x + 1, 5, 1, mora);
+        estrella(x, 4, 2, luz);
+      }
+      r(4, 7, 16, 2, oro);
+      r(7, 19, 10, 3, oro);
+      disco(12, 18, 3, '#702768');
+      pol(azul, 12, 14, 15, 18, 12, 22, 9, 18);
+      r(11, 16, 2, 2, luz);
+      break;
     case 'sandalias':
       for (let x of [3, 13]) {
         r(x, 6, 7, 14, cobre);
@@ -294,33 +323,7 @@ export function icono(id) {
         disco(x, 9, 4, oro);
         disco(x, 9, 2, sombra);
       }
-      pol(
-        cobre,
-        5,
-        4,
-        19,
-        4,
-        17,
-        13,
-        13,
-        16,
-        13,
-        18,
-        18,
-        19,
-        18,
-        21,
-        6,
-        21,
-        6,
-        19,
-        11,
-        18,
-        11,
-        16,
-        7,
-        13,
-      );
+      pol(cobre, 5, 4, 19, 4, 17, 13, 13, 16, 13, 18, 18, 19, 18, 21, 6, 21, 6, 19, 11, 18, 11, 16, 7, 13);
       pol(oro, 5, 4, 19, 4, 16, 12, 12, 15, 8, 12);
       r(5, 4, 15, 2, crema);
       estrella(10, 9, 3, luz);
@@ -359,8 +362,7 @@ export function icono(id) {
       estrella(12, 12, 5, luz);
       break;
     case 'rueda':
-      for (let i = 0; i < 8; i++)
-        r(10 + 8 * Math.cos(i * 0.785), 10 + 8 * Math.sin(i * 0.785), 4, 4, oro);
+      for (let i = 0; i < 8; i++) r(10 + 8 * Math.cos(i * 0.785), 10 + 8 * Math.sin(i * 0.785), 4, 4, oro);
       disco(12, 12, 8, cobre);
       disco(12, 12, 7, oro);
       disco(12, 12, 5, cobre);
@@ -472,10 +474,7 @@ export function icono(id) {
     case 2: // Órbita
       for (let i = 0; i < 3; i++) {
         const a = (i * Math.PI * 2) / 3;
-        const v = (x, y) => [
-          11 + x * Math.cos(a) - y * Math.sin(a),
-          11 + x * Math.sin(a) + y * Math.cos(a),
-        ];
+        const v = (x, y) => [11 + x * Math.cos(a) - y * Math.sin(a), 11 + x * Math.sin(a) + y * Math.cos(a)];
         pol(lila, ...v(-2, 0), ...v(-2, -7), ...v(4, -10), ...v(1, -6), ...v(2, 1));
         linea(...v(-2, -7), ...v(4, -10), luz);
       }

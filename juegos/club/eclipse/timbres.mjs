@@ -9,6 +9,15 @@ export function efectosDeJuego(evento, h, tono, aire, nota, base, peso) {
     aire(t, 0.15, 1250, 180, 0.17);
   };
   switch (evento) {
+    case 'reflejo':
+      aire(0, 0.19, 3000, 330, 0.08);
+      tono(122, 0.26, 0.11, 'bajo', 0, 53);
+      arpegio([19, 24], 0.045, 0.1, 'cristal', 0.32);
+      break;
+    case 'sello':
+      arpegio([24, 19, 15, 12], 0.13, 0.09, 'cristal', 0.59);
+      tono(92, 0.62, 0.094, 'bajo', 0, 46);
+      break;
     case 'alarma':
       tono(664, 0.124, 0.074, 'pulso', 0, 585);
       tono(494, 0.21, 0.094, 'cuerda', 0.115, 406);
@@ -37,7 +46,14 @@ export function efectosDeJuego(evento, h, tono, aire, nota, base, peso) {
       aire(0, 0.19, 1840 / peso, 360, 0.12);
       tono(300 / peso, 0.2, 0.052, 'cuerda', 0, 105 / peso);
       break;
+    case 'impacto':
+      tono(200, 0.12, 0.1, 'bajo', 0, 53);
+      aire(0, 0.07, 3900, 500, 0.17);
+      tono(1010, 0.085, 0.04, 'cristal', 0.015, 460);
+      break;
     case 'herida':
+      aire(0, 0.08, 2700, 180, 0.28);
+      tono(112, 0.32, 0.155, 'bajo', 0.082, 44);
       impacto(224, 0.19);
       tono(360, 0.18, 0.093, 'pulso', 0, 81);
       break;
@@ -83,6 +99,22 @@ export function efectosDeJuego(evento, h, tono, aire, nota, base, peso) {
       break;
     case 'nivel':
       arpegio([12, 19, 24, 27], 0.074, 0.096, 'koto');
+      break;
+    case 'trinquete':
+      tono(960 + 32 * (12 - h), 0.042, 0.062, 'triangle', 0, 410);
+      aire(0, 0.036, 3700, 1700, 0.076);
+      break;
+    case 'parada0':
+    case 'parada1':
+    case 'parada2':
+      impacto(160 + 40 * h, 0.085);
+      nota('cristal', base + [24, 28, 31][h], 0.42, 0.095, 0);
+      if (h === 2) arpegio([31, 36, 40], 0.058, 0.064);
+      break;
+    case 'choque':
+      impacto(129, 0.19);
+      aire(0, 0.31, 3800, 420, 0.16);
+      arpegio([19, 24, 31, 36], 0.072, 0.08, 'koto', 0.56);
       break;
     case 'cofre':
       impacto(200, 0.082);
@@ -207,8 +239,7 @@ export function efectosDeJuego(evento, h, tono, aire, nota, base, peso) {
           impacto(187, 0.105, 0.49);
           break;
         case 7:
-          for (let i = 0; i < 4; i++)
-            tono(255 + i * 48, 0.38, 0.061, 'koto', i * 0.055, 1150, i * 0.4 - 0.6);
+          for (let i = 0; i < 4; i++) tono(255 + i * 48, 0.38, 0.061, 'koto', i * 0.055, 1150, i * 0.4 - 0.6);
           aire(0.47, 0.36, 2900, 510, 0.19);
           arpegio([31, 27, 24], 0.093, 0.075);
           break;

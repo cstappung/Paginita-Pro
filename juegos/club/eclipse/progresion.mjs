@@ -1,7 +1,7 @@
 // Una ronda termina con el minuto. Al empezar el ciclo siguiente solo
 // se reinicia el calendario de eventos, nunca la fuerza de los rivales.
 export const ronda = (t) => 1 + Math.floor(t / 1800);
-export function dificultad(t, riesgo = 0, expedicion = false) {
+export function dificultad(t, riesgo = 0, expedicion = false, version = 7) {
   const minutos = t / 1800;
   const pasadas = ronda(t) - 1;
   const veterania = Math.max(0, pasadas - 7);
@@ -9,13 +9,17 @@ export function dificultad(t, riesgo = 0, expedicion = false) {
   // La velocidad se aproxima a un máximo esquivable. Vida y golpe siguen
   // creciendo incluso cuando la pantalla ya está llena.
   const presion = expedicion ? pasadas + riesgo * 2 : 0;
+  // Los primeros 10 s permiten orientarse. La presión crece durante
+  // el primer minuto y vuelve a aumentar con cada ronda del modo infinito.
+  const empuje = version >= 8 ? Math.min(1, Math.max(0, (t - 300) / 1500)) + pasadas / (pasadas + 6) : 0;
   return {
     ritmo,
-    velocidad: 1 + (0.2 * presion) / (presion + 24),
-    densidad: 1 + (0.9 * presion) / (presion + 14),
+    velocidad: 1 + 0.09 * empuje + (0.2 * presion) / (presion + 24),
+    densidad: (version >= 8 ? 1.32 : 1) + 0.18 * empuje + (0.9 * presion) / (presion + 14),
     resistencia:
-      (1 + 1.1 * ritmo + 0.08 * veterania + 0.0009 * veterania * veterania) * (1 + 0.12 * riesgo),
-    golpe: (1 + 0.12 * Math.min(7, minutos) + 0.028 * veterania) * (1 + 0.08 * riesgo),
+      (1 + 0.14 * empuje + 1.1 * ritmo + 0.08 * veterania + 0.0009 * veterania * veterania) *
+      (1 + 0.12 * riesgo),
+    golpe: (1 + 0.13 * empuje + 0.12 * Math.min(7, minutos) + 0.028 * veterania) * (1 + 0.08 * riesgo),
   };
 }
 export function metaNivel(n) {
@@ -23,8 +27,7 @@ export function metaNivel(n) {
   const base = Math.min(60, n);
   return 3 + base * 3 + Math.floor(Math.max(0, base - 7) ** 2 * 0.49) + Math.max(0, n - 60) * 18;
 }
-export const tasaCritica = (j) =>
-  7 + 10 * j.mod[8] + (j.efectosDe.s4 ? 6 : 0) + (j.efectosDe.era49 ? 35 : 0);
+export const tasaCritica = (j) => 7 + 10 * j.mod[8] + (j.efectosDe.s4 ? 6 : 0) + (j.efectosDe.era49 ? 35 : 0);
 export function multiplicadorCritico(porcentaje, azar, cataclismo) {
   const grados = Math.floor(porcentaje / 100) + (azar * 100 < porcentaje % 100 ? 1 : 0);
   return 1 + grados * (cataclismo ? 2 : 1);
@@ -47,4 +50,20 @@ export function beneficio(j, k, texto) {
   if (k === 7 && n >= 10) return '+20% de daño con el poder cargado.';
   if (k in grupos && n >= grupos[k]) return '+1 emisor agrupado. Suma su daño al resto.';
   return texto;
+}
+
+// Desde la versión 8 la primera mejora se gana pronto. El coste adicional
+// crece sobre todo al inicio, cuando ya hay muchas gemas y pocas armas.
+export function costeNivel(n) {
+  if (n === 1) return 12;
+  return metaNivel(n) + Math.round(16 * Math.min(16, n) + Math.max(0, 32 - 3 * n) + 2 * Math.max(0, n - 16));
+}
+export function intervaloNivel(j) {
+  if (j.version < 8) return 120;
+  if (j.nivel === 1) return 210;
+  // Incluso un imán de pantalla completa deja tiempo para usar la mejora.
+  const base = 270 + Math.min(90, (j.nivel - 2) * 6);
+  // El excedente se conserva y permite adelantar la próxima elección.
+  const reserva = Math.max(0, j.xp / j.meta - 1);
+  return Math.max(120, base - Math.floor((base - 120) * Math.min(1, reserva)));
 }

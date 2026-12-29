@@ -275,7 +275,7 @@ export function inventario(modal, j, volver) {
   const guia = nodo(
     'p',
     'guia',
-    'Común · Raro · Épico · Mítico · Legendario. Todos los héroes pueden hallar las 156 reliquias. Usa tu evasión con Shift, clic derecho o el botón de voltereta para esquivar y romper escudos. Esquiva justo antes de recibir un proyectil, corte o explosión para duplicar tu cadencia durante 1,5 s. Con 25, 75, 150 bajas seguidas y cada 150 más, esquiva mientras veas el aro dorado para atraer cristales y recuperar 15 de poder. En el Santuario, esquiva en un portal azul para saltar al otro cabo. En el Jardín, cruza pasarelas para ganar velocidad y enraizar a tus perseguidores. En el Mar de ceniza, atrae a la horda hacia los respiraderos y sal del círculo antes de la explosión. Abre el mapa y toca un emblema para ver el reto, la mejora y la ruta. Completa los cuatro para obtener un cofre de expedición con opción legendaria o un favor si llevas ocho reliquias. Los retos vuelven 90 s después. Pasa sobre las cajas para romperlas. Gana oro con las bajas y elige una reliquia al acercarte a un cofre. Cada dado cambia las tres opciones. Los altares piden vida y las puertas de duelo invocan uno o dos guardianes. Cada uno deja un cofre gratis con opción legendaria. Las arcas y altares garantizan al menos una opción rara o superior. Cada reliquia añade un sello distinto. La evasión tiene una espera mínima de 0,6 s (0,87 s con Nube). Al terminar la protección del poder pasan 0,5 s antes de que otro poder pueda protegerte. Ganas una runa a los 30 s y otra cada 45 s. Con 8 reliquias, los cofres ofrecen favores en lugar de objetos.',
+    'Común · Raro · Épico · Mítico · Legendario. Todos los héroes pueden hallar las 159 reliquias. Solo puedes revivir una vez por partida, incluso si combinas objetos, Renacer y Umbría. La cuenta ↑ indica los segundos para la siguiente mejora. Con mejoras auto, elige tres armas y la forja priorizará evoluciones y armas de menor nivel. Tras 4 s en la misma zona, sal del círculo rojo antes de que se cierre. Cada impacto del cerco golpea más fuerte. Usa tu evasión con Shift, clic derecho o el botón de voltereta para esquivar y romper escudos. Las flechas ámbar avisan del peligro. Esquiva cuando brillen en dorado, justo antes de un proyectil, corte o explosión para duplicar tu cadencia durante 1,5 s. Con 25, 75, 150 bajas seguidas y cada 150 más, esquiva mientras veas el aro dorado para atraer cristales y recuperar 15 de poder. En el Santuario, esquiva en un portal azul para saltar al otro cabo. En el Jardín, cruza pasarelas para ganar velocidad y enraizar a tus perseguidores. En el Mar de ceniza, atrae a la horda hacia los respiraderos y sal del círculo antes de la explosión. Abre el mapa y toca un emblema para ver el reto, la mejora y la ruta. Completa los cuatro para obtener un cofre de expedición con opción legendaria o un favor si llevas ocho reliquias. Los retos vuelven 90 s después. Desde la ronda 5, cruza el sello violeta en 3 s para recibir 12 de escudo. Si te hiere, frena las curas de bajas y gemas, el cáliz y el elixir durante 4 s. Una esquiva perfecta elimina la maldición. Pasa sobre las cajas para romperlas. Gana oro con las bajas y elige una reliquia al acercarte a un cofre. Cada dado cambia las tres opciones. Los altares piden vida y las puertas de duelo invocan uno o dos guardianes. Cada uno deja un cofre gratis con opción legendaria. Las arcas y altares garantizan al menos una opción rara o superior. Cada reliquia añade un sello distinto. La evasión tiene una espera mínima de 0,6 s (0,87 s con Nube). Al terminar la protección del poder pasan 0,5 s antes de que otro poder pueda protegerte. Ganas una runa a los 30 s y otra cada 45 s. Con 8 reliquias, los cofres ofrecen favores en lugar de objetos.',
   );
   if (!j) modal.append(nodo('p', 'leyenda', relato), guia);
   else
@@ -420,7 +420,7 @@ export function inventario(modal, j, volver) {
   }
   if (j) {
     const stats = bloque('Ronda ' + ronda(j.t) + ' · Ciclo ' + (1 + Math.floor(j.t / 18000)), '#76f8e8');
-    const d = dificultad(j.t, j.mod[12], true);
+    const d = dificultad(j.t, j.mod[12], true, j.version);
     stats.append(
       nodo(
         'p',
@@ -492,6 +492,10 @@ export function inventario(modal, j, volver) {
     if (!j) seccion.append(nodo('p', 'leyenda', origenes[g] ?? linajes[g - 16][1]));
     reliquias.slice(g * 3, g * 3 + 3).forEach(([titulo, detalle, clave], i) => {
       const posee = j?.efectosDe[clave];
+      const contador = clave === 'era70' ? j?.laurel : clave === 'era80' ? j?.cubiertos : null;
+      if (contador) detalle += ' · ' + contador.avance + '/' + contador.meta;
+      if (posee && j.resurreccion && (clave === 'era110' || clave === 'era29'))
+        detalle = 'Resurrección usada.';
       const sello = posee ? sellos[j.sellos[j.equipo.indexOf(g * 3 + i)]] : null;
       const pieza = fila(
         seccion,

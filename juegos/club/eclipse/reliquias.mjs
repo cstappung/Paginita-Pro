@@ -36,6 +36,7 @@ export const linajes = [
   ['Guillermo Tell', 'El hijo del arquero conservó la segunda flecha.'],
   ['Vesubio', 'Bajo Pompeya las piedras recuerdan el día del fuego.'],
   ['Delfos', 'La pitonisa apostó su última profecía contra el reloj.'],
+  ['El inframundo', 'Una moneda, seis semillas y una última canción para cruzar la Estigia.'],
 ];
 // Nombre, grado, bendición, coste opcional. Las técnicas se resuelven en combate.
 export const piezasNuevas = [
@@ -102,14 +103,14 @@ export const piezasNuevas = [
   ['Seta de las gorgonas', 0, 'Cada 7 ataques dispara una espora tóxica.'],
   ['Cicuta', 1, 'Envenena todos tus golpes durante 4 s.', '−35% de daño directo.'],
   ['Anillo de Medusa', 3, 'Cada 4 s petrifica 8 víctimas envenenadas durante 2 s.'],
-  ['Perla de nácar', 0, 'Cura 1 PV cada 7 impactos críticos.'],
+  ['Perla de nácar', 0, 'Cura 1 PV cada 7 críticos, hasta 5 PV por segundo.'],
   ['Caracola de eco', 2, 'Al recibir un golpe dispara un círculo de notas.'],
   ['Cola de sirena', 3, 'En los puentes +80% de daño y cada segundo genera escudo.'],
   ['Clavo del legionario', 0, 'Las agujas perforan 2 objetivos adicionales.'],
   ['Yunque de Roma', 1, '+75% de daño y +20 PV máximos.', '−40% de velocidad.'],
   ['Águila de la legión', 4, 'Cada 4 s, un muro de 7 lanzas avanza en tu dirección.'],
   ['Naranja de Sicilia', 0, 'Recupera 12 PV al conquistar una forja.'],
-  ['Laurel de Eleusis', 2, 'Cada 20 gemas aumenta 4 PV máximos y cura 4.'],
+  ['Laurel de Eleusis', 2, '+4 PV máximos y cura 4 a las 20 gemas. Cada 5 activaciones pide 20 gemas más.'],
   ['Cornucopia', 4, 'Cada 10 s ganas 20 de oro, 15 PV y un dado.'],
   ['Llave de Jano', 0, 'Abrir un cofre de pago devuelve 4 de oro.'],
   ['Candado de Saturno', 1, 'Ganas 50 de escudo ahora y en cada nivel.', '−30% de recarga de poder.'],
@@ -119,7 +120,7 @@ export const piezasNuevas = [
   ['Lámpara del genio', 4, 'Cada 3 s invoca un trío de espíritus y carga 20% de poder.'],
   ['Pan de campaña', 0, '+18 PV máximos y cura 18 al recogerlo.'],
   ['Queso de la guardia', 1, 'Cura 6 PV cada 2 s.', '−25% de velocidad de ataque.'],
-  ['Cubiertos del rey', 3, 'Cada 25 bajas cura 18 PV y aumenta 5 tu vida máxima.'],
+  ['Cubiertos del rey', 3, '+5 PV máximos y cura 18 a las 25 bajas. Cada 5 activaciones pide 25 bajas más.'],
   ['Peón del templo', 0, '+10% de daño mientras no tengas escudo.'],
   ['Torre de marfil', 1, '+140% de daño sin moverte.', '−35% de daño en movimiento.'],
   ['Rey de obsidiana', 3, 'A menos de 25% de vida, 4 s de inmunidad cada 20 s.'],
@@ -147,6 +148,13 @@ export const piezasNuevas = [
   ['Dado del oráculo', 0, 'Recibes 3 dados al equiparlo.'],
   ['As de corazones', 1, 'Cura 50 PV al cambiar una oferta con dados.', '−25% de vida máxima.'],
   ['Esfera de Delfos', 4, '+10 puntos de probabilidad legendaria y un dado cada 45 bajas.'],
+  ['Óbolo de Caronte', 1, 'Cada esquiva perfecta concede 8 de oro y atrae las gemas durante 1 s.'],
+  ['Granada de Perséfone', 2, 'Al recibir daño, libera seis semillas perforantes que congelan a la horda.'],
+  [
+    'Lira de Eurídice',
+    4,
+    'Revive una vez con vida completa. Disipa los disparos y paraliza a tus perseguidores durante 3 s.',
+  ],
 ];
 // Las claves del atlas no dependen del héroe. Se evalúan al equipar, al impactar
 // o al principio de una técnica, sin añadir objetos al motor por fotograma.
@@ -165,7 +173,7 @@ export function preparar(j, i) {
     j.vida = Math.min(j.max, j.vida);
   }
   if (i === 24 || i === 105) j.dados = Math.min(5, j.dados + (i === 24 ? 1 : 3));
-  if (i === 73) j.escudo = 50;
+  if (i === 73) j.escudo = j.version >= 8 ? Math.max(j.escudo, 50) : 50;
   a.marcha =
     (a.era6 ? 1.09 : 1) *
     (a.era7 ? 1.6 : 1) *
@@ -244,8 +252,7 @@ export function tecnicas(
     const objetivo = blancos()[0],
       rumbo = objetivo ? angulo(j, objetivo) : avance;
     if (a.era5 && q % 3 === 0) tiro('excalibur', j, rumbo, 10, 32, 84, 28);
-    if (a.era14 && q % 5 === 0)
-      for (const k of [0, Math.PI]) area(punto(j, k + rumbo, 42), 69, 58, 'giro');
+    if (a.era14 && q % 5 === 0) for (const k of [0, Math.PI]) area(punto(j, k + rumbo, 42), 69, 58, 'giro');
     if (a.era19 && q % 4 === 0) abanico('hielo', 3, rumbo, 0.28, 27);
     if (a.era42 && q % 9 === 0) j.oro += 2;
     if (a.era50 && q % 2 === 0) tiro('lanza', j, rumbo, 12, 32, 68, 17);
@@ -327,6 +334,14 @@ export function tecnicas(
     zona('cruz', j, 155, 65);
     escudo(24);
   }
-  if (a.era104 && t % 120 === 0)
-    for (let i = 0; i < 5; i++) area(punto(j, i * 1.257, 71), 52, 76, 'fuego');
+  if (a.era104 && t % 120 === 0) for (let i = 0; i < 5; i++) area(punto(j, i * 1.257, 71), 52, 76, 'fuego');
+}
+
+// La cuenta empieza al equipar. El coste aumenta, nunca se agota la reliquia.
+export function crecimiento(j, clave, paso) {
+  const cuenta = (j[clave] ??= { avance: 0, veces: 0, meta: paso });
+  if (++cuenta.avance < cuenta.meta) return false;
+  cuenta.avance = 0;
+  if (++cuenta.veces % 5 === 0) cuenta.meta += paso;
+  return true;
 }

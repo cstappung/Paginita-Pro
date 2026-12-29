@@ -3520,7 +3520,7 @@ const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla"
 const NOVEDADES = [
   { id: "eclipse", color: "#ffbe45", alta: "2026-12-29", titulo: "PRO HordaBonk",
     gancho: "Ocho héroes contra una horda infinita", datos: [["8", "héroes"], ["3", "islas"], ["150", "enemigos"]],
-    lema: "Encadena rayos con Tesla, deja un rastro radiactivo con Marie Curie o cruza el río en la nube de Wukong. Esquiva en el último instante para duplicar tu cadencia, abre cofres y combina reliquias. Cada minuto llega una ronda más dura. ¿Cuántas bajas consigues?",
+    lema: "Encadena rayos con Tesla o libera el poder del radio con Curie. ¿Cuántas rondas sobrevivirás?",
     ruta: "#solo/eclipse", juego: "eclipse", boton: "Jugar", reglas: ["eclipse"], modo: "solo" },
   { id: "minigolf", color: "#2fae66", alta: "2026-12-29", titulo: "PRO GOLFITO",
     gancho: "Minigolf en seis mundos, 54 mapas y un solo palo", datos: [["54", "mapas"], ["6", "mundos"], ["1–8", "jugadores"]],
