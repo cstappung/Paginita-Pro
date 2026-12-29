@@ -314,6 +314,14 @@ export const JUEGOS = {
     minimo: 1,
     cupo: 4,
     alta: "2026-12-25"
+  },
+  tapitas: {
+    nombre: "PRO TAPAGOL",
+    lema: "Fútbol de mesa por turnos: arrastra una tapita, suelta y mete la pelota en el arco del otro. Uno contra uno o dos contra dos",
+    color: "#2f9e4f",
+    minimo: 2,   // con cupo 4 (2 contra 2) hacen falta los cuatro: minimoDe
+    cupo: 4,
+    alta: "2026-12-29"
   }
 };
 
@@ -335,6 +343,7 @@ export function minimoDe(p) {
   if (p && p.juego === "yemas" && varianteYemas(p) !== "zombis") return 2;
   if (p && p.juego === "boxhead" && ["versus", "equipos", "infectado"].includes(varianteBoxhead(p))) return 2;
   if (p && p.juego === "bt3" && cupoDe(p) <= 2) return 2;   // el duelo de BT3 es de dos; el torneo, desde uno (con CPU)
+  if (p && p.juego === "tapitas") return Number(p.cupo) >= 3 ? 4 : 2;
   if (p && p.juego === "minigolf") return ["mejor", "alterno"].includes(p.variante) ? 4 : 2;   // en equipos, dos por lado como mínimo
   if (p && p.juego === "pool") return plCupo(p) === 4 ? 4 : 2;   // 2 contra 2 no empieza hasta que están los cuatro
   return j.minimo || 2;
@@ -363,6 +372,7 @@ export function salaInactiva(p, ahora) {
 }
 
 export function cupoDe(p) {
+  if (p && p.juego === "tapitas") return Number(p.cupo) >= 3 ? 4 : 2;
   if (p && p.juego === "pool") return plCupo(p);   // solo hay dos formatos: 1 contra 1 (2) y 2 contra 2 (4)
   const j = JUEGOS[p && p.juego] || {};
   const tope = j.cupo || 2, min = Math.max(2, j.minimo || 2);
@@ -1135,6 +1145,7 @@ export function reducir(p) {
   if (p.juego === "garabato") return { ...base, ...redGarabato(p, js, listos) };
   if (p.juego === "trastienda") return { ...base, ...redTrastienda(p, js, listos) };
   if (p.juego === "yemas2") return { ...base, ...redYemas2(p, js, listos) };
+  if (p.juego === "tapitas") return { ...base, ...redTapitas(p, js, listos) };
   return base;
 }
 
@@ -1253,6 +1264,7 @@ export function progreso(est, juego) {
   if (juego === "cartas" && est.ganadas) return c(Math.max(0, ...Object.values(est.ganadas).map(g => g.length)) / 5);
   /* En el pool, cuántas de las quince bolas ya cayeron. */
   if (juego === "pool" && est.mesa) return c(1 - est.en / 15);
+  if (juego === "tapitas" && est.goles) return c(Math.max(...est.goles) / est.meta);
   return 0;
 }
 
@@ -1430,7 +1442,7 @@ export function ganoEn(p, ganador, uid) {
   if (!ganador || !uid) return false;
   if (ganador === uid) return true;
   if (!String(ganador).startsWith("eq:") || !p) return false;
-  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "boxhead" ? equiposBoxhead(p) : p.juego === "topo" ? equiposTopo(p) : p.juego === "trastienda" ? redTrastienda(p).equipos : p.juego === "yemas2" ? equiposYemas2(p) : p.juego === "minigolf" ? equiposMinigolf(p) : null;
+  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "tapitas" ? equiposTapitas(p) : p.juego === "boxhead" ? equiposBoxhead(p) : p.juego === "topo" ? equiposTopo(p) : p.juego === "trastienda" ? redTrastienda(p).equipos : p.juego === "yemas2" ? equiposYemas2(p) : p.juego === "minigolf" ? equiposMinigolf(p) : null;
   return !!eq && eq[uid] === ganador.slice(3);
 }
 
@@ -7240,6 +7252,23 @@ export function redTulones(p, js = jugadoresDe(p), listos = true) {
   if (!TM) return { fase: "espera", turno: "", ganador: null, motivo: "" };
   return TM.reducirSala(jugadasDe(p), js.map(j => ({ uid: j.uid, nombre: j.nombre || "" })),
     { tiempo: p.tiempo, rondas: p.rondas, acumula: p.acumula, listos });
+}
+
+/* ---------- PRO TAPAGOL ----------
+   Su motor (física y reductor) es `tapitas-motor.js`, aparte para que la
+   práctica suelta no cargue este archivo. Llega por `globalThis`, como el
+   de Tulones: los tests cargan este archivo en un `vm`, sin `import`. */
+export function redTapitas(p, js = jugadoresDe(p), listos = true) {
+  const M = globalThis.TapitasMotor;
+  if (!M) return { fase: "espera", turno: "", ganador: null, motivo: "" };
+  return M.reduce(p, jugadasDe(p), js.map(j => j.uid), listos);
+}
+
+/* Para `ganoEn`: el bando de cada uno en dos contra dos. */
+export function equiposTapitas(p) {
+  const M = globalThis.TapitasMotor, de = {};
+  if (M) M.bandos(p, jugadoresDe(p).map(j => j.uid)).forEach((l, k) => l.forEach(u => { de[u] = k ? "b" : "a"; }));
+  return de;
 }
 
 /* ---------- gato (tres en raya) y super gato ----------

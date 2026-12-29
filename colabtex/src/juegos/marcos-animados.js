@@ -658,6 +658,15 @@ function pool() {
     chispas([[68, 40, 2.4, 1.5, 0], [68, 160, 2, 1.9, -.5], [68, 280, 2.4, 1.7, -.9]], "#d1fae5");
 }
 
+function tapitas() {
+  /* Tapitas dentadas que giran sobre el pasto, y la pelota que va al arco. */
+  const tapa = (c, b, i) => an("l", 1.9, `<circle r="6" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-dasharray="1.6 1"/><circle r="4" fill="${c}" stroke="${b}" stroke-width=".7"/><path d="M0-2.6L.8-.8L2.6-.8L1.2.4L1.7 2.3L0 1.2L-1.7 2.3L-1.2.4L-2.6-.8L-.8-.8Z" fill="${b}"/>`, n1(-i * .4));
+  return aro(60, "#2f9a4c", 17) + aro(51.5, "#4a2f1f", 2.4) + aro(68.5, "#f3bf2b", 2.4) + aro(60, "#ffffff66", 1) +
+    gira(16, cada(5, (i, a) => en(60, a, tapa(["#c8372d", "#1c5fc4", "#f07a1a", "#6b3fc9", "#1d2433"][i], ["#fff3e0", "#ffffff", "#fff1d6", "#ffd84a", "#f4f4f0"][i], i)))) +
+    gira(5, en(60, 36, `<circle r="4" fill="#fbfbf7" stroke="#1c222b" stroke-width=".8"/><circle r="1.5" fill="#1c222b"/>`)) +
+    chispas([[68, 40, 2.4, 1.5, 0], [68, 160, 2, 1.9, -.5], [68, 280, 2.4, 1.7, -.9]], "#ffe9a8");
+}
+
 function topo() {
   /* Tierra de madriguera, ojos que asoman de los agujeros y la llave de quien repara. */
   const hoyo = i => `<ellipse rx="6.4" ry="3.6" fill="#1a1006"/>` + an("pp", 2.6, `<circle cx="-1.8" cy="-.6" r="1.1" fill="#fef08a"/><circle cx="1.8" cy="-.6" r="1.1" fill="#fef08a"/>`, n1(-i * .55));
@@ -1276,7 +1285,7 @@ const DIBUJOS = {
   tcuadritos: cuadritos, treversi: reversi, tgato: gato, torbita: orbita, tcadena: cadena, tflip: flip, tcacho: cacho,
   tuno: uno, tcatan: catan, tpresidente: presidente, tspicy: spicy, tworms: worms, tyemas: yemas,
   tzombis: zombis, tclue: clue, tajedrez: ajedrez, tmonedas: monedas, tprodrop: prodrop, tsudoku: sudoku, tfanal: fanal, tboxhead: boxhead, thaxball: haxball, tbt3: bt3, ttulones: tulones, tatasco: atasco, taleteo: aleteo, tdosmil: dosmil,
-  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttopo: topo, ttrastienda: trastienda, tyemas2: yemas2, tcantapollo: cantapollo, tminigolf: minigolf,
+  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttapitas: tapitas, ttopo: topo, ttrastienda: trastienda, tyemas2: yemas2, tcantapollo: cantapollo, tminigolf: minigolf,
   cometa, vortice, sakura, plasma, mariposas,
   calabazas, murcielagos, telarana, fantasmas, caldero, parca, reycalabaza,
   luces, gorro, bastones, acebo, reno, globonieve, trineo, angel, envuelto

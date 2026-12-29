@@ -7,6 +7,8 @@ import { crearCuadritos } from "../src/juegos/cuadritos.js";
 import { crearOrbita } from "../src/juegos/orbita.js";
 import { crearReversi } from "../src/juegos/reversi.js";
 import { crearPool } from "../src/juegos/pool.js";
+import "../src/juegos/tapitas-motor.js";
+import { crearTapitas } from "../src/juegos/tapitas.js";
 import { crearGato } from "../src/juegos/gato.js";
 import { crearAjedrez } from "../src/juegos/ajedrez.js";
 import { crearPokemon } from "../src/juegos/pokemon.js";
@@ -40,7 +42,7 @@ import { abreTuAnio } from "../src/juegos/tu-anio-vista.js";
 import { archivosPortada } from "../src/juegos/portadas-foto.js";
 import { codificaTrazos } from "../src/juegos/garabato-trazos.js";
 import { avatarMarco } from "../src/juegos/perfil-vista.js";
-const FAB = { minigolf: crearMinigolf, escondite: crearEscondite, cartas: crearCartas, cuadritos: crearCuadritos, orbita: crearOrbita, reversi: crearReversi, pool: crearPool, gato: crearGato, ajedrez: crearAjedrez, pokemon: crearPokemon, worms: crearWorms, cadena: crearCadena, flip7: crearFlip7, cacho: crearCacho, uno: crearOno, catan: crearCatan, presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, boxhead: crearBoxhead, tulones: crearTulones, memazo: crearMemazo, typerace: crearTyperace, basta: crearBasta, topo: crearTopo, garabato: crearGarabato, haxball: crearHaxball, clue: crearClue, cantapollo: crearCantapollo, hero: crearHeroSala };
+const FAB = { minigolf: crearMinigolf, escondite: crearEscondite, cartas: crearCartas, cuadritos: crearCuadritos, orbita: crearOrbita, reversi: crearReversi, pool: crearPool, tapitas: crearTapitas, gato: crearGato, ajedrez: crearAjedrez, pokemon: crearPokemon, worms: crearWorms, cadena: crearCadena, flip7: crearFlip7, cacho: crearCacho, uno: crearOno, catan: crearCatan, presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, boxhead: crearBoxhead, tulones: crearTulones, memazo: crearMemazo, typerace: crearTyperace, basta: crearBasta, topo: crearTopo, garabato: crearGarabato, haxball: crearHaxball, clue: crearClue, cantapollo: crearCantapollo, hero: crearHeroSala };
 const NOM = ["Cata", "Tomás", "Javi", "Sofi", "Benja", "Maca", "Nacho", "Vale", "Diego", "Ema"], COL = ["#e8515f", "#2f8fe0", "#2fae66", "#f2a52b", "#8d5bd6", "#e35ba7", "#1fb5ac", "#6b7a90", "#c9733a", "#4b61d1"];
 let ctl = null, p = null, yo = "u0"; const secretos = {};
 const S = window.S = {
