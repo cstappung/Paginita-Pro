@@ -25,6 +25,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe14d;outline-offse
 #jugadores::-webkit-scrollbar{display:none}
 #jugadores.corre{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
 .muchos .jug:not(.va):not(.eq) span,.muchos .jug:not(.va):not(.eq) em{display:none}
+.jug.derojo:not(.va){border-bottom-color:#ff4d5e}
+.jug.deazul:not(.va){border-bottom-color:#3d8bff}
 .jug.eq{background:var(--c);opacity:1;font-weight:800;padding:0 8px}
 .jug.eq i{display:none}
 .jug.eq{position:sticky;left:0;z-index:1}

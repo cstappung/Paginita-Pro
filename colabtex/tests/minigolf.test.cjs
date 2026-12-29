@@ -127,3 +127,33 @@ test("ningún comentario se tragó una instrucción", () => {
       assert.ok(!/\w+(\.\w+)* = [^;]*;|\w\(.*\);\s*$/.test(c), `${f}:${i + 1}: ${c}`);
     });
 });
+
+/* Audio de mentira: guarda el último volumen pedido a cada canal. */
+test("pedir A, B y A deja sonando la música; ocultar la pestaña calla el fondo", () => {
+  const canales = [], oye = {};
+  let tic = null;
+  const param = () => ({ value: 0, setTargetAtTime(v) { this.value = v; }, setValueAtTime(v) { this.value = v; }, cancelScheduledValues() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} });
+  const nodo = () => new Proxy({ gain: param(), frequency: param(), Q: param(), delayTime: param(), detune: param(), playbackRate: param() }, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => ((o[k] = v), true) });
+  const ctx = { currentTime: 1, state: "running", sampleRate: 8000, destination: {}, resume() {}, createBuffer: () => ({ getChannelData: () => new Float32Array(8000) }) };
+  for (const k of ["createOscillator", "createBufferSource", "createBiquadFilter", "createDynamicsCompressor", "createDelay", "createWaveShaper"]) ctx[k] = nodo;
+  ctx.createGain = () => { const n = nodo(); canales.push(n.gain); return n; };
+  const doc = { hidden: false, addEventListener: (t, f) => (oye[t] = f) }, raiz = {};
+  new Function("self", "window", "setInterval", "document", "localStorage", fs.readFileSync(D + "sonido.js", "utf8"))(raiz, { AudioContext: function () { return ctx; } }, f => ((tic = f), 1), doc, { getItem: () => null, setItem() {} });
+  const S = raiz.MinigolfSonido;
+  S.abre();
+  const mus = canales[1], lleno = mus.value;
+  assert.ok(lleno > 0.2);
+  const pasa = t => { ctx.currentTime += t; tic(); };
+  S.tema("menu"); pasa(1); pasa(1);
+  assert.equal(mus.value, lleno);
+  S.tema("jardin"); S.tema("menu"); pasa(1);
+  assert.equal(mus.value, lleno, "la música del menú sigue");
+  S.tema("nieve"); assert.equal(mus.value, 0); pasa(1); pasa(1);
+  assert.equal(mus.value, lleno, "la canción nueva entra");
+  const antes = canales.length;
+  S.fondo(8, "nieve", 1); pasa(0.1);
+  const capas = canales.slice(antes, antes + 3);
+  assert.ok(capas.every(g => g.value > 0));
+  doc.hidden = true; oye.visibilitychange();
+  assert.ok(capas.every(g => g.value === 0), "todo callado");
+});

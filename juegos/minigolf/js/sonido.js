@@ -440,10 +440,20 @@
       grave = mundo === "pirata" ? 0.6 : mundo === "nieve" ? 1.5 : 1; // madera más grave, hielo más agudo
     mundoAct = mundo;
     capas.bola.f.frequency.setTargetAtTime((260 + 110 * Math.min(v, 9)) * grave, t, 0.05);
-    capas.bola.g.gain.setTargetAtTime(v < 0.15 ? 0 : Math.min(0.16, 0.03 + v * 0.018), t, 0.05);
+    capas.bola.g.gain.setTargetAtTime(v < 0.15 ? 0 : Math.min(0.095, 0.02 + v * 0.011), t, 0.05);
     capas.viento.f.frequency.setTargetAtTime(620 + 260 * Math.sin(t * 2.1), t, 0.1);
     capas.viento.g.gain.setTargetAtTime(viento ? 0.13 : 0, t, 0.18);
   }
+  /* Con la pestaña oculta no hay cuadros que llamen a fondo(): las capas se callan aquí. */
+  if (document.addEventListener)
+    document.addEventListener("visibilitychange", () => {
+      if (!capas || !document.hidden) return;
+      mundoAct = "";
+      for (const c of Object.values(capas)) {
+        c.g.gain.cancelScheduledValues(ctx.currentTime);
+        c.g.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      }
+    });
   /* Cada 90 ms deja agendado el próximo cuarto de segundo: así la música no tropieza aunque el juego se atrase. */
   function programa() {
     if (!ctx || ctx.state !== "running" || document.hidden) return;
@@ -475,6 +485,11 @@
       if (t === pedido) return;
       pedido = t;
       if (!ctx) return;
+      /* se arrepintió antes del cambio (A → B → A): sigue la misma y solo hay que devolverle el volumen */
+      if (t === tema) {
+        if (conMusica) mus.gain.setTargetAtTime(VOLMUS, ctx.currentTime, 0.1);
+        return;
+      }
       cambia = ctx.currentTime + 0.4;
       mus.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
     },

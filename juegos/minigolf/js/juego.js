@@ -195,7 +195,7 @@
     giros = {};
     rearma();
     encuadra(true);
-    S.tema(campo);
+    if (fase !== "menu") S.tema(campo);
     app.dataset.campo = campo;
     patron = null;
   }
@@ -1082,7 +1082,7 @@
     $("f-nombre").innerHTML = esc(H.nombre) + "<small>" + ["", "🟢", "🟡", "🔴"][H.nv] + " Par " + H.par + "</small>";
     const L = $("jugadores"),
       M1 = Object.fromEntries(ver.marcador.map(f => [f.id, f]));
-    L.classList.toggle("muchos", ver.bolas.length > 5);
+    L.classList.remove("muchos");
     /* en «Mejor bola» van primero los dos totales de equipo: eso es lo que decide */
     const equipos =
       ver.variante === "mejor"
@@ -1104,9 +1104,10 @@
               ? "Tú"
               : jug(u).nombre;
         const tot = f ? f.par : ver.tarjeta[i].reduce((a, v, h) => a + v - M.prepara(ver.pista[h][0], ver.pista[h][1]).par, 0);
-        return `<div role="listitem" class="jug${t ? " va" : ""}${ido ? " ido" : ""}${fis[i] && fis[i].d ? " listo" : ""}" style="--c:${colorDe(i)}"><i></i><span translate="no">${esc(nom)}</span><b title="Golpes en este hoyo">${fis[i] && fis[i].d ? "✓" : ""}${act[i]}</b><em title="Total contra el par">${difTxt(tot)}</em></div>`;
+        return `<div role="listitem" class="jug${b.eq ? " de" + b.eq : ""}${t ? " va" : ""}${ido ? " ido" : ""}${fis[i] && fis[i].d ? " listo" : ""}" style="--c:${colorDe(i)}"><i></i><span translate="no">${esc(nom)}</span><b title="Golpes en este hoyo">${fis[i] && fis[i].d ? "✓" : ""}${act[i]}</b><em title="Total contra el par">${difTxt(tot)}</em></div>`;
       })
       .join("");
+    L.classList.toggle("muchos", L.scrollWidth > L.clientWidth + 4); // solo se esconden los nombres si no caben
     L.classList.toggle("corre", L.scrollWidth > L.clientWidth + 4);
     const v = L.querySelector(".va");
     if (v && L.scrollWidth > L.clientWidth) L.scrollLeft = v.offsetLeft - (equipos ? 100 : 20);
