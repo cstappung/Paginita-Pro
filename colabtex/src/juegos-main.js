@@ -3279,7 +3279,7 @@ function armazon() {
         <span id="jgQuienes" class="jg-quienes"></span>
         <button class="btn2" id="jgReglas" title="Cómo se juega">📖<span class="jg-cab-txt"> Reglas</span></button>
         <button class="btn2 jg-cab-chat" id="jgCabChat" type="button" title="Chat de la sala" aria-label="Chat de la sala">💬</button>
-        <button class="btn2 jg-cab-chat" id="jgCabSon" type="button" title="Sonido y volumen" aria-label="Sonido y volumen">${iconoSonido()}</button>
+        <button class="btn2 jg-cab-chat${iconoSonido() === "🔇" ? " mudo" : ""}" id="jgCabSon" type="button" title="Sonido y volumen" aria-label="Sonido y volumen">${iconoSonido()}</button>
         <button class="btn2" id="jgAbandonar" style="display:none" title="Abandonar" aria-label="Abandonar">Abandonar</button>
         <button class="btn2 jg-inm-btn" id="jgInm" type="button"></button>
       </div>

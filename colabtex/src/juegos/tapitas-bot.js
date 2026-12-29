@@ -6,11 +6,14 @@
 import { TP, tpClona, tpSimula, tpRadio } from "./tapitas-motor.js";
 
 export const TP_NIVELES = {
-  facil: { n: "Fácil", prueba: 5, tiembla: 0.16 },
-  normal: { n: "Normal", prueba: 9, tiembla: 0.115 },
-  dificil: { n: "Difícil", prueba: 26, tiembla: 0.06, piensa: 3 },
+  facil: { n: "Fácil", prueba: 4, tiembla: 0.09, duda: 1500, fuerza: 0.6 },
+  normal: { n: "Normal", prueba: 7, tiembla: 0.085, duda: 400, fuerza: 0.4 },
+  dificil: { n: "Difícil", prueba: 15, tiembla: 0.072, piensa: 3 },
   experto: { n: "Experto", prueba: 130, tiembla: 0.012, piensa: 6 }
 };
+
+/* Fácil para quien viene perdiendo o recién empieza: no sale en el menú. */
+export const TP_SUAVE = { prueba: 2, tiembla: 0.1, duda: 2500, fuerza: 0.8 };
 
 /* Cómo le gusta jugar: cambia qué tiros busca, no cuánto sabe. `banda` es la
    parte de tiros que prueba por la banda, `pase` lo que valora seguir y
@@ -57,12 +60,15 @@ export function tpApunta(mesa, b, azar, tope, banda = 0.3) {
 /* Un tiro para `b`: `{i, dx, dy, f}`, con `i` de 0 a 5. `azar` da 0–1 y
    `pases` dice si un pase todavía le daría otro tiro. */
 export function tpPiensa(mesa, b, nivel = "normal", azar = Math.random, tope = 1, pases = 1, estilo = -1) {
-  const N = TP_NIVELES[nivel] || TP_NIVELES.normal;
+  const N = nivel === "suave" ? TP_SUAVE : TP_NIVELES[nivel] || TP_NIVELES.normal;
   const E = TP_ESTILOS[estilo] || SIN, vistos = [];
-  for (let k = 0; k < N.prueba; k++) {
+  /* Un tiro que ni toca la pelota no cuenta entre los que prueba. */
+  for (let k = 0, x = 0; k < N.prueba && x < N.prueba * 4; x++) {
     const t = tpApunta(mesa, b, azar, tope, E.banda), m = tpClona(mesa);
-    const sigo = tpSimula(m, { ...t, i: t.i + b * 6 }).pase >= 0 && !!pases && tope === 1;
-    const v = valor(m, b, sigo, E) + azar();
+    const r = tpSimula(m, { ...t, i: t.i + b * 6 }), sigo = r.pase >= 0 && !!pases && tope === 1;
+    /* El que juega peor elige peor, pero igual le apunta a la pelota. */
+    const v = valor(m, b, sigo, E) + azar() * (N.duda || 1) - (r.toque < 0 ? 1500 : 0);
+    if (r.toque >= 0) k++;
     vistos.push({ v, t, m, sigo });
   }
   vistos.sort((x, y) => y.v - x.v);
@@ -78,5 +84,5 @@ export function tpPiensa(mesa, b, nivel = "normal", azar = Math.random, tope = 1
   const t = mejor.t, e = (azar() + azar() - 1) * N.tiembla;
   let dx = t.dx - t.dy * e, dy = t.dy + t.dx * e;
   const l = Math.sqrt(dx * dx + dy * dy);
-  return { i: t.i, dx: +(dx / l).toFixed(4), dy: +(dy / l).toFixed(4), f: +Math.max(0.1, Math.min(tope, t.f * (1 + (azar() - 0.5) * N.tiembla * 2))).toFixed(3) };
+  return { i: t.i, dx: +(dx / l).toFixed(4), dy: +(dy / l).toFixed(4), f: +Math.max(0.1, Math.min(tope, t.f * (1 + (azar() - (N.fuerza ? 0.3 : 0.5)) * (N.fuerza || N.tiembla * 2)))).toFixed(3) };
 }

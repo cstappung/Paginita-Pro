@@ -70,10 +70,10 @@ html[data-tema=oscuro] .tp-eq.apura .tp-seg{color:#ff8478}
 .tp-est.mia{color:var(--tp-v)}.tp-est b{font-weight:700}
 /* En el PC los botones van juntos al centro: las esquinas de abajo son del
    chat y del ⚑ de la página, que flotan encima. */
-@media(min-width:701px){.jg-tp:not(.lado) .tp-est{flex:0 1 auto;flex:0 0 min(600px,66%)}}
-@media(max-width:700px),(max-height:520px){.tp-eq small{white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.1}.tp-eq small.larga{font-size:11px!important;letter-spacing:-.04em}}
+@media(min-width:701px){.jg-tp:not(.lado) .tp-pie{display:grid;grid-template-columns:minmax(0,1fr) min(600px,62%) minmax(0,1fr)}.jg-tp:not(.lado) .tp-est{grid-column:2;grid-row:1}.jg-tp:not(.lado) [data-forma]{grid-column:1;grid-row:1;justify-self:end}.jg-tp:not(.lado) .tp-giro{grid-column:3;grid-row:1;justify-self:start}}
+@media(max-width:700px),(max-height:520px){.tp-eq small{white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.1}.tp-eq small.larga{font-size:12px!important;letter-spacing:-.02em}}
 .tp-b{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--tp-bor);background:var(--tp-sup);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
-.tp-b{white-space:nowrap}.tp-b:hover{border-color:var(--tp-v)}
+.tp-b{white-space:nowrap}@media(hover:hover){.tp-b:not(.tp-prim):hover{border-color:var(--tp-tx2)}}
 .tp-b svg{width:27px;height:17px}.tp-b[data-giro] svg{width:24px;height:24px}.tp-giro .corto{display:none}
 .tp-prim{border:0;background:#1a7a3c;color:#fff!important;font:400 24px/1 var(--tp-tit);letter-spacing:.01em;text-shadow:0 2px 0 #0004;min-height:54px;padding:0 34px;border-radius:14px;box-shadow:0 4px 0 #0f5427;justify-content:center}
 .tp-prim:hover{background:#1d8843}.tp-prim:active{transform:translateY(3px);box-shadow:0 1px 0 #0f5427}
@@ -84,7 +84,7 @@ html[data-tema=oscuro] .tp-eq.apura .tp-seg{color:#ff8478}
 .tp-ali h4{margin:0 0 7px;font-size:14px;font-weight:700;color:var(--tp-tx2)}
 .tp-cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px}.tp-cols>div{min-width:0;display:flex;flex-direction:column}
 .tp-eqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:7px;align-content:start;height:var(--tp-3f,clamp(300px,calc(100vh/var(--z) - 400px),1000px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--tp-bor) transparent;padding:2px 2px 26px;margin:0 -2px;-webkit-mask:linear-gradient(#000 calc(100% - 34px),#0000);mask:linear-gradient(#000 calc(100% - 34px),#0000)}
-.tp-previa{flex:1 1 0;min-height:170px;margin-top:10px;display:grid;place-items:center;overflow:hidden}.tp-previa canvas{border-radius:12px;box-shadow:0 6px 16px #0004}
+.tp-previa{flex:1 1 0;min-height:170px;margin-top:10px;display:grid;place-items:center;overflow:hidden}.tp-previa canvas{border-radius:12px}
 .tp-eqs p{grid-column:1/-1;margin:24px 0;text-align:center;color:var(--tp-tx2)}
 .tp-elegido{display:flex;align-items:center;gap:9px;margin-bottom:8px}.tp-elegido canvas{flex:none;width:54px;height:54px}.tp-elegido>div{flex:1 1 0;min-width:0}.tp-elegido b{display:block;font:400 21px/1.3 var(--tp-tit);overflow:hidden;text-overflow:ellipsis}.tp-elegido small{font-size:12.5px;color:var(--tp-tx2)}
 .tp-elegido label{display:flex;align-items:center;gap:6px;flex:0 1 150px;min-width:0;height:44px;padding:0 10px;border-radius:12px;border:2px solid var(--tp-bor);background:var(--tp-sup2)}.tp-elegido label:focus-within{border-color:var(--tp-v)}
@@ -98,7 +98,7 @@ html[data-tema=oscuro] .tp-eq.apura .tp-seg{color:#ff8478}
 .tp-ali .tp-fos{grid-template-columns:repeat(6,minmax(0,1fr))}
 .tp-fos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .tp-op{padding:7px 3px;border-radius:12px;border:2px solid var(--tp-bor);background:var(--tp-sup2);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:600;min-width:0;line-height:1.15;transition:transform .12s}
-.tp-op:hover{border-color:var(--tp-v)}.tp-op:active{transform:scale(.96)}
+@media(hover:hover){.tp-op:not([aria-checked=true]):not(:disabled):hover{border-color:var(--tp-tx2);transform:translateY(-2px)}}.tp-op:active{transform:scale(.96)}
 .tp-op[aria-checked=true]{border-color:var(--tp-v);background:color-mix(in srgb,var(--tp-v) 16%,var(--tp-sup));box-shadow:0 0 0 1px var(--tp-v)}
 .tp-op canvas{width:46px;height:46px}.tp-op svg{width:100%;max-width:104px;height:auto}
 .tp-op span{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;text-align:center}.tp-eqs .tp-op{justify-content:flex-start;overflow-wrap:normal}
@@ -165,10 +165,24 @@ body:has(.jg-tp) #jgCabSon{display:inline-flex!important;align-items:center;just
 /* En la tableta los botones van al centro: las esquinas son del chat y del aviso. */
 @media(min-width:701px) and (max-width:1100px) and (min-height:521px){.jg-tp:not(.lado) .tp-pie{padding-inline:64px}body:has(.jg-tp) #jgInm{font-size:0;gap:0;min-width:44px}body:has(.jg-tp) #jgInm::first-letter{font-size:18px}body:has(.jg-tp) #jgReglas .jg-cab-txt{display:none}}
 @media(orientation:portrait) and (min-width:701px){.jg-tp .tp-eqs{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}}
-.tp-ali .tp-eqs .tp-op.muy{font-size:10.5px;letter-spacing:-.05em}
 @media(min-width:901px) and (min-height:521px){.jg-tp .tp-eq small,.jg-tp .tp-marc small{font-size:14px}}
 /* La barra de la sala y su chat, con la letra del juego. */
 body:has(.jg-tp) .jg-cab,body:has(.jg-tp) .jg-cab button{font-family:'Tapitas Texto',system-ui,sans-serif}body:has(.jg-tp) #jgTitulo{font-family:'Tapitas Titulo',sans-serif;font-weight:400}
+/* Los goles que faltan, como pelotas: llenan la tarjeta en pantallas anchas. */
+.tp-pips{display:none;gap:5px;margin:0 4px}.tp-pips i{width:15px;height:15px;border-radius:50%;border:2px solid color-mix(in srgb,var(--tp-tx2) 55%,transparent);box-sizing:border-box}.tp-pips i.si{border:0;background:var(--c);box-shadow:inset 0 0 0 2px #fff,0 0 0 2px var(--c)}
+@media(min-width:901px) and (min-height:521px){.jg-tp:not(.lado) .tp-pips{display:flex}}
+/* Pantalla completa en un PC: la cancha con todo el alto y lo demás al lado. */
+.jg-tp.juego.lado.ancha{grid-template-columns:minmax(0,auto) calc(216px*var(--z,1))}body.llena .jg-tp.juego.lado.ancha{min-height:calc(100vh - 14px)}
+/* De pie, el aviso cae sobre el arco: lleva una franja para leerse. */
+.depie .tp-cartel.chico::before{content:"";position:absolute;z-index:-1;top:0;left:50%;translate:-50%;width:min(100%,var(--cw,100%));height:calc(var(--cv,4px)*11 + 14px);background:linear-gradient(#06100ae0 60%,#06100a00);border-radius:var(--rad) var(--rad) 0 0}.tp-cartel.chico{z-index:1}
+/* En la sala, los íconos de la barra son los del juego. */
+body:has(.jg-tp) :is(#jgReglas,#jgCabSon,#jgCabChat){font-size:0!important;gap:6px}body:has(.jg-tp) #jgReglas .jg-cab-txt{font-size:13px}
+body:has(.jg-tp) :is(#jgReglas,#jgCabSon,#jgCabChat)::before{content:"";width:20px;height:20px;flex:none;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}body:has(.jg-tp) :is(#jgReglas,#jgCabSon,#jgCabChat){display:inline-flex;align-items:center;justify-content:center}
+#jgReglas{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 6.500C9 4.500 6 4.300 3 5V19C6 18.300 9 18.500 12 20.500C15 18.500 18 18.300 21 19V5C18 4.300 15 4.500 12 6.500ZV20'/%3E%3C/svg%3E")}
+#jgCabChat{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linejoin='round'%3E%3Cpath d='M4 4H20V16H11L6 20.500V16H4Z'/%3E%3C/svg%3E")}
+#jgCabSon{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 9.500V14.500H8L13 19V5L8 9.500Z'/%3E%3Cpath d='M16.500 9A4.500 4.500 0 0 1 16.500 15M19 6.500A8 8 0 0 1 19 17.500'/%3E%3C/svg%3E")}
+#jgCabSon.mudo{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 9.500V14.500H8L13 19V5L8 9.500Z'/%3E%3Cpath d='M17 9.500L22 14.500M22 9.500L17 14.500'/%3E%3C/svg%3E")}
+body:has(.jg-tp) .jg-chat{font-family:'Tapitas Texto',system-ui,sans-serif}body:has(.jg-tp) .jg-chat-form button{background:#1a7a3c;border-color:#1a7a3c;font-family:inherit}
 .tp-parejas>div{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 9px;grid-auto-flow:row}.tp-parejas canvas{width:44px;height:44px;grid-row:1/3}.tp-parejas p{margin:0}
 @media(min-width:701px) and (min-height:521px){.tp-cols>div{container-type:inline-size}@container (max-width:440px){.tp-ali .tp-fos{grid-template-columns:repeat(3,minmax(0,1fr))}.tp-ali .tp-fos .tp-op{padding:4px 1px}.tp-ali .tp-fos svg{max-width:62px}}}
 @media(orientation:portrait) and (min-width:701px){.tp-cols{grid-template-columns:minmax(0,1fr)}.tp-cols:not(.solof,.sinf)>div:last-child{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 16px;align-items:start}.tp-cols:not(.solof,.sinf) h4{grid-column:1/3}.tp-ali .tp-fos{grid-template-columns:repeat(3,minmax(0,1fr))!important}.tp-ali .tp-fos .tp-op{padding:8px 2px!important}.tp-ali .tp-fos svg{max-width:92px!important}.tp-ali .tp-previa{height:270px;margin:0;flex:none}.tp-ali .tp-eqs{--tp-3f:clamp(260px,calc(100vh/var(--z) - 740px),900px)!important}.tp-ali.dos .tp-eqs{--tp-3f:clamp(260px,calc(100vh - 860px),900px)!important}.tp-op,.tp-fos .tp-op span{font-size:14.5px!important}.tp-op.larga{font-size:12px!important}.tp-op canvas{width:52px;height:52px}.tp-ali h4,.tp-ali-pie p,.tp-est,.tp-eq small{font-size:16px!important}.tp-hoja>div{width:min(580px,100%);padding:22px;gap:14px}.tp-hoja h4{font-size:26px}.tp-hoja p{font-size:16px}.tp-hoja .tp-op svg{max-width:140px}.tp-cols.solof .tp-previa{display:grid;height:420px}}

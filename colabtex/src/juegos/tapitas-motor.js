@@ -38,7 +38,7 @@ export const TP_GOLES = [2, 3, 5];
 export const TP_TURNOS = [15, 25, 40, 0];
 /* Tiros, según los goles que se piden: ahí gana quien va arriba, y empatados
    hay gol de oro por 40 más. Con 70 fijos, a 5 goles casi nadie llegaba. */
-export const tpLimite = goles => (goles <= 2 ? 70 : goles === 3 ? 100 : 160);
+export const tpLimite = goles => (goles <= 2 ? 70 : goles === 3 ? 90 : 120);
 const ORO = 40;
 export const TP_FALTAS = 3;       // turnos seguidos sin jugar para perder
 export const TP_ALINEA_MS = 45000;
@@ -78,8 +78,9 @@ export const TP_EQUIPOS = PAISES.flatMap(([pais, t]) => t.split(",").map(x => { 
 /* Con qué se viste cada bando. Si las dos latas se parecen, el segundo usa
    su color de repuesto y, si también se parece, blanco o negro. */
 const lejos = (x, y) => [1, 3, 5].reduce((n, i) => n + Math.abs(parseInt(x.slice(i, i + 2), 16) - parseInt(y.slice(i, i + 2), 16)), 0) >= 130;
-export function tpKits(e0, e1) {
-  const A = TP_EQUIPOS[e0] || TP_EQUIPOS[0], B = TP_EQUIPOS[e1] || TP_EQUIPOS[1], a = [B.a, B.b, LATA.w, LATA.k].find(c => lejos(A.a, c));
+/* `oro`: la lata dorada de quien ya ganó la Copa con ese país. */
+export function tpKits(e0, e1, oro) {
+  const A = { ...(TP_EQUIPOS[e0] || TP_EQUIPOS[0]), ...(oro ? { a: "#f4b81c", oro: true } : {}) }, B = TP_EQUIPOS[e1] || TP_EQUIPOS[1], a = [B.a, B.b, LATA.w, LATA.k].find(c => lejos(A.a, c));
   return [{ ...A, alt: false }, { ...B, a, alt: a !== B.a, igual: A.id === B.id }];
 }
 

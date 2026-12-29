@@ -180,14 +180,14 @@ test('tapitas: una pelota lenta que cruza la línea es gol, nunca queda parada e
   assert.ok(m.gol>=0||(P.x>=0&&P.x<=1200),x+' '+v+' '+y+' quedó en '+P.x);}
 });
 test('tapitas: el límite de tiros crece con los goles y el robot respeta sus estilos',()=>{
- assert.deepEqual([2,3,5].map(g=>{const p=sala(1);p.goles=g;return lista(p).limite}),[70,100,160]);
+ assert.deepEqual([2,3,5].map(g=>{const p=sala(1);p.goles=g;return lista(p).limite}),[70,90,120]);
  const e=lista(sala(1)),r=rng(5);for(let s=-1;s<5;s++){const t=tpPiensa(e.mesa,0,'dificil',r,1,1,s);assert.ok(t.i>=0&&t.i<6&&t.f>=.1&&t.f<=1&&Math.abs(Math.hypot(t.dx,t.dy)-1)<.01)}
 });
 
 test('tapitas: los retos del día son los mismos para todos y todos tienen solución',()=>{
  const [BANCO,TP_RETOS]=vm.runInContext('[BANCO,TP_RETOS]',context);
  assert.equal(BANCO.length,5);assert.equal(TP_RETOS.length,5);
- BANCO.forEach((l,i)=>{assert.equal(l.length,40);assert.equal(new Set(l).size,40);for(const n of l.filter((x,k)=>k%4===0))assert.ok(context.tpSirve(n,i),TP_RETOS[i].n+' '+n)});
+ BANCO.forEach((l,i)=>{assert.equal(l.length,120);assert.equal(new Set(l).size,120);for(const n of l.filter((x,k)=>k%8===0))assert.ok(context.tpSirve(n,i),TP_RETOS[i].n+' '+n)});
  for(let i=0;i<5;i++){assert.deepEqual(copia(context.tpReto(20000,i)),copia(context.tpReto(20000,i)));assert.notDeepEqual(copia(context.tpReto(20000,i)),copia(context.tpReto(20001,i)))}
 });
 test('tapitas: un reto parte con la jugada armada, a un gol, y la sala no lo conoce',()=>{
@@ -200,4 +200,16 @@ test('tapitas: entre dos tapas pegadas la pelota no viaja y no hay pase',()=>{
  const m=tpMesa(0,0);m.q.forEach((q,i)=>{q.x=i<6?60+i*90:1140-(i-6)*90;q.y=i<6?60:700});
  Object.assign(m.q[5],{x:400,y:380});Object.assign(m.q[12],{x:480,y:380});Object.assign(m.q[4],{x:570,y:380});
  assert.equal(tpSimula(m,{i:5,dx:1,dy:0,f:.3}).pase,-1);
+});
+
+test('tapitas: un reto no se gana si el gol no cumplió la consigna',()=>{
+ const f=vm.runInContext('TP_RETOS.map(r=>r.falta?[r.n,r.falta({pases:0,banda:0}),r.falta({pases:1,banda:1})]:null).filter(Boolean)',context);
+ assert.deepEqual(JSON.parse(JSON.stringify(f)),[['Por la banda','Faltó la banda',''],['Pase y gol','Faltó el pase','']]);
+ // Y el partido anota en cada gol lo que esas reglas miran.
+ assert.match(lee('tapitas-motor.js'),/S\.hist\.concat\(\{[^}]*banda:[^}]*pases:/);
+});
+
+test('tapitas: la lata dorada no confunde a los dos equipos',()=>{
+ for(let e=0;e<211;e++){const [a,b]=context.tpKits(e,(e+7)%211,true);assert.equal(a.oro,true);assert.notEqual(a.a,b.a);assert.ok(!b.oro)}
+ assert.ok(!context.tpKits(0,1)[0].oro);
 });

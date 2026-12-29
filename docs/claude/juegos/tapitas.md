@@ -57,7 +57,7 @@ Pruebas: `tests/tapitas.test.cjs`.
   al de abajo entre 81 y 90 %.
 - **El aviso de pase sale de `tpSimula` entero** (en `traza()`), no del trozo
   dibujado: con el trozo, uno de cada cuatro avisos era falso.
-- **El límite de tiros crece con los goles** (`tpLimite`: 70, 100, 160; gol de
+- **El límite de tiros crece con los goles** (`tpLimite`: 70, 90, 120; gol de
   oro por 40 más). Con 70 fijos, a 5 goles casi nadie llegaba.
 - **La cancha no cambia de tamaño con el dedo puesto** (`debe` en `ajusta()`) y
   la fila de abajo mide fijo en el celular: el texto cambia de largo al tocar.
@@ -109,11 +109,21 @@ Pruebas: `tests/tapitas.test.cjs`.
 ## Solo en la práctica (`tapitas-main.js`)
 
 - **Retos del día** (`tapitas-retos.js`): cinco jugadas, iguales para todos.
-  `BANCO` guarda 40 semillas por tipo y la mesa sale de jugarlas. **Si cambia
+  `BANCO` guarda 120 semillas por tipo y la mesa sale de jugarlas. **Si cambia
   la física o `tpApunta`, `BANCO` se rearma** con `tpSirve(n, i)` (probar `n`
-  corridos hasta juntar 40); la prueba «retos» avisa. Un reto entra por el
+  corridos hasta juntar 120); la prueba «retos» avisa. Un reto entra por el
   quinto parámetro de `tpReduce`, que la sala no pasa nunca.
+- `falta` de cada reto mira el gol y repite el intento si no cumplió la
+  consigna: «Pase y gol» se ganaba con un tiro directo.
+- La guía larga es solo para Fácil y nunca en un reto: ahí todos ven lo mismo.
+- **Trofeos** (`tapitas-main.js`): `vit.cta` son las cuentas de siempre y
+  `MEDALLAS` se calculan de ellas, no se guardan. Todo lo que las cambie pasa
+  por `anota()`, que avisa las nuevas. Ganar la Copa con un país deja sus
+  tapas doradas (`oro` en `tpKits`), solo aquí: la sala no lo pasa.
+- Fácil usa `TP_SUAVE` en los dos primeros partidos y tras dos derrotas.
 - **Copa**: perdona una derrota (`copa.u`). Copas y racha en `.vitrina`.
+- En un PC a pantalla completa (`.ancha`) el marcador va al lado; el ancho de
+  esa columna está en `ajusta()`, en `.ancha` y en el `header` de la página.
 - Un pase exige que la pelota viaje `TP_LARGO`; si no, era un rebote.
 - Fácil le gana a un novato simulado cerca de 4 de cada 10 partidos, Normal
   6 de 10 y Difícil 9 de 10. Al tocar los niveles, volver a medirlo.
