@@ -1,26 +1,31 @@
-/* FILO — el robot de ../robot.js, que además sabe darse vuelta: para las pruebas
-   y las medidas de La Corona. No es parte del motor. Entiende en la ruta
-   'voltea' (salta y se da vuelta), 'gira' (se da vuelta, ya en el aire) y
-   'derecho' (vuelve al piso, si anda por el techo).
-   `lee(est)` después de cada paso necesita ver est.ev del paso anterior. */
+/* FILO — lo que el robot de ../robot.js no sabe: darse vuelta. Lo llama él mismo
+   (`reglas.robot`) en cada paso, después de decidir. No es parte del motor: lo usan
+   las pruebas y las medidas de La Corona. Entiende en la ruta 'voltea' (salta y
+   se da vuelta) y 'derecho' (vuelve al piso si anda por el techo). */
 'use strict';
-const R = require('../robot.js');
-module.exports.crea = (trazado, motor) => {
-  const r = R.crea(trazado), lee = r.lee, ubica = r.ubica; let plan = [], n = 0;
-  const C = motor.C;
-  r.ubica = e => { plan = []; ubica(e); };
-  r.lee = e => {
-    n++; for (const q of e.ev) if (q[0] === 'voltea') r.giro = -r.giro;
-    const i = r.i, en = lee(e), T = trazado.ruta; let hazlo = '';
-    for (let k = i; k < r.i; k++) if (T[k][3] === 'voltea' || T[k][3] === 'gira') hazlo = T[k][3]; else if (T[k][3] === 'derecho' && e.cor.volt) hazlo = 'voltea';
-    if (hazlo === 'voltea') plan = [[n, n + 5], [n + 22, n + 27]]; else if (hazlo === 'gira') plan = [[n + 8, n + 13]];
-    // cortina de luz que viene por esta cara: a la otra
-    const p = motor.tramoDe(e), t = p && trazado.tramos ? trazado.tramos[p.k] : null; let sube = false;
-    if (t && t.cortinas && !plan.length && e.suelo) motor.cortinas(e, p, t, (c, z) => { const a = motor.derecho(e, {}), d = a.z - z; if (c.cara === (e.cor.volt ? 1 : 0) && d > 0 && d < 19) sube = true; return true; });
-    if (sube) plan = [[n, n + 5], [n + 20, n + 25]];
-    if (plan.length) { en.salta = plan.some(([a, b]) => n >= a && n < b); if (n > plan[plan.length - 1][1]) plan = []; }
-    r.pelea && r.pelea(e, en, n, plan);
-    return en;
-  };
-  return r;
+const Z = require('./corona.motor.js'), DOS = [[0, 5], [22, 27]];
+const dist = (e, m) => Math.sqrt((m.x - e.x) ** 2 + (m.z - e.z) ** 2);
+module.exports = (e, en, m) => {
+  const v = e.cor, T = e.trazado, L = T.ruta; if (!v) return; const q = m.cor || (m.cor = { plan: null, n: 0, i: m.i, volt: false, no: 0 });
+  q.n++; if (q.volt !== v.volt) { q.volt = v.volt; m.giro = -m.giro; en.giro = 4096 - en.giro & 4095; m.salta = 0; }
+  if (q.no > 0) q.no--;
+  let haz = false; const mia = r => Math.abs(r[1] - e.y) < 3; for (let k = q.i; k < m.i; k++) if (L[k] && (L[k][3] === 'voltea' && mia(L[k]) || L[k][3] === 'derecho' && v.volt)) haz = true; q.i = m.i; if (e.muerto) { q.plan = null; return; }
+  const cara = v.volt ? 1 : 0, p = Z.tramoDe(e), t = p && T.tramos[p.k], yo = Z.derecho(e, {}); let espera = false;
+  // se cambió de cara peleando: vuelve antes de que se acabe el piso
+  const sig = L[m.i]; if (e.suelo && !q.plan && q.no <= 0 && sig && Math.abs(sig[1] - e.y) > 5 && Math.abs(sig[2] - e.z) < 16) haz = true;
+  if (e.suelo && !q.plan && !haz && q.no <= 0 && en.az) {
+    if (t && t.cortinas) Z.cortinas(e, p, t, (c, z) => { const d = yo.z - z; if (c.cara === cara && d > 0 && d < 19) haz = true; return true; });
+    // ¿alguien que solo se alcanza desde la otra cara? Un Reflejo que apunta, un gemelo que levanta a su hermano, un Plomo al que hay que caerle
+    for (const r of e.malos) {
+      if (!r.vivo) continue; const d = dist(e, r), falta = e.z - r.z;
+      if ((r.tipo === 'reflejo' || r.tipo === 'gemelo') && r.inv && falta > 3 && falta < 15 && d < 16 && r.estado !== 'cruza') haz = true;
+      if (r.tipo === 'plomo' && !r.inv && falta > 8.5 && falta < 17) haz = true;
+      if (r.tipo === 'plomo' && r.inv && falta > 3.2 && falta < 6.2 && Math.abs(r.x - e.x) < 3.4) haz = true;
+    }
+    if (haz && !Z.destino({ ...e, vy: 0 })) haz = false;
+  }
+  if (haz && !q.plan) { q.plan = q.n; q.no = 70; }
+  if (q.plan) { const k = q.n - q.plan; en.salta = DOS.some(([a, b]) => k >= a && k < b); if (k > 28) q.plan = null; }
+  // la onda se salta
+  else for (const o of v.ondas) { if (o.cara !== cara || !e.suelo) continue; const d = Math.sqrt((yo.x - o.x) ** 2 + (yo.z - o.z) ** 2) - o.r; if (d > 0 && d < (o.v + 7) * 0.13 && o.r + d < o.R) en.salta = true; }
 };

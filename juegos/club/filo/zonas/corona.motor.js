@@ -80,16 +80,27 @@
 
   // ---------- partida ----------
   const nuevo = () => ({ volt: false, X: 0, Y: 0, q: 1, pide: 0, no: 0, fondo: null, tope: 20, ondas: [], reloj: 0, peso: 0, vueltas: 0, ant: true });
-  function inicia(e) { e.cor = nuevo(); techo(e); }
+  function inicia(e) { e.cor = nuevo(); }
   function endereza(e) { if (e.cor && e.cor.volt) gira(e); }
   function antesRevive(e) { endereza(e); }
   function revive(e) { const v = e.cor; v.q = 1; v.pide = v.no = 0; v.ondas.length = 0; v.reloj = 0; v.peso = 0; v.ant = true; for (const m of e.malos) if (!m.sellado) { m.inv = false; limpia(m); } acomoda(e); }
   const limpia = m => { m.levanta = 0; m.cae = 0; m.cruza = 0; m.lista = 0; };
   function sale(e) { endereza(e); e.cor = null; for (const m of e.malos) m.inv = false; }
   /* Hasta dónde se cae para arriba: el techo más alto de lo que hay puesto. */
-  function techo(e) { let y = -1e9; for (const c of e.trazado.cajas) if (c[6] && c[6].papel !== 'columna' && c[4] > y) y = c[4]; e.cor.tope = y + 10; }
+  function techo(e) { let y = 0; for (const c of e.trazado.cajas) if (c[6] && c[6].papel !== 'columna' && c[4] > y) y = c[4]; e.cor.tope = y + 10; }
   /* Se rehicieron las cajas (derechas): se giran si el mundo está girado. */
   function junta(e) { const v = e.cor; if (!v) return; if (!v.volt) techo(e); if (v.volt) giraCajas(e, v.X, v.Y); }
+  /* Empieza un tramo: la altura mortal viene derecha (motor-infinito.js, `ancla`)
+     y los rivales del que sigue acaban de aparecer. A los gemelos se les dice
+     quién es su hermano. */
+  function entra(e) {
+    const v = e.cor, g = e.inf; v.fondo = null; v.reloj = 0; pozo(e);
+    for (const p of g.puestos) {
+      const t = e.trazado.tramos[p.k]; for (const i of p.malos) { const m = e.malos[i]; if (p.n > g.n || !m.lista) { limpia(m); m.par = -1; m.inv = false; } }
+      for (const [a, b] of t.parejas || []) { const x = p.malos.find(i => e.malos[i].sitio === t.sitios[a]), y = p.malos.find(i => e.malos[i].sitio === t.sitios[b]); if (x === undefined || y === undefined) continue; const A = e.malos[x], B = e.malos[y]; if (A.tipo === 'gemelo' && B.tipo === 'gemelo') { A.par = y; B.par = x; } }
+    }
+    acomoda(e);
+  }
   /* Rivales recién puestos: los del techo parten de cabeza. */
   function acomoda(e) {
     const v = e.cor; for (const m of e.malos) if (m.vivo && !m.lista) { m.lista = 1; cuelga(e, m); m.inv = !!m.cara; if (v.volt) giraMalo(m, v.X, v.Y); }
@@ -254,7 +265,7 @@
 
   function gemelo(e, m, i, dt, X, Y, Z, d, U) {
     const l = d || 1; m.guarda = false; m.ve = m.mira && d < 30; if (m.abierto > 0) { m.abierto -= dt; m.ap = 0; m.estado = 'abierto'; m.t = 0; }
-    const o = e.malos[m.par];
+    const o = m.par >= 0 ? e.malos[m.par] : null;
     if (o && !o.vivo && o.par === i && !o.sellado) {               // su hermano cayó: lo levanta si le dan tiempo
       if (!m.levanta) { m.levanta = 0.001; e.ev.push(['llama', i, m.par]); }
       const T = C.gemLevanta * (suave(e) ? 1.6 : 1) * (1.1 - 0.3 * dureza(e)); m.levanta += dt; m.ap = 0; if (m.abierto <= 0) m.estado = 'llama'; m.t = 0; frente(m, X, Z, l, dt, U);
@@ -295,7 +306,7 @@
   // ---------- un paso ----------
   function despues(e, en, dt) {
     const v = e.cor; if (!v) return; v.reloj += dt; acomoda(e);
-    if (e.ev.some(q => q[0] === 'corta')) v.q = 1;
+    if (e.ev.some(q => q[0] === 'corta')) { v.q = 1; v.no = min(v.no, 6); }
     // el peso del Plomo: cerca suyo cuesta despegar y no se puede dar vuelta
     let peso = 0; for (const m of e.malos) if (m.vivo && m.tipo === 'plomo' && !m.inv && abs(e.y - m.y) < 9) { const d = largo(e.x - m.x, 0, e.z - m.z); if (d < C.ploR) peso = max(peso, 1); }
     if (peso && e.y > 0 && e.ev.some(q => q[0] === 'salto') && e.vy > 0) e.vy *= C.ploSalto;
@@ -304,8 +315,8 @@
   }
 
   const rivales = {
-    reflejo: { cuerpo: [1.1, 0.6], hace: reflejo, tapa, nace: limpia }, plomo: { cuerpo: [1.2, 0.95], hace: plomo, tapa, nace: limpia },
-    satelite: { cuerpo: [0.6, 0.85], hace: satelite, tapa, nace: limpia }, gemelo: { cuerpo: [1.1, 0.6], hace: gemelo, tapa, nace: limpia },
+    reflejo: { cuerpo: [1.1, 0.6], talla: [0.2, 1.6, 0.3], hace: reflejo, tapa, nace: limpia }, plomo: { cuerpo: [1.2, 0.95], talla: [0.3, 1.6, 0.8], firme: true, hace: plomo, tapa, nace: limpia },
+    satelite: { cuerpo: [0.6, 0.85], talla: [0.4, 0.4, 0.55], firme: true, hace: satelite, tapa, nace: limpia }, gemelo: { cuerpo: [1.1, 0.6], talla: [0.2, 1.55, 0.36], hace: gemelo, tapa, nace: limpia },
   };
-  return { C, talla, inicia, sale, antesRevive, revive, junta, antes, despues, rivales, destino, puede, derecho, cortinas, tramoDe, acomoda, gira };
+  return { C, talla, inicia, sale, entra, antesRevive, revive, junta, antes, despues, rivales, destino, puede, derecho, cortinas, tramoDe, acomoda, gira };
 });

@@ -78,7 +78,7 @@ async function pon(id) {
   m.moviles = moviles.crea(c);
   m.enemigos = enemigos.crea(c); m.cortes = cortes.crea(c); if (c.trazado.tramos) m.puerta = puerta.crea(c), m.zonas = zonas.crea(c); m.espada = armas.crea(c); m.sonido = oido; oido.mano?.(() => c.contacto);
   m.marcador = marcador.crea(c); m.fantasma = fantasma.crea(c); m.salida = salida.crea(c);
-  ctx = c; M = m;
+  ctx = c; M = c.M = m;
   await Promise.all(lista().map(q => q.listo)); if (turno !== carga) return;
   corre = carrera.crea({ nivel: trazado.id, trazado, opciones: {}, tranquilo: ajustes.tranquilo });
   for (const q of lista()) { q.nivel?.(trazado); q.calidad?.(calidad); }

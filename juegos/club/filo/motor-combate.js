@@ -572,7 +572,7 @@
      usa estas piezas comunes. */
   const COMUN = { C, corta, tapado, cuerpo, deFrente, enGuardia, suave, rompe, vuela, busca, tapaFrente, dorado };
   /* Todo lo anterior más lo que mueve a un rival: para las zonas. */
-  const UTIL = { ...COMUN, seno, coseno, largo, recarga, gira, hacia, anda, frena, aturde, turno, hiere, topa, pisoEn, choca, descoloca };
+  const UTIL = { ...COMUN, seno, coseno, largo, recarga, gira, hacia, anda, frena, aturde, turno, hiere, topa, pisoEn, choca, descoloca, nace, vigia };
   function combate(e, en, dt) {
     if (e.arma === 'katana') poder(e, en, dt); vuelo(e, dt); contacto(e, dt);
     if (e.arma === 'pistola') disparo.arma(e, en, dt, COMUN); else if (e.arma === 'martillo') martillo.arma(e, en, dt, COMUN); else espada(e, en, dt);

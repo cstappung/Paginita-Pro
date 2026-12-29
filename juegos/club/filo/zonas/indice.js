@@ -9,5 +9,5 @@ module.exports = [
   null,                                 //  5.000 m  require('./canales.zona.js')
   null,                                 // 10.000 m  require('./fundicion.zona.js')
   null,                                 // 15.000 m  require('./apagon.zona.js')
-  null,                                 // 20.000 m  require('./corona.zona.js')
+  require('./corona.zona.js'),          // 20.000 m
 ].map((z, i) => z && { ...z, desde: i * 5000 });
