@@ -124,7 +124,7 @@ Pruebas: `tests/tapitas.test.cjs`.
 ## Solo en la práctica (`tapitas-main.js`)
 
 - **Retos del día** (`tapitas-retos.js`): cinco jugadas, iguales para todos.
-  `BANCO` guarda 120 semillas por tipo y la mesa sale de jugarlas. **Si cambia
+  `BANCO` guarda 80 semillas por tipo y la mesa sale de jugarlas. **Si cambia
   la física o `tpApunta`, `BANCO` se rearma** con `tpSirve(n, i)` (probar `n`
   corridos hasta juntarlas); la prueba «retos» avisa. Un reto entra por el
   quinto parámetro de `tpReduce`, que la sala no pasa nunca.
