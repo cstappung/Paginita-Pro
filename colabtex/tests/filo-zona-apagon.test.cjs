@@ -13,7 +13,7 @@ function patio(letra, { farol = [], tablero, arma = 'katana', semilla = 5 } = {}
   for (let i = 0; i < 7; i++) E.tramo('patio' + i, 'Patio', 90, [0, 0], 0, p => {
     p.techo(-12, 0, 12, -90, 0); if (!i) { p.sitio(0, 0, -30, letra, { solo: true }); for (const f of farol) p.dato('farol', { y: 0, r: 4, fila: false, ...f }); if (tablero) p.dato('tablero', { x: 11.8, y: 1.35, z: tablero }); }
     p.va(0, 0, -3); p.va(0, 0, -86); });
-  const z = { ...E.zona({ ...Z, desde: undefined, salen: { s: 0, b: 0, f: 0 } }), desde: 15000, entrada: 0 }, e = M.crea({ ...SF, zonas: [SF.zonas[0], null, null, z] }, { semilla, desde: 15000, arma });
+  const z = { ...E.zona({ ...Z, id: 'patio', desde: undefined, salen: { s: 0, b: 0, f: 0 } }), desde: 15000, entrada: 0 }, e = M.crea({ ...SF, zonas: [SF.zonas[0], null, null, z] }, { semilla, desde: 15000, arma });
   const m = e.malos.find(q => q.vivo && q.tipo === Z.letras[letra]); assert.ok(m, 'hay un ' + Z.letras[letra]); e.inf.vidas = 99; return { e, m, i: e.malos.indexOf(m) };
 }
 const en = (e, x, z, giro = 0) => { e.x = x; e.z = z; e.y = 0; e.vx = e.vz = e.vy = 0; e.giro = giro; };

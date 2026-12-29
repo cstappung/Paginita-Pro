@@ -87,6 +87,7 @@ void main(){
  if(arriba>.5&&lej<18.){on=(gota(vW.xz*2.7)+gota(vW.zx*3.9+7.3))*smoothstep(18.,8.,lej);nx+=on*mix(.10,.55,ch);}
 #endif
  vec3 N=normalize(Ng+T*nx.x+B*nx.y);
+ if(!(dot(N,N)>.5))N=abs(Ng.y)>.5?Ng:vec3(0.,1.,0.); // la malla del celular trae esquinas sin orientación: un NaN aquí mancha de negro media pantalla
  ru=clamp(ru,.03,1.);
  if(vBl!=0&&abs(vN.y)<.4){int v=vuelta(5);vec3 t=v==1?vec3(.95,.86,.70):v==2?vec3(.52,.68,.72):v==3?vec3(.80,.55,.48):v==4?vec3(.62,.62,.74):vec3(0.);if(v>0)c=mix(c,vec3(dot(c,vec3(.4,.45,.15)))*t*1.35,.8);}
  // --- luz calculada: cuánta llega (tLuz) y desde dónde (tDir)

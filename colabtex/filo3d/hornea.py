@@ -86,7 +86,7 @@ def hornea(k):
     bpy.context.view_layer.objects.active = ob; ob.select_set(True); b = S.render.bake; b.use_pass_direct = True; b.use_pass_indirect = True; b.use_pass_color = False; b.margin = 3
     bpy.ops.object.bake(type='DIFFUSE'); a = np.empty(LADO*LADO*4, np.float32); img.pixels.foreach_get(a); a = a.reshape(LADO, LADO, 4)[:, :, :3].copy(); print(k, 'luz', round(time.time()-t0), 's  media', a.mean(), flush=True)
     a = suaviza(a, pos)
-    cv2.imwrite(f'{SAL}/{ID}-{k}.webp', (np.flipud(np.clip(a[:, :, ::-1]/8, 0, 1)**(1/3))*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82])
+    cv2.imwrite(f'{SAL}/{ID}-{k}.webp', (np.flipud(np.clip(a[:, :, ::-1]/8, 0, 1)**(1/3))*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 78 if PEN else 82])
     if PEN and M.fila:   # la misma cuadra con solo los faroles del tablero, a la mitad del tamaño: el juego la suma al encenderlos
         t0 = time.time()
         for o in S.objects:
