@@ -213,10 +213,13 @@ export function tpPaso(m, ev) {
    compañero), hasta `TP_PASES` seguidos. El saque no da pase: desde una mesa
    que parte siempre igual se aprendería la jugada de memoria. */
 export const TP_PASES = 2;
+/* Lo que tiene que viajar la pelota entre las dos: con menos, era un rebote
+   entre tapas pegadas y no un pase. */
+export const TP_LARGO = 120;
 /* El tiro entero de una vez. Devuelve los pasos y quién tocó la pelota. */
 export function tpSimula(m, t) {
-  let n = 0, toque = -1, palo = false, bandaP = 0, pase = -1, robada = false;
-  const ev = (k, i) => { if (k === "pelota" && m.gol < 0) { if ((i < 6) !== (t.i < 6)) robada = true; else if (toque >= 0 && toque !== i && pase < 0) pase = i; toque = i; } else if (k === "palo" && i === 12) palo = true; else if (k === "banda" && i === 12 && m.gol < 0) bandaP++; };
+  let n = 0, toque = -1, palo = false, bandaP = 0, pase = -1, robada = false, X = 0, Y = 0;
+  const ev = (k, i) => { if (k === "pelota" && m.gol < 0) { if ((i < 6) !== (t.i < 6)) robada = true; else { const P = m.q[12], x = P.x - X, y = P.y - Y; if (toque >= 0 && toque !== i && pase < 0 && x * x + y * y >= TP_LARGO * TP_LARGO) pase = i; X = P.x; Y = P.y; } toque = i; } else if (k === "palo" && i === 12) palo = true; else if (k === "banda" && i === 12 && m.gol < 0) bandaP++; };
   tpGolpe(m, t);
   while (tpPaso(m, ev) && ++n < TP.MAX);
   for (const b of m.q) { b.vx = 0; b.vy = 0; b.w = 0; }
@@ -261,9 +264,10 @@ function inicial(p) {
     at: 0, espera: 0, saque: true, pases: 0, ultima: null, ganador: null, motivo: ""
   };
 }
-function arranca(S) {
+function arranca(S, o) {
   S.forma = S.listo.map((x, k) => (S.eligio[k] ? S.forma[k] : x.f)); S.equipo = S.listo.map(x => x.e);
   S.mesa = tpMesa(S.forma[0], S.forma[1]); S.puesta = S.forma; S.t = S.sale; S.espera = 1200;
+  if (o.mesa) { S.mesa = tpClona(o.mesa); S.saque = false; S.t = 0; }   // un reto: la jugada ya armada
 }
 /* La hora límite de lo que se está esperando (0 = sin reloj). */
 function plazo(S, o) {
@@ -288,7 +292,7 @@ function aplica(S0, j, eq, o) {
     const S = { ...S0, listo: S0.listo.slice(), at };
     S.listo[b] = { f: dentro(j.f, TP_FORMAS.length), e: dentro(j.e, TP_EQUIPOS.length) };
     S.equipo = S0.equipo.slice(); S.equipo[b] = S.listo[b].e;
-    if (S.listo[1 - b]) arranca(S);
+    if (S.listo[1 - b]) arranca(S, o);
     return S;
   }
   /* En pareja se reparten la alineación: el jefe elige el país (y lo va
@@ -310,7 +314,7 @@ function aplica(S0, j, eq, o) {
     if (!pl || Number(j.n) !== S0.movs || !(Number(j.at) >= pl)) return S0;
     if (S0.t < 0) {
       const S = { ...S0, listo: S0.listo.map((x, k) => x || { f: 0, e: k ? 1 : 0 }), at };
-      arranca(S);
+      arranca(S, o);
       return S;
     }
     const q = tirador(S0, eq, S0.t), S = { ...S0, faltas: { ...S0.faltas, [q]: (S0.faltas[q] || 0) + 1 }, van: S0.van.slice(), movs: S0.movs + 1, t: 1 - S0.t, pases: 0, at, espera: 0 };
@@ -352,9 +356,11 @@ const cache = new Map();
 function hash(h, s) { for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; }
 
 /* `jugadas` ya en orden y `uids` por asiento. */
-export function tpReduce(p, jugadas, uids, listos = true) {
-  const o = tpOpciones(p), eq = tpBandos(p, uids), u = eq.map(x => x[0] || "");
-  const base = [p.semilla, o.goles, o.turno, eq.join("/")].join("|");
+/* `mesa0` es de los retos de la práctica: una jugada ya armada, a un gol. La
+   sala no la pasa nunca. */
+export function tpReduce(p, jugadas, uids, listos = true, mesa0 = null) {
+  const o = mesa0 ? { ...tpOpciones(p), mesa: mesa0, goles: 1 } : tpOpciones(p), eq = tpBandos(p, uids), u = eq.map(x => x[0] || "");
+  const base = [p.semilla, o.goles, o.turno, eq.join("/"), mesa0 ? mesa0.q.map(b => b.x + "," + b.y).join() : ""].join("|");
   let S = null, desde = 0;
   if (listos && u[0] && u[1] && (!o.dos || uids.filter(Boolean).length >= 4)) {
     let h = hash(2166136261, base);

@@ -92,7 +92,7 @@ export function crearTapitas(ctx) {
   /* En un teléfono «Jugador 1» se cortaba igual para los dos. */
   const chica = () => innerWidth < 520 || innerHeight < 521 && innerWidth > innerHeight;
   /* Los países que no entran en la tarjeta de un teléfono. */
-  const CORTOS = { "República Dominicana": "R. Dominicana", "Rep. Centroafricana": "R. Centroaf.", "Macedonia del Norte": "Macedonia N.", "Papúa Nueva Guinea": "Papúa N. Guinea", "Heard y McDonald": "Heard y McD.", "Liechtenstein": "Liechtenst.", "Turkmenistán": "Turkmenist." };
+  const CORTOS = { "República Dominicana": "R. Dominicana", "Rep. Centroafricana": "Centroáfrica", "Macedonia del Norte": "Macedonia N.", "Papúa Nueva Guinea": "Papúa N. Guinea", "Heard y McDonald": "Heard y McD.", "Liechtenstein": "Liechtenst." };
   const pais = k => (chica() && CORTOS[k.n] || k.n);
   const quienC = u => (chica() ? quien(u).replace(/Jugador /g, "J") : quien(u));
   const nombreHud = b => (ctx.local && chica() ? nombre(b).replace(/Jugador /g, "J") : nombre(b));
@@ -164,7 +164,7 @@ export function crearTapitas(ctx) {
     /* Girar el teléfono a medio apuntar no puede soltar un tiro. */
     const forma = innerWidth > innerHeight; if (tira && forma !== formaAnt) cancela(); formaAnt = forma;
     const alto = window.visualViewport && window.visualViewport.scale === 1 ? window.visualViewport.height : innerHeight;
-    const otros = acostado || (orienta === "v" && raiz.clientWidth > 620) ? 0 : raiz.querySelector(".tp-hud").getBoundingClientRect().height + raiz.querySelector(".tp-pie").getBoundingClientRect().height + 16;
+    const otros = acostado || (orienta === "v" && raiz.clientWidth > 620) ? 0 : raiz.querySelector(".tp-hud").getBoundingClientRect().height + raiz.querySelector(".tp-pie").getBoundingClientRect().height + 20 * (Number(getComputedStyle(raiz).getPropertyValue("--z")) || 1);
     raiz.style.setProperty("--tp-ancho", "none");
     /* De pie en una pantalla ancha, o en un celular acostado, el marcador va
        al lado: así la cancha usa todo el alto. */
@@ -180,6 +180,8 @@ export function crearTapitas(ctx) {
     /* En una pantalla ancha el marcador mide lo mismo que la cancha. */
     raiz.style.setProperty("--tp-ancho", pie || alLado ? "none" : Math.max(cw, 560) / (Number(getComputedStyle(raiz).getPropertyValue("--z")) || 1) + "px");
     raiz.classList.toggle("depie", pie);
+    /* Los letreros se miden con la cancha, no con la ventana. */
+    raiz.style.setProperty("--cw", cw + "px"); raiz.style.setProperty("--cv", Math.min(cw, ch) / 100 + "px"); raiz.style.setProperty("--marco", (pie ? 6 : mw * e + 6) + "px"); raiz.style.setProperty("--rad", 30 * e + "px");
     ponGiro(pie);
     /* Si sobra alto en un teléfono de pie: la cancha va al medio. */
     esc0.style.minHeight = !ctx.demo && !alLado && innerHeight > innerWidth ? h + "px" : "";
@@ -330,9 +332,12 @@ export function crearTapitas(ctx) {
     const fin = est.ultima === u && est.ganador !== null, yob = mirando || ctx.local ? -1 : lado(), par = est.dos && u.uid !== ctx.uid;
     const mal = !bien, suyo = fin ? `${nombre(b)} gana el partido` : u.contra ? "En contra" : est.dos ? `Anota ${quien(u.uid)}` : "";
     /* El gol en contra se cuenta, no se festeja. */
-    if (mal) cartel(`Gol de ${kits()[b].n}`, suyo, false, "mal"); else cartel("¡GOOOL!", u.contra ? `En contra, vale para ${b === yob ? "ti" : el(nombre(b))}` : b === yob ? (fin ? "¡Ganaste el partido!" : par && !u.contra ? `¡Gol de ${quien(u.uid)}!` : loa(u)) : fin ? `${nombre(b)} gana el partido` : `Anota ${est.dos && !u.contra ? quien(u.uid) : el(nombre(b))}`);
+    if (mal) cartel(`Gol de ${kits()[b].n}`, suyo, false, "mal"); else cartel("¡GOOOL!", u.contra ? `En contra, vale para ${b === yob ? "ti" : el(nombre(b))}` : b === yob ? (fin ? ctx.consigna ? "¡Reto resuelto!" : "¡Ganaste el partido!" : par && !u.contra ? `¡Gol de ${quien(u.uid)}!` : loa(u)) : fin ? `${nombre(b)} gana el partido` : `Anota ${est.dos && !u.contra ? quien(u.uid) : el(nombre(b))}`);
     /* La cámara se acerca un momento al arco. */
-    if (!calma() && !ctx.demo) { const [x, y] = PX(P.x, P.y); cv.style.transformOrigin = `${x / cv.width * 100}% ${y / cv.height * 100}%`; cv.classList.remove("cerca"); void cv.offsetWidth; cv.classList.add("cerca"); }
+    if (bien && !calma() && !ctx.demo) { const [x, y] = PX(P.x, P.y);
+      /* El recorte deja el acercamiento dentro del marco: no pisa el marcador ni los botones. */
+      const z = 1 - 1 / 1.09, i = x / cv.width, j = y / cv.height; cv.style.setProperty("--rec", `inset(${[j, 1 - i, 1 - j, i].map(k => (k * z * 100).toFixed(2) + "%").join(" ")} round ${cv.style.borderRadius})`);
+      cv.style.transformOrigin = `${x / cv.width * 100}% ${y / cv.height * 100}%`; cv.classList.remove("cerca"); void cv.offsetWidth; cv.classList.add("cerca"); }
     pintaHud(true);
   }
   function acaba() {
@@ -375,7 +380,7 @@ export function crearTapitas(ctx) {
     c.innerHTML = `<b class="tp-letra${chico || mas ? " blanca" : ""}">${esc(t)}</b>${s ? `<span class="tp-letra blanca" translate="no">${esc(s)}</span>` : ""}`;
     c.querySelectorAll(".tp-letra").forEach(tpLetra);
     raiz.querySelector(".tp-escena").appendChild(c);
-    if (mas) tpCabe(c.firstChild, c.clientWidth * 0.92);
+    if (mas) tpCabe(c.firstChild, cv.offsetWidth * 0.86);
     if (chico && s) { const [x, y] = c.children, w = cv.offsetWidth * 0.94 - 10, t = x.offsetWidth + y.offsetWidth; if (t > w) for (const z of [x, y]) z.style.fontSize = parseFloat(getComputedStyle(z).fontSize) * w / t * 0.97 + "px"; }
     if (chico) cartelT = setTimeout(quitaCartel, 1100);
   }
@@ -455,10 +460,11 @@ export function crearTapitas(ctx) {
     const k = [est.movs, sel, ap.dx, ap.dy, ap.f].join();
     if (guia && guia.k === k) return guia;
     const c = tpClona(m), S = c.q[sel], tapa = [[S.x, S.y]], otro = [], resto = [];
-    let pase = -1, choque = null, o = -1, banda = 0, corta = false, queda = 170, largo = 0;
+    /* `ctx.guiaLarga`: en Fácil la guía sigue un trozo más a la pelota. */
+    let pase = -1, choque = null, o = -1, banda = 0, corta = false, queda = 170, largo = 0; const gl = ctx.guiaLarga ? 1.8 : 1;
     const ev = (q, i, j) => {
       if (q === "gol" || corta) return;
-      if (o < 0) { if (i === sel || j === sel) { if (q === "tapa" || q === "pelota") { o = i === sel ? j : i; choque = [S.x, S.y]; otro.push([c.q[o].x, c.q[o].y]); resto.push([S.x, S.y]); largo = o === 12 ? 90 + 230 * ap.f : 50 + 90 * ap.f; } else if (banda++) corta = true; } }
+      if (o < 0) { if (i === sel || j === sel) { if (q === "tapa" || q === "pelota") { o = i === sel ? j : i; choque = [S.x, S.y]; otro.push([c.q[o].x, c.q[o].y]); resto.push([S.x, S.y]); largo = o === 12 ? (90 + 230 * ap.f) * gl : 50 + 90 * ap.f; } else if (banda++) corta = true; } }
       else if (i === o || j === o) corta = true;
     };
     tpGolpe(c, { i: sel, dx: ap.dx, dy: ap.dy, f: ap.f });
@@ -510,8 +516,13 @@ export function crearTapitas(ctx) {
     if (!puede() || sel < 0) return null;
     if (tec) return tec.f >= TP_MINIMA ? { dx: tec.dx, dy: tec.dy, f: tec.f } : null;
     if (!tira) return null;
-    const x = tira.x0 - tira.x, y = tira.y0 - tira.y, d = Math.hypot(x, y), f = Math.min(est.saque ? TP_SAQUE : 1, TP_MINIMA + (1 - TP_MINIMA) * (d - 12) / recorrido());
+    const x = tira.x0 - tira.x, y = tira.y0 - tira.y, d = Math.hypot(x, y);
     if (d < 15) return null;
+    /* Cerca del borde de la pantalla el dedo no tiene lugar: la fuerza completa
+       llega con el espacio que hay hacia ese lado. */
+    const m = cv.getBoundingClientRect(), X = m.left + tira.x0, Y = m.top + tira.y0, ux = -x / d, uy = -y / d;
+    const sx = ux < -0.01 ? X / -ux : ux > 0.01 ? (innerWidth - X) / ux : 1e4, sy = uy < -0.01 ? Y / -uy : uy > 0.01 ? (innerHeight - Y) / uy : 1e4;
+    const f = Math.min(est.saque ? TP_SAQUE : 1, TP_MINIMA + (1 - TP_MINIMA) * (d - 12) / Math.max(42, Math.min(recorrido(), Math.min(sx, sy) - 22)));
     const [gx, gy] = GX(Math.cos(tira.dir), Math.sin(tira.dir)), l = Math.hypot(gx, gy);
     return { dx: gx / l, dy: gy / l, f };
   }
@@ -670,7 +681,7 @@ export function crearTapitas(ctx) {
     const caja = raiz.querySelector(".tp-eqs"), q = llano(busca), no = est.listo[est.bando[yo()]] ? "disabled" : "";
     if (!caja) return;
     const los = TP_EQUIPOS.map((x, i) => i).filter(i => (q ? alias(TP_EQUIPOS[i]).some(n => n.startsWith(q) || n.includes(" " + q)) || q.length > 2 && alias(TP_EQUIPOS[i]).some(n => n.includes(q)) : grupoDe(i) === grupo));
-    caja.innerHTML = los.map(i => `<button type="button" class="tp-op${/[^ -]{10}/.test(TP_EQUIPOS[i].n) ? " larga" : ""}" role="radio" data-e="${i}" ${no}><canvas></canvas><span>${TP_EQUIPOS[i].n}</span></button>`).join("") || `<p>Ningún país con «<span translate="no">${esc(busca)}</span>».</p>`;
+    caja.innerHTML = los.map(i => `<button type="button" class="tp-op${/[^ -]{10}/.test(TP_EQUIPOS[i].n) ? " larga" : ""}${/[^ -]{13}/.test(TP_EQUIPOS[i].n) ? " muy" : ""}" role="radio" data-e="${i}" ${no}><canvas></canvas><span>${TP_EQUIPOS[i].n}</span></button>`).join("") || `<p>Ningún país con «<span translate="no">${esc(busca)}</span>».</p>`;
     caja.querySelectorAll("canvas").forEach(c => copia(c, icono(TP_EQUIPOS[c.parentElement.dataset.e])));
     raiz.querySelectorAll("[data-grupo]").forEach(b => b.setAttribute("aria-selected", String(!q && b.dataset.grupo === grupo)));
     marca();
@@ -686,7 +697,7 @@ export function crearTapitas(ctx) {
     const x = TP_EQUIPOS[manda ? elec.e : est.equipo[b]], fo = reparte && (manda || est.forma[b] !== undefined) ? est.forma[b] : elec.f;
     if (q(".tp-elegido")) {
       raiz.querySelectorAll(".tp-ali [data-e]").forEach(z => z.setAttribute("aria-checked", String(Number(z.dataset.e) === elec.e)));
-      copia(q(".tp-elegido canvas"), icono(x)); q(".tp-elegido b").textContent = x.n; q(".tp-elegido small").textContent = x.pais;
+      copia(q(".tp-elegido canvas"), icono(x)); q(".tp-elegido b").textContent = x.n; q(".tp-elegido small").textContent = ctx.local ? `${nombre(b)} · ${x.pais}` : x.pais;
     }
     q(".tp-foq").textContent = `${TP_FORMAS[fo].n} (${TP_FORMAS[fo].t}). ${TP_FORMAS[fo].d}`;
     if (q(".tp-fos")) q(".tp-fos").innerHTML = TP_FORMAS.map((y, i) => botonForma(i, i === fo, x.a)).join("");
@@ -777,7 +788,7 @@ export function crearTapitas(ctx) {
       const c = hud.querySelector(`.tp-eq[data-b="${b}"]`), toca = est.fase === "jugando" && !anim && est.bando[est.turno] === b;
       c.classList.toggle("toca", toca); c.classList.toggle("tiro", !!anim && anim.u.b === b); if (!toca) c.classList.remove("apura");
     }
-    hud.querySelector(".tp-marc small").textContent = est.oro ? "Gol de oro" : est.limite - est.tiros <= 20 ? `Quedan ${est.limite - est.tiros} tiros` : (ctx.etiqueta && innerWidth > 359 ? `${ctx.etiqueta} · a ${est.meta}` : `A ${est.meta} goles`);
+    hud.querySelector(".tp-marc small").textContent = est.oro ? "Gol de oro" : est.limite - est.tiros <= 20 && !ctx.consigna ? `Quedan ${est.limite - est.tiros} tiros` : ctx.consigna ? ctx.etiqueta : (ctx.etiqueta && innerWidth > 359 ? `${ctx.etiqueta} · a ${est.meta}` : `A ${est.meta} goles`);
   }
   let aviso = 0;
   function estado(t, fijo) {
@@ -795,9 +806,10 @@ export function crearTapitas(ctx) {
     if (est.fase === "fin") return "Partido terminado";
     if (est.fase === "espera") return "Esperando al rival";
     if (anim) return vis && vis.gol >= 0 ? (est.ganador !== null && est.ultima === anim.u ? "¡Gol! Fin del partido" : `¡Gol! ${sacan(est.turno)}`) : (anim.propio && !ctx.local ? "Ahí va…" : `Tira ${el(quien(anim.u.uid))}`);
+    if (ctx.consigna && !tira) return !mio() ? "Casi. Otra vez…" : est.pases ? "¡Buen pase! Ahora el gol." : ctx.consigna;
     if (!mio()) return `Juega ${el(quien(est.turno))}${ctx.apodo || ""}`;
     if (tec) return "← → gira · ↑ ↓ fuerza · Espacio tira";
-    if (tira) return apunte() ? (est.saque && apunte().f >= TP_SAQUE ? (conRaton() ? "Suelta para sacar. El saque va con fuerza limitada." : "Suelta para sacar. Fuerza limitada.") : est.guia && guia && guia.pase >= 0 ? "Suelta para pasar. Tiras de nuevo." : conRaton() ? "Suelta para tirar. Vuelve al inicio para cancelar." : est.tiros < 6 ? "Suelta para tirar. Mueve lento para afinar." : "Suelta para tirar. Vuelve para cancelar.") : "Arrastra hacia atrás, como una honda";
+    if (tira) return apunte() ? (est.saque && apunte().f >= TP_SAQUE ? (conRaton() ? "Suelta para sacar. El saque va con fuerza limitada." : "Suelta para sacar. Fuerza limitada.") : est.guia && guia && guia.pase >= 0 ? "Suelta para pasar. Tiras de nuevo." : conRaton() ? "Suelta para tirar. Vuelve al inicio para cancelar." : innerWidth < 380 ? "Suelta para tirar." : est.tiros < 6 ? "Suelta para tirar. Mueve lento para afinar." : "Suelta para tirar. Vuelve para cancelar.") : "Arrastra hacia atrás, como una honda";
     const q = ctx.local ? `Juega ${quienC(est.turno)}. ` : est.pases ? "Sigues tú. " : "Tu turno. ";
     if (est.pases) return q + (est.pases < TP_PASES ? (chica() ? "Te queda un pase." : "Puedes dar un pase más.") : "Es tu último tiro seguido.");
     if (est.tiros > 5) return ctx.local ? q.slice(0, -2) : "Tu turno";
@@ -832,7 +844,7 @@ export function crearTapitas(ctx) {
       const c = !anim && raiz.querySelector(".tp-eq.toca");
       if (c) {
         const s = Math.ceil(falta / 1000), seg = c.querySelector(".tp-seg");
-        seg.classList.toggle("con", !!est.plazo); seg.textContent = Math.max(0, Math.min(est.segundos, s));
+        seg.classList.toggle("con", !!est.plazo); seg.textContent = est.plazo ? Math.max(0, Math.min(est.segundos, s)) : "";
         c.querySelector(".tp-rel").style.transform = `scaleX(${est.plazo ? Math.max(0, Math.min(1, falta / est.segundos / 1000)).toFixed(3) : 1})`;
         const ap = !!est.plazo && s <= 5; c.classList.toggle("apura", ap);
         if (ap && mio() && s !== ultimoTic && s > 0) { ultimoTic = s; suena("tic", (5 - s) / 5); }
@@ -870,7 +882,7 @@ export function crearTapitas(ctx) {
     pinta(); ajusta();
     /* Al empezar, la cancha entera a la vista (la sala trae cabecera). */
     if (entra || !antes) { encuadra(); setTimeout(() => { if (!muerto && raiz) { ajusta(); encuadra(); } }, 350); }
-    if (entra && antes && !anim && !ctx.demo) { suena("pito"); cartel(mirando || ctx.local ? sacan(est.turno) : est.turno === ctx.uid ? "¡Sacas tú!" : sacan(est.turno), "", true); }
+    if ((entra && antes || ctx.entrada && !antes) && !anim && !ctx.demo) { suena("pito"); if (ctx.entrada) cartel(ctx.entrada, "", true); else cartel(mirando || ctx.local ? sacan(est.turno) : est.turno === ctx.uid ? "¡Sacas tú!" : sacan(est.turno), "", true); }
     pide(); if (antes) suenaFin(); else finSono = est.fase === "fin";
     if (est.fase === "fin" && !(p.fin && p.fin.at) && !mirando) terminar(est.ganador, est.motivo);
   }

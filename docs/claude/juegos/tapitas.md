@@ -105,3 +105,15 @@ Pruebas: `tests/tapitas.test.cjs`.
   se prueba a 320 px y en teléfono acostado.
 - La mesa de pie con tarjetas al lado (`.lado.depie`) pone al rival arriba,
   como en la cancha. En la sala el botón `#jgCabSon` se ve también en el PC.
+
+## Solo en la práctica (`tapitas-main.js`)
+
+- **Retos del día** (`tapitas-retos.js`): cinco jugadas, iguales para todos.
+  `BANCO` guarda 40 semillas por tipo y la mesa sale de jugarlas. **Si cambia
+  la física o `tpApunta`, `BANCO` se rearma** con `tpSirve(n, i)` (probar `n`
+  corridos hasta juntar 40); la prueba «retos» avisa. Un reto entra por el
+  quinto parámetro de `tpReduce`, que la sala no pasa nunca.
+- **Copa**: perdona una derrota (`copa.u`). Copas y racha en `.vitrina`.
+- Un pase exige que la pelota viaje `TP_LARGO`; si no, era un rebote.
+- Fácil le gana a un novato simulado cerca de 4 de cada 10 partidos, Normal
+  6 de 10 y Difícil 9 de 10. Al tocar los niveles, volver a medirlo.

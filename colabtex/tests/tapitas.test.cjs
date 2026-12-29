@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const lee=f=>fs.readFileSync('src/juegos/'+f,'utf8').replace(/^import [^;]+;$/mg,'').replace(/\bexport\s+/g,'');
 const context={crypto:require('node:crypto').webcrypto};vm.createContext(context);
-vm.runInContext(lee('motor.js'),context);vm.runInContext(lee('tapitas-motor.js'),context);vm.runInContext(lee('tapitas-bot.js'),context);
+vm.runInContext(lee('motor.js'),context);vm.runInContext(lee('tapitas-motor.js'),context);vm.runInContext(lee('tapitas-bot.js'),context);vm.runInContext(lee('tapitas-retos.js'),context);
 const {reducir,meToca,progreso,rng,ganoEn,tpMesa,tpSimula,tpPaso,tpGolpe,tpKits,tpPiensa,cupoDe}=context;
 const [tpClona,tpRadio,TP,TP_FORMAS,TP_EQUIPOS,JUEGOS]=vm.runInContext('[tpClona,tpRadio,TP,TP_FORMAS,TP_EQUIPOS,JUEGOS]',context);
 const copia=x=>JSON.parse(JSON.stringify(x));
@@ -182,4 +182,22 @@ test('tapitas: una pelota lenta que cruza la línea es gol, nunca queda parada e
 test('tapitas: el límite de tiros crece con los goles y el robot respeta sus estilos',()=>{
  assert.deepEqual([2,3,5].map(g=>{const p=sala(1);p.goles=g;return lista(p).limite}),[70,100,160]);
  const e=lista(sala(1)),r=rng(5);for(let s=-1;s<5;s++){const t=tpPiensa(e.mesa,0,'dificil',r,1,1,s);assert.ok(t.i>=0&&t.i<6&&t.f>=.1&&t.f<=1&&Math.abs(Math.hypot(t.dx,t.dy)-1)<.01)}
+});
+
+test('tapitas: los retos del día son los mismos para todos y todos tienen solución',()=>{
+ const [BANCO,TP_RETOS]=vm.runInContext('[BANCO,TP_RETOS]',context);
+ assert.equal(BANCO.length,5);assert.equal(TP_RETOS.length,5);
+ BANCO.forEach((l,i)=>{assert.equal(l.length,40);assert.equal(new Set(l).size,40);for(const n of l.filter((x,k)=>k%4===0))assert.ok(context.tpSirve(n,i),TP_RETOS[i].n+' '+n)});
+ for(let i=0;i<5;i++){assert.deepEqual(copia(context.tpReto(20000,i)),copia(context.tpReto(20000,i)));assert.notDeepEqual(copia(context.tpReto(20000,i)),copia(context.tpReto(20001,i)))}
+});
+test('tapitas: un reto parte con la jugada armada, a un gol, y la sala no lo conoce',()=>{
+ const m=context.tpReto(20000,0),L=[{t:'listo',uid:'a',f:0,e:0,at:1},{t:'listo',uid:'b',f:0,e:1,at:1}];
+ const e=context.tpReduce({semilla:1,goles:3,turno:0},L,['a','b'],true,m);
+ assert.equal(e.turno,'a');assert.equal(e.saque,false);assert.equal(e.meta,1);assert.deepEqual(copia(e.mesa.q),copia(m.q));
+ const n=context.tpReduce({semilla:1,goles:3,turno:0},L,['a','b']);assert.equal(n.saque,true);assert.equal(n.meta,3);
+});
+test('tapitas: entre dos tapas pegadas la pelota no viaja y no hay pase',()=>{
+ const m=tpMesa(0,0);m.q.forEach((q,i)=>{q.x=i<6?60+i*90:1140-(i-6)*90;q.y=i<6?60:700});
+ Object.assign(m.q[5],{x:400,y:380});Object.assign(m.q[12],{x:480,y:380});Object.assign(m.q[4],{x:570,y:380});
+ assert.equal(tpSimula(m,{i:5,dx:1,dy:0,f:.3}).pase,-1);
 });
