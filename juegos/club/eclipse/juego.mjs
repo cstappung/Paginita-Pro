@@ -1,3 +1,4 @@
+import { apuntar } from './punteria.mjs';
 import { cargarVista, ilustrar, astrolabio } from './laminas.mjs';
 import { mostrarMaquina, mostrarPortatil } from './rodillos.mjs';
 import { ventanaEvasion } from './horda.mjs';
@@ -12,7 +13,7 @@ let registro;
 import { doblon } from './recompensas.mjs';
 import { evasiones } from './motor.mjs';
 import { rareza, disponible } from './botin.mjs';
-import { camara, ajustarLienzo, plano as planoDeDibujo } from "./resolucion.mjs";
+import { camara, zoomCamara, ajustarLienzo, plano as planoDeDibujo } from "./resolucion.mjs";
 import { baldosa, extension, orientar, trazar, muestra, isla } from './mundo.mjs';
 import { armas, evolucion, refuerzoAutomatico } from './arsenal.mjs';
 import { radar } from './radar.mjs';
@@ -84,6 +85,9 @@ let h = 0,
   resto = 0,
   especial = 0,
   stick,
+  dedoMira,
+  objetivo,
+  apunte = 0,
   rumbo = 0,
   fondo;
 const tiempo = (t) => Math.floor(t / 1800) + ':' + String(Math.floor(t / 30) % 60).padStart(2, '0');
@@ -122,7 +126,7 @@ function dimension() {
   } else {
     fondo = null;
     vista = camara(w, y);
-    pintar(mundo, j, false, vista);
+    pintar(mundo, j, false, vista, apunte);
   }
 }
 addEventListener('resize', dimension);
@@ -152,11 +156,9 @@ function seleccionar(i) {
   emblemaSecundaria($('#rodar canvas'), i, color);
   $('#rodar').title = evasiones[i].join(' · ');
   $('#rodar').setAttribute('aria-label', evasiones[i].join(' · '));
-  $('#ayuda').textContent =
-    (tactil ? 'Arrastra · ' : 'WASD · Shift · ') +
-    evasiones[i][0] +
-    ' · ' +
-    (tactil ? 'Toca Poder' : 'Espacio poder · Tab mapa');
+  $('#ayuda').textContent = tactil
+    ? 'Muévete con la palanca · Toca o arrastra para apuntar'
+    : 'WASD · Ratón para apuntar · Shift ' + evasiones[i][0] + ' · Espacio poder';
 
   const g = planoDeDibujo($('#figura canvas'), 256, 256);
   g.imageSmoothingEnabled = true;
@@ -260,14 +262,18 @@ function mapa(i) {
 }
 $('#antes').onclick = () => mapa(m - 1);
 $('#despues').onclick = () => mapa(m + 1);
-$('#ayuda').textContent = tactil
-  ? 'Arrastra para moverte · Toca tu secundaria'
-  : 'WASD · Shift secundaria · Espacio poder · Tab mapa · P pausa';
+const palanca = $('#palanca');
+function centrarPalanca() {
+  stick = null;
+  rumbo = 0;
+  palanca.classList.remove('activa');
+  palanca.firstChild.style.transform = '';
+}
 function soltar() {
   teclas.clear();
-  rumbo = especial = 0;
-  stick = null;
-  $('#palanca').hidden = true;
+  especial = 0;
+  dedoMira = null;
+  centrarPalanca();
 }
 function cuadro(titulo, texto, acciones) {
   soltar();
@@ -312,6 +318,9 @@ function jugar(reintento = false) {
   resto = 0;
   ultimo = performance.now();
   const s = crypto.getRandomValues(new Uint32Array(1))[0];
+  objetivo = null;
+  apunte = 0;
+  palanca.hidden = !tactil;
   j = crear(h, m, s, cuenta);
   registro = grabadora();
   prueba = { v: j.version, u: cuenta, h, m, s, a: '' };
@@ -682,8 +691,9 @@ function final() {
   });
 }
 function entrada(n) {
-  registro.agregar(n);
-  paso(j, n);
+  const t = j.t;
+  paso(j, n, apunte);
+  registro.agregar(n, t !== j.t && j.disparo === j.t ? apunte : 0);
 }
 // Las tiendas celebran la compra. Los cofres solo revelan una vez cada oferta.
 const reveladas = new WeakMap();
@@ -747,6 +757,10 @@ function avanzar() {
   const dir = rumbo || (x || y ? direccion(x, y) : 0);
   const xPrevio = j.x,
     yPrevio = j.y;
+  if (objetivo) {
+    const zoom = zoomCamara(j.t + 1, reducir.matches);
+    apunte = apuntar(objetivo.x * vista.width * zoom, objetivo.y * vista.height * zoom) || apunte;
+  }
   entrada(dir | especial);
   orientar(j, dir, xPrevio, yPrevio);
   const recorrido = Math.hypot(j.x - xPrevio, j.y - yPrevio);
@@ -1010,8 +1024,8 @@ function actualizar() {
                       ? 'Sigue los puntos para cruzar'
                       : j.t - j.ultimoPoder < 30
                         ? heroes[h][4]
-                        : tactil && j.t < 65
-                          ? 'Arrastra · ' + evasiones[h][0] + ' para defenderte'
+                        : !apunte && j.t < 210
+                          ? tactil ? 'Toca o arrastra para disparar' : 'Apunta con el ratón'
                           : j.t < 135 && !j.equipo.length
                             ? 'Acércate al cofre gratis'
                             : fase >= jefe && fase < jefe + 40
@@ -1068,32 +1082,51 @@ hud.oncontextmenu = (e) => {
   e.preventDefault();
   if (!tactil && modo === 'juego') especial |= 64;
 };
+function seguir(e) {
+  objetivo = { x: e.clientX / innerWidth - 0.5, y: e.clientY / innerHeight - 0.5 };
+}
+function moverPalanca(e) {
+  const x = e.clientX - stick.x, y = e.clientY - stick.y;
+  const s = Math.hypot(x, y), k = Math.min(1, 31 / (s || 1));
+  rumbo = s < 8 ? 0 : direccion(x, y);
+  palanca.firstChild.style.transform = 'translate(' + x * k + 'px,' + y * k + 'px)';
+}
 hud.onpointerdown = (e) => {
-  if (e.button !== 0 || stick || e.target.closest('button') || modo !== 'juego') return;
+  if (e.button !== 0 || e.target.closest('button') || modo !== 'juego') return;
+  if (e.pointerType === 'mouse') {
+    if (dedoMira == null) seguir(e);
+    return;
+  }
+  if (e.pointerType === 'touch' && !stick) {
+    palanca.hidden = false;
+    const rect = palanca.getBoundingClientRect();
+    const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+    if (Math.hypot(e.clientX - x, e.clientY - y) <= rect.width / 2 + 18) {
+      hud.setPointerCapture(e.pointerId);
+      stick = { id: e.pointerId, x, y };
+      palanca.classList.add('activa');
+      moverPalanca(e);
+      return;
+    }
+  }
+  if (dedoMira != null) return;
   hud.setPointerCapture(e.pointerId);
-  stick = { id: e.pointerId, x: e.clientX, y: e.clientY };
-  const p = $('#palanca');
-  p.hidden = false;
-  p.style.left = stick.x - 48 + 'px';
-  p.style.top = stick.y - 48 + 'px';
-  p.firstChild.style.transform = '';
+  dedoMira = e.pointerId;
+  seguir(e);
 };
 hud.onpointermove = (e) => {
-  if (e.pointerId !== stick?.id) return;
-  const x = e.clientX - stick.x,
-    y = e.clientY - stick.y,
-    s = Math.hypot(x, y),
-    k = Math.min(1, 36 / s);
-  rumbo = s < 6 ? 0 : direccion(x, y);
-  $('#palanca i').style.transform = 'translate(' + x * k + 'px,' + y * k + 'px)';
+  if (modo !== 'juego') return;
+  if (e.pointerId === stick?.id) moverPalanca(e);
+  else if (e.pointerId === dedoMira ||
+    (e.pointerType === 'mouse' && dedoMira == null && !e.target.closest('button'))) seguir(e);
 };
-hud.onlostpointercapture = (e) => {
-  if (e.pointerId === stick?.id) {
-    stick = null;
-    rumbo = 0;
-    $('#palanca').hidden = true;
-  }
-};
+function liberar(e) {
+  if (e.pointerId === stick?.id) centrarPalanca();
+  // Un toque fija la dirección. El siguiente puede empezar en cualquier lado.
+  if (e.pointerId === dedoMira) dedoMira = null;
+}
+for (const evento of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  hud.addEventListener(evento, liberar);
 let ultimoFondo = 0;
 const reducir = matchMedia('(prefers-reduced-motion:reduce)').matches;
 function presentar(ahora) {
@@ -1122,7 +1155,7 @@ function ciclo(ahora) {
     }
     if (j.t !== anterior) {
       adaptarCarga(ahora - ultimo);
-      pintar(mundo, j, j.caminando, vista);
+      pintar(mundo, j, j.caminando, vista, apunte);
     }
   }
   if (modo === 'menu' && fondo && !modal.open && !reducir && ahora - ultimoFondo > 50) {

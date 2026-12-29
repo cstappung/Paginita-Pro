@@ -267,8 +267,8 @@ export function tecnicas(
     if (a.era33) j.oro++;
   }
   if (ataca) {
-    const objetivo = blancos()[0],
-      rumbo = objetivo ? angulo(j, objetivo) : avance;
+    const objetivo = j.version < 13 && blancos()[0],
+      rumbo = j.version >= 13 ? j.anguloGolpe : objetivo ? angulo(j, objetivo) : avance;
     if (a.era5 && q % 3 === 0) tiro('excalibur', j, rumbo, 10, 32, 84, 28);
     if (a.era14 && q % 5 === 0) for (const k of [0, Math.PI]) area(punto(j, k + rumbo, 42), 69, 58, 'giro');
     if (a.era19 && q % 4 === 0) abanico('hielo', 3, rumbo, 0.28, 27);

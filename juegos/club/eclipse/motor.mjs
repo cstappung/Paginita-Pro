@@ -1,3 +1,4 @@
+import { alcance, anguloMira, radioMira, enLinea } from './punteria.mjs';
 import { jugarFortuna, elegirGiro } from './fortuna.mjs';
 import {
   calendario,
@@ -190,7 +191,7 @@ export const heroes = [
     15,
   ],
 ];
-export function crear(h, m, semilla, u, version = 12) {
+export function crear(h, m, semilla, u, version = 13) {
   let s = semilla;
   for (const c of u) s = Math.imul(s ^ c.charCodeAt(0), 16777619);
   const azar = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -239,7 +240,7 @@ export function crear(h, m, semilla, u, version = 12) {
   };
 }
 export const orbita = (j, i) => punto(j, j.t * 0.145 + (i * 6.283) / emisores(j, 2), 43);
-export function paso(j, entrada) {
+export function paso(j, entrada, apunte = 0) {
   if (j.fin) return;
   const { h, m, mod: b, azar, efectosDe: item, piezas } = j;
   if (j.tienda) return comprar(j, entrada);
@@ -1072,8 +1073,10 @@ export function paso(j, entrada) {
       }
     if (h === 7) for (let i = 0; i < 8; i++) tiro('luna', j, i * 0.7854, 6, 54, 60, 19);
   }
-  const multiblanco = h >= 6 || (b[10] && t % 21 === 0);
-  const objetivoUnico = !multiblanco && j.ataque <= 2 ? primero(j) : null;
+  const manual = j.version >= 13;
+  // Los meteoritos siguen siendo autónomos incluso mientras se reorienta el arma.
+  const multiblanco = (!manual && h >= 6) || (b[10] && t % 21 === 0);
+  const objetivoUnico = !manual && !multiblanco && j.ataque <= 2 ? primero(j) : null;
   const objetivos = objetivoUnico
     ? [objetivoUnico]
     : multiblanco && (j.ataque <= 2 || (b[10] && t % 21 === 0))
@@ -1081,9 +1084,9 @@ export function paso(j, entrada) {
       : [];
   if (dir && t % 3 === 0 && activa(j, fusiones[4])) j.ataque--;
   if (j.sobrecarga > t) j.ataque--;
-  if (--j.ataque <= 0 && objetivos.length) {
-    const p = objetivos[0],
-      a = angulo(j, p);
+  if (--j.ataque <= 0 && (manual ? apunte : objetivos.length)) {
+    const a = manual ? anguloMira(apunte) : angulo(j, objetivos[0]);
+    const p = manual ? punto(j, a, radioMira(apunte)) : objetivos[0];
     j.ataque = Math.round(heroes[h][8] / (item.cadencia || 1) / (1 + cadencia * 0.16 + (item.s3 ? 0.1 : 0)));
     j.turnos++;
     j.disparo = t;
@@ -1100,8 +1103,10 @@ export function paso(j, entrada) {
     if (h === 0) {
       let origen = j;
       const cadena = new Set();
+      const inicial = manual ? enLinea(j, a, cerca(j, alcance), 7, 1)[0] : objetivoUnico;
+      if (manual && !inicial) fx('rayo', j, 0, 5, punto(j, a, alcance));
       for (let i = 0; i < 4; i++) {
-        const e = i === 0 && objetivoUnico ? objetivoUnico : primero(origen, cadena, i === 0 ? 230 : 110);
+        const e = i === 0 && (manual || inicial) ? inicial : primero(origen, cadena, i === 0 ? 230 : 110);
         if (!e) break;
         cadena.add(e);
         fx('rayo', origen, 0, 8, e);
@@ -1119,19 +1124,28 @@ export function paso(j, entrada) {
       }
     }
     if (h === 3) {
-      area(j, 53 + Math.min(35, j.racha * 2), 26, 'giro');
+      area(manual ? punto(j, a, 36) : j, 53 + Math.min(35, j.racha * 2), 26, 'giro');
       if (j.clones > t) for (let i = 0; i < 3; i++) area(punto(j, i * 2.094 + t * 0.04, 65), 58, 28, 'giro');
     }
     if (h === 4)
       zona('mina', p, 72 * (1 + 0.18 * radioExtra + (item.s2 ? 0.12 : 0) + (item.era103 ? 0.9 : 0)), 13);
     if (h === 5) tiro('lanza', j, a, 10, 20, 32, 19);
-    if (h === 6)
-      for (const e of objetivos.slice(0, 2)) {
+    if (h === 6) {
+      const presas = manual ? enLinea(j, a, cerca(j, alcance), 16, 2) : objetivos.slice(0, 2);
+      if (!presas.length) fx('cobra', j, 0, 8, punto(j, a, alcance));
+      for (const e of presas) {
         fx('cobra', j, 0, 14, e);
         e.veneno = t + 90;
         herir(e, 13);
       }
-    if (h === 7)
+    }
+    if (h === 7 && manual) {
+      const cantidad = 2 + Math.floor(j.nivel / 12);
+      for (let k = 0; k < cantidad; k++) {
+        const delta = (k - (cantidad - 1) / 2) * Math.min(0.09, 1.3 / cantidad);
+        tiro('flecha', j, a + delta, 12, 20, 20, 12).arco = { x: j.x, y: j.y };
+      }
+    } else if (h === 7)
       for (const objetivo of objetivos.slice(0, 2 + Math.floor(j.nivel / 12))) {
         tiro(
           'flecha',
@@ -1547,7 +1561,8 @@ export function paso(j, entrada) {
         if (p.tipo === 'llama' && item.era38) e.ardor = t + 60;
         if (p.tipo === 'toxico') e.veneno = t + 60;
         if (p.tipo === 'hielo') e.hielo = t + 30;
-        herir(e, p.n);
+        // El arco premia la distancia recorrida hasta el impacto real.
+        herir(e, p.arco ? p.n + Math.sqrt(distancia(p.arco, e)) * 0.18 : p.n);
         p.tocados.push(e);
         if (!--p.lim) {
           p.d = 0;

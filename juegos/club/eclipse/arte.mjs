@@ -1,3 +1,4 @@
+import { anguloMira, radioMira } from './punteria.mjs';
 import { doblon, pintarGemas } from './recompensas.mjs';
 import { cargarLaminas, panoramica } from './laminas.mjs';
 import { despiece } from './despiece.mjs';
@@ -14,7 +15,8 @@ import { marcas } from './bestiario.mjs';
 const fichas = Array.from({ length: 162 }, () => lienzo(128, 128));
 export const retrato = (m, id) => fichas[m * 54 + id];
 export const emblema = (m) => retrato(m, 53);
-import { muestra, apertura, salidaSello } from './mundo.mjs';
+import { zoomCamara } from './resolucion.mjs';
+import { muestra, salidaSello } from './mundo.mjs';
 import { escenario } from './paisaje.mjs';
 import { tesoros } from './tesoros.mjs';
 import { heroes, orbita, centinela } from './motor.mjs';
@@ -223,20 +225,53 @@ const balas = ['#ff4175', '#b14aff', '#ff5026'].map((color) => {
   orbe(4, '#fff', 19, 18);
   return c;
 });
-export function pintar(c, j, mueve, vista = c) {
+// La flecha se ve junto al héroe aunque el dedo cubra la retícula.
+// Los corchetes marcan el punto real de caída de los ataques de zona.
+function dibujarMira(g, j, apunte, zoom) {
+  const a = anguloMira(apunte), distancia = radioMira(apunte) / zoom;
+  const acento = heroes[j.h][1], impacto = j.t - j.disparo < 4;
+  g.save();
+  g.scale(zoom, zoom);
+  g.rotate(a);
+  g.lineJoin = 'round';
+  g.beginPath();
+  const x = impacto ? 30 : 27;
+  g.moveTo(x - 4, -4);
+  g.lineTo(x + 2, 0);
+  g.lineTo(x - 4, 4);
+  g.lineTo(x - 2, 0);
+  g.closePath();
+  g.lineWidth = 2.6;
+  g.strokeStyle = '#110a27';
+  g.stroke();
+  g.fillStyle = impacto ? '#fff' : acento;
+  g.fill();
+  if (distancia > 36) {
+    g.translate(distancia, 0);
+    g.rotate(-a);
+    const r = impacto ? 6 : 8;
+    g.beginPath();
+    for (let i = 0; i < 4; i++) {
+      g.moveTo(-r, -r + 4);
+      g.lineTo(-r, -r);
+      g.lineTo(-r + 4, -r);
+      g.rotate(Math.PI / 2);
+    }
+    g.lineWidth = 3;
+    g.stroke();
+    g.lineWidth = 1.45;
+    g.strokeStyle = impacto ? acento : '#fffde3';
+    g.stroke();
+  }
+  g.restore();
+}
+export function pintar(c, j, mueve, vista = c, apunte = 0) {
   const inicioDibujo = performance.now();
   const carga = cargas.get(c) ?? { media: 0, ligero: false };
   const ligero = carga.ligero && (j.enemigos.length > 320 || j.efectos.length > 180);
 
   const denso = j.enemigos.length > 120 || j.efectos.length > 180;
-  // La cámara abre el encuadre al avanzar la oleada, sin saltos al lanzar un poder.
-  const fase = j.t % 600;
-  const zoom =
-    j.version >= 4 && j.t >= 7200
-      ? 1 +
-        (apertura(j.t) - 1) *
-          (sinZoom?.matches ? Math.min(1, (j.t - 7200) / 120) : Math.min(1, fase / 100, (600 - fase) / 120))
-      : 1;
+  const zoom = zoomCamara(j.t, sinZoom?.matches);
   const w = Math.ceil(vista.width * zoom),
     h = Math.ceil(vista.height * zoom),
     g = c.getContext('2d'),
@@ -864,7 +899,8 @@ export function pintar(c, j, mueve, vista = c) {
     g.arc(0, -7, 17, 0, 6.284);
     g.fill();
   }
-  if (accion === 2 && Math.abs(Math.cos(j.anguloGolpe)) > 0.15 ? Math.cos(j.anguloGolpe) < 0 : j.izquierda)
+  const frente = apunte ? anguloMira(apunte) : accion === 2 ? j.anguloGolpe : undefined;
+  if (Math.abs(Math.cos(frente)) > 0.05 ? Math.cos(frente) < 0 : j.izquierda)
     g.scale(-1, 1);
   if (j.nube > t) {
     const altura = Math.sin(((j.nube - t) * Math.PI) / (j.version >= 12 ? 15 : 21)) * 19;
@@ -880,6 +916,12 @@ export function pintar(c, j, mueve, vista = c) {
   const protagonista = sx > 2.2 ? retratoHeroe : heroe;
   protagonista(g, id, accion, celda, 0, -6, 44);
   g.restore();
+  if (apunte) {
+    g.save();
+    g.translate(Math.round(j.x), Math.round(j.y));
+    dibujarMira(g, j, apunte, zoom);
+    g.restore();
+  }
   if (id === 2)
     for (let i = 0; i < 4; i++)
       r(j.x - 9 + i * 5, j.y + (j.escudo ? 21 : 17), 4, 2, i < j.turnos % 4 ? a : tinta);

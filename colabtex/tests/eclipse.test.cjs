@@ -12,8 +12,9 @@ new Function(
   }).outputFiles[0].text,
 )(mod, mod.exports);
 const motor = import('../../juegos/club/eclipse/motor.mjs');
-async function juega(h, m, v = 12) {
+async function juega(h, m, v = 13) {
   const { grabadora } = await import('../../juegos/club/eclipse/repeticion.mjs');
+  const { maxApunte } = await import('../../juegos/club/eclipse/punteria.mjs');
   const registro = grabadora();
   const { crear, paso, categoria } = await motor;
   const p = { h, m, v, u: 'jugador', s: 908 + h, a: '' };
@@ -27,9 +28,11 @@ async function juega(h, m, v = 12) {
         : (v >= 2 && j.t % 120 === 0 ? 64 : 0) |
           (j.t % 480 === 0 ? 32 : 0) |
           (1 + (Math.floor(j.t / 15) % 16));
-    if (v >= 5) registro.agregar(n);
+    const mira = v >= 13 ? 1 + ((j.t * 23) % maxApunte) : 0;
+    const t = j.t;
+    paso(j, n, mira);
+    if (v >= 5) registro.agregar(n, t !== j.t && j.disparo === j.t ? mira : 0);
     else p.a += String.fromCharCode(65 + n);
-    paso(j, n);
     if (j.carga === 0) especial = true;
   }
   if (v >= 5) p.a = registro.terminar();
@@ -295,7 +298,7 @@ test('Fuego cruzado y Multitiro crean fuentes de disparo independientes', async 
   Object.assign(j.enemigos[0], { x: 80, y: 0, hp: 999 });
   j.ataque = 0;
   j.mod[14] = j.mod[15] = 2;
-  paso(j, 0);
+  paso(j, 0, 1);
   assert.equal(j.tiros.filter((p) => p.tipo === 'chispa').length, 2);
   j.t = 23;
   paso(j, 0);
@@ -355,8 +358,8 @@ test('Excalibur perfora y el casco de Leónidas aporta vida a cambio de velocida
   equipar(j, 53);
   equipar(j, 58);
   j.turnos = 2;
-  paso(j, 1);
-  paso(base, 1);
+  paso(j, 1, 1);
+  paso(base, 1, 1);
   assert.ok(j.tiros.some((p) => p.tipo === 'excalibur' && p.lim >= 99));
   assert.equal(j.max, base.max + 65);
   assert.ok(j.x < base.x);
@@ -606,7 +609,7 @@ test('Se conserva la reproducción de la segunda versión', async () => {
   for (let m = 0; m < 3; m++) {
     const j = crear(1, m, 303, 'galeria');
     paso(j, 0);
-    assert.equal(j.version, 12);
+    assert.equal(j.version, 13);
     const nuevos = j.enemigos.filter((e) => e.especie >= 34);
     assert.equal(nuevos.length, 2);
     assert.ok(nuevos.every((e) => e.rango === 0 && !e.mini));
@@ -684,7 +687,7 @@ test('A las 25 bajas se puede cobrar el imán y la carga una sola vez', async ()
   j.carga = 0;
   j.ataque = 0;
   j.enemigos = [{ ...j.enemigos[0], hp: 1, barrera: 0, x: 12, y: 1 }];
-  paso(j, 0);
+  paso(j, 0, 1);
   assert.equal(j.umbral, 25);
   assert.equal(j.premioRacha, j.t + 120);
   paso(j, 65);
@@ -1798,8 +1801,12 @@ test('El arranque gradual deja explorar, mantiene los jefes y recupera la presi�
     const j = crear(0, m, 982, 'primera');
     paso(j, 0);
     assert.equal(j.enemigos.length, 8);
+    const { apuntar } = await import('../../juegos/club/eclipse/punteria.mjs');
     while (j.t < 599) {
-      paso(j, 0);
+      // Para medir el inicio sin movernos, apuntamos a la amenaza más próxima.
+      const d = (e) => Math.hypot(e.x - j.x, e.y - j.y);
+      const blanco = j.enemigos.reduce((a, e) => !a || d(e) < d(a) ? e : a, null);
+      paso(j, 0, blanco ? apuntar(blanco.x - j.x, blanco.y - j.y) : 0);
       assert.ok(!j.fin && !j.mira);
       if (j.t < 300) assert.ok(!j.tiros.some((p) => p.tipo === 'mal'));
       if (j.t === 300) assert.ok(j.enemigos.some((e) => e.mini));
@@ -2071,5 +2078,79 @@ test('Tabla por carta, bonos, garantías y compatibilidad de botín anterior', a
     assert.equal(rareza(j.opciones[0]), v === 11 ? 4 : 3);
     ofrece(j, { tipo: 'jefe', expedicion: true });
     assert.equal(rareza(j.opciones[0]), 4);
+  }
+});
+
+test('La puntería dirige las ocho armas mientras el héroe retrocede', async () => {
+  const { crear, paso } = await motor;
+  const { apuntar, anguloMira, radioMira } = await import('../../juegos/club/eclipse/punteria.mjs');
+  assert.equal(apuntar(0, 0), 0);
+  assert.equal(radioMira(apuntar(0, -900)), 230);
+  assert.equal(anguloMira(apuntar(0, -100)), 1.5 * Math.PI);
+  for (let h = 0; h < 8; h++) {
+    const j = crear(h, 0, 249, 'mira');
+    paso(j, 0);
+    const base = j.enemigos[0];
+    const atras = { ...base, x: -42, y: 0, hp: 999, v: 0 };
+    j.enemigos = [atras];
+    paso(j, 9);
+    assert.equal(j.turnos, 0);
+    paso(j, 9, apuntar(95, 0));
+    assert.ok(j.x < 0);
+    assert.equal(j.rumbo, 9);
+    assert.equal(j.turnos, 1);
+    assert.equal(j.anguloGolpe, 0);
+    assert.equal(atras.hp, 999);
+    if ([0, 6].includes(h)) {
+      const tipo = h === 0 ? 'rayo' : 'cobra';
+      assert.ok(j.efectos.some((e) => e.tipo === tipo && e.q.x > j.x + 200));
+      const delante = { ...base, x: 120, y: 0, hp: 999, v: 0 };
+      j.enemigos.push(delante);
+      j.ataque = 0;
+      paso(j, 0, apuntar(95, 0));
+      assert.ok(delante.hp < 999 && atras.hp === 999);
+    }
+    if ([1, 4].includes(h))
+      assert.ok(j.zonas.some((z) => z.tipo === (h === 1 ? 'pozo' : 'mina') && z.x === j.x + 95));
+    if (h === 3) assert.ok(j.efectos.some((e) => e.tipo === 'giro' && e.x > j.x));
+    if ([2, 5, 7].includes(h)) {
+      const disparos = j.tiros.filter((p) => p.tipo === ({ 2:'nota', 5:'lanza', 7:'flecha' })[h]);
+      assert.ok(disparos.length && disparos.every((p) => Math.cos(p.a) > 0.7));
+    }
+  }
+});
+
+test('El registro de mira rechaza datos truncados y conserva las partidas de la v12', async () => {
+  const { grabadora, leerBloque } = await import('../../juegos/club/eclipse/repeticion.mjs');
+  const { maxApunte } = await import('../../juegos/club/eclipse/punteria.mjs');
+  const r = grabadora();
+  r.agregar(9, 1);
+  r.agregar(9, 1);
+  r.agregar(9, maxApunte);
+  const a = r.terminar();
+  assert.deepEqual([...a].map((c) => leerBloque(c.charCodeAt(0), 13)),
+    [[0, 0, 1], [9, 2], [0, 0, maxApunte], [9, 1]]);
+  assert.equal(leerBloque(a.charCodeAt(0), 12), null);
+  assert.equal(leerBloque(a.charCodeAt(2) + 1, 13), null);
+  const [p, d] = await juega(2, 1, 12);
+  assert.equal(await mod.exports.verifica(d, p), null);
+  for (const datos of [p.a + a[0], a[0] + a[0] + p.a])
+    assert.equal(await mod.exports.verifica(d, { ...p, v: 13, a: datos }), 'Entrada inválida');
+});
+
+test('La mira acompaña a la cámara al alejarse en vertical, horizontal y 4K', async () => {
+  const { camara, zoomCamara } = await import('../../juegos/club/eclipse/resolucion.mjs');
+  const { apuntar, anguloMira, radioMira } = await import('../../juegos/club/eclipse/punteria.mjs');
+  assert.equal(zoomCamara(0), 1);
+  assert.ok(zoomCamara(18100) > 1.7);
+  for (const [w, h] of [[390, 844], [844, 390], [3840, 2160]]) {
+    const vista = camara(w, h);
+    for (const t of [1, 7200, 7243, 18100, 18599]) for (const reducir of [true, false]) {
+      const z = zoomCamara(t, reducir);
+      const x = vista.width * 0.13, y = -vista.height * 0.13;
+      const n = apuntar(x * z, y * z);
+      const r = radioMira(n) / z, a = anguloMira(n);
+      assert.ok(Math.hypot(r * Math.cos(a) - x, r * Math.sin(a) - y) < 3);
+    }
   }
 });

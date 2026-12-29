@@ -340,6 +340,14 @@ dialog .club-ranking h2 {
   pointer-events: none;
   font: clamp(13px, 2.2vw, 24px) Negra;
 }
+#hud { cursor: crosshair }
+#palanca {
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  opacity: .63;
+  box-shadow: 0 0 0 2px #0a071680, inset 0 0 0 4px #1413297a;
+}
+#palanca.activa { opacity: .94; border-color: var(--acento) }
 #palanca,
 #palanca i {
   width: 96px;
@@ -353,7 +361,9 @@ dialog .club-ranking h2 {
   display: block;
   width: 42px;
   height: 42px;
-  background: #fffd;
+  background: radial-gradient(circle at 50% 40%, #565079, #221a3b);
+  box-shadow: 0 3px #130b2c, inset 0 -3px #171029;
+  border-color: var(--acento);
   position: absolute;
   left: 25px;
   top: 25px;

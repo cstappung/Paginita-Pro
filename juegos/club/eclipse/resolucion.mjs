@@ -1,10 +1,18 @@
-import { ladoCorto, ladoLargo } from './mundo.mjs';
+import { apertura, ladoCorto, ladoLargo } from './mundo.mjs';
 
 // La cámara se mide en unidades del motor. Cambiar la densidad de la
 // pantalla no debe descubrir enemigos ni alterar la distancia de aparición.
 export function camara(w, h) {
   const escala = Math.max(0.8, Math.min(w, h) / ladoCorto, Math.max(w, h) / ladoLargo);
   return { width: Math.max(1, Math.round(w / escala)), height: Math.max(1, Math.round(h / escala)) };
+}
+
+// El tiro y el dibujo deben compartir el encuadre del mismo paso.
+export function zoomCamara(t, reducir = false) {
+  if (t < 7200) return 1;
+  const fase = t % 600;
+  const transicion = reducir ? Math.min(1, (t - 7200) / 120) : Math.min(1, fase / 100, (600 - fase) / 120);
+  return 1 + (apertura(t) - 1) * transicion;
 }
 
 // Píxeles físicos, con presupuesto para pantallas 4K y móviles de alta densidad.

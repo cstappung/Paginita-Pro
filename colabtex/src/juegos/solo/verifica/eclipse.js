@@ -5,7 +5,7 @@ import {
   maxBajasClub,
 } from '../../../../../juegos/club/eclipse/repeticion.mjs';
 import { crear, paso, categoria, turnoFinal } from '../../../../../juegos/club/eclipse/motor.mjs';
-export const PRUEBA = 12;
+export const PRUEBA = 13;
 export function sospecha(cat, fila) {
   return fila.puntos > maxBajasClub || fila.tiempo > maxTiempoClub
     ? 'Fuera de los límites de PRO HordaBonk'
@@ -13,7 +13,7 @@ export function sospecha(cat, fila) {
 }
 export async function verifica(dato, p, { uid } = {}) {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(p?.v) ||
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(p?.v) ||
     typeof p.u !== 'string' ||
     !p.u ||
     p.u.length > 128 ||
@@ -41,16 +41,22 @@ export async function verifica(dato, p, { uid } = {}) {
   let entradas = 0;
   // Se revisa la duración compactada antes de simular la partida.
   if (p.v >= 5) {
+    let pendiente = false;
     for (let i = 0; i < p.a.length; i++) {
-      const bloque = leerBloque(p.a.charCodeAt(i));
-      if (!bloque) return 'Entrada inválida';
+      const bloque = leerBloque(p.a.charCodeAt(i), p.v);
+      if (!bloque || (!bloque[1] && (pendiente || i === p.a.length - 1))) return 'Entrada inválida';
+      pendiente = !bloque[1];
       entradas += bloque[1];
     }
     if (entradas < pasosObjetivo || entradas > pasosObjetivo * 6 + 100) return 'Duración inválida';
   }
-  let lote = 0;
+  let lote = 0, apunte = 0;
   for (let i = 0; i < p.a.length; i++) {
-    const [n, veces] = p.v >= 5 ? leerBloque(p.a.charCodeAt(i)) : [p.a.charCodeAt(i) - 65, 1];
+    const [n, veces, mira] = p.v >= 5 ? leerBloque(p.a.charCodeAt(i), p.v) : [p.a.charCodeAt(i) - 65, 1];
+    if (mira) {
+      apunte = mira;
+      continue;
+    }
     for (let k = 0; k < veces; k++) {
       if (
         j.fin ||
@@ -68,7 +74,7 @@ export async function verifica(dato, p, { uid } = {}) {
       )
         return 'Entrada inválida';
       try {
-        paso(j, n);
+        paso(j, n, apunte);
       } catch {
         return 'Decisión inválida de PRO HordaBonk';
       }
