@@ -1,4 +1,4 @@
-# La Penumbra: «Sin fin», de 15.000 a 20.000 m
+# La Penumbra: «Sin fin», de 7.500 a 10.000 m
 
 Un barrio sin corriente, con luna y sin lluvia. **La mecánica es la luz**: alumbrar
 es un arma y también lo que te delata. Contrato general de zonas: `ZONAS.md`.
@@ -69,6 +69,6 @@ persigue por detrás en todo «Sin fin». Para la gente es «La Penumbra».
 
 
 
-Medido con el robot, 5 carreras de 50 s por arma cerca de los 18.500 m: 4 muertes por
+Medido con el robot, 5 carreras de 50 s por arma cerca de los 18.500 m (hoy equivale a unos 9.250): 4 muertes por
 km con katana, 12 con martillo y 9 con pistola (la primera zona a los 3.000 m: 10, 12
 y 6). Si faltan cuerpos en `cuerpos`, el juego rellena con vigías: por eso hay 23.

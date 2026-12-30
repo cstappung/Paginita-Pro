@@ -1,6 +1,6 @@
 # «Sin fin», el modo infinito de FILO
 
-Cada 5.000 m cambia la zona (mapa, rivales y mecánica): `ZONAS.md`.
+Cada 2.500 m cambia la zona (mapa, rivales y mecánica): `ZONAS.md`.
 
 Nivel `sinfin` (`infinito: true`), se abre al terminar el nivel 1. Motor:
 `motor-infinito.js`; tramos: `niveles/tramos.js`; el trazado:

@@ -1,4 +1,4 @@
-# FILO, «Sin fin»: La Fundición (10.000–15.000 m)
+# FILO, «Sin fin»: La Fundición (5.000–7.500 m)
 
 Contract of zones: `../ZONAS.md`. A steel hall over a lake of molten metal where
 **everything beats to one four-beat bar** (0,594 s a beat, the pulse of «Katana

@@ -52,7 +52,7 @@ const REGLAS = [
   ["Recuperarlas cuesta", "Cuatro tramos limpios llenan el rombo ámbar y te dan otra. Limpio es sin caer y sin dejar a nadie en pie. Si caes, el rombo se vacía."],
   ["El arma cambia", "Cada tres tramos: katana, mazo o pistola."],
   ["El Apagón", "La ciudad se apaga detrás de ti. No te quedes esperando."],
-  ["Cada 5.000 m, otra zona", "Cambian el mapa, los rivales y la forma de moverte. Llegar da una vida."]
+  ["Cada 2.500 m, otra zona", "Cambian el mapa, los rivales y la forma de moverte. Llegar da una vida."]
 ];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const moneda = (m, texto) => `<span class="fi-med ${m || "no"}"${texto ? "" : ' aria-hidden="true"'}><i></i>${texto ? `<span>${texto}</span>` : ""}</span>`;

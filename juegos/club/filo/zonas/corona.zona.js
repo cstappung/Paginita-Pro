@@ -1,4 +1,4 @@
-/* FILO, «Sin fin»: La Corona, desde los 20.000 m y sin final. Notas: CORONA.md.
+/* FILO, «Sin fin»: La Corona, desde los 10.000 m y sin final. Notas: CORONA.md.
    Tramos en corona.tramos.js, reglas en corona.motor.js, pantalla en
    colabtex/src/filo/zonas/corona.js. */
 'use strict';

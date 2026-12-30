@@ -1,4 +1,4 @@
-/* Motor de FILO: La Fundición (10.000 a 15.000 m de «Sin fin»). Todo late a un
+/* Motor de FILO: La Fundición (5.000 a 7.500 m de «Sin fin»). Todo late a un
    compás de cuatro tiempos y lo que se aprende es CUÁNDO, no por dónde:
 
      tiempo 1   golpe grande: sueltan las planchas claras y aparecen las oscuras;

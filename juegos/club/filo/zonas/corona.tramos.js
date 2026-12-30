@@ -1,4 +1,4 @@
-/* FILO — los tramos de La Corona (zona de los 20.000 m). Las reglas para que
+/* FILO — los tramos de La Corona (zona de los 10.000 m). Las reglas para que
    calcen son las de ../tramos.js; además aquí hay dos caras:
    - `losa` es piso y `cielo` es techo que se pisa por debajo, a C.alto (8,6 m).
      Las dos se cruzan al menos 14 m donde hay que darse vuelta: la caída dura

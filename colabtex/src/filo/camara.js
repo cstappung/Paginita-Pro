@@ -40,6 +40,7 @@ export function crea(ctx) {
       else if (q === 'cruza') choque = 1; else if (q === 'para' || q === 'bloquea') choque = Math.max(choque, 0.5);
       else if (q === 'muere') muere = 0.001;
       else if (q === 'revive') limpia();
+      else if (q === 'zona') yAnt = null;                       // otro lugar, otra altura: no es un escalón
     },
     cuadro(e, dt, a) {
       const viva = ctx.estado() === 'juega' && ctx.mira ? ctx.mira() : e;

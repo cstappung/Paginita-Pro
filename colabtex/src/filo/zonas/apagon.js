@@ -1,4 +1,4 @@
-/* FILO, La Penumbra en pantalla (15.000 a 20.000 m). El barrio lo dibuja
+/* FILO, La Penumbra en pantalla (7.500 a 10.000 m). El barrio lo dibuja
    mundo.js con su propia ciudad (niveles/apagon.*); aquí va lo que lo hace un
    barrio sin luz: el cielo con luna, los conos de los faroles, el tablero, el
    destello, el humo y el aviso de «te ven». Los tres rivales están en
@@ -12,6 +12,7 @@ const ESTILO = document.createElement('style'); ESTILO.textContent = `
 .pen-ojo{position:absolute;left:50%;top:calc(max(24px,env(safe-area-inset-top)) + 36px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:6px 14px 6px 10px;border-radius:99px;background:#0a0f1ecc;color:#a9bbe6;font-size:15px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .3s,background .15s,color .15s;z-index:4}
 .pen-ojo[hidden]{display:none}.pen-ojo.va{opacity:1}.pen-ojo svg{width:32px;height:19px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;overflow:visible}
 .pen-ojo .iris{fill:currentColor;stroke:none}.pen-ojo:not(.ve) .iris,.pen-ojo:not(.ve) .borde,.pen-ojo.ve .cierra{opacity:0}.pen-ojo.ve{background:#ffb04a;color:#241300}
+.fi-nz.va~.pen-ojo{top:62%}
 @media (max-height:460px){.pen-ojo{font-size:13px;padding:4px 11px 4px 8px}.pen-ojo svg{width:26px;height:16px}}`;
 const HUMOS = { baja: 90, media: 180, alta: 260 }, CONOS = 14, TABLEROS = 3;
 

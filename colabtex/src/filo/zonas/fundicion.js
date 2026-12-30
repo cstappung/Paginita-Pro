@@ -1,4 +1,4 @@
-/* FILO, La Fundición (10.000 a 15.000 m de «Sin fin»): lo que se ve y no viene
+/* FILO, La Fundición (5.000 a 7.500 m de «Sin fin»): lo que se ve y no viene
    en la ciudad horneada. La nave de alrededor, el lago de metal, las planchas,
    persianas, prensas y llamas que van a compás, la onda del Yunque, las barras
    de la Laminadora y el fogonazo del Fogonero. Aquí no se decide nada: todo sale

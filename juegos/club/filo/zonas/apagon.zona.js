@@ -1,4 +1,4 @@
-/* FILO «Sin fin», 15.000 a 20.000 m: La Penumbra (contrato: ZONAS.md; notas:
+/* FILO «Sin fin», 7.500 a 10.000 m: La Penumbra (contrato: ZONAS.md; notas:
    PENUMBRA.md). Los tramos están en apagon.tramos.js y las reglas en
    apagon.motor.js. El id es `apagon`; en pantalla nunca se llama así, porque
    «el Apagón» ya es lo que persigue por detrás. */

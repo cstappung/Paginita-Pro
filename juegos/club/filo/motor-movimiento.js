@@ -157,6 +157,12 @@
     if (!e.cerca) e.cerca = []; e.fuera = false;
     if (!e.ev) e.ev = [];
   }
+  /* Pasó a otro lugar sin dejar de correr (compuerta de «Sin fin»): se queda con
+     lo suyo y suelta lo que dependía de dónde estaba, el muro o el borde al que trepaba. */
+  function pasa(e) {
+    e.muro = 0; e.nx = e.nz = 0; e.muroT = 0; e.ultEje = 0; e.ultPos = 0; e.ultY = 0; e.ultSalto = false; e.coyMuro = false;
+    e.trepa = 0; e.trepY = 0; e.tvx = e.tvz = 0; e.piso = null; e.fuera = e.cruza = false; e.movilZ = e.z; e.caidas = 0; e.caeP = e.punto;
+  }
   const tranquilo = e => !!(e.op && e.op.tranquilo);
   const tope = e => tranquilo(e) ? K.lentoMax * 2 : K.lentoMax;
   // Un corte devuelve el impulso: lo llama el combate.
@@ -484,5 +490,5 @@
   }
 
   // `util`: piezas del movimiento para las reglas de cada zona (zonas/*.motor.js).
-  return { K, DT, VUELTA, seno, coseno, inicia, escala, mueve, recarga, pared, util: { junta, desplaza, libre, toca, pisa, sueltaMuro, largo } };
+  return { K, DT, VUELTA, seno, coseno, inicia, pasa, escala, mueve, recarga, pared, util: { junta, desplaza, libre, toca, pisa, sueltaMuro, largo } };
 });

@@ -1,4 +1,4 @@
-/* FILO, «Sin fin», de 10.000 a 15.000 m: La Fundición. Una nave de acero sobre un
+/* FILO, «Sin fin», de 5.000 a 7.500 m: La Fundición. Una nave de acero sobre un
    lago de metal donde todo va al mismo compás de cuatro tiempos (0,594 s cada
    uno). Lo que se aprende aquí es CUÁNDO: planchas que se turnan, prensas,
    llamas y tres máquinas que solo se abren en su momento. Las reglas del compás:

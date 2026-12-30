@@ -1,16 +1,17 @@
-# FILO «Sin fin»: zonas cada 5.000 m
+# FILO «Sin fin»: zonas cada 2.500 m
 
-Pedido de Pía (29 dic 2026): pasados los 5.000 m, y cada 5.000 m más, cambian el
-mapa, los enemigos y **lo que hay que aprender**. A los 30.000 la dificultad se
-queda fija y la carrera sigue. `J` = `juegos/club/filo/`, `S` = `colabtex/src/filo/`.
+Pedido de Pía (29 dic 2026): cada tantos metros cambian el mapa, los enemigos y
+**lo que hay que aprender**. Primero fue cada 5.000 m; el mismo día pidió cada 2.500
+(llegar a los 30.000 tomaba demasiado) y **sin pantalla de carga entre zonas**. A los
+15.000 la dificultad se queda fija y la carrera sigue. `J` = `juegos/club/filo/`, `S` = `colabtex/src/filo/`.
 
 | Metros | id | archivo | notas |
 |---|---|---|---|
 | 0 | `sinfin` | `J/niveles/tramos.js` (Los Techos) | `J/SINFIN.md` |
-| 5.000 | `canales` (Los Canales) | `J/zonas/canales.*` | `J/CANALES.md` |
-| 10.000 | `fundicion` (La Fundición) | `J/zonas/fundicion.*` | `J/zonas/FUNDICION.md` |
-| 15.000 | `apagon` («La Penumbra») | `J/zonas/apagon.*` | `J/PENUMBRA.md` |
-| 20.000 | `corona` (La Corona), sigue sin fin | `J/zonas/corona.*` | `J/zonas/CORONA.md` |
+| 2.500 | `canales` (Los Canales) | `J/zonas/canales.*` | `J/CANALES.md` |
+| 5.000 | `fundicion` (La Fundición) | `J/zonas/fundicion.*` | `J/zonas/FUNDICION.md` |
+| 7.500 | `apagon` («La Penumbra») | `J/zonas/apagon.*` | `J/PENUMBRA.md` |
+| 10.000 | `corona` (La Corona), sigue sin fin | `J/zonas/corona.*` | `J/zonas/CORONA.md` |
 
 **Cada zona toca una línea de `J/zonas/indice.js` y una de `S/zonas/indice.js`;
 el resto son archivos propios.** Una línea `null` = todavía no está: la anterior
@@ -19,13 +20,22 @@ sigue de largo. Los ids solo llevan letras.
 ## Cómo pasa
 
 - Nunca hay dos zonas a la vista. El último tramo termina en una compuerta
-  (`S/compuerta.js`) que tapa lo de atrás; al cruzarla sale la tarjeta con el
-  nombre y lo nuevo, se arma la ciudad y todo parte **otra vez desde z = 0**
-  (lejos del cero la imagen tiembla). `e.inf.base` = los metros de antes.
+  (`S/compuerta.js`) que tapa lo de atrás; al cruzarla todo parte **otra vez desde
+  z = 0** (lejos del cero la imagen tiembla), en el mismo cuadro y sin frenar:
+  `motor.pasa` conserva velocidad, postura, altura sobre el piso y lugar a lo ancho.
+  `e.inf.base` = los metros de antes, y siguen de corrido.
+- La compuerta queda apenas pasada la marca (hasta unos 90 m, `I.calza`): cerca de
+  ella se eligen tramos que terminen justo.
+- **La ciudad que sigue se arma mientras se corre**, desde 1.800 m antes, en pedazos de
+  3 ms por cuadro (`ritmo` de `S/mundo.js`): bajar, armar, subir texturas, compilar y
+  un dibujo escondido (`entibia`). Todo trabajo nuevo de una zona va con `await paso()`
+  adentro (o `ctx.mundo.ritmo()`): un pedazo largo se nota como un tirón en plena carrera.
+- El nombre y las pistas salen en un aviso arriba, sin parar (`avisa`, `.fi-nz`). La
+  tarjeta que tapa todo es solo el respaldo, si se llega antes de que esté armada.
 - Llegar da una vida, el poder listo y pocos rivales al principio; el Apagón
   parte al salir del primer tramo y va más lento los primeros.
 - `e.inf`: `zona` (índice), `zn` (tramo dentro de la zona), `n` (tramo de toda la
-  carrera), `metros`, `dura` (0 a 1 hasta los 30.000 m; tres atacan a la vez desde 0,5).
+  carrera), `metros`, `dura` (0 a 1 hasta los 15.000 m; tres atacan a la vez desde 0,5).
 
 ## La ficha: `J/zonas/<id>.zona.js`
 
@@ -39,8 +49,8 @@ module.exports = zona({ id: 'canales', nombre: 'Los Canales', lema: '…', color
 
 - Al menos **7 tramos** con las reglas de `niveles/tramos.js` (entran y salen
   hacia −z, 12 m libres al llegar, salen a 10 m de ancho); la primera caja de la
-  ruta es `p.va(0, 0, -3)`. Entre todos, al menos 4 de menos de 95 m: los
-  últimos metros tienen que calzar justo con la compuerta.
+  ruta es `p.va(0, 0, -3)`. Que haya de largos distintos:
+  así alguno calza con la compuerta.
 - `desde` del tramo = cuántos tramos **de esta zona** hay que llevar. `entrada`: cuál
   sale siempre primero (el que enseña). `alto`: cuánto puede subir o bajar el camino.
 - `cuerpos`: rivales propios y cuántos hay en el mundo (se arman al cargar: pocos).
@@ -51,7 +61,7 @@ module.exports = zona({ id: 'canales', nombre: 'Los Canales', lema: '…', color
 - `cruces: false`: con pistola no pone puentes entre tramos. `ciudad: false`: su
   módulo de pantalla dibuja todo. `apagon: 1.1`: cuánto corre el Apagón.
 - `causas`: qué dice la muerte (`e.herida = 'arpon'`); `consejos`: qué se lee al revivir. Un texto por causa. `pistas(b, con)`: lo que lee en
-  la tarjeta; `b` trae los nombres de los botones según se use teclado, mando o dedo.
+  el aviso, de a una: cortas; `b` trae los nombres de los botones según se use teclado, mando o dedo.
 - `audio: { archivo: '../zonas/canales', efectos: TIRA, cancion: 'katana-…', lluvia: .4 }`.
 
 ## Las reglas: `J/zonas/<id>.motor.js`
@@ -96,16 +106,16 @@ aparece después, para que no se trabe. `ctx.pista(texto | b => texto, seg)`,
 La ciudad se hornea igual que las otras (`filo3d/LEEME.md`), con
 `node -p "JSON.stringify(require('./zonas/canales.zona.js'))"` como nivel: deja
 `J/niveles/<id>.*` y `m/`. Después, `node filo3d/solidos.cjs`. Texturas propias: `tex: { fichas: 'canales-fichas.webp' }`
-en su `.json`. Se baja 1.500 m antes. Menos de 6 MB por zona; en pantalla, los límites de `CLAUDE.md`.
+en su `.json`. Menos de 6 MB por zona; en pantalla, los límites de `CLAUDE.md`.
 
 ## Probarla
 
-- `index.html?nivel=sinfin&desde=5000&dpr=1&c=media&inmune` (y `&arma=pistola`,
+- `index.html?nivel=sinfin&desde=2500&dpr=1&c=media&inmune` (y `&arma=pistola`,
   `&semilla=7`). Con `desde` o `arma` **no cuenta**: ni marca, ni tabla, ni monedas.
   En la portada, quien ya llegó a una zona la puede practicar.
 - `tests/filo-zona-<id>.test.cjs`: el robot cruza cada tramo con cada arma; cada
   rival mata si no haces nada y muere si haces lo que pide; la semilla repetida da lo mismo.
-- Publicadas las cuatro el 29 dic 2026 con `motor.VERSION` 3: desde ahí, cambiar un tramo o una regla pide subirlo.
+- Publicadas las cuatro el 29 dic 2026 con `motor.VERSION` 3 (4 desde que son cada 2.500 m): desde ahí, cambiar un tramo o una regla pide subirlo.
 - Empezar de nuevo desde otra zona: `zonas.reinicia` vuelve a acomodar los tramos (si no, no se ve el piso). Mirarlo tras tocar `mundo.js` o `zonas.js`.
 - `filo-zonas.test.cjs` cruza las cuatro compuertas de verdad, una tras otra: ahí se ve lo que una zona sola no muestra.
 

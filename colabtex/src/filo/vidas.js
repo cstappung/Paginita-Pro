@@ -63,7 +63,7 @@ export function crea(ctx, d) {
     evento(ev, est) {
       const q = ev[0], g = est.inf;
       if (q === "arma") { if (regalo) regalo.t = est.t + 2.5; dibuja(toma, ev[1]); const c = ARMA[ev[1]].como; toma.querySelector("span").textContent = c[Math.min(c.length - 1, g.armas.slice(0, Math.floor(g.n / 3)).filter(a => a === ev[1]).length)]; toma.classList.add("va"); lanza(toma); }
-      else if (q === "vida") { regalo = { t: est.t, x: g.vidas >= ctx.motor.infinito.I.tope ? "Ya tienes todas las que caben" : `Ahora tienes ${g.vidas}. La próxima pide ${g.pide} tramos limpios` }; traia = 0; }
+      else if (q === "vida") { if (est.ev.some(z => z[0] === "zona")) return; /* la de llegar a una zona la dice el aviso */ regalo = { t: est.t, x: g.vidas >= ctx.motor.infinito.I.tope ? "Ya tienes todas las que caben" : `Ahora tienes ${g.vidas}. La próxima pide ${g.pide} tramos limpios` }; traia = 0; }
       else if (q === "brasa") { const lleno = g.vidas >= ctx.motor.infinito.I.tope, f = ev[2] - ev[1]; traia = ev[1]; dice(lleno ? "Tramo limpio" : `Tramo limpio: ${f === 1 ? "falta uno" : `faltan ${f}`} para otra vida`); if (!lleno) for (const e of [vuela, vid, bra]) { e.classList.add(e === vuela ? "va" : "da"); lanza(e); } }
       else if (q === "tramo" && !ev[2] && est.t - (g.ultima || 0) > 1) { /* sin limpiar: no se reta a nadie */ }
       else if (q === "muere") { const p = traia && g.vidas > 0 ? ". El rombo se vació" : ""; traia = 0; dice((g.vidas > 1 ? `Te quedan ${g.vidas} vidas` : g.vidas === 1 ? "Última vida" : "Se acabó") + p, true); }

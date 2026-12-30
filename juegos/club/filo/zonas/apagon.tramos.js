@@ -1,4 +1,4 @@
-/* FILO — La Penumbra (15.000 a 20.000 m): los tramos del barrio sin luz. Mismas
+/* FILO — La Penumbra (7.500 a 10.000 m): los tramos del barrio sin luz. Mismas
    reglas de niveles/tramos.js (entran en z = 0, salen en `sale` a z = −L, nada
    fuera de esa franja, 12 m libres al llegar). Lo propio de esta zona:
    - `farol(x, y, z, r)`: farol colgante, con su mancha de luz de radio r en el

@@ -1,4 +1,4 @@
-/* FILO, La Corona: lo que se ve de la zona de los 20.000 m (contrato: ZONAS.md;
+/* FILO, La Corona: lo que se ve de la zona de los 10.000 m (contrato: ZONAS.md;
    notas: juegos/club/filo/zonas/CORONA.md). Aquí no hay ciudad: todo lo dibuja
    este módulo. `raiz` lleva el mundo derecho y gira media vuelta junto con el
    motor; la cámara lo disimula rodando de vuelta. */
@@ -23,7 +23,7 @@ export function crea(ctx, zona) {
   const geo = new Map(), T = zona.tramos, de = t => t.espejo ? t.de : t.id, obra = new THREE.Group(); raiz.add(obra);
   const puestos = []; for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.BufferGeometry(), mat); m.visible = false; m.matrixAutoUpdate = true; obra.add(m); puestos.push(m); }
   const listo = (async () => {
-    for (const t of T) if (!t.espejo) { const g = piezas.arma(t); geo.set(t.id, g); suelta.push(g); await new Promise(y => setTimeout(y, 0)); }      // de a uno: se arma mientras se corre la zona anterior
+    const paso = ctx.mundo.ritmo(); for (const t of T) if (!t.espejo) { const g = await piezas.arma(t, paso); geo.set(t.id, g); suelta.push(g); await new Promise(y => setTimeout(y, 0)); }
     await RI.listo;
   })();
 
@@ -41,9 +41,9 @@ export function crea(ctx, zona) {
 
   // ---------- reflejos para los rivales y la espada ----------
   const esE = new THREE.Scene(); let ENV = null, pmrem = null; const boveda = new THREE.Mesh(CI.boveda.geometry, CI.boveda.material); boveda.scale.setScalar(500); esE.add(boveda);
-  function entorno() {
-    pmrem ||= new THREE.PMREMGenerator(render); const v = U.uVolt.value.clone(), o = U.uOjoD.value.clone(), ap = U.uApaga.value; U.uVolt.value.set(0, 0, 0); U.uOjoD.value.set(0, 0, 0); U.uApaga.value = 0; const e = pmrem.fromScene(esE, 0, 1, 900); U.uVolt.value.copy(v); U.uOjoD.value.copy(o); U.uApaga.value = ap;
-    const viejo = ENV; ENV = e; escena.environment = e.texture; viste(e.texture); viejo?.dispose();
+  function entorno(solo) {   // `solo`: nada más dejarlo hecho
+    pmrem ||= new THREE.PMREMGenerator(render); const v = U.uVolt.value.clone(), o = U.uOjoD.value.clone(), ap = U.uApaga.value; U.uVolt.value.set(0, 0, 0); U.uOjoD.value.set(0, 0, 0); U.uApaga.value = 0; const e = pmrem.fromScene(esE, 0, 1, 900, { size: 128 }); U.uVolt.value.copy(v); U.uOjoD.value.copy(o); U.uApaga.value = ap;
+    const viejo = ENV; ENV = e; if (!solo) { escena.environment = e.texture; viste(e.texture); } viejo?.dispose();
   }
   /* Los rivales de siempre y las manos nacieron con el reflejo de la ciudad de noche. */
   const suyos = new Map(); function viste(t) { const pon = m => { if (!m || !m.isMeshStandardMaterial || !m.envMap && !suyos.has(m)) return; if (!suyos.has(m)) suyos.set(m, m.envMap); m.envMap = t || suyos.get(m); }; for (const c of ctx.rivales || []) pon(c?.mat); cam.traverse(o => { for (const m of [].concat(o.material || [])) pon(m); }); for (const m of RI.materiales) m.envMap = t || m.envMap; if (!t) suyos.clear(); }
@@ -66,8 +66,10 @@ export function crea(ctx, zona) {
     ctx.M?.cortes?.reinicia?.(est); ctx.destellos?.limpia?.(); RI.voltea(est); fuerza = 0; plano = 1e9; espejo(est, 1);
   }
 
-  const yo = {
+  let fresco = false; const yo = {
     listo,
+    /* Lo pesado de la llegada, hecho desde antes: reflejos, sombra y la malla del primer tramo. */
+    async adelanta(paso) { L.hora(0); entorno(true); await paso(true); const m = puestos[0]; m.geometry = geo.get(de(T[zona.entrada])); m.position.set(0, 0, 0); m.visible = true; sombra(); fresco = true; },
     ve(si) {
       dentro = si; raiz.visible = si; RI.ve(si); EF.ve(si); SO.ve(si); const m = ctx.mundo, G = ctx.M?.puerta?.G;
       if (si) { cam.far = 1500; cam.updateProjectionMatrix(); Object.assign(m, { piso: () => plano, fuerza: () => cal === 'baja' ? 0 : fuerza, espejo: e => EF.espejo(e), destello }); if (G) raiz.add(G); km = -1; nueva = true; if (ENV) { escena.environment = ENV.texture; viste(ENV.texture); } }
@@ -82,7 +84,7 @@ export function crea(ctx, zona) {
     },
     cuadro(est, dt, a) {
       if (!dentro || !est.cor) return; if (nueva) { nueva = false; yo.reinicia(est); } const m = est.inf.metros - zona.desde; U.uT.value = (U.uT.value + dt) % 3600;
-      if (km < 0 || Math.abs(m - km) > 60) { const de = km < 0; km = m; L.hora(m); if (de || m - (antes.s ?? -1e9) > 180) { antes.s = m; sombra(); } if (de || m - (antes.e ?? -1e9) > 420) { antes.e = m; entorno(); } }
+      if (km < 0 || Math.abs(m - km) > 60) { const de = km < 0; km = m; L.hora(m); if (de || m - (antes.s ?? -1e9) > 180) { antes.s = m; sombra(); } if (de && fresco && m < 120) antes.e = m; else if (de || m - (antes.e ?? -1e9) > 420) { antes.e = m; entorno(); } fresco = false; }
       // la vista que rueda: al dar la vuelta la imagen queda como estaba y gira hasta enderezarse
       if (rueda > 0) { rueda = Math.max(0, rueda - dt / RUEDA); const q = rueda, s = q * q * (3 - 2 * q); cam.rotateZ(Math.PI * s * lado); const h = est.h * .5; cam.position.y += (h * 2 - 3.24) * -s; cam.updateMatrixWorld(true); }
       if (blanco > 0) blanco = Math.max(0, blanco - dt * 3.2); EF.vela(blanco * .85);
