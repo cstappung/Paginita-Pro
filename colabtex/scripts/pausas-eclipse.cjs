@@ -1,15 +1,16 @@
 // Con el sitio servido en local, ejecutar node scripts/pausas-eclipse.cjs http://localhost:8123
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
 const assert = require('node:assert/strict');
 const url = new URL('/juegos/club/eclipse/', process.argv[2] || 'http://127.0.0.1:8123');
 
 // Sólo en la página de prueba, avanzar de a un paso sin depender del tiempo
 // que tarda Chromium en enviar una pulsación o en abrir un diálogo.
-async function partida(browser, width, height, touch) {
+async function partida(browser, width, height, movil, tactil = movil) {
   const page = await browser.newPage({
     viewport: { width, height },
-    hasTouch: touch,
-    isMobile: touch,
+    hasTouch: tactil,
+    isMobile: movil,
+    userAgent: movil ? devices[width > height ? 'Pixel 5' : 'iPhone 13'].userAgent : undefined,
     reducedMotion: 'reduce',
   });
   page.setDefaultTimeout(90000);
@@ -20,12 +21,22 @@ async function partida(browser, width, height, touch) {
       `
       window.estado = () => ({ modo, x: j.x, y: j.y, t: j.t, rodar: j.rodar, apunte, rumbo });
       window.turno = () => { if (modo === 'juego') avanzar(); return estado(); };
+      window.probarMira = () => {
+        if (!j.t) turno();
+        j.enemigos = [{ ...j.enemigos[0], x:j.x - 80, y:j.y, v:0, hp:999 }];
+        j.ataque = 0;
+        turno();
+        return { apunte, turnos:j.turnos, angulo:j.anguloGolpe };
+      };
       window.nivel = () => { j.xp = j.meta; j.ultimaEleccion = -9999; return turno(); };
       window.cofre = () => { j.oro = 550; j.lugares = [{ tipo: 'cofre', x: j.x, y: j.y }]; return turno(); };
     `;
     await route.fulfill({ response: res, body });
   });
   await page.goto(url.href);
+  await page.waitForSelector('#jugar:enabled');
+  assert.equal(await page.isVisible('#autoapuntado'), movil);
+  assert.equal(await page.isChecked('#autoapuntado'), movil);
   await page.click('#jugar:enabled');
   await page.click('#saltar');
   return page;
@@ -96,18 +107,53 @@ async function palanca(page) {
   assert.equal(await page.evaluate(() => turno().rumbo), 0);
 }
 
+async function probarMira(page, movil) {
+  const inicial = await page.evaluate(() => probarMira());
+  const opcion = page.locator('#modal').getByRole('checkbox', { name: /Autoapuntado/ });
+  if (!movil) {
+    assert.equal(inicial.turnos, 0);
+    await page.click('#pausa');
+    assert.equal(await opcion.count(), 0);
+    await page.click('#modal .primario');
+    return;
+  }
+  assert.equal(inicial.angulo, Math.PI);
+  assert.equal(inicial.turnos, 1);
+  const { width, height } = page.viewportSize();
+  const tocar = () => page.touchscreen.tap(width * 0.72, height / 2);
+  await tocar();
+  assert.equal((await page.evaluate(() => probarMira())).angulo, 0);
+  assert.equal((await page.evaluate(() => probarMira())).angulo, Math.PI);
+  await page.tap('#pausa');
+  assert.ok(await opcion.isChecked());
+  await opcion.tap();
+  assert.equal(await page.isChecked('#autoapuntado'), false);
+  await page.tap('#modal .primario');
+  await tocar();
+  for (let i = 0; i < 2; i++)
+    assert.equal((await page.evaluate(() => probarMira())).angulo, 0);
+  await page.tap('#pausa');
+  await page.getByRole('button', { name: 'Salir sin guardar' }).tap();
+  assert.equal(await page.isChecked('#autoapuntado'), false);
+  await page.tap('#autoapuntado');
+  await page.tap('#jugar:enabled');
+  await page.tap('#saltar');
+}
+
 async function probar() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
   try {
-    for (const [w, h, movil] of [
+    for (const [w, h, movil, tactil] of [
       [1280, 720, false],
+      [1024, 768, false, true],
       [844, 390, true],
       [390, 844, true],
     ]) {
-      const page = await partida(browser, w, h, movil);
+      const page = await partida(browser, w, h, movil, tactil);
+      await probarMira(page, movil);
       await (movil ? palanca(page) : teclado(page));
       await page.close();
-      console.log('Pausas OK', w, h);
+      console.log('Puntería y pausas OK', w, h);
     }
   } finally {
     await browser.close();

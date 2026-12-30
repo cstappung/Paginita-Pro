@@ -1430,6 +1430,19 @@ dialog .carta.legendaria {
   border: 2px solid #72608b;
   background: #251838;
 }
+.lanzar:has(#opcionMira:not([hidden])) {
+  gap: 6px;
+  container-type: inline-size;
+}
+.lanzar:has(#opcionMira:not([hidden])) .rapido {
+  gap: 4px;
+  padding: 4px 6px;
+  font-size: clamp(10px, 3.4cqw, 12px);
+}
+@container (max-width: 300px) {
+  .lanzar .primario { font-size: 16px; padding-inline: 3px }
+  .lanzar .rapido input { margin: 0 }
+}
 .rapido input {
   width: 17px;
   height: 17px;

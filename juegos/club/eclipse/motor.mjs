@@ -1,4 +1,4 @@
-import { alcance, anguloMira, radioMira, enLinea } from './punteria.mjs';
+import { alcance, anguloMira, radioMira, enLinea, apuntar } from './punteria.mjs';
 import { jugarFortuna, elegirGiro } from './fortuna.mjs';
 import {
   calendario,
@@ -240,6 +240,32 @@ export function crear(h, m, semilla, u, version = 13) {
   };
 }
 export const orbita = (j, i) => punto(j, j.t * 0.145 + (i * 6.283) / emisores(j, 2), 43);
+function masCercano(j, p, omitidos, r = alcance) {
+  const lista = j.enemigos;
+  if (j.version >= 8 && lista.length > 500 && j.rejilla) return j.rejilla.primero(p, r, omitidos);
+  let blanco,
+    mejor = r * r;
+  for (const e of lista) {
+    if (e.hp <= 0) continue;
+    const d = distancia(p, e);
+    if (d < mejor && !omitidos?.has(e)) {
+      mejor = d;
+      blanco = e;
+    }
+  }
+  return blanco;
+}
+
+// La asistencia produce la misma entrada que un dedo. El motor y el
+// verificador reciben el ángulo y la distancia ya cuantizados.
+export function autoapuntar(j) {
+  const e = masCercano(j, j);
+  if (!e) return 0;
+  const x = e.x - j.x, y = e.y - j.y;
+  // Un rival en contacto puede estar dentro de la zona muerta de la mira manual.
+  return apuntar(x, y, true);
+}
+
 export function paso(j, entrada, apunte = 0) {
   if (j.fin) return;
   const { h, m, mod: b, azar, efectosDe: item, piezas } = j;
@@ -454,20 +480,7 @@ export function paso(j, entrada, apunte = 0) {
       (e) => e.hp > 0 && distancia(p, e) < (impacto ? Math.max(3, r + (e.radio ?? 7) - 7) ** 2 : r * r),
     );
   };
-  const primero = (p, omitidos, r = 230) => {
-    if (j.version >= 8 && lista.length > 500 && j.rejilla) return j.rejilla.primero(p, r, omitidos);
-    let blanco,
-      mejor = r * r;
-    for (const e of lista) {
-      if (e.hp <= 0) continue;
-      const d = distancia(p, e);
-      if (d < mejor && !omitidos?.has(e)) {
-        mejor = d;
-        blanco = e;
-      }
-    }
-    return blanco;
-  };
+  const primero = (p, omitidos, r) => masCercano(j, p, omitidos, r);
   const orden = (p) => cerca(p, 230).sort((a, b) => distancia(a, p) - distancia(b, p));
   const exceso = infinito
     ? 1 +

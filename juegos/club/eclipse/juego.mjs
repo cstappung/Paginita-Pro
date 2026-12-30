@@ -12,7 +12,7 @@ import { cargarRivales, uhd } from './fotogramas.mjs';
 import { calendario, cambioRonda, ronda, intervaloNivel } from './progresion.mjs';
 let registro;
 import { doblon } from './recompensas.mjs';
-import { evasiones } from './motor.mjs';
+import { autoapuntar, evasiones } from './motor.mjs';
 import { rareza, disponible } from './botin.mjs';
 import { camara, zoomCamara, ajustarLienzo, plano as planoDeDibujo } from "./resolucion.mjs";
 import { baldosa, extension, orientar, trazar, muestra, isla } from './mundo.mjs';
@@ -51,6 +51,13 @@ const mundo = $('#mundo'),
   modal = $('#modal'),
   boton = $('#activar');
 const tactil = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
+// Un portátil con pantalla táctil también tiene maxTouchPoints. iPadOS
+// puede identificarse como un Mac al solicitar la versión de escritorio.
+const movil =
+  tactil &&
+  (navigator.userAgentData?.mobile ||
+    /Android|Mobi|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 const pleno = $('#pleno');
 function reflejarPantalla() {
   const activa = Club.pleno();
@@ -157,9 +164,7 @@ function seleccionar(i) {
   emblemaSecundaria($('#rodar canvas'), i, color);
   $('#rodar').title = evasiones[i].join(' · ');
   $('#rodar').setAttribute('aria-label', evasiones[i].join(' · '));
-  $('#ayuda').textContent = tactil
-    ? 'Muévete con la palanca · Toca o arrastra para apuntar'
-    : 'WASD · Ratón para apuntar · Shift ' + evasiones[i][0] + ' · Espacio poder';
+  actualizarAyuda();
 
   const g = planoDeDibujo($('#figura canvas'), 256, 256);
   g.imageSmoothingEnabled = true;
@@ -276,6 +281,7 @@ function soltar() {
   teclas.clear();
   especial = 0;
   dedoMira = null;
+  if (miraAuto) objetivo = null;
   centrarPalanca();
 }
 function cuadro(titulo, texto, acciones) {
@@ -360,6 +366,27 @@ function reanudar() {
   resto %= 1000 / 30;
   if (document.hidden) pausa();
 }
+const casillaMira = $('#autoapuntado');
+let miraAuto = movil && leer('horda.autoapuntado', true);
+function actualizarAyuda() {
+  $('#ayuda').textContent = miraAuto
+    ? 'Usa la palanca · Toca o arrastra para apuntar'
+    : tactil
+      ? 'Muévete con la palanca · Toca o arrastra para apuntar'
+      : 'WASD · Ratón para apuntar · Shift ' + evasiones[h][0] + ' · Espacio poder';
+}
+function ajustarMira(valor) {
+  miraAuto = valor;
+  casillaMira.checked = valor;
+  if (dedoMira == null) objetivo = null;
+  guardar('horda.autoapuntado', valor);
+  actualizarAyuda();
+}
+if (movil) {
+  $('#opcionMira').hidden = false;
+  casillaMira.checked = miraAuto;
+  casillaMira.onchange = () => ajustarMira(casillaMira.checked);
+}
 let autonivel = leer('horda.autonivel', false);
 $('#rapido').checked = autonivel;
 function ajustarAuto(valor) {
@@ -414,16 +441,19 @@ function pausa() {
       ['Salir sin guardar', volver],
     ],
   );
-  const auto = document.createElement('label');
-  auto.className = 'autonivel';
-  const input = document.createElement('input');
-  input.type = 'checkbox';
-  input.checked = autonivel;
-  input.onchange = () => {
-    ajustarAuto(input.checked);
-  };
-  auto.append(input, 'Mejoras automáticas · Prioriza fusiones y armas');
-  modal.append(auto, ...mezcla);
+  function opcion(texto, valor, cambiar) {
+    const fila = document.createElement('label');
+    fila.className = 'autonivel';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = valor;
+    input.onchange = () => cambiar(input.checked);
+    fila.append(input, texto);
+    modal.append(fila);
+  }
+  if (movil) opcion('Autoapuntado · Rival más cercano', miraAuto, ajustarMira);
+  opcion('Mejoras automáticas · Prioriza fusiones y armas', autonivel, ajustarAuto);
+  modal.append(...mezcla);
 }
 $('#pausa').onclick = pausa;
 function ampliar() {
@@ -765,8 +795,13 @@ function avanzar() {
   if (objetivo) {
     const zoom = zoomCamara(j.t + 1, reducir.matches);
     apunte = apuntar(objetivo.x * vista.width * zoom, objetivo.y * vista.height * zoom) || apunte;
+  } else if (miraAuto) {
+    // Como en manual, el último rumbo se mantiene hasta adquirir otro blanco.
+    apunte = autoapuntar(j) || apunte;
   }
   entrada(dir | especial);
+  // Un toque breve también dirige un disparo aunque el arma esté recargando.
+  if (miraAuto && dedoMira == null && j.disparo === j.t) objetivo = null;
   orientar(j, dir, xPrevio, yPrevio);
   const recorrido = Math.hypot(j.x - xPrevio, j.y - yPrevio);
   j.caminando = !!dir && recorrido > 0.2;
@@ -1023,7 +1058,7 @@ function actualizar() {
                       ? 'Sigue los puntos para cruzar'
                       : j.t - j.ultimoPoder < 30
                         ? heroes[h][4]
-                        : !apunte && j.t < 210
+                        : !miraAuto && !apunte && j.t < 210
                           ? tactil ? 'Toca o arrastra para disparar' : 'Apunta con el ratón'
                           : j.t < 135 && !j.equipo.length
                             ? 'Acércate al cofre gratis'
@@ -1085,7 +1120,11 @@ hud.oncontextmenu = (e) => {
   if (!tactil && modo === 'juego') especial |= 64;
 };
 function seguir(e) {
-  objetivo = { x: e.clientX / innerWidth - 0.5, y: e.clientY / innerHeight - 0.5 };
+  objetivo = {
+    x: e.clientX / innerWidth - 0.5,
+    y: e.clientY / innerHeight - 0.5,
+    turno: objetivo?.turno ?? j.turnos,
+  };
 }
 function moverPalanca(e) {
   const x = e.clientX - stick.x, y = e.clientY - stick.y;
@@ -1114,6 +1153,7 @@ hud.onpointerdown = (e) => {
   if (dedoMira != null) return;
   hud.setPointerCapture(e.pointerId);
   dedoMira = e.pointerId;
+  objetivo = null;
   seguir(e);
 };
 // Sólo los dedos que ya controlaban al héroe pueden cambiar el rumbo o la
@@ -1123,13 +1163,15 @@ addEventListener('pointermove', (e) => {
   else if (e.pointerId === dedoMira) seguir(e);
 }, true);
 hud.onpointermove = (e) => {
-  if (modo === 'juego' && e.pointerType === 'mouse' && dedoMira == null && !e.target.closest('button'))
+  if (modo === 'juego' && !miraAuto && e.pointerType === 'mouse' && dedoMira == null && !e.target.closest('button'))
     seguir(e);
 };
 function liberar(e) {
   if (e.pointerId === stick?.id) centrarPalanca();
-  // Un toque fija la dirección. El siguiente puede empezar en cualquier lado.
-  if (e.pointerId === dedoMira) dedoMira = null;
+  if (e.pointerId === dedoMira) {
+    dedoMira = null;
+    if (miraAuto && (e.type !== 'pointerup' || j.turnos !== objetivo?.turno)) objetivo = null;
+  }
 }
 for (const evento of ['pointerup', 'pointercancel', 'lostpointercapture'])
   addEventListener(evento, liberar, true);
@@ -1137,7 +1179,7 @@ for (const evento of ['pointerup', 'pointercancel', 'lostpointercapture'])
 // primer dedo. Completar el toque secundario al soltar sobre el mismo botón.
 addEventListener('touchstart', (e) => {
   if (e.touches.length < 2 || (!stick && dedoMira == null)) return;
-  const boton = e.target.closest('#pausa, #radar, #modal button, #saltar');
+  const boton = e.target.closest('#pausa, #radar, #modal button, #modal .autonivel, #saltar');
   if (!boton || boton.disabled) return;
   const { identifier, clientX, clientY } = e.changedTouches[0];
   toqueMenu = { boton, identifier, clientX, clientY };
