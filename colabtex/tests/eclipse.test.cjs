@@ -2154,3 +2154,45 @@ test('La mira acompaña a la cámara al alejarse en vertical, horizontal y 4K', 
     }
   }
 });
+
+test('La mira automática usa el rival vivo más próximo incluso con contacto y hordas densas', async () => {
+  const { autoapuntar, crear } = await motor;
+  const { apuntar } = await import('../../juegos/club/eclipse/punteria.mjs');
+  const { Rejilla } = await import('../../juegos/club/eclipse/horda.mjs');
+  const j = crear(1, 0, 42, 'movil');
+  j.enemigos = [{ x: 1, y: 0, hp: 0 }, { x: 240, y: 0, hp: 1 }];
+  assert.equal(autoapuntar(j), 0);
+  j.enemigos.push({ x: 90, y: 0, hp: 1 }, { x: 0, y: -40, hp: 1 });
+  assert.equal(autoapuntar(j), apuntar(0, -40));
+  j.enemigos.at(-1).hp = 0;
+  assert.equal(autoapuntar(j), apuntar(90, 0));
+  j.enemigos.push({ x: -1, y: 0, hp: 1 });
+  assert.equal(autoapuntar(j), apuntar(-5, 0));
+  for (let i = 0; i < 600; i++) j.enemigos.push({ x: 25, y: i, hp: 1 });
+  j.rejilla = new Rejilla();
+  j.rejilla.iniciar(j.enemigos);
+  assert.equal(autoapuntar(j), apuntar(-5, 0));
+});
+
+test('El ranking reproduce una partida alternando la mira automática y el dedo', async () => {
+  const { autoapuntar, crear, paso, categoria } = await motor;
+  const { grabadora } = await import('../../juegos/club/eclipse/repeticion.mjs');
+  const { apuntar } = await import('../../juegos/club/eclipse/punteria.mjs');
+  const p = { h: 0, m: 0, u: 'movil', s: 32, v: 13 };
+  const j = crear(p.h, p.m, p.s, p.u, p.v);
+  const registro = grabadora();
+  let mira = 0, automaticos = 0;
+  while (!j.fin && j.t < 9000) {
+    const t = j.t;
+    const manual = t % 150 < 30;
+    mira = manual ? apuntar(0, 100) : autoapuntar(j) || mira;
+    paso(j, 0, mira);
+    const disparo = j.t !== t && j.disparo === j.t;
+    if (!manual && disparo) automaticos++;
+    registro.agregar(0, disparo ? mira : 0);
+  }
+  assert.ok(j.fin && automaticos && j.bajas);
+  p.a = registro.terminar();
+  const marca = { categoria: categoria(p.m), puntos: j.bajas, tiempo: Math.round((j.t * 1000) / 30) };
+  assert.equal(await mod.exports.verifica(marca, p), null);
+});
