@@ -1,4 +1,4 @@
-# La Corona (desde los 20.000 m, última zona de «Sin fin»)
+# La Corona (desde los 10.000 m, última zona de «Sin fin»)
 
 Contrato común: `../ZONAS.md`. Aquí solo lo propio.
 
@@ -49,7 +49,7 @@ Contrato común: `../ZONAS.md`. Aquí solo lo propio.
 - Los sombreadores piensan en derecho: `der()` deshace el giro. Una luz nueva usa
   `uSolD`, no la dirección del motor.
 - La hora cambia cada 2.500 m (noche, alba, amanecer, día, ocaso, aurora) y después
-  vuelve: por eso no se repite pasados los 30.000. De día se baja `uLejos`, el brillo
+  vuelve: por eso no se repite pasada la última zona. De día se baja `uLejos`, el brillo
   que separa a los rivales de la noche: si no, se borran contra el cielo claro.
 - `cortes.js` va con otra reserva, solo para Reflejo y Gemelo. No le pases la muerte de
   un Plomo o un Satélite: no tiene esos modelos y se cae.
@@ -58,5 +58,7 @@ Contrato común: `../ZONAS.md`. Aquí solo lo propio.
 ## Medir
 
 Robot con las tres armas: ~10,5 m/s e inmune no se cae. Sin inmune muere cada 60 a 80 s
-a los 20.000 m y cada 15 a 20 s a los 32.000 (en la ciudad, a los 3.000 m, cada 25 a 40 s).
+a los 20.000 m y cada 15 a 20 s a los 32.000, medido cuando las zonas eran cada
+5.000 m: hoy equivale a 10.000 y 16.000 (en la ciudad, a los 1.500, cada
+25 a 40 s).
 Tras tocar un tramo o una regla, correr el test: cruza los 23 tramos con cada arma.

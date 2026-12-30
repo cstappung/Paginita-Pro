@@ -184,6 +184,7 @@ export function crea(ctx) {
       else if (q === 'golpeado' || q === 'cruza') empuja('a', 2);
       else if (q === 'salto' || q === 'saltoMuro' || q === 'ventila') { empuja('y', -.5); empuja('a', -1.2); } else if (q === 'cae') { const g = Math.min(1, ev[1] / 13); empuja('y', -1.4 * g); empuja('a', -2.2 * g); empuja('c', .8 * g); }
       else if (q === 'muro') empuja('c', ev[1] * -2); else if (q === 'desliza') { empuja('y', .4); empuja('c', 1.2); } else if (q === 'trepa') { empuja('y', .9); empuja('a', 1.5); }
+      else if (q === 'zona') { T.reinicia?.(est); rec = -1; metido = true; abierta = false; }
       else if (q === 'muere') muerta = .001; else if (q === 'revive') { this.reinicia(est); sacaV = .8; }
     },
     cuadro(est, dt, al) {

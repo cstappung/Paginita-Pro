@@ -1,4 +1,4 @@
-/* FILO, zona 5.000–10.000 m, «Los Canales»: la ciudad baja, inundada.
+/* FILO, zona 2.500–5.000 m, «Los Canales»: la ciudad baja, inundada.
    Lo que se aprende es el GANCHO: en el aire, saltar otra vez mirando una argolla
    te cuelga de ella; te columpias y sales volando. Contrato: ZONAS.md. Notas:
    CANALES.md. Mismas prohibiciones que motor*.js.

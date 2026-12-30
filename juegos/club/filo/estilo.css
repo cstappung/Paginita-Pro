@@ -281,7 +281,19 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
 /* Dedo: el volumen medía 36 px y los datos del marcador 12 */
 @media(pointer:coarse){.fi-menu .vj-ctl button{min-width:44px;min-height:44px}.fi-menu .fi-pie .fi-t{min-height:44px}}
 
-/* «Sin fin»: la tarjeta al entrar a una zona. Tapa todo mientras se arma su ciudad. */
+/* «Sin fin»: el aviso al entrar a una zona, sin parar la carrera, y el resplandor de la compuerta al cruzarla. */
+.fi-nz{position:absolute;z-index:9;left:50%;top:max(52px,calc(env(safe-area-inset-top) + 34px));transform:translate(-50%,-10px);width:max-content;max-width:min(92%,760px);text-align:center;color:var(--fi-texto,#f1ecf5);pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;text-shadow:0 0 12px #05060a,0 1px 4px #05060a}
+.fi-nz.va{opacity:1;transform:translate(-50%,0)}.fi-nz p{margin:0}
+.fi-l-m{font-size:clamp(15px,1.6vw,19px);font-weight:700;font-variant-numeric:tabular-nums}.fi-l-n{font-size:clamp(28px,4.6vw,62px);line-height:1.02;font-weight:900;font-stretch:120%;color:var(--z)}
+.fi-l-p{font-size:clamp(17px,1.8vw,22px);line-height:1.3;font-weight:700;text-wrap:balance}.fi-nz:not(.nombre) :is(.fi-l-m,.fi-l-n){display:none}
+.fi-nz:not(.nombre) .fi-l-p{padding:8px 18px;background:rgba(var(--fi-tinta,5,6,10),.62);border-top:2px solid var(--z)}.fi-l-p.entra{animation:fi-zona .3s ease-out}
+@media (orientation:landscape) and (max-height:500px){.fi-nz{left:61%;top:max(14px,env(safe-area-inset-top));max-width:50%}.fi-l-p{font-size:16px}}
+@media (orientation:portrait) and (max-width:700px){.fi-nz{top:calc(max(18px,env(safe-area-inset-top)) + 205px)}}
+.fi-nz.va.nombre~.fi-hud :is(.fi-toma,.fi-anota){visibility:hidden}
+.fi-cruce{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--z) 55%,#fff) 0,var(--z) 45%,color-mix(in srgb,var(--z) 45%,#05060a) 100%)}
+.fi-cruce.va{animation:fi-cruce .55s ease-out}@keyframes fi-cruce{from{opacity:.85}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fi-cruce.va{animation-name:fi-cruce-suave}@keyframes fi-cruce-suave{from{opacity:.45}to{opacity:0}}.fi-l-p.entra{animation:none}}
+/* La tarjeta que tapa todo: solo si se llega antes de que la zona esté armada. */
 .fi-zona{position:absolute;inset:0;z-index:19;display:grid;place-items:center;background:#05060a;color:var(--fi-texto,#f1ecf5);text-align:center;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right));overflow:auto}
 .fi-zona[hidden]{display:none}.fi-zona>div{max-width:620px;animation:fi-zona .5s ease-out}.fi-zona p{margin:0}
 .fi-zona h2{margin:.05em 0 .15em;font-size:clamp(38px,8vw,84px);line-height:1;font-weight:900;font-stretch:120%;color:var(--z);text-wrap:balance}

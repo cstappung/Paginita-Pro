@@ -70,7 +70,7 @@ async function pon(id) {
   if (M) for (const m of lista()) if (m !== oido) m.suelta?.();
   const escena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(74, 1, .045, 900); cam.rotation.order = 'YXZ'; escena.add(cam);
   M = null; ctx = null; est = null;
-  const c = { THREE, punteria, escena, camara: cam, render, lienzo, caja, motor, nivel: trazado.id, trazado, ajustes, calidad, tactil: TACTIL, url, accion, estado: () => estado, est: () => est,
+  const c = { THREE, punteria, escena, camara: cam, render, lienzo, caja, motor, nivel: trazado.id, trazado, ajustes, calidad, tactil: TACTIL, repite: REPITE, url, accion, estado: () => estado, est: () => est,
     carga: (parte, texto) => { if (turno === carga) menus.carga(parte, texto); } };
   const m = { control: control.crea(c), camara: camara.crea(c), mundo: mundo.crea(c) };
   c.mira = m.control.mira; c.mundo = m.mundo; c.sonido = oido; // enemigos y espada pueden usar los materiales del mundo
@@ -82,10 +82,11 @@ async function pon(id) {
   await Promise.all(lista().map(q => q.listo)); if (turno !== carga) return;
   corre = carrera.crea({ nivel: trazado.id, trazado, opciones: {}, tranquilo: ajustes.tranquilo });
   for (const q of lista()) { q.nivel?.(trazado); q.calidad?.(calidad); }
-  if (m.zonas) await m.zonas.pon(zonaDe(ensayo)); if (turno !== carga) return;
+  if (m.zonas) { await m.zonas.pon(zonaDe(ensayo)); if (ensayo) await m.zonas.cerca(ensayo); } if (turno !== carga) return;
   tamano(); reinicia();
   /* Se pinta una vez con todo a la vista: es lo que obliga a la tarjeta a
      compilar y a subir las texturas ahora. */
+  M.camara.cuadro?.(est, .016, 0);      // primero la cámara en su lugar: cada uno se pone delante de ella
   for (const q of lista()) q.calienta?.(true);
   cuadroDe(.016, 0); for (const q of lista()) q.calienta?.(false);
   portada();
@@ -107,12 +108,18 @@ function juega() { cambia('juega'); completa(true); menus.esconde(); M.marcador.
 /* Al volver de la pausa el motor espera un segundo: ya se puede mirar, pero el
    reloj de la carrera (y el de su prueba) sigue detenido. */
 function sigue() { juega(); corre.pausa(true); vuelta = 1; M.marcador.vuelve?.(true); }
-/* Cruzó la compuerta: el motor ya está en la zona nueva; se espera a que esté
-   su ciudad y se haya leído la tarjeta. Ese rato no cuenta para nadie. */
-async function cruza() {
+/* Cruzó la compuerta: el motor ya está en la zona nueva y corriendo. Lo normal es
+   que su ciudad ya esté armada y se cambie aquí mismo, sin parar. */
+const NUEVAS = () => [M.mundo, M.enemigos, M.cortes, M.puerta, M.salida];     // lo que guarda lugares de la zona que quedó atrás
+function cruza() {
+  if (!M.zonas.lista(est.inf.zona)) return espera2();
+  M.zonas.pasa(est); for (const m of NUEVAS()) m.reinicia?.(est);
+}
+/* Todavía no está (una bajada muy lenta): se tapa y se espera. Ese rato no cuenta para nadie. */
+async function espera2() {
   const e = est, turno = carga; cruce = true; corre.pausa(true);
   await M.zonas.cruza(e, () => {
-    if (e !== est || turno !== carga) return; for (const m of [M.camara, M.mundo, M.enemigos, M.cortes, M.puerta, M.espada]) m.reinicia?.(est);
+    if (e !== est || turno !== carga) return; for (const m of NUEVAS()) m.reinicia?.(est);
     M.zonas.calienta(true); cuadroDe(.016, 1); M.zonas.calienta(false);
   });
   if (e !== est || turno !== carga || estado !== 'juega') return; cruce = false; acc = 0; vuelta = .7; if (document.hidden) accion('pausa');
@@ -212,7 +219,7 @@ if (REPITE) window.__repite = async p => {
         acc -= DT; entrada = L.paso();
         if (L.error) throw new Error(L.error);
         motor.paso(est, entrada);
-        for (const ev of est.ev) { for (const m of lista()) m.evento?.(ev, est); if (ev[0] === 'zona') M.zonas.pon(est.inf.zona), M.mundo.reinicia(est); if (suena) oido.evento(ev, est); }
+        for (const ev of est.ev) { for (const m of lista()) m.evento?.(ev, est); if (ev[0] === 'zona') cruza(); if (suena) oido.evento(ev, est); }
       }
       if (n >= p.n || est.fin) acc = DT;
     },

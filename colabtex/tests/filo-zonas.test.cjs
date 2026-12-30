@@ -1,5 +1,5 @@
 'use strict';
-/* FILO, «Sin fin»: el cambio de zona cada 5.000 m, la dureza hasta los 30.000 y
+/* FILO, «Sin fin»: el cambio de zona cada 2.500 m, la dureza hasta los 15.000 y
    la partida de prueba (contrato: juegos/club/filo/ZONAS.md). Usa una zona de
    mentira; la de cada una va en filo-zona-<id>.test.cjs. */
 const { test } = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
@@ -14,7 +14,7 @@ const corre = (e, seg, para) => { const r = R.crea(e.trazado), ev = []; for (let
 
 test('las zonas publicadas están bien escritas y en su lugar', () => {
   assert.equal(ZONAS.length, 5); assert.equal(ZONAS[0].id, 'sinfin');
-  ZONAS.forEach((z, i) => { if (!z) return; assert.equal(z.desde, i * 5000); assert.ok(z.tramos.length >= 7 && z.nombre, z.id);
+  ZONAS.forEach((z, i) => { if (!z) return; assert.equal(z.desde, i * 2500); assert.ok(z.tramos.length >= 7 && z.nombre, z.id);
     for (const t of z.tramos) for (const s of t.sitios) for (const c of s.t) { const tipo = { v: 'vigia', e: 'escudo', m: 'mastin', r: 'ronin', ...z.letras }[c]; assert.ok(tipo, `${z.id}/${t.id}: letra ${c}`); }
     if (i) for (const [tipo] of z.cuerpos || []) assert.ok(z.reglas.rivales[tipo]?.hace, `${z.id}: ${tipo} no sabe qué hacer`); });
   for (const f of fs.readdirSync(path.join(J, 'zonas'))) if (/\.motor\.js$/.test(f)) assert.doesNotMatch(fs.readFileSync(path.join(J, 'zonas', f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ''), /Math\.(?!min|max|floor|ceil|abs|sqrt|round|sign|trunc)\w+|Date\b|performance\b|\*\*/, f + ': cuentas que no dan lo mismo en todos los equipos');
@@ -22,7 +22,7 @@ test('las zonas publicadas están bien escritas y en su lugar', () => {
 test('al llegar a 5.000 m se cruza la compuerta: zona nueva desde cero, una vida y el poder listo', () => {
   const F = falsa(), e = M.crea(con(F.z), { semilla: 3, inmune: true, desde: 4600 }); assert.equal(e.inf.zona, 0); assert.equal(e.inf.metros, 4600);
   let antes = 0; const ev = corre(e, 200, q => { if (q.inf.zona) return true; antes = q.inf.metros; assert.ok(q.inf.puestos.filter(p => p.ultimo).length < 2); return false; });
-  assert.equal(e.inf.zona, 1); assert.ok(antes > 4950 && antes <= 5001, 'la compuerta queda a los 5.000: ' + antes); assert.equal(e.inf.metros, 5000);
+  assert.equal(e.inf.zona, 1); assert.ok(antes > 4997 && antes < 5080, 'la compuerta queda apenas pasados los 5.000: ' + antes); assert.ok(e.inf.metros >= antes && e.inf.metros < antes + .3, 'los metros no saltan');
   assert.ok(e.z > -3 && e.z <= 0 && e.poder === 1); assert.equal(e.inf.vidas, 4); assert.ok(ev.some(q => q[0] === 'zona' && q[2] === 'falsa'));
   assert.ok(e.trazado.tramos === F.z.tramos && F.pasos.includes('inicia') && F.pasos.includes('entra') && F.pasos.filter(q => q === 'pone').length >= 3);
   corre(e, 25); assert.ok(e.inf.metros > 5100 && F.reglas.n > 1000 && F.pasos.includes('quita')); assert.ok(e.malos.some(m => m.tipo === 'zancudo' && m.visto));
@@ -34,17 +34,29 @@ test('un rival de zona puede parar un golpe y sale a su manera', () => {
 });
 test('las cuatro zonas de verdad se cruzan una tras otra, y la prueba de la carrera da lo mismo', async () => {
   for (let i = 1; i < ZONAS.length; i++) {      // al juntarlas, salir de una zona botaba el juego: `sale` borraba lo que `quita` todavía usa
-    const o = { semilla: 21, inmune: true, desde: i * 5000 - 200 }, e = M.crea(SF, o), r = R.crea(e.trazado), g = REP.graba(REP.MAX_SINFIN);
-    for (let k = 0; k < 120 * 200 && e.inf.metros < i * 5000 + 200; k++) { M.paso(e, g.paso(r.lee(e))); if (e.ev.some(q => ['tramo', 'revive', 'zona'].includes(q[0]))) r.ubica(e); }
-    assert.equal(e.inf.zona, i, ZONAS[i].id); assert.ok(e.inf.metros >= i * 5000 + 200, `${ZONAS[i].id}: ${e.inf.metros}`);
+    const o = { semilla: 21, inmune: true, desde: i * 2500 - 200 }, e = M.crea(SF, o), r = R.crea(e.trazado), g = REP.graba(REP.MAX_SINFIN);
+    for (let k = 0; k < 120 * 200 && e.inf.metros < i * 2500 + 200; k++) { M.paso(e, g.paso(r.lee(e))); if (e.ev.some(q => ['tramo', 'revive', 'zona'].includes(q[0]))) r.ubica(e); }
+    assert.equal(e.inf.zona, i, ZONAS[i].id); assert.ok(e.inf.metros >= i * 2500 + 200, `${ZONAS[i].id}: ${e.inf.metros}`);
     const f = await REP.rehaceSuave(M, SF, o, g.texto(), g.n); assert.ok(!f.error); assert.equal(f.est.inf.metros, e.inf.metros); assert.equal(f.est.x, e.x);
   }
 });
 test('una zona que falta no corta la carrera, y la última no termina', () => {
   const e = M.crea(con(falsa().z), { semilla: 5, inmune: true, desde: 9900 }); assert.equal(e.inf.zona, 1); corre(e, 40); assert.ok(e.inf.metros > 10100); assert.equal(e.inf.zona, 1);
 });
-test('la dureza sube hasta los 30.000 m y ahí queda', () => {
-  const T = con(falsa().z), d = m => M.crea(T, { semilla: 2, desde: m }).inf.dura; assert.ok(d(6000) < d(15000) && d(15000) < d(29000)); assert.equal(d(30000), 1); assert.equal(d(45000), 1); assert.equal(I.tope30, 30000);
+test('la dureza sube hasta los 15.000 m y ahí queda', () => {
+  const T = con(falsa().z), d = m => M.crea(T, { semilla: 2, desde: m }).inf.dura; assert.ok(d(3000) < d(7500) && d(7500) < d(14500)); assert.equal(d(15000), 1); assert.equal(d(45000), 1); assert.equal(I.topeDura, 15000);
+});
+test('cruzar una compuerta no frena a nadie: sigue con su velocidad, su mirada y su altura', () => {
+  for (let i = 1; i < ZONAS.length; i++) for (const semilla of [21, 7]) {
+    const e = M.crea(SF, { semilla, inmune: true, desde: i * 2500 - 200 }), r = R.crea(e.trazado); let a = null, paso = -1;
+    for (let k = 0; k < 120 * 200 && paso < 0; k++) { const s = M.infinito.salida(e); a = { vx: e.vx, vz: e.vz, x: e.x - s.x, y: e.y - s.y, dash: e.dash, desl: e.desl }; const en = r.lee(e); M.paso(e, en); if (e.ev.some(q => q[0] === 'zona')) { paso = k; assert.equal(e.giro, M.limpia(en).giro); } if (e.ev.some(q => ['tramo', 'revive', 'zona'].includes(q[0]))) r.ubica(e); }
+    assert.ok(paso > 0, ZONAS[i].id); assert.ok(-a.vz > 6, 'venía corriendo'); assert.ok(Math.abs(e.vz - a.vz) < 2 && Math.abs(e.vx - a.vx) < 2, `${ZONAS[i].id}: ${a.vz} → ${e.vz}`);
+    assert.ok(Math.abs(e.x - Math.max(-3.6, Math.min(3.6, a.x))) < .4 && e.y >= 0 && Math.abs(e.y - Math.max(0, a.y)) < .3); assert.equal(e.desl, a.desl);
+    for (let k = 0; k < 60; k++) { M.paso(e, r.lee(e)); assert.ok(!e.ev.some(q => q[0] === 'muere')); } assert.ok(-e.vz > 6 && e.inf.metros > i * 2500 + 5 && e.inf.metros < i * 2500 + 160, 'sigue corriendo: ' + e.vz);
+  }
+});
+test('al otro lado de cada compuerta hay piso a todo lo ancho por donde se puede llegar', () => {
+  for (const z of ZONAS.slice(1)) { const t = z.tramos[z.entrada]; assert.ok(t.cajas.some(c => c[0] <= -4.2 && c[3] >= 4.2 && Math.abs(c[4]) < .01 && c[5] >= 0 && c[2] < -12), z.id); assert.ok(!t.cajas.some(c => c[3] > -4.2 && c[0] < 4.2 && c[4] > .05 && c[1] < 2.5 && c[5] > -4), z.id + ': algo tapa la entrada'); }
 });
 test('el largo de la prueba alcanza para 30.000 m, y una práctica no vale', async () => {
   assert.ok(REP.MAX_SINFIN / 120 * 6 > 30000, 'a 6 m/s');

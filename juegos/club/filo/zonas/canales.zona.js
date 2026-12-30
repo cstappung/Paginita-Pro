@@ -1,4 +1,4 @@
-/* FILO, zona 5.000–10.000 m: Los Canales, la ciudad baja inundada. Reglas de los
+/* FILO, zona 2.500–5.000 m: Los Canales, la ciudad baja inundada. Reglas de los
    tramos en ../niveles/tramos.js; lo propio, en canales.motor.js y CANALES.md.
    Todo está a la altura 0 y el agua a AGUA: el espejo es un solo plano.
    Los vacíos de más de 13 m solo se pasan con el gancho o por las barcas.

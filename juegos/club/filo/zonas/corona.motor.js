@@ -1,4 +1,4 @@
-/* Motor de FILO: La Corona, la zona de «Sin fin» desde los 20.000 m. Puro y
+/* Motor de FILO: La Corona, la zona de «Sin fin» desde los 10.000 m. Puro y
    repetible, con las mismas prohibiciones que motor.js.
 
    La mecánica: DARSE VUELTA. Saltar estando en el aire cambia hacia dónde se

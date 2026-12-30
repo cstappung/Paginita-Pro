@@ -1,7 +1,7 @@
-# FILO «Sin fin»: Los Canales (5.000 a 10.000 m)
+# FILO «Sin fin»: Los Canales (2.500 a 5.000 m)
 
 La ciudad baja, inundada. Lo que se aprende es el **gancho**. Contrato común:
-`ZONAS.md`. Pedido de Pía (29 dic 2026): desde los 5.000 m, mapa, mecánicas y
+`ZONAS.md`. Pedido de Pía (29 dic 2026): desde los 5.000 m (hoy 2.500), mapa, mecánicas y
 enemigos distintos, no «uno más».
 
 | Qué | Dónde |
@@ -40,5 +40,5 @@ enemigos distintos, no «uno más».
   dorado, ahora. Las argollas son celestes y se ponen doradas a tiro.
 - Las barcas se dibujan con su modelo liviano desde 11 m: con cuatro cerca, el
   cuadro pasaba los 450 mil triángulos.
-- Medir: 10 partidas simuladas por arma desde 5.000 m avanzan entre 300 y 2.500 m
+- Medir: 10 partidas simuladas por arma desde el comienzo de la zona avanzan entre 300 y 2.500 m
   más, sin que ninguna muerte pase de un tercio. Si «apagon» sube, algo dejó de cruzarse.

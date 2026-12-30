@@ -13,7 +13,7 @@ function patio(letra, { farol = [], tablero, arma = 'katana', semilla = 5 } = {}
   for (let i = 0; i < 7; i++) E.tramo('patio' + i, 'Patio', 90, [0, 0], 0, p => {
     p.techo(-12, 0, 12, -90, 0); if (!i) { p.sitio(0, 0, -30, letra, { solo: true }); for (const f of farol) p.dato('farol', { y: 0, r: 4, fila: false, ...f }); if (tablero) p.dato('tablero', { x: 11.8, y: 1.35, z: tablero }); }
     p.va(0, 0, -3); p.va(0, 0, -86); });
-  const z = { ...E.zona({ ...Z, id: 'patio', desde: undefined, salen: { s: 0, b: 0, f: 0 } }), desde: 15000, entrada: 0 }, e = M.crea({ ...SF, zonas: [SF.zonas[0], null, null, z] }, { semilla, desde: 15000, arma });
+  const z = { ...E.zona({ ...Z, id: 'patio', desde: undefined, salen: { s: 0, b: 0, f: 0 } }), desde: 7500, entrada: 0 }, e = M.crea({ ...SF, zonas: [SF.zonas[0], null, null, z] }, { semilla, desde: 7500, arma });
   const m = e.malos.find(q => q.vivo && q.tipo === Z.letras[letra]); assert.ok(m, 'hay un ' + Z.letras[letra]); e.inf.vidas = 99; return { e, m, i: e.malos.indexOf(m) };
 }
 const en = (e, x, z, giro = 0) => { e.x = x; e.z = z; e.y = 0; e.vx = e.vz = e.vy = 0; e.giro = giro; };
@@ -24,8 +24,8 @@ const hay = (ev, n) => ev.some(q => q[0] === n);
 for (const arma of ARMAS) test(`se cruzan los diez tramos con ${arma}`, () => {
   assert.equal(Z.tramos.length, 10);
   Z.tramos.forEach((t, k) => {
-    const T = { ...SF, zonas: SF.zonas.map(z => z && z.id === 'apagon' ? { ...z, entrada: k } : z) }, e = M.crea(T, { semilla: 40 + k, desde: 15000, arma }), r = R.crea(e.trazado); e.inf.vidas = 99;
-    let i = 0; for (; i < 120 * 60 && !e.fin && e.inf.metros < 15000 + t.L + 3; i++) M.paso(e, r.lee(e)); assert.ok(e.inf.metros >= 15000 + t.L + 3, `${t.id} con ${arma}: quedó en ${Math.round(e.inf.metros - 15000)} de ${t.L} m`);
+    const T = { ...SF, zonas: SF.zonas.map(z => z && z.id === 'apagon' ? { ...z, entrada: k } : z) }, e = M.crea(T, { semilla: 40 + k, desde: 7500, arma }), r = R.crea(e.trazado); e.inf.vidas = 99;
+    let i = 0; for (; i < 120 * 60 && !e.fin && e.inf.metros < 7500 + t.L + 3; i++) M.paso(e, r.lee(e)); assert.ok(e.inf.metros >= 7500 + t.L + 3, `${t.id} con ${arma}: quedó en ${Math.round(e.inf.metros - 7500)} de ${t.L} m`);
   });
 });
 
@@ -60,7 +60,7 @@ test('el tablero prende la cuadra y encandila a las sombras de ese tramo', () =>
   const ev = corre(e, 40, k => ({ tajo: k === 2 })); assert.ok(hay(ev, 'tablero')); assert.ok(Z.reglas.farol(e, 0, 0, -30)); assert.ok(m.abierto > 0 || !m.vivo);
 });
 test('la misma semilla da la misma carrera', () => {
-  const va = () => { const e = M.crea(SF, { semilla: 9, desde: 15000, arma: 'katana' }), r = R.crea(e.trazado); for (let i = 0; i < 3000 && !e.fin; i++) M.paso(e, r.lee(e)); return JSON.stringify([e.x, e.y, e.z, e.inf.metros, e.inf.vidas, e.pen, e.malos.map(m => [m.x, m.z, m.estado])]); }; assert.equal(va(), va());
+  const va = () => { const e = M.crea(SF, { semilla: 9, desde: 7500, arma: 'katana' }), r = R.crea(e.trazado); for (let i = 0; i < 3000 && !e.fin; i++) M.paso(e, r.lee(e)); return JSON.stringify([e.x, e.y, e.z, e.inf.metros, e.inf.vidas, e.pen, e.malos.map(m => [m.x, m.z, m.estado])]); }; assert.equal(va(), va());
 });
 test('siempre hay un paso oscuro y uno alumbrado, y todo tramo con tablero tiene qué prender', () => {
   for (const t of Z.tramos) { const d = t.datos || {}; assert.ok((d.farol || []).some(f => !f.fila), t.id + ' tiene un farol prendido'); if (d.tablero) assert.ok(d.farol.some(f => f.fila), t.id); else assert.ok(!d.farol.some(f => f.fila), t.id); }

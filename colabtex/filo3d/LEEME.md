@@ -48,7 +48,7 @@ El nivel se pasa a JSON con:
   de calcularlo.
 - Peso: un nivel completo (tex + niveles) tiene que caber en 8 MB. Las normales
   van en calidad 40; más arriba no se nota y pesa el doble.
-- `canales` (zona 5.000–10.000 m) usa `canales.py`: casas inundadas, muelles, mercado
+- `canales` (zona 2.500–5.000 m) usa `canales.py`: casas inundadas, muelles, mercado
   y grúas; su nivel sale de `zonas/canales.zona.js` por `node -p "JSON.stringify(…)"`.
   El agua no se hornea (la dibuja `src/filo/zonas/canales-agua.js` a `agua: −3,4`).
   Sus rivales, la barca y el aparejo: `combate/canales.py <nombre> [rapido]`.

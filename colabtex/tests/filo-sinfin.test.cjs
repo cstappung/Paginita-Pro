@@ -75,7 +75,7 @@ test('tres vidas: caer cuesta una, se vuelve al tramo y al acabarse termina', ()
 });
 test('una vida cuesta: brasas de tramos limpios, cada vez más, con tope, y caer las apaga', () => {
   let previo = null; const pide = [];
-  for (const s of [1, 2, 3, 4, 5]) juega(s, { mira: e => { const g = e.inf; assert.ok(g.vidas <= I.tope && g.brasas < g.pide || g.vidas === I.tope, 'brasas de más'); if (previo && previo.g === g && g.vidas > previo.v) pide.push([previo.p, g.pide]); if (hay(e.ev, 'muere').length) assert.equal(g.brasas, 0); previo = { g, v: g.vidas, p: g.pide }; } });
+  for (const s of [1, 2, 3, 4, 5]) juega(s, { mira: e => { const g = e.inf; assert.ok(g.vidas <= I.tope && g.brasas < g.pide || g.vidas === I.tope, 'brasas de más'); if (previo && previo.g === g && g.vidas > previo.v && !hay(e.ev, 'zona').length) pide.push([previo.p, g.pide]); if (hay(e.ev, 'muere').length) assert.equal(g.brasas, 0); previo = { g, v: g.vidas, p: g.pide }; } });
   assert.ok(pide.length, 'nadie recuperó una vida'); for (const [a, b] of pide) assert.equal(b, Math.min(I.brasasTope, a + 1));
 });
 test('el arma cambia cada tres tramos, nunca a la misma, y se sabe desde antes', () => {

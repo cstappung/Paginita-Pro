@@ -6,10 +6,10 @@ const J = path.join(__dirname, '../../juegos/club/filo');
 const M = require(path.join(J, 'motor.js')), R = require(path.join(J, 'robot.js')), SF = require(path.join(J, 'niveles/sinfin.trazado.js')), Z = require(path.join(J, 'zonas/fundicion.zona.js')), G = require(path.join(J, 'zonas/fundicion.motor.js')), E = require(path.join(J, 'zonas/escribe.js'));
 const { F } = G, T4 = F.COMPAS;
 /* La zona con un solo tipo de tramo, para mirar una cosa a la vez. */
-const con = z => ({ ...SF, zonas: SF.zonas.map((q, i) => i === 2 ? { ...z, desde: 10000 } : q) });
+const con = z => ({ ...SF, zonas: SF.zonas.map((q, i) => i === 2 ? { ...z, desde: 5000 } : q) });
 const solo = haz => { const e = E(); for (let i = 0; i < 7; i++) e.tramo('llano' + i, 'Llano', 80, [0, 0], 0, p => { p.techo(-8, 0, 8, -80, 0); p.fondo(-7); const c = (tipo, caja, mas) => p.dato('compas', { tipo, caja, ...mas }); p.prensa = z => c('prensa', [-3, 0, z - 1.3, 3, 3.4, z + 1.3], { en: 2, sube: 3.6 }); p.soplo = z => c('soplo', [-3, 0, z - 3, 3, 2.6, z + 3], { en: 2 }); haz(p, i); p.va(0, 0, -3); p.va(0, 0, -40); p.va(0, 0, -76); }); return con(e.zona({ ...Z, reglas: G })); };
 /* El reloj parte con la primera tecla. */
-const crea = (T, op = {}) => { const e = M.crea(T, { semilla: 3, desde: 10000, inmune: true, arma: 'katana', ...op }); M.paso(e, { az: 1 }); return e; };
+const crea = (T, op = {}) => { const e = M.crea(T, { semilla: 3, desde: 5000, inmune: true, arma: 'katana', ...op }); M.paso(e, { az: 1 }); return e; };
 /* Pasos quietos hasta que el compás llegue al tiempo u (o venga `si`). */
 const hasta = (e, u, max = 1200, ent = {}) => { for (let i = 0; i < max; i++) { M.paso(e, ent); const q = e.compas; if (q.antes < u && q.u >= u) return i; } assert.fail('no llegó al tiempo ' + u); };
 const junto = (e, tipo) => { const i = e.malos.findIndex(m => m.vivo && m.tipo === tipo); assert.ok(i >= 0, tipo); for (const [k, m] of e.malos.entries()) if (k !== i) m.vivo = false; return [i, e.malos[i]]; };

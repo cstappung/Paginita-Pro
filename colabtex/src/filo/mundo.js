@@ -16,36 +16,55 @@ const GRUPOS = ['pbr', 'fino', 'calco', 'luz', 'cuarto'];
 const LEJOS = { baja: 130, media: 190, alta: 260 }, LLUEVE = { baja: 700, media: 1800, alta: 3000 }, MAXLL = 3000;
 const VIAS = { baja: 4, media: 6, alta: 7 }; // tramos de vía que se repiten hacia adelante
 const MENUDO = { baja: 3, media: 3, alta: 4 }; // en cuántos va lo menudo (durmientes, marcos, cañerías): más allá de 140 m mide menos de un punto
+const POCA = navigator.deviceMemory <= 4;   // con poca memoria se suelta también la primera: empezar de nuevo desde lejos vuelve a armarla
 const PIEL = { baja: 384, media: 768, alta: 768 };
 
 /* Un mundo por zona de «Sin fin» (los demás niveles tienen uno solo). Todos
    comparten los materiales (`U`), las texturas comunes y este envoltorio: los
    otros módulos se quedan con `ctx.mundo` y no notan el cambio.
-     trae(id)   baja en segundo plano lo de esa ciudad, sin armarla
-     pon(id)    la arma si falta y la deja a la vista (promesa); la anterior se
-                esconde; al armar otra se suelta la que no sea la primera.
-                `null` = ninguna. */
+     prepara(id)  la baja y la arma escondida, de a pedazos de pocos milisegundos
+                  por cuadro: se hace mientras se corre por la anterior. Antes
+                  suelta la que no sea la primera ni la que está a la vista
+     pon(id)      la deja a la vista y esconde la otra. Si ya estaba armada, pasa
+                  todo en el momento; si no, la arma de una vez (promesa).
+                  `null` = ninguna. */
 export function crea(ctx) {
-  const comun = { tex: new Map() }, bajado = new Map(), armado = new Map(); let m = null, puesto; // m: el mundo de verdad, o las cajas grises si no tiene malla
+  const comun = { tex: new Map() }, bajado = new Map(), armado = new Map(), armando = new Map(); let m = null, puesto, prisa = 0; // m: el mundo de verdad, o las cajas grises si no tiene malla
   const NADA = { luces: [], destello() {}, espejo() {}, piso: () => 0, fuerza: () => 0, lluvia: null, torres: null };
   const yo = { ...NADA, entorno: null, U: MAT.crea(),
     cuadro(e, dt, a) { m?.cuadro?.(e, dt, a); }, calidad(c) { m?.calidad?.(c); }, evento(ev, e) { m?.evento?.(ev, e); }, reinicia(e) { m?.reinicia?.(e); }, ajusta(q) { m?.ajusta?.(q); },
-    suelta() { for (const w of armado.values()) w.fuera(); armado.clear(); for (const t of comun.tex.values()) t.then(x => x.dispose()); comun.jun?.suelta(); comun.jr?.suelta(); for (const s of comun.suelta || []) s.dispose(); },
+    suelta() { for (const w of armado.values()) w.fuera(); armado.clear(); for (const t of comun.tex.values()) t.then(x => x.dispose()); comun.jun?.suelta(); comun.jr?.suelta(); comun.pm?.dispose(); for (const s of comun.suelta || []) s.dispose(); },
     trae(id) { if (!bajado.has(id)) bajado.set(id, baja(ctx, id, comun).catch(e => { bajado.delete(id); throw e; })); return bajado.get(id); },
+    apura(n) { prisa += n; }, ritmo: () => ritmo(true, () => prisa),
     get puesto() { return puesto; }, hay: id => id === null || armado.has(id),
+    prepara(id) { return yo.hay(id) ? Promise.resolve() : armando.get(id) || monta(id, true); },
     async pon(id) {
       if (id === puesto) return;
-      if (id !== null && !armado.has(id)) {
-        const D = await yo.trae(id), suelta = [], G = new THREE.Group(), da = { U: yo.U }; bajado.delete(id); ctx.escena.add(G);
-        for (const [k, w] of armado) if (k === ctx.nivel) w.G.visible = false; else { w.fuera(); armado.delete(k); }   // además de la primera, una a la vez
-        const w = D ? await arma(ctx, D, da, suelta, comun, G) : ctx.trazado.tramos ? gris.viva(ctx, G) : gris.crea(ctx); delete da.U;
-        armado.set(id, { w, da, G, fuera() { w.suelta?.(); G.removeFromParent(); for (const s of suelta) s.dispose(); } });
-      }
+      if (!yo.hay(id)) { prisa++; try { await (armando.get(id) || monta(id, false)); } finally { prisa--; } }
       puesto = id; Object.assign(yo, NADA, id !== null && armado.get(id).da); m = id === null ? null : armado.get(id).w;
       for (const [k, w] of armado) w.G.visible = k === id; armado.get(id)?.w.alPoner?.(); m?.calidad?.(ctx.calidad);
     } };
+  function monta(id, fondo) {
+    const p = (async () => {
+      const D = await yo.trae(id), suelta = [], G = new THREE.Group(), da = { U: yo.U }; bajado.delete(id); G.visible = !fondo; ctx.escena.add(G);
+      if (!ctx.repite) for (const [k, w] of armado) if (k !== ctx.nivel && !(fondo && k === puesto) || fondo && k !== puesto && POCA && ctx.calidad !== 'baja') { w.fuera(); armado.delete(k); } else if (!fondo) w.G.visible = false;   // tres a la vez solo mientras se arma la que viene
+      const fuera = w => { w?.suelta?.(); G.removeFromParent(); for (const s of suelta) s.dispose(); };
+      try { const w = D ? await arma(ctx, D, da, suelta, comun, G, ritmo(fondo, () => prisa)) : ctx.trazado.tramos ? gris.viva(ctx, G) : gris.crea(ctx); delete da.U; armado.set(id, { w, da, G, fuera: () => fuera(w) }); }
+      catch (e) { fuera(); throw e; }
+    })().finally(() => armando.delete(id)); armando.set(id, p); return p;
+  }
   yo.listo = yo.pon(ctx.nivel);
   return yo;
+}
+
+/* Reparte un trabajo largo entre cuadros: `await paso()` sigue de largo hasta
+   gastar su tanda y ahí espera el cuadro siguiente; `await paso(true)` espera
+   siempre (lo que viene es un solo golpe para la tarjeta). Sin `fondo`, o si
+   `apura()`, no espera nunca. */
+const TANDA = 3;   // ms
+export function ritmo(fondo, apura = () => 0) {
+  let t = performance.now();
+  return fondo ? async ya => { if (apura() || !ya && performance.now() - t < TANDA) return; await new Promise(y => requestAnimationFrame(() => setTimeout(y, 0))); t = performance.now(); } : () => {};
 }
 
 /* Todo lo que se baja de una ciudad. Las texturas de `tex/` son de todas; una
@@ -71,16 +90,31 @@ async function baja(ctx, id, comun) {
   return { J, bin, pano, cuartos, letrero, calco, colores, relieves, ruido, luzs, dirs, filas, suya };
 }
 
-async function arma(ctx, D0, yo, suelta, comun, escena) {
-  const { camara, render } = ctx, real = ctx.escena, { J, pano, cuartos, letrero, calco, luzs, dirs } = D0, bin = unzlibSync(D0.bin), U = yo.U, MUDA = J.rangos ? mudanza(J.aparte, J.sectores.length) : null; if (MUDA) J.corona = [0, -640]; // «Sin fin»
-  const NAVE = J.nave; let cal = ctx.calidad; suelta.push(...D0.suya);
+/* Descomprimir en otro hilo; donde no se pueda, aquí mismo. */
+const abre = async b => { try { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); } catch (_) { return unzlibSync(b); } };
+/* Sube una imagen grande de a franjas: entera son 16 MB y se nota en un cuadro. */
+const FRANJA = 256, FR = new THREE.Box2(), FD = new THREE.Vector2();
+async function sube(render, t, paso) {
+  const { width: w, height: h } = t.image, d = new THREE.FramebufferTexture(w, h); d.colorSpace = t.colorSpace; d.wrapS = t.wrapS; d.wrapT = t.wrapT; d.minFilter = t.minFilter; d.magFilter = t.magFilter; d.anisotropy = t.anisotropy; d.generateMipmaps = false; d.flipY = false;
+  render.initTexture(d); for (let y = 0; y < h; y += FRANJA) { await paso(true); FR.min.set(0, y); FR.max.set(w, Math.min(h, y + FRANJA)); render.copyTextureToTexture(t, d, FR, FD.set(0, y)); } t.image.close?.(); t.dispose(); return d;
+}
+
+async function arma(ctx, D0, yo, suelta, comun, escena, paso) {
+  const { camara, render } = ctx, real = ctx.escena, { J, pano, cuartos, letrero, calco } = D0, bin = await abre(D0.bin), U = yo.U, fondo = !escena.visible, MUDA = J.rangos ? mudanza(J.aparte, J.sectores.length) : null; if (MUDA) J.corona = [0, -640]; // «Sin fin»
+  const NAVE = J.nave; let cal = ctx.calidad, { luzs, dirs, filas } = D0; suelta.push(...D0.suya);
+  if (fondo) { const todas = async L => { const r = []; for (const t of L) { const d = await sube(render, t, paso); suelta.push(d); r.push(d); } return r; }; luzs = await todas(luzs); dirs = await todas(dirs); if (filas) filas = await todas(filas); for (const t of [pano, cuartos, letrero, calco]) { await paso(true); render.initTexture(t); } }
   if (!comun.jun) {
     comun.jun = MAT.junta(render, D0.colores, D0.relieves, PIEL[cal]); comun.jr = MAT.junta(render, [D0.ruido], [D0.ruido], 512); comun.suelta = [];
     comun.ruido = await capaSuelta(render, comun.jr.relieve, comun.suelta); for (const t of [...D0.colores, ...D0.relieves, D0.ruido]) t.dispose(); comun.pieles = [[], [], null];
   }
-  const alPoner = () => { U.tPiel.value = comun.jun.piel; U.tRel.value = comun.jun.relieve; U.tCuartos.value = cuartos; U.tLetrero.value = letrero; U.tCalco.value = calco; U.tRuido.value = comun.ruido; real.environment = yo.entorno; U.uApaga.value = 0; U.uNoche.value = J.faroles ? 1 : 0; U.uSeco.value = NAVE ? 1 : 0; U.uAire.value.set(...(NAVE || [0, 0, 0]), NAVE ? 1 : 0); }; // `nave` en el .json: [r, g, b] del aire. Una zona bajo techo: ni cielo, ni lluvia, ni ciudad alrededor
-  alPoner();
-  real.fog = null; camara.far = 2400; camara.updateProjectionMatrix();
+  const alPoner = () => { U.tPiel.value = comun.jun.piel; U.tRel.value = comun.jun.relieve; U.tCuartos.value = cuartos; U.tLetrero.value = letrero; U.tCalco.value = calco; U.tRuido.value = comun.ruido; real.environment = yo.entorno || null; U.uApaga.value = 0; U.uNoche.value = J.faroles ? 1 : 0; U.uSeco.value = NAVE ? 1 : 0; U.uAire.value.set(...(NAVE || [0, 0, 0]), NAVE ? 1 : 0); }; // `nave` en el .json: [r, g, b] del aire. Una zona bajo techo: ni cielo, ni lluvia, ni ciudad alrededor
+  /* Hace `f` con los valores de esta ciudad y devuelve los de la que está a la vista. */
+  const SUYO = ['tPiel', 'tRel', 'tCuartos', 'tLetrero', 'tCalco', 'tRuido', 'uApaga', 'uNoche', 'uSeco', 'uAire', 'uPlano', 'tRef', 'uRef', 'uDesC', 'uLk'], CERO = Array.from({ length: 5 }, () => new THREE.Vector3());
+  const prestado = f => {
+    const v = SUYO.map(k => k === 'uAire' ? U[k].value.clone() : U[k].value), en = real.environment, ve = escena.visible, rt = render.getRenderTarget(); alPoner(); U.tRef.value = null; U.uRef.value = 0; U.uDesC.value = CERO; U.uLk.value = CERO; escena.visible = true;
+    try { return f(); } finally { SUYO.forEach((k, i) => { U[k].value = v[i]; }); real.environment = en; escena.visible = ve; render.setRenderTarget(rt); }
+  };
+  if (!fondo) { alPoner(); real.fog = null; camara.far = 2400; camara.updateProjectionMatrix(); }
 
   // ---------- cielo y brillos generales ----------
   const NEGRO = new THREE.WebGLCubeRenderTarget(4, { type: THREE.HalfFloatType }); suelta.push(NEGRO);
@@ -88,15 +122,15 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
     fragmentShader: `uniform sampler2D t;uniform float uR,uG,uK;varying vec3 d;${MAT.NIEBLA}void main(){vec3 n=normalize(d);if(uAire.a>0.){gl_FragColor=vec4(colorNiebla(n),1.);return;}vec2 u=vec2(fract((atan(n.x,-n.z)-uG)/6.2831853+.5),asin(n.y)/3.14159265+.5);vec3 c=textureLod(t,u,0.).rgb;c=min(c*c*c*8.,vec3(1.3));if(uNoche>.5)c=mix(vec3(.034,.052,.100),vec3(.010,.016,.040),clamp(n.y,0.,1.))+vec3(.10,.15,.28)*pow(max(dot(n,vec3(-.30,.40,-.86)),0.),9.)*.7;float nube=smoothstep(-.05,.35,n.y);if(uApaga<0.){float e=uApaga-cameraPosition.z;c*=mix(1.,.07,smoothstep(-.25,.45,n.z)*smoothstep(75.,25.,e))*mix(.5,1.,smoothstep(3.,26.,e));}gl_FragColor=vec4(c*uK*(1.+uR*nube*5.)+vec3(.10,.11,.16)*uR*nube*(.3+c.b*3.),1.);}` }));
   CIELO.renderOrder = -10; CIELO.frustumCulled = false; escena.add(CIELO); suelta.push(CIELO.geometry, CIELO.material);
   const mips = { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter };
-  function cubo(p, lado, solo) { const rt = new THREE.WebGLCubeRenderTarget(lado, mips), cc = new THREE.CubeCamera(.05, 2300, rt); suelta.push(rt); cc.position.copy(p); real.add(cc); const otros = real.children.filter(q => q !== escena && q !== cc && q.visible && !q.isCamera); for (const q of otros) q.visible = false; cc.update(render, real); real.remove(cc); for (const q of otros) q.visible = true; return rt; }
-  const cieloC = cubo(new THREE.Vector3(0, 4, 0), 128);
-  { const P = new THREE.PMREMGenerator(render), e = P.fromCubemap(cieloC.texture); P.dispose(); suelta.push(e); real.environment = yo.entorno = e.texture; }
+  function cubo(p, lado, solo) { const rt = new THREE.WebGLCubeRenderTarget(lado, mips), cc = new THREE.CubeCamera(.05, 2300, rt); suelta.push(rt); cc.position.copy(p); real.add(cc); const otros = real.children.filter(q => q !== escena && q !== cc && q.visible); for (const q of otros) q.visible = false; prestado(() => cc.update(render, real)); real.remove(cc); for (const q of otros) q.visible = true; return rt; }
+  await paso(true); const cieloC = cubo(new THREE.Vector3(0, 4, 0), 128); await paso(true);
+  { const e = (comun.pm ||= new THREE.PMREMGenerator(render)).fromCubemap(cieloC.texture); suelta.push(e); yo.entorno = e.texture; if (!fondo) real.environment = e.texture; } await paso(true);
 
-  const { filas } = D0; if (filas) yo.fila = (k, v) => { const q = SEC[k]?.uS.uFila; if (q) q.value = v; }; // La Penumbra: enciende los faroles del tablero de una cuadra
+  if (filas) yo.fila = (k, v) => { const q = SEC[k]?.uS.uFila; if (q) q.value = v; }; // La Penumbra: enciende los faroles del tablero de una cuadra
 
   // ---------- sectores ----------
-  const SEC = J.sectores.map((s, k) => sector(s, k, bin));
-  function sector(s, k, D) {
+  const SEC = []; for (let k = 0; k < J.sectores.length; k++) SEC.push(await sector(J.sectores[k], k, bin));
+  async function sector(s, k, D) {
     const [b0] = s.b; let o = b0; const col = (n, c) => { const lo = D.subarray(o, o += n * c), hi = D.subarray(o, o += n * c), a = new Int16Array(n * c); for (let i = 0; i < a.length; i++) a[i] = lo[i] | hi[i] << 8; return a; };
     /* las cuatro esquinas desde la primera y sus diferencias; con el prefijo suma */
     const esquinas = (n, c, pone) => { const a = col(n, c * 4), ac = new Int32Array(c); for (let q = 0; q < n; q++) for (let j = 0; j < c; j++) { ac[j] = (ac[j] + a[j * n + q]) & 0xffff; const p = ac[j], u = a[(c + j) * n + q], v = a[(2 * c + j) * n + q], r = a[(3 * c + j) * n + q]; pone(q, j, p, p + u, p + u + v + r, p + v); } };
@@ -106,13 +140,14 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
       const P = new Float32Array(n * 12), N = new Int8Array(n * 16), Tn = new Int8Array(n * 16), UV = new Int16Array(n * 8), LU = new Uint16Array(n * 8), C = new Uint8Array(n * 16), I = new Uint32Array(n * 6);
       esquinas(n, 3, (q, j, ...v) => { for (let i = 0; i < 4; i++) P[(q * 4 + i) * 3 + j] = s.o[j] + (v[i] & 0xffff) * s.e; });
       // las texturas repiten: se guardan con signo y el sombreador multiplica
-      esquinas(n, 2, (q, j, ...v) => { for (let i = 0; i < 4; i++) UV[(q * 4 + i) * 2 + j] = v[i]; });
+      await paso(); esquinas(n, 2, (q, j, ...v) => { for (let i = 0; i < 4; i++) UV[(q * 4 + i) * 2 + j] = v[i]; });
       const nn = new Int8Array(D.buffer, D.byteOffset + o, n * 6); o += n * 6; for (let q = 0; q < n; q++) for (let j = 0; j < 3; j++) { const a = nn[j * n + q], b = (a + nn[(3 + j) * n + q]) << 24 >> 24; N[q * 16 + j] = N[q * 16 + 12 + j] = a; N[q * 16 + 4 + j] = N[q * 16 + 8 + j] = b; }
-      if (g === 'pbr' || g === 'fino' || g === 'calco') esquinas(n, 2, (q, j, ...v) => { for (let i = 0; i < 4; i++) LU[(q * 4 + i) * 2 + j] = v[i]; });
+      await paso(); if (g === 'pbr' || g === 'fino' || g === 'calco') esquinas(n, 2, (q, j, ...v) => { for (let i = 0; i < 4; i++) LU[(q * 4 + i) * 2 + j] = v[i]; });
       if (g === 'luz') for (let q = 0; q < n; q++) LU.fill(Math.abs(Math.sin(q * 12.9898 + k * 7.3) * 43758.5453) % 1 * 65535, q * 8, q * 8 + 8);
       const t = D.subarray(o, o += n * 3), ca = D.subarray(o, o += n); for (let q = 0; q < n; q++) for (let i = 0; i < 4; i++) { const w = (q * 4 + i) * 4; C[w] = t[q]; C[w + 1] = t[n + q]; C[w + 2] = t[2 * n + q]; C[w + 3] = ca[q]; }
       // tangente: hacia donde crece u
-      for (let q = 0; q < n; q++) {
+      await paso(); for (let q = 0; q < n; q++) {
+        if (q % 1024 === 1023) await paso();
         const w = q * 12, d = q * 8, du1 = UV[d + 2] - UV[d], dv1 = UV[d + 3] - UV[d + 1], du2 = UV[d + 6] - UV[d], dv2 = UV[d + 7] - UV[d + 1], det = du1 * dv2 - du2 * dv1 || 1, x = [0, 0, 0];
         for (let j = 0; j < 3; j++) x[j] = ((P[w + 3 + j] - P[w + j]) * dv2 - (P[w + 9 + j] - P[w + j]) * dv1) / det; const l = Math.hypot(...x) || 1;
         for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) Tn[(q * 4 + i) * 4 + j] = x[j] / l * 127;
@@ -131,6 +166,9 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
     }
     const c = new THREE.Box3(new THREE.Vector3(...s.caja[0]), new THREE.Vector3(...s.caja[1])); return { G, uS, c, k, via: s.via };
   }
+
+  // la noche de La Penumbra usa otro programa que las demás: que la tarjeta lo compile aparte
+  if (fondo) { const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); suelta.push(rt); await prestado(() => { render.setRenderTarget(rt); return render.compileAsync(escena, camara, real); }); await paso(true); }
 
   // ---------- torres de alrededor y La Corona ----------
   const TO = J.torres.slice(); { const [x, z] = J.corona, y = NAVE ? -5000 : 20; for (const [up, h, w, s] of [[y + 60, 400, 84, .7], [y + 170, 120, 60, .75], [y + 290, 130, 36, .8]]) TO.push([x, up, z, w, h, w, s, 1.95]); }
@@ -191,19 +229,19 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
   const lado = cal === 'baja' ? 64 : 128, quieta = [LL, SAL, VAP]; for (const q of quieta) q.visible = false;
   for (const s of SEC) { // con el resto apagado: solo vecinos
     const R = J.ruta.filter(p => s.c.containsPoint(new THREE.Vector3(p[0], p[1] + 1, p[2]))), p = s.via ? [J.tren.vias[0], -1, -40] : R[R.length >> 1] || J.ruta[0]; visible(SEC, false); visible(SEC.filter(o => o.via || Math.abs(o.k - s.k) < 2), true);
-    s.cubo = cubo(new THREE.Vector3(p[0], p[1] + 2.1, p[2]), lado);
+    await paso(true); s.cubo = cubo(new THREE.Vector3(p[0], p[1] + 2.1, p[2]), lado);
   }
   for (const s of SEC) s.uS.tCubo.value = s.cubo.texture; visible(SEC, true); for (const q of quieta) q.visible = !J.faroles || q === VAP; // en La Penumbra no llueve
 
   // ---------- vida cuadro a cuadro ----------
   yo.luces = J.luces; const caj = ctx.trazado.cajas, tv = new THREE.Vector3(), vis = { x: 0, y: 0, z: 0 };
   // a cada luz de letrero, su dibujo: el cuadro de la malla que está en el mismo lugar
-  for (const s of SEC) if (s.G.luz) { const P = s.G.luz.geometry.attributes.position.array, UV = s.G.luz.geometry.attributes.uv.array; for (let q = 0; q < P.length / 12; q++) { const w = q * 12, d = q * 8, x = (P[w] + P[w + 6]) / 2, y = (P[w + 1] + P[w + 7]) / 2, z = (P[w + 2] + P[w + 8]) / 2, a = Math.abs((P[w + 1] - P[w + 7])) * Math.hypot(P[w] - P[w + 6], P[w + 2] - P[w + 8]); if (a < .5) continue;
+  for (const s of SEC) if (s.G.luz) { const P = s.G.luz.geometry.attributes.position.array, UV = s.G.luz.geometry.attributes.uv.array; for (let q = 0; q < P.length / 12; q++) { if (q % 64 === 63) await paso(); const w = q * 12, d = q * 8, x = (P[w] + P[w + 6]) / 2, y = (P[w + 1] + P[w + 7]) / 2, z = (P[w + 2] + P[w + 8]) / 2, a = Math.abs((P[w + 1] - P[w + 7])) * Math.hypot(P[w] - P[w + 6], P[w + 2] - P[w + 8]); if (a < .5) continue;
     for (const l of J.luces) { const e = Math.hypot(l.p[0] - x, l.p[1] - y, l.p[2] - z); if (e < 1.1 && e < (l.e ?? 9)) { l.e = e; l.k = [UV[d] / 16384, UV[d + 1] / 16384, UV[d + 4] / 16384, UV[d + 5] / 16384]; } } } }
   const LET = J.luces.filter(l => l.k && Math.abs(l.n[1]) < .5);
-  let pisos = caj.filter(b => b[3] - b[0] > 3 && b[5] - b[2] > 3), D = 0, planoV = J.ruta[0][1], fuerza = 1, relT = 9, relN = 0, tranquilo = !!ctx.ajustes?.tranquilo, turno = 0; U.uPlano.value = planoV;
+  let pisos = caj.filter(b => b[3] - b[0] > 3 && b[5] - b[2] > 3), D = 0, planoV = J.ruta[0][1], fuerza = 1, relT = 9, relN = 0, tranquilo = !!ctx.ajustes?.tranquilo, turno = 0;
   const bajoPie = (x, y, z) => { let m = -1e9; for (const b of caj) if (x > b[0] && x < b[3] && z > b[2] && z < b[5] && b[4] < y + .6 && b[4] > m) m = b[4]; return m; };
-  if (MUDA) { MUDA.lista(J.luces, l => l.p); MUDA.lista(palomas, q => q); MUDA.lista(FAN, q => q.position); for (const s of SEC) MUDA.sector(s); }
+  if (MUDA) { MUDA.lista(J.luces, l => l.p); MUDA.lista(palomas, q => q); MUDA.lista(FAN, q => q.position); for (const s of SEC) { await paso(); MUDA.sector(s); } }
   const acomoda = e => { MUDA.acomoda(e.inf.puestos); pisos = caj.filter(b => b[3] - b[0] > 3 && b[5] - b[2] > 3); };
   /* La Corona no se alcanza nunca: siempre a la misma distancia, al fondo. */
   const horizonte = c => { const x = c.x * .9, z = c.z - 640, a = yo.torres.array, n = J.torres.length; CORONA.position.set(x, 270, z); for (let i = n; i < n + 3; i++) { a[i * 4] = x; a[i * 4 + 2] = z; } yo.torres.needsUpdate = true; };
@@ -241,10 +279,15 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
     reinicia(e) { if (MUDA && e?.inf) acomoda(e); if (PAL) { const B = PAL.geometry.attributes.b; for (let i = 3; i < B.array.length; i += 4) B.array[i] = -99; B.needsUpdate = true; } },
     ajusta(a) { tranquilo = !!a.tranquilo; },
     calidad(c) { cal = c; U.uCal.value = { baja: 0, media: 1, alta: 2 }[c]; LL.geometry.setDrawRange(0, NAVE ? 0 : LLUEVE[c] * 2); },
-    alPoner,
+    alPoner() { alPoner(); U.uPlano.value = planoV; },
     suelta() { if (real.environment === yo.entorno) real.environment = null; },
   };
-  W.calidad(cal); return W;
+  W.calidad(ctx.calidad); if (!fondo) return W;
+  /* Lo único que se sabe de antes es por dónde se entra: se deja puesto ese tramo
+     (los demás se acomodan al cruzar) y se dibuja una vez, chico, para que la
+     tarjeta ya lo tenga todo. */
+  const Z = ctx.trazado.zonas?.find(z => z.id === J.id); if (MUDA && Z) { await paso(true); MUDA.acomoda([{ k: Z.entrada || 0, x: 0, y: 0, z: 0 }]); await paso(true); cubo(new THREE.Vector3(0, 1.7, -2), 16); }
+  return W;
 }
 
 /* pasa la capa única de un arreglo a una textura común (para el ruido) */

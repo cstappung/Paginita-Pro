@@ -251,6 +251,7 @@ export function crea(ctx) {
   const dice = (x, mal) => { racha.textContent = x; racha.classList.toggle("mal", !!mal); racha.classList.toggle("voz", x[0] !== "×"); racha.classList.add("va"); lanza(racha); };
   function evento(ev, est) {
     const q = ev[0]; inf?.evento(ev, est); lec?.evento(ev, est);
+    if (q === "zona") { dada = null; return; }
     if (q === "arma") { if (cual) cual.textContent = ARMA[ev[1]].poder; dada = null; for (const k in TAPA) TAPA[k].veces = 0; return; }
     if (q === "martillazo") { mira.classList.add("da"); lanza(mira); return; }
     if (q === "corta") {

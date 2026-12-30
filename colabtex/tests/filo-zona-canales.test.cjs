@@ -5,8 +5,8 @@ const { test } = require('node:test'), assert = require('node:assert/strict'), p
 const J = path.join(__dirname, '../../juegos/club/filo');
 const M = require(path.join(J, 'motor.js')), R = require(path.join(J, 'robot.js')), SF = require(path.join(J, 'niveles/sinfin.trazado.js')), Z = require(path.join(J, 'zonas/canales.zona.js')), { G, AGUA } = Z.reglas;
 const ARMAS = ['katana', 'martillo', 'pistola'];
-const con = (mas = {}, reglas = {}) => ({ ...SF, zonas: [SF.zonas[0], { ...Z, desde: 5000, ...mas, reglas: { ...Z.reglas, ...reglas } }] });
-const nueva = (T, o) => M.crea(T, { semilla: 7, desde: 5000, arma: 'katana', ...o });
+const con = (mas = {}, reglas = {}) => ({ ...SF, zonas: [SF.zonas[0], { ...Z, desde: 2500, ...mas, reglas: { ...Z.reglas, ...reglas } }] });
+const nueva = (T, o) => M.crea(T, { semilla: 7, desde: 2500, arma: 'katana', ...o });
 const corre = (e, seg, para, lee) => { const r = R.crea(e.trazado), ev = []; for (let i = 0; i < seg * 120 && !e.fin && !(para && para(e, ev)); i++) { M.paso(e, lee ? lee(e, i, r) : r.lee(e)); for (const q of e.ev) ev.push(q.slice()); if (e.ev.some(q => ['tramo', 'revive', 'zona'].includes(q[0]))) r.ubica(e); } return ev; };
 const hay = (ev, k) => ev.filter(q => q[0] === k), sola = { quiere: () => 0 };
 
@@ -63,5 +63,5 @@ test('la raya: su onda mata en el piso y no en el aire; después queda volcada',
 });
 test('la misma semilla da la misma carrera, y el robot sobrevive un buen rato', () => {
   const T = con(), a = nueva(T, { arma: undefined }), b = nueva(T, { arma: undefined }); corre(a, 25); corre(b, 25); assert.equal(a.x, b.x); assert.equal(a.inf.metros, b.inf.metros);
-  let m = 0; for (const s of [1, 2, 3]) { const e = nueva(T, { semilla: s, arma: undefined }); corre(e, 40); m += e.inf.metros - 5000; } assert.ok(m > 700, 'metros: ' + m);
+  let m = 0; for (const s of [1, 2, 3]) { const e = nueva(T, { semilla: s, arma: undefined }); corre(e, 40); m += e.inf.metros - 2500; } assert.ok(m > 700, 'metros: ' + m);
 });

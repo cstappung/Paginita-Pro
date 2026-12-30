@@ -1,6 +1,7 @@
 /* FILO, «Sin fin»: la compuerta donde termina una zona. Un marco de acero con
    una cortina de luz que no deja ver detrás (al otro lado no hay nada: la zona
-   que sigue se arma al cruzarla) y un letrero con su nombre y sus metros. */
+   que sigue parte en otro lugar) y un letrero con su nombre y sus metros. Al
+   cruzarla queda a la espalda, en la entrada de la zona nueva. */
 import * as THREE from 'three';
 
 export function crea(ctx) {
@@ -32,10 +33,11 @@ export function crea(ctx) {
   let tibio = false;
   return {
     cuadro(est, dt) {
-      if (tibio) return; const g = est.inf, T = est.trazado, p = g && g.puestos.find(q => q.ultimo), Z = p && T.zonas[g.zona + 1]; G.visible = !!Z; if (!Z) return;
-      if (cual !== g.zona + 1) escribe(Z), cual = g.zona + 1; const t = T.tramos[p.k]; G.position.set(p.x + t.sale[0], p.y + t.sale[1], p.z - t.L + 1.5); U.uT.value = (U.uT.value + dt) % 600; U.uCe.value = Math.max(0, 1 - (est.z - G.position.z) / 26);
+      if (tibio) return; const g = est.inf, T = est.trazado, p = g && g.puestos.find(q => q.ultimo), Z = p && T.zonas[g.zona + 1], de = !Z && g && g.zona ? g.puestos.find(q => !q.zn) : null; G.visible = !!Z || !!de; if (!G.visible) return; U.uT.value = (U.uT.value + dt) % 600;
+      if (de) { if (cual !== g.zona) escribe(T.zonas[g.zona]), cual = g.zona; G.position.set(de.x, de.y, de.z + .4); G.rotation.y = Math.PI; U.uCe.value = Math.max(0, 1 - (G.position.z - est.z) / 14); return; }
+      if (cual !== g.zona + 1) escribe(Z), cual = g.zona + 1; const t = T.tramos[p.k]; G.rotation.y = 0; G.position.set(p.x + t.sale[0], p.y + t.sale[1], p.z - t.L + 1.5); U.uCe.value = Math.max(0, 1 - (est.z - G.position.z) / 26);
     },
-    calienta(si) { tibio = si; G.visible = si; if (si) { const c = ctx.camara; G.position.set(c.position.x, c.position.y - 2, c.position.z - 20); } },
+    calienta(si) { tibio = si; G.visible = si; if (si) { G.rotation.y = 0; const c = ctx.camara; G.position.set(c.position.x, c.position.y - 2, c.position.z - 20); } },
     suelta() { escena.remove(G); for (const c of cosas) c.dispose(); },
   };
 }

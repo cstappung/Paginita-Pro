@@ -1,4 +1,4 @@
-/* FILO, zona 5.000–10.000 m: Los Canales en pantalla (contrato: juegos/club/filo/ZONAS.md;
+/* FILO, zona 2.500–5.000 m: Los Canales en pantalla (contrato: juegos/club/filo/ZONAS.md;
    notas: CANALES.md). Aquí se juntan el agua (canales-agua.js), los rivales
    (canales-cuerpos.js) y lo que brilla o salpica (canales-efectos.js); lo propio de
    este archivo son las argollas, las barcas, el arpón y la cuerda en la mano. */

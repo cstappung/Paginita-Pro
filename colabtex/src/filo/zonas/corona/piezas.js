@@ -58,11 +58,12 @@ function taller() {
 
 const CANTO = (cara, luz) => [[-.07, 0], [0, -.07, cara], [0, -.20, MARMOL], [.05, -.22, ORO], [.06, -.27, ORO], [.03, -.31, ORO], [0, -.32, ORO], [0, -.52, MARMOL], [-.05, -.53, BRONCE], [-.05, -.62, luz], [0, -.63, BRONCE], [0, -.94, MARMOL], [-.10, -1.05, MARMOL], [-.10, -1.10, MARMOL], [-.42, -1.34, MARMOL], [-.38, -1.38, ORO], [-.38, -1.45, ORO], [-.48, -1.50, ORO], [-.95, -1.95, MARMOL], [-.92, -2.05, ORO], [-1.0, -2.14, ORO], [-1.9, -2.7, MARMOL]];
 
-/* La malla de un tramo, en sus propias coordenadas. */
-export function arma(t) {
+/* La malla de un tramo, en sus propias coordenadas. `paso` reparte el trabajo
+   entre cuadros (mundo.js, `ritmo`): se arma mientras se corre la zona anterior. */
+export async function arma(t, paso) {
   const T = taller(), C = t.cajas;
   for (const c of C) {
-    const [x0, y0, z0, x1, y1, z1, { papel }] = c, X = (x0 + x1) / 2, Z = (z0 + z1) / 2;
+    await paso(); const [x0, y0, z0, x1, y1, z1, { papel }] = c, X = (x0 + x1) / 2, Z = (z0 + z1) / 2;
     if (papel === 'losa' || papel === 'cielo') {
       const s = papel === 'losa' ? 1 : -1, y = s > 0 ? y1 : y0, cara = s > 0 ? MARMOL : LAPIS, B = .07, P = CANTO(cara, s > 0 ? TIRA : FRIA);
       T.cara(x0 + B, z0 + B, x1 - B, z1 - B, y, s, cara); T.moldura(x0, z0, x1, z1, y, P, s);
@@ -94,7 +95,7 @@ export function arma(t) {
   // sombra de los rincones, por vértice
   const n = T.P.length / 3, ao = new Float32Array(n), ya = new Map(), B = C.map(c => c.slice(0, 6));
   for (let i = 0; i < n; i++) {
-    const x = T.P[i * 3], y = T.P[i * 3 + 1], z = T.P[i * 3 + 2], a = T.N[i * 3], b = T.N[i * 3 + 1], c = T.N[i * 3 + 2], k = `${Math.round(x * 20)},${Math.round(y * 20)},${Math.round(z * 20)},${Math.round(a * 3)},${Math.round(b * 3)},${Math.round(c * 3)}`; let v = ya.get(k);
+    if (!(i & 127)) await paso(); const x = T.P[i * 3], y = T.P[i * 3 + 1], z = T.P[i * 3 + 2], a = T.N[i * 3], b = T.N[i * 3 + 1], c = T.N[i * 3 + 2], k = `${Math.round(x * 20)},${Math.round(y * 20)},${Math.round(z * 20)},${Math.round(a * 3)},${Math.round(b * 3)},${Math.round(c * 3)}`; let v = ya.get(k);
     if (v === undefined) {
       const o = [x + a * .06, y + b * .06, z + c * .06], ux = Math.abs(b) > .9 ? 1 : 0, uy = ux ? 0 : 1; let tx = uy * c, ty = -ux * c, tz = ux * b - uy * a; const l = Math.hypot(tx, ty, tz); tx /= l; ty /= l; tz /= l; const sx = b * tz - c * ty, sy = c * tx - a * tz, sz = a * ty - b * tx; let s = 0;
       for (const [p, q, r] of RAYOS) { const d = [tx * p + a * q + sx * r, ty * p + b * q + sy * r, tz * p + c * q + sz * r]; let t0 = LEJOS; for (const g of B) { let e = 0, f = t0; for (let w = 0; w < 3 && e < f; w++) { if (Math.abs(d[w]) < 1e-7) { if (o[w] < g[w] || o[w] > g[w + 3]) f = -1; continue; } const m = (g[w] - o[w]) / d[w], h = (g[w + 3] - o[w]) / d[w]; e = Math.max(e, Math.min(m, h)); f = Math.min(f, Math.max(m, h)); } if (e < f) t0 = Math.min(t0, e); } s += Math.pow(t0 / LEJOS, .7); }
@@ -102,7 +103,7 @@ export function arma(t) {
     }
     ao[i] = v;
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(T.N.map(q => Math.round(q * 127))), 3, true)); g.setAttribute('borde', new THREE.Float32BufferAttribute(T.E, 4));
+  await paso(true); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(T.N.map(q => Math.round(q * 127))), 3, true)); g.setAttribute('borde', new THREE.Float32BufferAttribute(T.E, 4));
   const k = new Float32Array(n * 2); for (let i = 0; i < n; i++) { k[i * 2] = T.K[i]; k[i * 2 + 1] = ao[i]; } g.setAttribute('km', new THREE.BufferAttribute(k, 2)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
 }
 

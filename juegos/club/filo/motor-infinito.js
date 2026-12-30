@@ -20,12 +20,12 @@
      dos) y para salir hay que soltar una pantalla o un contenedor. Son módulos
      de niveles/cierres.js: copias fijas que se mudan de tramo.
 
-   Zonas (zonas/*.zona.js, contrato en ZONAS.md): cada 5.000 m cambian el mapa,
+   Zonas (zonas/*.zona.js, contrato en ZONAS.md): cada 2.500 m cambian el mapa,
    los rivales y las reglas. Nunca hay dos a la vista: el último tramo de una
    termina en una compuerta y al cruzarla (`cambia`) se empieza la otra desde
-   z = 0, con `g.base` = los metros de antes. Partir de cero cada vez también
-   evita que a 25.000 m los decimales de la tarjeta gráfica hagan temblar todo.
-   La dureza (`g.dura`, 0 a 1) sube con los metros hasta los 30.000 y ahí queda.
+   z = 0, con `g.base` = los metros de antes (la compuerta queda apenas pasada la marca); quien corre no se detiene (`pasa`, motor.js). Partir de cero cada vez también
+   evita que a 15.000 m los decimales de la tarjeta gráfica hagan temblar todo.
+   La dureza (`g.dura`, 0 a 1) sube con los metros hasta los 15.000 y ahí queda.
 
    Los rivales salen de un grupo fijo de cuerpos (RANURAS): la pantalla arma cada
    cuerpo una sola vez y aquí se mudan de lugar. */
@@ -41,8 +41,9 @@
     lejos: 78, lejosMenos: 1.4, lejosMin: 52, parte: 60, respiro: 30,
     sinRepetir: 5, alto: 11,
     calma: 6, calmaMas: 0.15,                       // los primeros tramos apuntan más lento y la bala viene más suave
+    calza: 330,                                     // a estos metros de la compuerta se empieza a calzar
     puerta: 2.4,                                    // a cuántos metros del final de la zona está la compuerta
-    tope30: 30000,                                  // desde aquí la dificultad ya no sube
+    topeDura: 15000,                                // desde aquí la dificultad ya no sube
     duroApagon: 0.9, duroLejos: 8, duroApunta: 0.26, duroTres: 0.5,   // lo que suma la dureza: Apagón más rápido y más cerca, puntería más corta y, desde la mitad, tres atacan a la vez
     zonaApagon: 0.8, zonaMas: 0.05,                 // una zona nueva da aire mientras se aprende
   };
@@ -81,9 +82,9 @@
     e.arma = T.arma = arma(g, g.n); e.punto = 0; if (de || g.fija) comb.toma(e);   // una práctica puede empezar con cualquier arma
   }
   /* Entra en vigor la zona `z`: sus tramos y sus reglas. */
-  function zona(e, z) {
-    const g = e.inf, T = e.trazado, Z = T.zonas[z]; g.zona = z; g.base = Z.desde; T.tramos = Z.tramos; e.reglas = Z.reglas || null;
-    const L = Z.tramos.map(t => t.L).sort((a, b) => a - b); g.margen = L[min(4, L.length - 1)] + 28; g.fin = T.zonas[z + 1] ? T.zonas[z + 1].desde - Z.desde : 1e9;
+  function zona(e, z, base) {
+    const g = e.inf, T = e.trazado, Z = T.zonas[z]; g.zona = z; g.base = base === undefined ? Z.desde : base; T.tramos = Z.tramos; e.reglas = Z.reglas || null;
+    g.fin = T.zonas[z + 1] ? T.zonas[z + 1].desde - g.base : 1e9;
     if (e.reglas && e.reglas.inicia) e.reglas.inicia(e);
   }
   /* Los primeros tramos desde z, con el número n (y zn dentro de la zona). */
@@ -93,7 +94,7 @@
     puebla(e, g.puestos[0]); if (g.puestos[1]) puebla(e, g.puestos[1]);
     junta(e); ancla(e); if (e.reglas && e.reglas.entra) e.reglas.entra(e, g.puestos[0]);
   }
-  function endurece(e) { const g = e.inf; g.dura = min(1, g.metros / I.tope30); e.aLaVez = g.dura > I.duroTres ? 3 : 0; }
+  function endurece(e) { const g = e.inf; g.dura = min(1, g.metros / I.topeDura); e.aLaVez = g.dura > I.duroTres ? 3 : 0; }
   /* Qué arma toca en el tramo n. */
   function arma(g, n) {
     const q = floor(n / I.cada);
@@ -106,14 +107,20 @@
     const g = e.inf, T = e.trazado, Z = T.zonas[g.zona], u = g.puestos[g.puestos.length - 1], a = g.siguiente; if (u && u.ultimo) return;
     const n = u ? u.n + 1 : a.n, zn = u ? u.zn + 1 : a.zn, alto = Z.alto || I.alto;
     const x = u ? u.x + T.tramos[u.k].sale[0] : 0, y = u ? u.y + T.tramos[u.k].sale[1] : 0, z = u ? u.z - T.tramos[u.k].L - (u.hueco || I.hueco) : a.z;
-    const cabe = t => t.L - z <= g.fin - 2;
-    let op = []; T.tramos.forEach((t, k) => { if (t.desde <= zn && cabe(t) && !g.usados.includes(k) && !(y > alto && t.sale[1] > 0) && !(y < -alto && t.sale[1] < -2)) op.push(k); });
-    if (!op.length) T.tramos.forEach((t, k) => { if (t.desde <= zn && cabe(t) && !g.puestos.some(p => p.k === k)) op.push(k); });
+    let op = []; T.tramos.forEach((t, k) => { if (t.desde <= zn && !g.usados.includes(k) && !(y > alto && t.sale[1] > 0) && !(y < -alto && t.sale[1] < -2)) op.push(k); });
+    if (!op.length) T.tramos.forEach((t, k) => { if (t.desde <= zn && !g.puestos.some(p => p.k === k)) op.push(k); });
+    if (zn && g.fin + z < I.calza) op = calza(T.tramos, op, g.fin + z, zn);
     let k = op[dado(g, op.length)]; if (!zn && Z.entrada >= 0) k = Z.entrada; g.usados.push(k); if (g.usados.length > min(I.sinRepetir, T.tramos.length - 3)) g.usados.shift();
     const R = e.reglas;
     if (g.puestos.length > 3) { const p = g.puestos.shift(); suelta(e, p); }
-    const p = { n, zn, k, x, y, z, hueco: 0, malos: [], mods: [], ultimo: T.tramos[k].L - z + g.margen > g.fin }; g.puestos.push(p); if (arma(g, n) === 'pistola') cierra(e, p);
+    const p = { n, zn, k, x, y, z, hueco: 0, malos: [], mods: [], ultimo: T.tramos[k].L - z >= g.fin }; g.puestos.push(p); if (arma(g, n) === 'pistola') cierra(e, p);
     if (R && R.pone) R.pone(e, p, T.tramos[k]);
+  }
+  /* Cerca de la compuerta se eligen los tramos que terminan más justo pasada la
+     marca: `r` son los metros que faltan y lo que devuelve, los que sobran. */
+  function calza(L, op, r, zn) {
+    const sobra = (k, r, h) => { const q = r - L[k].L - I.hueco; if (q + I.hueco <= 0) return -q - I.hueco; if (!h) return 200; let m = 200; L.forEach((t, j) => { if (j !== k && t.desde <= zn) m = min(m, sobra(j, q, h - 1)); }); return m; };
+    const q = op.map(k => sobra(k, r, 2)), m = q.reduce((a, b) => min(a, b)); return op.filter((k, i) => q[i] <= m + 6);
   }
   function suelta(e, p) {
     const g = e.inf, T = e.trazado; for (const i of p.mods) { g.modulos[i] = null; comb.muda(e, T.modulos[i], null); }
@@ -201,13 +208,15 @@
     e.ev.push(['tramo', n, limpio]); premia(e, limpio); empuña(e, n);
     if (e.reglas && e.reglas.entra) e.reglas.entra(e, ahora(g));
   }
+  /* El medio del piso donde termina el tramo de ahora: de ahí se cruza. */
+  function salida(e) { const p = ahora(e.inf), s = e.trazado.tramos[p.k].sale; return { x: p.x + s[0], y: p.y + s[1] }; }
   /* Cruzó la compuerta: empieza la zona siguiente. Llegar da una vida y el poder
      listo. Lo llama motor.js, que después pone a quien juega en el comienzo. */
   function cambia(e) {
-    const g = e.inf, T = e.trazado, limpio = cierraTramo(e); g.cruza = false;
+    const g = e.inf, T = e.trazado, limpio = cierraTramo(e), base = g.base - e.z - I.llega; g.cruza = false;   // los metros siguen de corrido
     for (const p of g.puestos) { for (const i of p.malos) { const m = e.malos[i]; m.vivo = false; m.sellado = true; } suelta(e, p); } g.puestos = [];
     if (e.reglas && e.reglas.sale) e.reglas.sale(e);        // al final: `quita` de cada tramo todavía usa lo que `sale` borra
-    zona(e, g.zona + 1); g.metros = max(g.metros, g.base); parte(e, g.n + 1, 0, 0);
+    zona(e, g.zona + 1, base); parte(e, g.n + 1, 0, 0);
     e.poder = 1; comb.guarda(e);
     e.ev.push(['zona', g.zona, T.zonas[g.zona].id]); premia(e, limpio);
     if (g.vidas < I.tope) { g.vidas++; e.ev.push(['vida', g.vidas]); }
@@ -232,5 +241,5 @@
   function muere(e) { const g = e.inf; g.vidas--; g.brasas = 0; g.limpio = false; return g.vidas <= 0; }
   function revive(e) { const g = e.inf, p = ahora(g); g.sombra = max(g.sombra, p.z + I.respiro); }
 
-  return { I, ARMAS, RANURAS, trazado, inicia, paso, cambia, muere, revive };
+  return { I, ARMAS, RANURAS, trazado, inicia, paso, salida, cambia, muere, revive };
 });

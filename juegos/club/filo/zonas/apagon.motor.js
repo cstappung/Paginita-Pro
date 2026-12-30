@@ -1,4 +1,4 @@
-/* Motor de FILO: La Penumbra, la zona de «Sin fin» de los 15.000 a los 20.000 m.
+/* Motor de FILO: La Penumbra, la zona de «Sin fin» de los 7.500 a los 10.000 m.
    Un barrio sin luz. Aquí se aprende a decidir CUÁNDO alumbrar:
    - La Sombra es humo mientras está a oscuras: la hoja la atraviesa. La luz la
      vuelve de carne y la encandila; ahí se corta.

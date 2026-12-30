@@ -11,30 +11,30 @@ const T = M.infinito.trazado(SF), nZ = T.zonas.findIndex(z => z && z.id === 'cor
 function corre(o, seg, cada) { const e = M.crea(T, o), r = R.crea(e.trazado); for (let i = 0; i < seg * 120 && !e.fin; i++) { M.paso(e, r.lee(e)); for (const q of e.ev) if (['tramo', 'revive', 'zona'].includes(q[0])) r.ubica(e); if (cada && cada(e, i) === false) break; } return e; }
 
 test('está en su lugar y tiene con qué durar', () => {
-  assert.equal(T.zonas[nZ].desde, 20000); assert.ok(ZONA.tramos.length >= 20);
+  assert.equal(T.zonas[nZ].desde, 10000); assert.ok(ZONA.tramos.length >= 20);
   assert.ok(ZONA.tramos.filter(t => t.ruta.some(r => r[3] === 'voltea' || r[3] === 'gira')).length >= ZONA.tramos.length * .7, 'casi todos piden darse vuelta');
 });
 
 for (const arma of ARMAS) test('el robot cruza todos los tramos con ' + arma, () => {
   const falta = new Set(ZONA.tramos.map(t => t.id)), lento = []; let muertes = 0, metros = 0;
   for (let s = 1; s < 14 && falta.size; s++) {
-    let n = -1, t0 = 0, id = ''; const e = corre({ semilla: s * 91, desde: 26000, inmune: true, arma }, 100, e => { if (e.arma !== arma) return false; const g = e.inf; if (g.n === n) { if (e.reloj - t0 > 120 * 45) { lento.push(id); return false; } return true; } if (id) falta.delete(id); n = g.n; t0 = e.reloj; id = ZONA.tramos[g.puestos.find(p => p.n === n).k].id; });
-    muertes += e.muertes; metros += e.inf.metros - 26000;
+    let n = -1, t0 = 0, id = ''; const e = corre({ semilla: s * 91, desde: 13000, inmune: true, arma }, 100, e => { if (e.arma !== arma) return false; const g = e.inf; if (g.n === n) { if (e.reloj - t0 > 120 * 45) { lento.push(id); return false; } return true; } if (id) falta.delete(id); n = g.n; t0 = e.reloj; id = ZONA.tramos[g.puestos.find(p => p.n === n).k].id; });
+    muertes += e.muertes; metros += e.inf.metros - 13000;
   }
   assert.deepEqual(lento, [], 'se quedó pegado'); assert.deepEqual([...falta], [], 'sin cruzar'); assert.ok(muertes * 400 < metros, `cae demasiado: ${muertes} veces en ${metros | 0} m`);
 });
 
 test('de los 20.000 a pasados los 30.000: la dureza llega al tope y la carrera sigue igual', () => {
-  const e = corre({ semilla: 5, desde: 29500, inmune: true, arma: 'katana' }, 110), vistos = new Set(); assert.ok(e.inf.metros > 30300 && e.inf.dura === 1 && e.inf.zona === nZ);
-  assert.equal(M.crea(T, { semilla: 5, desde: 60000 }).inf.dura, 1); for (let s = 1; s < 5; s++) for (const p of M.crea(T, { semilla: s, desde: 31000 }).inf.puestos) vistos.add(p.k); assert.ok(vistos.size > 4);
+  const e = corre({ semilla: 5, desde: 14500, inmune: true, arma: 'katana' }, 110), vistos = new Set(); assert.ok(e.inf.metros > 15300 && e.inf.dura === 1 && e.inf.zona === nZ);
+  assert.equal(M.crea(T, { semilla: 5, desde: 30000 }).inf.dura, 1); for (let s = 1; s < 5; s++) for (const p of M.crea(T, { semilla: s, desde: 16000 }).inf.puestos) vistos.add(p.k); assert.ok(vistos.size > 4);
 });
 
 test('misma semilla, misma carrera; y con otra, otra', () => {
-  const f = s => { const e = corre({ semilla: s, desde: 20000, arma: 'katana', inmune: true }, 40); return [e.x, e.y, e.z, e.inf.metros, e.cor.vueltas, e.muertes].join(); }; assert.equal(f(8), f(8)); assert.notEqual(f(8), f(9));
+  const f = s => { const e = corre({ semilla: s, desde: 10000, arma: 'katana', inmune: true }, 40); return [e.x, e.y, e.z, e.inf.metros, e.cor.vueltas, e.muertes].join(); }; assert.equal(f(8), f(8)); assert.notEqual(f(8), f(9));
 });
 
 test('dar la vuelta dos veces deja el mundo como estaba', () => {
-  const e = corre({ semilla: 3, desde: 21000, arma: 'katana', inmune: true }, 6); if (e.cor.volt) Z.gira(e); const foto = () => JSON.stringify([e.x, e.y, e.vx, e.vy, e.cajas, e.trazado.ruta, e.malos.filter(m => m.vivo).map(m => [m.x, m.y, m.giro, m.fx, !!m.inv]), e.balas], (k, v) => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 + 0 : v);
+  const e = corre({ semilla: 3, desde: 11000, arma: 'katana', inmune: true }, 6); if (e.cor.volt) Z.gira(e); const foto = () => JSON.stringify([e.x, e.y, e.vx, e.vy, e.cajas, e.trazado.ruta, e.malos.filter(m => m.vivo).map(m => [m.x, m.y, m.giro, m.fx, !!m.inv]), e.balas], (k, v) => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 + 0 : v);
   const a = foto(); Z.gira(e, e.x, e.y + 4); assert.notEqual(foto(), a); Z.gira(e); assert.equal(foto(), a);
 });
 
