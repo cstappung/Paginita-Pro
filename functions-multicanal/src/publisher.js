@@ -81,6 +81,12 @@ export async function publishPost(id, now = Date.now()) {
   return true;
 }
 
+/** Enlace temporal para que una red baje el video. Queda en `previas/`: si algo se corta, la limpieza diaria lo borra igual. */
+async function lend(filePath, about) {
+  const place = `previas/${randomUUID()}`;
+  return { url: await cloud.files.share(filePath, place, about), remove: () => cloud.files.remove(place).catch(() => {}) };
+}
+
 async function publishTarget(post, key, fileFor) {
   const target = post.targets[key];
   let writes = Promise.resolve();
@@ -93,6 +99,7 @@ async function publishTarget(post, key, fileFor) {
     const { filePath, ...changed } = await fileFor(target.options.sound);
     const r = await platforms[target.platform].publish({
       channel, post: { ...post, ...changed }, options: target.options, filePath,
+      shareFile: () => lend(filePath, { mime: changed.mime ?? post.mime ?? 'video/mp4', name: post.file_name }),
       onProgress: (p) => { if (Date.now() - last < WRITE_EVERY) return; last = Date.now(); quiet({ progress: p }); },
       onProcessing: () => quiet({ status: 'processing', progress: 100 }),
     });

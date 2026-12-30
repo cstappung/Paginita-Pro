@@ -87,25 +87,48 @@ export function validate(post, o, channel, bufferSettings) {
   if (o.mode === 'notify') return 'El aviso en el celular solo funciona con las cuentas conectadas mediante Buffer.';
 }
 
-export async function publish({ channel, post, options, filePath, onProgress, onProcessing }) {
+const WAIT = Number(process.env.MULTICANAL_POLL ?? 10_000);
+
+/** Espera a que Instagram termine de procesar el video. Lanza un error si no puede o si se acaba el tiempo. */
+async function ready(id, access_token, tries = 60) {
+  for (let i = 0; ; i++) {
+    const s = await call(NAME, qs(`${API}/${id}`, { fields: 'status_code,status', access_token }));
+    if (s.status_code === 'FINISHED') return;
+    if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new AppError(`Instagram no pudo procesar el video: ${s.status ?? s.status_code}`, 502);
+    if (i >= tries) throw new AppError('Instagram tardó demasiado en procesar el video. Inténtalo de nuevo.', 502);
+    await sleep(WAIT);
+  }
+}
+/** Fallos de la subida directa que no dicen si el video llegó. Los de permiso o de límite de uso no se insisten. */
+const unclear = (e) => e.code === 'network' || [400, 408].includes(e.http) || e.http >= 500;
+
+export async function publish({ channel, post, options, filePath, shareFile, onProgress, onProcessing }) {
   if (buffer.linkOf(channel)) return buffer.publish({ channel, post, options, filePath, onProgress, onProcessing });
   const access_token = tokenOf(channel);
   const post_ = (url, data) => call(NAME, url, { method: 'POST', headers: { Authorization: `OAuth ${access_token}` }, body: new URLSearchParams(data) });
-  const { id } = await post_(`${API}/${channel.external_id}/media`, {
-    upload_type: 'resumable', media_type: 'REELS', caption: options.text || post.description || post.title, ...(options.synthetic && { is_ai_generated: 'true' }),
-  });
+  const create = async (source) => (await post_(`${API}/${channel.external_id}/media`, {
+    ...source, media_type: 'REELS', caption: options.text || post.description || post.title, ...(options.synthetic && { is_ai_generated: 'true' }),
+  })).id;
+  let id = await create({ upload_type: 'resumable' });
   onProgress(5);
-  await call(NAME, `https://rupload.facebook.com/ig-api-upload/v27.0/${id}`, {
-    method: 'POST', headers: { Authorization: `OAuth ${access_token}`, offset: '0', file_size: String(post.size) }, body: await openAsBlob(filePath),
-  });
+  let failure = null;
+  try {
+    await call(NAME, `https://rupload.facebook.com/ig-api-upload/v27.0/${id}`, {
+      method: 'POST', headers: { Authorization: `OAuth ${access_token}`, offset: '0', file_size: String(post.size) }, body: await openAsBlob(filePath),
+    });
+  } catch (e) { if (!unclear(e)) throw e; failure = e; }
   onProgress(100);
   onProcessing();
-  for (let i = 0; ; i++) {
-    const s = await call(NAME, qs(`${API}/${id}`, { fields: 'status_code,status', access_token }));
-    if (s.status_code === 'FINISHED') break;
-    if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new AppError(`Instagram no pudo procesar el video: ${s.status ?? s.status_code}`, 502);
-    if (i >= 60) throw new AppError('Instagram tardó demasiado en procesar el video. Inténtalo de nuevo.', 502);
-    await sleep(10_000);
+  if (!failure) await ready(id, access_token);
+  else {
+    // Meta procesa el video dentro de la misma subida y la corta a los ~33 s con un 400 (ProcessingFailedError), aunque a veces
+    // el video sí quedó listo. Se le pregunta un rato; si no, se le da un enlace para que lo baje a su ritmo, sin ese límite.
+    // No puede salir dos veces: nada se publica hasta `media_publish`, que se llama una sola vez, al final.
+    console.warn(`Instagram cortó la subida directa: ${failure.message} (${failure.http ?? failure.code})`);
+    if (!(await ready(id, access_token, 9).then(() => true, () => false))) {
+      const shared = await shareFile();
+      try { id = await create({ video_url: shared.url }); await ready(id, access_token); } finally { await shared.remove(); }
+    }
   }
   const media = await post_(`${API}/${channel.external_id}/media_publish`, { creation_id: id });
   const { permalink } = await call(NAME, qs(`${API}/${media.id}`, { fields: 'permalink', access_token })).catch(() => ({}));

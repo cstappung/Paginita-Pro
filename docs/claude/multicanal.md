@@ -55,6 +55,11 @@ channels inside it (the desktop app called those «grupos»; never mix them).
   need `.indexOn` in the rules.
 - `db.change(place, fn)` is a transaction: `fn` runs more than once, first
   **blind with null**. No side effects in it, and treat null as «unknown».
+- **Instagram's upload server answers 400 to good videos.** Meta processes the
+  reel inside the upload request and cuts it at ~33 s (long × resolution ×
+  fps), sometimes with the reel ready anyway. `publish` then polls that
+  container and, if it never finishes, makes another with `video_url` (a
+  temporary copy in `previas/`). `media_publish` is called once, at the end.
 - **Never publish twice.** Tasks have `maxAttempts: 1`; a target that was cut
   off ends in error with a warning, it is not retried alone.
   `multicanal/agenda/<gid>~<post>` only wakes the clock; the post decides.

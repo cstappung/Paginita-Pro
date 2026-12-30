@@ -47,13 +47,22 @@ export function ttFake(final) {
     return J({ data: final, error: { code: 'ok' } });
   } };
 }
-export function igFake() {
-  let bytes;
-  return { data: () => bytes, handler: (c) => {
-    if (c.url.host === 'rupload.facebook.com') { bytes = c.body; return J({ success: true }); }
-    if (c.url.pathname.endsWith('/178/media')) return J({ id: 'cont' });
-    if (c.url.pathname.endsWith('/media_publish')) return J({ id: 'med' });
-    if (c.url.pathname.endsWith('/cont')) return J({ status_code: 'FINISHED' });
+/** `cut`: la subida directa responde 400 como lo hace Meta. `direct` y `link`: en qué termina cada forma de mandar el video. */
+export function igFake({ cut = false, status = 400, direct = 'FINISHED', link = 'FINISHED' } = {}) {
+  let bytes; const published = []; const links = [];
+  return { data: () => bytes, published, links, handler: (c) => {
+    if (c.url.host === 'rupload.facebook.com') {
+      bytes = c.body;
+      return cut ? J({ debug_info: { retriable: false, type: 'ProcessingFailedError', message: 'Request processing failed' } }, status) : J({ success: true });
+    }
+    if (c.url.pathname.endsWith('/178/media')) {
+      const url = new URLSearchParams(c.body).get('video_url');
+      if (url) links.push(url);
+      return J({ id: url ? 'cont2' : 'cont' });
+    }
+    if (c.url.pathname.endsWith('/media_publish')) { published.push(new URLSearchParams(c.body).get('creation_id')); return J({ id: 'med' }); }
+    if (c.url.pathname.endsWith('/cont')) return J({ status_code: direct });
+    if (c.url.pathname.endsWith('/cont2')) return J({ status_code: link, status: 'Error: formato no admitido' });
     return J({ permalink: 'https://www.instagram.com/reel/x/' });
   } };
 }
