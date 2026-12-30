@@ -206,6 +206,30 @@ test('si una plataforma falla las demás siguen, y se puede reintentar solo esa'
   assert.ok(net.calls.every((c) => !c.url.host.includes('googleapis')));
 });
 
+test('Instagram: un 400 al subir no da el video por perdido, y nunca sale dos veces', async () => {
+  const run = async (options) => {
+    const f = igFake(options); let seen = null;
+    net.answer = async (c) => { if (c.url.pathname.endsWith('/cont2')) seen ??= Buffer.from(await (await net.real(f.links[0])).arrayBuffer()); return f.handler(c); };
+    const { id } = (await post([{ channelId: ig, options: { text: 'Hola' } }])).body;
+    const t = (await settled(id)).targets[0];
+    await api('DELETE', `/api/posts/${id}`);
+    assert.deepEqual(inCloud('previas'), [], 'el enlace temporal se borra siempre');
+    return { t, f, seen };
+  };
+  let r = await run({ cut: true });
+  assert.deepEqual([r.t.status, r.f.published, r.f.links.length], ['done', ['cont'], 0], 'había llegado: se publica ese');
+  for (const direct of ['IN_PROGRESS', 'ERROR']) {
+    r = await run({ cut: true, direct });
+    assert.deepEqual([r.t.status, r.f.published, r.f.links.length], ['done', ['cont2'], 1], 'no llegó: va por enlace');
+    assert.ok(r.seen.equals(video));
+  }
+  r = await run({ cut: true, direct: 'ERROR', link: 'ERROR' });
+  assert.deepEqual([r.t.status, r.f.published], ['error', []]);
+  assert.match(r.t.note, /formato no admitido/, 'dice el motivo');
+  r = await run({ cut: true, status: 403 });
+  assert.deepEqual([r.t.status, r.f.links.length, r.t.note], ['error', 0, 'Instagram: Request processing failed'], 'sin permiso no se insiste');
+});
+
 test('programación: sale a su hora, se recupera de un encargo perdido y no publica con mucho atraso', async () => {
   net.answer = igFake().handler;
   const mk = async () => (await post([{ channelId: ig, options: {} }], { scheduledAt: Date.now() + 60_000 }, Buffer.from('x'))).body.id;

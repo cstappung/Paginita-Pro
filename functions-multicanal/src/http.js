@@ -15,8 +15,9 @@ export async function call(service, url, options = {}) {
   const err = body.error;
   const code = typeof err === 'string' ? err : err?.code;
   if (!res.ok || (err && code !== 'ok')) {
-    const detail = body.error_description || err?.message || (typeof err === 'string' ? err : '') || `código ${res.status}`;
-    throw new AppError(`${service}: ${detail}`, 502, code ?? res.status);
+    // Meta explica mejor en `error_user_msg`, y su servidor de subidas pone el motivo en `debug_info`.
+    const detail = body.error_description || err?.error_user_msg || err?.message || body.debug_info?.message || (typeof err === 'string' ? err : '') || `código ${res.status}`;
+    throw Object.assign(new AppError(`${service}: ${detail}`, 502, code ?? res.status), { http: res.status });
   }
   return body;
 }
