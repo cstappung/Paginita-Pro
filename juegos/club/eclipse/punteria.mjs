@@ -2,11 +2,11 @@
 // al héroe en unidades del mundo, independientemente del tamaño de pantalla.
 export const alcance = 230;
 export const maxApunte = 256 * (alcance / 5);
-export function apuntar(x, y) {
+export function apuntar(x, y, permitirContacto = false) {
   const r = Math.hypot(x, y);
-  if (r < 2.5) return 0;
+  if (r < 2.5 && !permitirContacto) return 0;
   const rumbo = Math.round(Math.atan2(y, x) * 128 / Math.PI) & 255;
-  return 1 + rumbo + 256 * (Math.min(alcance / 5, Math.round(r / 5)) - 1);
+  return 1 + rumbo + 256 * (Math.min(alcance / 5, Math.max(1, Math.round(r / 5))) - 1);
 }
 export const anguloMira = (n) => ((n - 1) & 255) * Math.PI / 128;
 export const radioMira = (n) => (1 + ((n - 1) >> 8)) * 5;
