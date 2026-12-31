@@ -2,6 +2,13 @@
 (() => {
   const embebido=window.parent!==window;
   if(embebido)document.documentElement.classList.add('club-integrado');
+  /* `html.club-cel`: dentro de Juegos y en un teléfono (de pie o acostado). La
+     página le da al marco todo el alto bajo una barra fina (juegos/celular.css),
+     así que aquí `innerHeight` es de verdad lo que se ve, y cada juego se
+     acomoda a él con reglas `html.club-cel` (conexion.css y la suya). */
+  const telefono=()=>{const m=w=>w.matchMedia('(pointer:coarse)').matches&&Math.min(w.innerWidth,w.innerHeight)<=600;try{return m(window.top);}catch(e){return m(window);}};
+  const ponCel=()=>document.documentElement.classList.toggle('club-cel',embebido&&telefono());
+  ponCel();addEventListener('resize',ponCel);
   const cuenta=new URLSearchParams(location.search).get('cuenta')||'local';
   // Modo invitado (el salón sin sesión): se juega igual, pero la tabla no
   // se lee ni se escribe; el panel lo dice y no ofrece «reintentar».
@@ -77,7 +84,7 @@
      su alto sea el de la ventana (crece en un monitor grande, achica con el
      celular apaisado), como el ajuste de las salas
      (colabtex/src/juegos/ajuste-pantalla.js). */
-  const PLENO_PROPIO=/\/(tetris|metrorush|protiles|prodefender|snake|tulones|boxhead|hero|filo)\//;
+  const PLENO_PROPIO=/\/(tetris|metrorush|protiles|prodefender|snake|tulones|boxhead|hero|eclipse|filo)\//;
   let pleno=false,plenoApi=false,plenoBtn=null,zPropio=false,zMotor=null;
   const pantallaApi=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
   const zShell=()=>document.querySelector('.site-shell,.shell');
@@ -151,7 +158,7 @@
     lista.replaceChildren();const racha=/^club-(sopa|electro|integral|sudoku)-racha$/.test(categoria),minas=!racha&&(categoria.startsWith('club-minas-')||categoria.startsWith('club-sortem-')||categoria.startsWith('club-sopa-')||/^club-sudoku-(facil|medio|dificil|experto)$/.test(categoria)||/^club-tetris-(sprint|bots-(facil|medio|dificil))$/.test(categoria));
     const estrellas=categoria==='club-atasco-estrellas'||categoria==='club-ajedrez-puzles',reloj=/^club-ajedrez-bot[1-4]$/.test(categoria),metros=/^club-(metrorush-(city)?distancia|filo-sinfin)$/.test(categoria),jornada=categoria==='club-fanal-jornadas',ronda=categoria.startsWith('club-prodefender-'),nivel=categoria.startsWith('club-boxhead-');
     const elo=categoria==='club-tetris-elo';const filo=/^club-filo-(?!sinfin)/.test(categoria),seg=t=>{const c=Math.floor(t/10+1e-6);return Math.floor(c/6000)+':'+String(Math.floor(c/100)%60).padStart(2,'0')+','+String(c%100).padStart(2,'0');};
-    const marca=f=>filo?seg(f.tiempo):elo?f.puntos+' ELO · '+f.tiempo+(f.tiempo===1?' partida':' partidas'):reloj?Math.floor(f.tiempo/60000)+':'+String(Math.floor(f.tiempo/1000)%60).padStart(2,'0')+'.'+String(Math.floor(f.tiempo/100)%10)+' de pensar':minas?(f.tiempo/1000).toFixed(2)+' s':racha?f.puntos+(f.puntos===1?' día':' días'):estrellas?f.puntos+' ★':metros?f.puntos+' m':jornada?'jornada '+f.puntos:ronda?'ronda '+f.puntos:nivel?'ronda '+f.puntos+(f.con?' 👥':''):f.puntos+' puntos';
+    const marca=f=>categoria.startsWith('club-eclipse-')?f.puntos+' bajas':filo?seg(f.tiempo):elo?f.puntos+' ELO · '+f.tiempo+(f.tiempo===1?' partida':' partidas'):reloj?Math.floor(f.tiempo/60000)+':'+String(Math.floor(f.tiempo/1000)%60).padStart(2,'0')+'.'+String(Math.floor(f.tiempo/100)%10)+' de pensar':minas?(f.tiempo/1000).toFixed(2)+' s':racha?f.puntos+(f.puntos===1?' día':' días'):estrellas?f.puntos+' ★':metros?f.puntos+' m':jornada?'jornada '+f.puntos:ronda?'ronda '+f.puntos:nivel?'ronda '+f.puntos+(f.con?' 👥':''):f.puntos+' puntos';
     for(const f of d.filas||[]){const li=document.createElement('li');li.textContent=(f.nombre||'Jugador')+(f.yo?' (tú)':'')+' · '+marca(f);lista.appendChild(li);}
     estado.textContent=d.error?'No se pudo cargar el ranking en línea. Tu récord local se conserva.':d.filas?.length?(elo?'El ELO de todos, suba o baje: se actualiza en cada batalla.':'Cada modalidad tiene su propia clasificación.'):'Todavía no hay récords. ¡Estrena esta clasificación!';
     propio.textContent=d.propio?(elo?'Tu ELO en la nube: ':'Tu récord en la nube: ')+marca(d.propio):'';

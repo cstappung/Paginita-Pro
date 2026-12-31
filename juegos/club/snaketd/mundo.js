@@ -441,8 +441,8 @@ export function crearMundo(canvas, { movil = false } = {}) {
   function evento(ev, piel) {
     const p = ev.p;
     switch (ev.k) {
-      case 'come': estalla(p, 16, ['#ff4d57', '#ffd0a0', '#7ed957']); serp.bultos.push(0); break;
-      case 'oro': estalla(p, 26, ['#ffd23f', '#fff3b0', '#ff9d00'], { sube: 6 }); serp.bultos.push(0); break;
+      case 'come': estalla(p, 16, ['#ff4d57', '#ffd0a0', '#7ed957']); traga(); break;
+      case 'oro': estalla(p, 26, ['#ffd23f', '#fff3b0', '#ff9d00'], { sube: 6 }); traga(); break;
       case 'extra': estalla(p, 8, ['#ff8fc4', '#7fe0ff', '#ffe14d'], { sube: 3 }); break;
       case 'poder': estalla(p, 20, ['#ffffff', '#9fe8ff', '#ffe58a'], { sube: 5 }); break;
       case 'salta': estalla(p, 7, [P.piso[0], P.alto[0]], { fuerza: 2, sube: 1.6, dura: 0.4 }); break;
@@ -461,6 +461,9 @@ export function crearMundo(canvas, { movil = false } = {}) {
         break;
     }
   }
+
+  // Un bulto por comida; rehaciendo una partida de golpe entrarían todos en el mismo sitio y se sumarían.
+  function traga() { const b = serp.bultos; if (!b.length || b[b.length - 1] > 0.3) b.push(0); }
 
   /* --- la cámara --- */
   const mirada = new THREE.Vector3(), ojo = new THREE.Vector3(), meta = new THREE.Vector3(), metaOjo = new THREE.Vector3(); let mirando = false, yaw = null;

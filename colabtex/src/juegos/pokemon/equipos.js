@@ -158,7 +158,7 @@ export async function abreEquipos({ uid, formato = "", alCerrar } = {}) {
           <div class="jg-pk-eqbotones"><button class="btn" data-x="nuevo">＋ Nuevo</button><button class="btn2" data-x="importar">Pegar de Showdown</button></div>
           ${ids.map(fila).join("") || `<p class="jg-nota">Aún no tienes equipos. Crea uno o pega el texto de un equipo exportado de Showdown o Smogon.</p>`}
         </aside>
-        <section class="jg-pk-eqed">${sel || sets.length ? editor() : `<p class="jg-nota">Elige un equipo de la lista o crea uno nuevo.</p>`}</section>
+        <section class="jg-pk-eqed">${sel || sets.length || sucio ? editor() : `<p class="jg-nota">Elige un equipo de la lista o crea uno nuevo.</p>`}</section>
       </div>`;
   }
 

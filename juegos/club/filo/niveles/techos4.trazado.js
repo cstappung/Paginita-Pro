@@ -70,7 +70,7 @@ va(1.6, 7, -201); va(1, 7, -204.8, 'salta');
 // ---- 6. El contenedor: tíralo al vacío y písalo ----
 { const g = blanco('gancho', 0.8, 14.6, -209.2, 0.5);
   parte('carga', g, -0.9, 20, -210, 2.5, 22.6, -219, [0, -15.8, 0], 0.7); }
-lado(-0.7, -210.2, 2.3, -218.8, -14, 4.2);
+caja(-0.7, -14, -210.2, 2.3, 4.2, -218.8, { papel: 'fachada', bajo: true });   // sostiene el contenedor: el camino pasa por encima
 lado(-9.4, -208, -6.1, -226, -6, 12); lado(8, -208, 11.3, -226, -6, 14);
 pista(1, -205, 3, 'carga', 'Haz tu puente'); pista(0, -194, 3, 'ronin', 'El de la espada');
 va(0.9, 6.8, -212); va(0.9, 6.8, -217.9, 'salta');
@@ -131,5 +131,6 @@ module.exports = p.arma({
   id: 'techos4', nombre: 'A quemarropa', arma: 'pistola', enseña: 'La pistola', sector: 3,
   inicio: { x: 0, y: 0, z: 4, giro: 0 },
   meta: { x0: 131.6, y0: -6, z0: -275.5, x1: 135, y1: 0, z1: -264.5 },
+  solidos: require('./solidos.js').techos4,
   fondo: -15, medallas: [50, 64, 88],
 });

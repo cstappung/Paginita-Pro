@@ -71,8 +71,13 @@ const pkDe = c => { const i = (c.est.lados || []).indexOf(c.me); return (i >= 0 
 const trMio = c => (c.est.hechos || {})[c.me] || {};
 /* Pool: el bando de `me` (0 o 1) y las bolas que cada bando embolsó
    (`hist` guarda quién tiraba, no de qué grupo era la bola). */
+/* Los goles que hizo él (los en contra no cuentan). */
+const tpGoles = c => (c.est.hist || []).filter(h => h.uid === c.me && !h.contra);
 const plBando = c => ((c.est.equipos || {}).de || {})[c.me] === "a" ? 0 : ((c.est.equipos || {}).de || {})[c.me] === "b" ? 1 : -1;
 const plRacha = c => { const t = plBando(c); let m = 0, r = 0; for (const h of c.hist) { r = h.t === t && h.id !== 8 ? r + 1 : 0; if (r > m) m = r; } return m; };
+/* ¡Canta, Pollo!: mis cuentas de toda la partida (el motor las lleva en `stats`). */
+const cpDe = c => (c.est.stats || {})[c.me] || {};
+const mgDe = c => (c.est.stats || {})[c.me] || {};
 const SALA = {
   orbita: [
     { id: "racimo", n: "Racimo", d: "Captura 3 estrellas o más con un solo lanzamiento.", i: "✨", x: c => orEv(c, e => e.k === "estrella" && e.nueva && e.u === c.me && e.n >= 3) },
@@ -179,11 +184,11 @@ const SALA = {
      todo sale de `goles`, `puntos` y `equipos` del estado. */
   /* (Trastienda) Todo sale de `hechos`: cómo le fue a cada uno. */
   trastienda: [
-    { id: "salida", n: "Luz verde", d: "Sal de cualquiera de los tres niveles.", i: "🚪", x: c => trMio(c).q === "sale" },
+    { id: "salida", n: "Luz verde", d: "Sal de cualquiera de los ocho niveles.", i: "🚪", x: c => trMio(c).q === "sale" },
     { id: "todos", n: "Nadie se queda", d: "Que salgan todos los que entraron, siendo tres o más.", i: "🤝", x: c => c.n >= 3 && c.est.motivo === "todosafuera" },
     { id: "rescate", n: "Oí los golpes", d: "Saca a un compañero de donde lo dejó encerrado y después sal.", i: "🔓", x: c => trMio(c).q === "sale" && trMio(c).r >= 1 },
     { id: "limpio", n: "No me vio", d: "Sal sin que te atrape ni una vez.", i: "🤫", x: c => trMio(c).q === "sale" && trMio(c).v === 0 },
-    { id: "electrico", n: "Corte general", d: "Baja tú los tres tableros (o las tres llaves, o las tres bombas) y sal.", i: "🔌", x: c => trMio(c).q === "sale" && trMio(c).b === 3 },
+    { id: "electrico", n: "Corte general", d: "Haz tú todo lo que abre la salida (los tres tableros, la caldera, los tapones, el retrato, los cortafuegos o las cortinas; en la fiesta, no te salgas de la fila) y sal.", i: "🔌", x: c => trMio(c).q === "sale" && trMio(c).b === 3 },
     { id: "notas", n: "Turno de Nora", d: "Sal con cinco notas o más.", i: "📝", x: c => trMio(c).q === "sale" && trMio(c).n >= 5 }
   ],
   haxball: [
@@ -259,6 +264,14 @@ const SALA = {
     { id: "pelos", n: "Por los pelos", d: "Gana cuando al rival solo le quedaba la 8 por embolsar.", i: "😅", x: c => { if (!c.gano) return false; const g = c.est.grupos || {}, b = plBando(c) === 0 ? "b" : "a", r = c.est.restan || {}; return !!g[b] && r[g[b]] === 0; } },
     { id: "regalo", n: "Regalo del rival", d: "Gana porque el rival metió la 8 antes de tiempo.", i: "🎁", x: c => c.gano && ["ocho-pronto", "ocho-mal", "ocho-falta"].includes(c.est.motivo) }
   ],
+  tapitas: [
+    { id: "pareja", n: "Pared", d: "Gana un partido de dos contra dos.", i: "🤝", x: c => c.gano && !!c.est.dos },
+    { id: "banda", n: "Por la banda", d: "Mete un gol con la pelota rebotando antes en una banda.", i: "📐", x: c => tpGoles(c).some(h => h.banda > 0) },
+    { id: "tiki", n: "Tiki-taka", d: "Mete un gol en el tiro que sigue a dos pases seguidos.", i: "🎯", x: c => tpGoles(c).some(h => h.pases === 2) },
+    { id: "cero", n: "Arco cerrado", d: "Gana por goles sin recibir ninguno.", i: "🧤", x: c => c.gano && c.est.motivo === "goles" && (c.est.goles || [])[1 - ((c.est.bando || {})[c.me])] === 0 },
+    { id: "remonta", n: "Dos abajo", d: "Gana después de ir perdiendo por dos goles.", i: "🧗", x: c => { const b = (c.est.bando || {})[c.me]; return c.gano && (c.est.hist || []).some(h => h.m[1 - b] - h.m[b] >= 2); } },
+    { id: "arquero", n: "Gol de arquero", d: "Mete un gol tirando con tu arquero.", i: "🦸", x: c => tpGoles(c).some(h => h.i % 6 === 0) }
+  ],
   ajedrez: [
     { id: "mate", n: "Jaque mate", d: "Gana una partida dando mate.", i: "♚", x: c => c.gano && c.est.motivo === "mate" },
     { id: "relampago", n: "Mate relámpago", d: "Da mate en 20 jugadas o menos.", i: "⚡", x: c => c.gano && c.est.motivo === "mate" && (c.est.movs || []).length <= 40 },
@@ -300,12 +313,12 @@ const SALA = {
     { id: "siciliana", n: "Siciliano", d: "Gana una partida siciliana.", i: "🍋", m: "Siciliana", x: c => c.gano && !!c.est.sicil }
   ],
   uno: [
-    { id: "pilla", n: "¡Te pillé!", d: "Pilla a alguien que no cantó UNO.", i: "🫵", x: c => c.ev("pilla", h => h.uid === c.me) },
+    { id: "pilla", n: "¡Te pillé!", d: "Pilla a alguien que no cantó ONO.", i: "🫵", x: c => c.ev("pilla", h => h.uid === c.me) },
     { id: "diluvio", n: "Diluvio", d: "Roba 10 cartas o más de golpe.", i: "🌧️", x: c => c.ev("roba", h => h.uid === c.me && h.n >= 10) },
     { id: "clasico", n: "Purista", d: "Gana una partida clásica.", i: "🟥", m: "Clásico", x: c => c.gano && (c.p.modo || "clasico") === "clasico" },
-    { id: "nomercy", n: "Sin piedad", d: "Gana una partida de No Mercy.", i: "💀", m: "No Mercy", x: c => c.gano && /^nomercy/.test(c.p.modo || "") },
-    { id: "allwild", n: "Salvaje", d: "Gana una partida de All Wild.", i: "🃏", m: "All Wild", x: c => c.gano && c.p.modo === "allwild" },
-    { id: "liar", n: "Mentiroso profesional", d: "Gana una partida de Liar's.", i: "🤥", m: "Liar's", x: c => c.gano && c.p.modo === "liar" }
+    { id: "nomercy", n: "Sin piedad", d: "Gana una partida en Sin piedad.", i: "💀", m: "Sin piedad", x: c => c.gano && /^nomercy/.test(c.p.modo || "") },
+    { id: "allwild", n: "Salvaje", d: "Gana una partida en Todo comodín.", i: "🃏", m: "Todo comodín", x: c => c.gano && c.p.modo === "allwild" },
+    { id: "liar", n: "Mentiroso profesional", d: "Gana una partida en Mentiroso.", i: "🤥", m: "Mentiroso", x: c => c.gano && c.p.modo === "liar" }
   ],
   catan: [
     { id: "largo", n: "Gran ruta", d: "Consigue la ruta comercial más larga.", i: "🛤️", x: c => c.ev("largo", h => h.uid === c.me) || c.est.largoDe === c.me },
@@ -355,6 +368,32 @@ const SALA = {
     { id: "poche", n: "Poché", d: "Haz una baja a la cabeza con el Poché.", i: "🔭", x: c => c.ev("baja", h => h.uid === c.me && h.a === 2 && h.cab) },
     { id: "intacto", n: "Cáscara intacta", d: "Gana sin morir ni una vez.", i: "🥚", x: c => c.gano && ((c.est.muertes || {})[c.me] || 0) === 0 },
     { id: "multitud", n: "Omelette gigante", d: "Gana con 5 jugadores o más.", i: "🍽️", x: c => c.gano && c.n >= 5 }
+  ],
+  yemas2: [
+    { id: "ronda5", n: "Primer hervor", d: "Llega a la ronda 5.", i: "🐣", x: c => c.est.ronda >= 5 },
+    { id: "ronda10", n: "Huevo duro", d: "Llega a la ronda 10.", i: "🥚", x: c => c.est.ronda >= 10 },
+    { id: "ronda20", n: "Diez minutos más", d: "Llega a la ronda 20.", i: "🌑", x: c => c.est.ronda >= 20 },
+    { id: "cien", n: "Tortilla para cien", d: "Acaba con 100 zombis en una partida.", i: "🍳", x: c => ((c.est.zombis || {})[c.me] || 0) >= 100 },
+    { id: "unavez", n: "Una sola vez", d: "Llega a la ronda 10 sin haber quedado afuera antes del final.", i: "🛡️", x: c => c.fin && c.est.ronda >= 10 && ((c.est.muertes || {})[c.me] || 0) <= 1 },
+    { id: "alba", n: "Que cante el gallo", d: "Cumple la misión y ve amanecer, en cualquiera de los mapas.", i: "🌅", x: c => c.est.alba > 0 }
+  ],
+  /* `est.stats` lo lleva el motor (juegos/minigolf/js/motor.js). */
+  minigolf: [
+    { id: "uno", n: "Hoyo en uno", d: "Emboca con el primer golpe de un hoyo.", i: "🎯", x: c => mgDe(c).unos > 0 },
+    { id: "pajarera", n: "Pajarera", d: "Termina tres hoyos bajo el par en una partida.", i: "🐦", x: c => mgDe(c).birdies >= 3 },
+    { id: "astro", n: "Cazaestrellas", d: "Recoge tres estrellas en una partida.", i: "🌟", x: c => mgDe(c).estrellas >= 3 },
+    { id: "bajopar", n: "Bajo el par", d: "Termina el recorrido con menos golpes que el par.", i: "📉", x: c => c.fin && (c.est.motivo === "golpes" || c.est.motivo === "golfestrellas" || c.est.motivo === "empate") && (c.est.marcador || []).some(f => f.uids.includes(c.me) && f.par < 0) },
+    { id: "seco", n: "Ni una gota", d: "Juega seis hoyos o más sin caer al agua, a la lava ni al vacío.", i: "🏖️", x: c => c.fin && c.est.motivo !== "abandono" && (c.est.pista || []).length >= 6 && mgDe(c).golpes > 0 && !mgDe(c).agua },
+    { id: "experto", n: "Manos de cirujano", d: "Gana una partida en mapas expertos.", i: "🏆", x: c => c.gano && c.est.motivo !== "abandono" && c.est.dificultad === "experto" }
+  ],
+  /* `est.stats` lo lleva el motor (juegos/cantapollo/js/motor.js); a la silla se pasa una vez. */
+  cantapollo: [
+    { id: "canto", n: "¡Cantó!", d: "Resuelve un caso acusando tú.", i: "🎤", x: c => cpDe(c).resolvio > 0 },
+    { id: "zafe", n: "Yo no fui", d: "Sal libre de la silla.", i: "🕊️", x: c => cpDe(c).zafo > 0 },
+    { id: "olfato", n: "Olfato de mamá", d: "Pilla tres chamullos en una partida.", i: "👃", x: c => cpDe(c).chamullos >= 3 },
+    { id: "caja", n: "Caja de herramientas", d: "Usa cinco herramientas en una partida.", i: "🧰", x: c => cpDe(c).golpes >= 5 },
+    { id: "palo", n: "Cara de palo", d: "Sal libre sin que te pillen ni una mentira.", i: "🗿", x: c => cpDe(c).zafo > 0 && !cpDe(c).mentiras },
+    { id: "rayo", n: "Al seco", d: "Resuelve un caso en seis preguntas o menos.", i: "⚡", x: c => (c.est.rondas || []).some(r => r.res && r.res.gano && r.res.por === c.me && r.res.usadas <= 6) }
   ],
   clue: [
     { id: "ojo", n: "Ojo clínico", d: "Resuelve el caso con 4 sugerencias o menos.", i: "🔎", x: c => c.gano && c.est.motivo === "acierto" && (c.est.sugerencias || []).filter(s => s.uid === c.me).length <= 4 },

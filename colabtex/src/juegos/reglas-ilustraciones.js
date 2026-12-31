@@ -527,6 +527,36 @@ export const memazo=etapa=>{
  }
  return svg(nombre,c);
 };
+/* ¡Canta, Pollo!: 0 la respuesta tacha fichas, 1 la cara de palo, 2 el
+   chamullo pillado, 3 lo que hace un golpe, 4 la barra llena. */
+export const pollo=etapa=>{
+ const nombre=['El pollo contesta que no y la carpeta tacha las fichas con patas','La burbuja de la cara de palo se sale del centro y el pollo suda','El detective grita chamullo y la respuesta se corrige','La merluza sube la barra de ablande y un poco la del abogado','La barra de ablande llena suelta una pista segura'][etapa];
+ const ave=(x,y,cara)=>`<ellipse cx="${x}" cy="${y}" rx="46" ry="44" fill="#fde047" stroke="#a16207" stroke-width="3"/><path d="M${x-14} ${y-40}Q${x-9} ${y-64} ${x} ${y-46}Q${x+9} ${y-64} ${x+14} ${y-40}Z" fill="#ef4444"/>`+
+  circle(x-16,y-10,11,'#fff','#a16207')+circle(x+16,y-10,11,'#fff','#a16207')+circle(x-14+(cara==='mal'?-5:0),y-8,5,'#1c1917')+circle(x+14+(cara==='mal'?5:0),y-8,5,'#1c1917')+
+  `<path d="M${x-10} ${y+6}H${x+10}L${x} ${y+20}Z" fill="#f97316"/>`+(cara==='mal'?[[-52,-24],[54,-30],[-50,8],[50,6]].map(([a,b])=>`<path d="M${x+a} ${y+b}q-6 10 0 13q6 -3 0 -13z" fill="#88caff"/>`).join(''):'');
+ const globo=(x,y,w,t,c)=>rect(x,y,w,44,'#fff','#17243b',14)+txt(x+w/2,y+29,t,19,c||'#17243b','middle');
+ const ficha=(x,y,t,no)=>rect(x,y,86,52,no?'#46506a':'#f6ead0','#17243b',8)+txt(x+43,y+33,t,24,'#17243b','middle')+(no?line(x+8,y+44,x+78,y+8,C.rojo,5):'');
+ const barra=(y,t,v,antes,c)=>txt(200,y-8,t,14,C.gris)+rect(200,y,250,26,'#0d1626','#465773',13)+`<rect x="203" y="${y+3}" width="${Math.max(12,244*v)}" height="20" rx="10" fill="${c}"/>`+(antes<v&&antes>0?line(203+244*antes,y+2,203+244*antes,y+24,'#fff',3):'');
+ let c='';
+ if(etapa===0){c=ave(90,140)+globo(24,26,140,'«No»')+txt(320,40,'¿Tiene patas?',18,C.oro,'middle')+ficha(200,62,'🐓',true)+ficha(294,62,'🚲')+ficha(388,62,'🐐',true)+ficha(200,126,'📺')+ficha(294,126,'🗿')+ficha(388,126,'🪑',true)+txt(337,220,'Tachadas, pero no seguras',15,C.gris,'middle');}
+ else if(etapa===1){c=ave(100,140,'mal')+txt(320,60,'Cara de palo',18,C.oro,'middle')+rect(200,84,240,50,'#0d1626','#465773',25)+rect(290,88,60,42,'#8cddb344',C.verde,10)+circle(408,109,17,'#ffd23f','#fff')+txt(320,172,'Se le escapa la burbuja',15,C.rojo,'middle')+txt(320,200,'Todos lo ven sudar',15,C.gris,'middle');}
+ else if(etapa===2){c=ave(100,140,'mal')+globo(200,28,240,'¡CHAMULLO!','#c0392b')+ficha(200,96,'🐓')+ficha(294,96,'🚲',true)+ficha(388,96,'🐐')+rect(232,170,176,40,'#8cddb322',C.verde,8)+txt(320,196,'SÍ tiene patas · seguro',15,C.verde,'middle')+txt(320,232,'+1 punto',16,C.oro,'middle');}
+ else if(etapa===3){c=ave(90,150,'mal')+txt(90,66,'🐟',42,'#fff','middle')+barra(56,'Ablande  +34',.62,.28,'#ff8a4c')+barra(118,'Abogado  +14',.3,.16,'#88caff')+txt(325,190,'Pega harto… pero no todo de una',15,C.gris,'middle');}
+ else{c=ave(90,150,'mal')+globo(20,30,150,'«¡Ya, ya!»')+barra(56,'Ablande',1,0,'#ff8a4c')+rect(200,112,250,78,'#8cddb322',C.verde,10)+txt(325,142,'📼 PISTA SEGURA',16,C.verde,'middle')+txt(325,170,'«Está bajo techo: SÍ»',17,'#fff','middle');}
+ return svg(nombre,c);
+};
+/* PRO GOLFITO: 0 la honda, 1 el molino, 2 el hoyo que escupe. */
+export const minigolf=etapa=>{
+ const nombre=['El dedo tira hacia abajo y la flecha apunta hacia arriba','La bola espera frente a un molino cuyo túnel está abierto','Una bola lenta cae en el hoyo y una rápida pasa de largo'][etapa];
+ const pista=(x,y,w,h)=>rect(x-7,y-7,w+14,h+14,'#f3e3bd','#a9743f',16)+rect(x,y,w,h,'#3fae55','#2c7f3d',11);
+ const bola=(x,y)=>circle(x,y,9,'#fff','#17243b'),hoyo=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="17" ry="14" fill="#10241a"/>`,bandera=(x,y)=>line(x,y,x,y-58,'#fff',4)+`<path d="M${x+2} ${y-58}l30 11l-30 11z" fill="#ff4d5e"/>`;
+ const puntos=(l,c='#fff')=>l.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4" fill="${c}" opacity="${1-i/(l.length+2)}"/>`).join('');
+ let c='';
+ if(etapa===0)c=pista(60,20,120,210)+hoyo(120,60)+bandera(120,60)+puntos([[120,132],[120,114],[120,97]])+line(120,178,120,150,C.oro,9)+`<path d="M104 154L120 132L136 154Z" fill="${C.oro}"/>`+bola(120,190)+`<path d="M300 80V178" stroke="${C.azul}" stroke-width="5" stroke-dasharray="9 8"/><path d="M286 170L300 194L314 170Z" fill="${C.azul}"/>`+circle(300,70,13,'none',C.azul)+circle(300,206,17,C.azul,'#fff')+txt(334,76,'pones el dedo',16)+txt(334,212,'y sueltas',16);
+ else if(etapa===1)c=pista(30,80,420,90)+bola(80,125)+puntos([[110,125],[135,125],[160,125],[185,125],[210,125],[235,125],[260,125],[285,125],[310,125]])+hoyo(400,125)+bandera(400,125)+rect(205,66,70,36,'#f6ead2','#7a4e2a',6)+rect(205,148,70,36,'#f6ead2','#7a4e2a',6)+[45,135,225,315].map(a=>`<g transform="rotate(${a} 240 84)"><rect x="237" y="28" width="6" height="56" fill="#7a4e2a"/><rect x="243" y="30" width="16" height="38" fill="#fffdf2" stroke="#7a4e2a"/></g>`).join('')+circle(240,84,8,'#d9534a')+txt(240,226,'Las aspas no tapan el túnel: ahora sí',16,C.verde,'middle');
+ else c=pista(30,30,190,150)+hoyo(150,105)+puntos([[128,105],[108,105],[88,105]])+bola(150,103)+txt(125,220,'Despacio: cae',16,C.verde,'middle')+pista(260,30,190,150)+hoyo(355,105)+`<path d="M280 118C320 112 335 82 358 84S392 100 425 62" stroke="#fff" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" fill="none"/>`+bola(427,60)+txt(355,220,'Rápido: sigue de largo',16,C.rojo,'middle');
+ return svg(nombre,c);
+};
 /* Dibuja Pro: la cadena de un cuaderno. 0 escribir la frase, 1 dibujarla,
    2 adivinar el dibujo, 3 abrir el cuaderno y darle ❤ a la mejor parte;
    4 un turno En vivo, con las respuestas al lado; 5 las tres palabras. */
@@ -643,6 +673,19 @@ export const pacman=etapa=>{
  }
  return svg(nombre,cuerpo);
 };
+/* PRO TAPAGOL: 0 estirar, 1 el choque, 2 la pelota dentro del arco y 3 el saque. */
+export const tapitas=etapa=>{
+ const nombre=['Se arrastra la tapita roja hacia atrás y una flecha muestra hacia dónde sale','La tapita roja choca la pelota y la pelota sale hacia el arco','La pelota cruzó entera la línea del arco','Las tapitas vuelven a su formación y la pelota está al centro'][etapa];
+ const tapa=(x,y,c,r=17)=>circle(x,y,r,c,'#fff')+circle(x,y,r-6,'none','#ffffff88');
+ const bola=(x,y)=>circle(x,y,11,'#fbfbf7','#1c222b')+circle(x,y,4,'#1c222b'),R='#c8372d',A='#1c5fc4',P='stroke-linecap="round" fill="none"';
+ const base=rect(20,20,440,210,'#2f9a4c','#4a2f1f',12)+(etapa===3?line(240,22,240,228,'#ffffff99',3)+circle(240,125,42,'none','#ffffff99'):`<path d="M400 70H448V180H400" fill="#12241a" stroke="#fff" stroke-width="4"/>`+line(400,24,400,226,'#ffffff99',3));
+ let c='';
+ if(etapa===0)c=line(140,128,72,134,"#ffffff88",5)+circle(72,134,9,"#fff","#0c2415")+`<path d="M166 123L214 120L213 110L242 122L214 134L214 126L166 130Z" fill="#ffb02e" stroke="#0c2415" stroke-width="3"/>`+tapa(140,128,R)+bola(280,120)+txt(80,172,'arrastra',16,'#fff','middle');
+ if(etapa===1)c=tapa(250,122,R)+circle(270,121,26,'none','#ffffffaa')+`<path d="M290 119L366 114" stroke="#ffe14a" stroke-width="5" stroke-dasharray="8 7" ${P}/>`+bola(378,113)+tapa(372,168,A);
+ if(etapa===2)c=tapa(330,130,R)+tapa(380,176,A)+bola(426,112)+txt(230,84,'¡Gol!',30,'#ffe14a','middle');
+ if(etapa===3)c=[[52,125],[110,75],[110,175],[160,50],[160,200],[180,125]].map(([x,y],i)=>tapa(x,y,R,i?14:17)).join('')+[[428,125],[370,75],[370,175],[320,50],[320,200],[300,125]].map(([x,y],i)=>tapa(x,y,A,i?14:17)).join('')+bola(240,125);
+ return svg(nombre,base+c);
+};
 /* Pool: una mesa vista desde arriba (400×200 en el dibujo). `bolas` son [x, y, n, color] con
    n = '' para la blanca, `trazos` son [x1, y1, x2, y2, color, discontinuo] y `marcas` textos [x, y, t, color]. */
 const COLOR_POOL={1:'#f7c612',2:'#1452c4',3:'#d82828',4:'#6a2c92',5:'#f07818',6:'#0e7e42',7:'#841e26',8:'#1b1b20'};
@@ -693,3 +736,11 @@ export const saltos=etapa=>{
  if(etapa===3)c=tubo([[0,0],[1,0],[2,0],[3,1],[4,1]])+fruta(6,2)+txt(X(6),34,'25 puntos',16,C.oro,'middle');
  return svg(nombre,suelo+c);
 };
+
+export function eclipse(poder) {
+ const figura = rect(90,95,36,46,C.azul) + rect(97,101,22,16,'#142139') + circle(108,109,4,C.blanco);
+ const cristales = [180,245,310].map(x => rect(x,111,14,19,C.verde)).join('');
+ const tormenta = [0,1,2].map(i=>line(108,120,240+i*60,80+i*31,C.azul)+circle(240+i*60,80+i*31,13,C.rojo)).join('');
+ const titulo = poder ? 'Activa Tríada con Tesla' : 'Camina hacia los cristales';
+ return svg(titulo,txt(40,42,titulo,20,C.oro)+figura+(poder?tormenta:cristales)+txt(40,211,poder?'Espacio o botón de poder':'WASD, flechas o arrastra para moverte'));
+}

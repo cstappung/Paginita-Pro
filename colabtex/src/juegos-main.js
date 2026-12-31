@@ -45,13 +45,14 @@ import { watchAuth, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedirecci
 import { iniciarSesion, esCancelado, resultadoLogin } from "./inicio-sesion.js";
 import * as fb from "./fb-juegos.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
-import { AJ_RITMOS, TS_NIVELES, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, TR_ETAPAS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, PT_VARIANTES, PT_MAPAS, PT_RONDAS, PT_TIEMPOS, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
+import { AJ_RITMOS, varianteTrastienda, Y2_MAPAS, mapaYemas2, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, TR_ETAPAS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, nombreZombis, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, PT_VARIANTES, PT_MAPAS, PT_RONDAS, PT_TIEMPOS, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
 import { crearEscondite } from "./juegos/escondite.js";
 import { crearCartas } from "./juegos/cartas.js";
 import { crearCuadritos } from "./juegos/cuadritos.js";
 import { crearOrbita } from "./juegos/orbita.js";
 import { crearReversi } from "./juegos/reversi.js";
 import { crearPool } from "./juegos/pool.js";
+import { crearTapitas } from "./juegos/tapitas.js";
 import { crearGato } from "./juegos/gato.js";
 import { crearAjedrez, piezaSvg } from "./juegos/ajedrez.js";
 import { crearPokemon } from "./juegos/pokemon.js";
@@ -61,14 +62,16 @@ import { crearWorms } from "./juegos/worms.js";
 import { crearCadena } from "./juegos/cadena.js";
 import { crearFlip7 } from "./juegos/flip7.js";
 import { crearCacho } from "./juegos/cacho.js";
-import { crearUno } from "./juegos/uno.js";
+import { crearOno } from "./juegos/ono.js";
 import { crearCatan } from "./juegos/catan.js";
 import { crearPresidente } from "./juegos/presidente.js";
 import { crearSpicy } from "./juegos/spicy.js";
 import { crearTetris } from "./juegos/tetris.js";
 import { crearYemas } from "./juegos/yemas.js";
+import { crearYemas2 } from "./juegos/yemas2.js";
 import { crearBoxhead } from "./juegos/boxhead.js";
 import { crearTrastienda } from "./juegos/trastienda.js";
+import { avanceTrastienda } from "./juegos/trastienda-avance.js";
 import { crearTulones } from "./juegos/tulones.js";
 import { crearMemazo } from "./juegos/memazo.js";
 import { crearTyperace } from "./juegos/typerace.js";
@@ -86,6 +89,8 @@ import { fijaVeRock, veRock, fichaRock } from "./juegos/rock-datos.js";
 import { fotoRock, pideFotosRock } from "./juegos/rock-fotos.js";
 import { crearHeroSala } from "./juegos/hero-sala.js";
 import { crearClue } from "./juegos/clue.js";
+import { crearCantapollo } from "./juegos/cantapollo.js";
+import { crearMinigolf } from "./juegos/minigolf.js";
 import { abreReglas, tieneReglas } from "./juegos/reglas.js";
 import { fotoPortada, fotoBanner, archivosPortada } from "./juegos/portadas-foto.js";
 import { animaPortadas, repasaVideos } from "./juegos/portadas-video.js";
@@ -93,7 +98,7 @@ import { crearRanks, categoriaVigente } from "./juegos/ranks.js";
 import { LOGROS, detecta, deFila, deMarca, SOLO_PREFIJO } from "./juegos/logros.js";
 import { podioSolo, miMarcaSolo, miFilaMulti } from "./juegos/ficha-datos.js";
 import { crearLogros } from "./juegos/logros-vista.js";
-import { monedasDe, formatoMonedas, valorLogro, registraDia, diaChile as diaMonedas, pagoDia, rachaHoy,
+import { monedasDe, formatoMonedas, registraMarea, pagoMareas, valorLogro, registraDia, diaChile as diaMonedas, pagoDia, rachaHoy,
   registraJugadaClub, PAGO_CLUB, topeClub, PODIO, topMonedas, cuentasEconomia, economia, ultimosPodios, monedasProdefender, dropsRock, ganariaInvitado } from "./juegos/monedas.js";
 import { precioDe, tiendaHalloweenAbierta, tiendaNavidadAbierta } from "./juegos/tienda.js";
 import { tiraTiendaHtml, refrescaCuentas, abreTiendaHalloween, yaVistaHoy, tiendaAbierta, firmaYoTienda } from "./juegos/tienda-halloween.js";
@@ -115,17 +120,18 @@ import { crearMercado } from "./juegos/mercado.js";
 import { mejoresDrops, miniCarta, cifras as cifrasCartas, MOTOR, rankingColeccion, fijaSerie1, veSerie1 } from "./juegos/prodrop-cartas.js";
 import { mezcla, abrePerfil, esFotoGoogle } from "./juegos/perfil.js";
 import { abreMini, cierraMini, miniAbierta, crearPaginaPerfil, avatarMarco, quien } from "./juegos/perfil-vista.js";
-import { estadisticas, ordenMarca, nombreCategoria, marcoVisible, valorMarca, nombreJuego } from "./juegos/perfil-tarjeta.js";
+import { campeones, estadisticas, ordenMarca, nombreCategoria, marcoVisible, valorMarca, nombreJuego } from "./juegos/perfil-tarjeta.js";
 import { abreTuAnio } from "./juegos/tu-anio-vista.js";
 import { enTemporada as anioEnTemporada } from "./juegos/tu-anio.js";
 import { fotoSana, colorSano } from "./juegos/sano.js";
-import { suena, silenciar, silenciado, ambientar, ajustarMusica, activarAudio } from "./juegos/sonido.js";
+import { suena, silenciar, silenciado, ambientar, ajustarMusica, activarAudio, salidaFx } from "./juegos/sonido.js";
 import { montaReproductor } from "./juegos/reproductor.js";
 import { createReportWidget } from "./report-widget.js";
 import { crearRieles } from "./juegos/rieles.js";
 import { crearLienzo } from "./juegos/lienzo/vista.js";
 import { crearMini } from "./juegos/lienzo/mini.js";
 import { crearMas } from "./juegos/mas-movil.js";
+import { crearCelular, esTelefono, CEL_PROPIO, alternaPantalla, pintaPantalla, abreSonido, iconoSonido } from "./juegos/celular.js";
 import { crearCazas } from "./juegos/cazas-vista.js";
 import { repDe, entradaRep, mejoraRep } from "./juegos/rieles-datos.js";
 import { anunciaSala, anunciaPodio, puestoSolo, conRecord, ordenSolo } from "./juegos/discord.js";
@@ -154,15 +160,16 @@ const VER = (document.currentScript && document.currentScript.src.split("?v=")[1
 const FABRICAS = {
   orbita: crearOrbita, escondite: crearEscondite, cartas: crearCartas,
   cuadritos: crearCuadritos, reversi: crearReversi, worms: crearWorms,
-  cadena: crearCadena, flip7: crearFlip7, cacho: crearCacho, uno: crearUno, catan: crearCatan,
-  presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, clue: crearClue,
-  ajedrez: crearAjedrez, pokemon: crearPokemon, boxhead: crearBoxhead, trastienda: crearTrastienda, gato: crearGato, tulones: crearTulones, hero: crearHeroSala, haxball: crearHaxball, pinta: crearPinta, bt3: crearBt3, memazo: crearMemazo, mkw: crearMkw, pool: crearPool, typerace: crearTyperace, topo: crearTopo, basta: crearBasta, garabato: crearGarabato
+  cadena: crearCadena, flip7: crearFlip7, cacho: crearCacho, uno: crearOno, catan: crearCatan,
+  presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, yemas2: crearYemas2, clue: crearClue, cantapollo: crearCantapollo, minigolf: crearMinigolf,
+  ajedrez: crearAjedrez, pokemon: crearPokemon, boxhead: crearBoxhead, trastienda: crearTrastienda, gato: crearGato, tulones: crearTulones, hero: crearHeroSala, haxball: crearHaxball, pinta: crearPinta, bt3: crearBt3, memazo: crearMemazo, mkw: crearMkw, pool: crearPool, typerace: crearTyperace, topo: crearTopo, basta: crearBasta, garabato: crearGarabato,
+  tapitas: c => crearTapitas({ ...c, salidaFx })
 };
 
-const ICONO = { trastienda: "🚪", basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", clue: "🕵️", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", pinta: "🐒", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️" };
+const ICONO = { minigolf: "⛳", trastienda: "🚪", basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", yemas2: "🐔", clue: "🕵️", cantapollo: "🐥", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", pinta: "🐒", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️", tapitas: "🥅" };
 /* Los clubes de un jugador, con sus claves de la clasificación y los
    mismos signos que llevan en su tarjeta del vestíbulo. */
-const ICONO_TODOS = { ...ICONO, mascotas: "🐣", prokingdoms: "👑", general: "★", minas: "✦", snake: "ϟ", snaketd: "◆", filo: "🗡️", tetrisclub: "▤", sortem: "↔", bbtan: "●", sopa: "🔤", electro: "⚡", integral: "∫", frontera: "🏰", sudoku: "🔢", fanal: "🪔", atasco: "🚗", aleteo: "🐦", dosmil: "🟨", trigon: "🔺", typeraceclub: "⌨️", boxheadclub: "🧟", ajedrezclub: "♞", protiles: "🎹", pokelike: "◓", metrorush: "🚇", tulones: "🩲", hero: "🎸", prodefender: "🛡️", propac: "🟡", yzombis: "🧟" };
+const ICONO_TODOS = { ...ICONO, mascotas: "🐣", prokingdoms: "👑", general: "★", minas: "✦", snake: "ϟ", snaketd: "◆", filo: "🗡️", tetrisclub: "▤", sortem: "↔", bbtan: "●", sopa: "🔤", electro: "⚡", integral: "∫", frontera: "🏰", sudoku: "🔢", fanal: "🪔", atasco: "🚗", aleteo: "🐦", dosmil: "🟨", trigon: "🔺", typeraceclub: "⌨️", boxheadclub: "🧟", ajedrezclub: "♞", protiles: "🎹", pokelike: "◓", metrorush: "🚇", tulones: "🩲", hero: "🎸", prodefender: "🛡️", eclipse: "🌘", propac: "🟡", yzombis: "🧟" };
 
 /* Lo que puede elegir quien abre la sala, por juego. Vive aquí y no en
    `motor.js` porque son controles y no reglas: el motor ya recorta lo
@@ -229,7 +236,7 @@ const OPCIONES = {
   uno: [
     { clave: "cupo", etiqueta: "Jugadores", valores: cupos("uno") },
     { clave: "modo", etiqueta: "Versión", por: "clasico",
-      valores: Object.keys(MODOS_UNO).map(v => ({ v, t: MODOS_UNO[v], c: v === "nomercyx" ? "No Mercy+" : MODOS_UNO[v] })) }
+      valores: Object.keys(MODOS_UNO).map(v => ({ v, t: MODOS_UNO[v], c: { nomercyx: "Sin piedad+", allwild: "Comodín" }[v] || MODOS_UNO[v] })) }
   ],
   /* Catan: de 2 a 6 (con 5 o 6 entra sola la ampliación: isla grande y
      fase especial de construcción), y cada expansión o variante en su
@@ -267,14 +274,35 @@ const OPCIONES = {
     { clave: "mapa", etiqueta: "Mapa", por: "nacht", si: o => o.variante === "zombis",
       valores: Object.keys(YM_MAPAS).map(v => ({ v, t: YM_MAPAS[v], c: { nacht: "Nacht", kino: "Kino", nuketown: "Nuketown", riese: "Der Riese", pueblo: "Pueblo" }[v] })) }
   ],
+  yemas2: [
+    { clave: "mapa", etiqueta: "Mapa", por: "nidal",
+      ayuda: o => o.mapa === "balneario" ? "Un pueblo de playa en plena tormenta: el doble de grande, con enemigos propios y mejoras sin misión." : "La granja abandonada: más chica y a oscuras.",
+      valores: Object.keys(Y2_MAPAS).map(v => ({ v, t: Y2_MAPAS[v], c: { nidal: "El Nidal", balneario: "Balneario" }[v] })) },
+    { clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("yemas2") }
+  ],
   /* Gato: la variante, no `modo` (las reglas lo restringen). */
   gato: [{ clave: "variante", etiqueta: "Modo", por: "clasico",
     valores: Object.keys(GT_VARIANTES).map(v => ({ v, t: GT_VARIANTES[v], c: { clasico: "Clásico", super: "Super Gato" }[v] })) }],
   clue: [{ clave: "cupo", etiqueta: "Detectives", por: 4, valores: cupos("clue") }],
-  /* Trastienda: `variante` es el nivel. La sala elige; adentro no se cambia. */
-  trastienda: [{ clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("trastienda") },
-    { clave: "variante", etiqueta: "Nivel", por: "oficinas",
-      valores: Object.keys(TS_NIVELES).map((v, i) => ({ v, t: `${i + 1}. ${TS_NIVELES[v]}`, c: TS_NIVELES[v] })) }],
+  /* ¡Canta, Pollo!: todos pasan una vez por la silla; el ritmo estira o encoge los relojes. */
+  cantapollo: [
+    { clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("cantapollo") },
+    { clave: "ritmo", etiqueta: "Ritmo", por: "normal",
+      valores: [{ v: "tranquilo", t: "Tranquilo" }, { v: "normal", t: "Normal" }, { v: "rapido", t: "Rápido" }] }
+  ],
+  /* PRO GOLFITO: ninguna clave es `modo`. En equipos la sala pide número par, de 4 en adelante (`cupoDe`). */
+  minigolf: [
+    { clave: "variante", etiqueta: "Modalidad", por: "individual",
+      valores: [{ v: "individual", t: "Individual" }, { v: "mejor", t: "Equipos: cuenta la mejor bola", c: "Mejor bola" }, { v: "alterno", t: "Equipos: una bola por equipo, por turnos", c: "Una bola" }] },
+    { clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("minigolf").map(x => x.v % 2 || x.v < 4 ? { ...x, si: o => !o.variante || o.variante === "individual" } : x) },
+    { clave: "dificultad", etiqueta: "Dificultad", por: "normal",
+      valores: [{ v: "facil", t: "Mapas fáciles", c: "Fácil" }, { v: "normal", t: "Mapas normales", c: "Normal" }, { v: "experto", t: "Mapas expertos", c: "Experto" }, { v: "mixta", t: "En subida: de fáciles a expertos", c: "En subida" }] },
+    { clave: "campo", etiqueta: "Escenario", por: "gira",
+      valores: [{ v: "gira", t: "Gira mundial (al azar)", c: "🌍 Gira" }, { v: "jardin", t: "Jardín del Molino", c: "🌻 Jardín" }, { v: "pirata", t: "Isla Pirata", c: "🏴‍☠️ Pirata" }, { v: "volcan", t: "Volcán Perdido", c: "🦖 Volcán" }, { v: "nieve", t: "Cumbre Nevada", c: "⛄ Nieve" }, { v: "feria", t: "Feria Nocturna", c: "🎡 Feria" }, { v: "espacio", t: "Estación Orbital", c: "🪐 Espacio" }] },
+    { clave: "hoyos", etiqueta: "Hoyos", por: 6, valores: [{ v: 3, t: "3 hoyos", c: "3" }, ...[6, 9].map(v => ({ v, t: v + " hoyos", c: String(v), si: o => !o.campo || o.campo === "gira" || o.dificultad === "mixta" }))] }
+  ],
+  /* Trastienda: el nivel no se elige aquí, sino caminando en la antesala (`crear` decide si se parte en ella). */
+  trastienda: [{ clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("trastienda") }],
   /* Boxhead: el cupo es cuántos caben; la partida arranca con los que
      hayan entrado (en cooperativo, incluso uno solo), y cuántos son
      decide cuántos enemigos salen por nivel. */
@@ -344,6 +372,13 @@ const OPCIONES = {
     { clave: "cupo", etiqueta: "Formato", valores: [{ v: 2, t: "1 contra 1" }, { v: 4, t: "2 contra 2" }] },
     { clave: "guia", etiqueta: "Línea guía", valores: [{ v: 1, t: "Con línea guía", c: "Con línea" }, { v: 0, t: "Sin línea guía", c: "Sin línea" }] },
     { clave: "pareja", etiqueta: "Mi compañero", si: o => Number(o.cupo) === 4, valores: [{ v: 1, t: "El primero que entre", c: "El 1.º" }, { v: 2, t: "El segundo que entre", c: "El 2.º" }, { v: 3, t: "El tercero que entre", c: "El 3.º" }] }
+  ],
+  /* PRO TAPAGOL: uno contra uno o dos contra dos, como el pool. `turno` son los segundos por tiro (0 = sin reloj). */
+  tapitas: [
+    { clave: "cupo", etiqueta: "Formato", antes: true, valores: [{ v: 2, t: "1 contra 1" }, { v: 4, t: "2 contra 2" }] },
+    { clave: "pareja", etiqueta: "Mi compañero", si: o => Number(o.cupo) === 4, valores: [{ v: 1, t: "El primero que entre", c: "El 1.º" }, { v: 2, t: "El segundo que entre", c: "El 2.º" }, { v: 3, t: "El tercero que entre", c: "El 3.º" }] },
+    { clave: "goles", etiqueta: "Goles para ganar", por: 3, valores: [2, 3, 5].map(v => ({ v, t: v + " goles", c: String(v) })) },
+    { clave: "turno", etiqueta: "Tiempo por tiro", por: 25, valores: [15, 25, 40, 0].map(v => ({ v, t: v ? v + " s" : "Sin reloj" })) }
   ],
   /* Type Race: una carrera única o una copa por etapas, y con qué texto.
      Ninguna clave es `modo`. El contrarreloj (largo 0) siempre va con reloj
@@ -487,15 +522,15 @@ const RAPIDAS = {
     { id: "normal", ico: "🩲", nombre: "Normal", desc: "Turnos de 45 s, sin fin", ops: { tiempo: 45, rondas: 0, acumula: 0 } },
     { id: "aguante", ico: "⏳", nombre: "Aguante", desc: "El tiempo se acumula", ops: { tiempo: 45, rondas: 0, acumula: 1 } }
   ],
-  /* Un juego de una sola perilla (UNO, Flip 7) recibe igual sus rápidas:
+  /* Un juego de una sola perilla (ONO, Flip 7) recibe igual sus rápidas:
      el botón dice el nombre de la versión y la tarjeta qué la hace
      distinta, que es lo que no sabe quien nunca la jugó. */
   uno: [
-    { id: "clasico", ico: "🃏", nombre: "Clásico", desc: "El de la caja, de siempre", ops: { modo: "clasico" } },
-    { id: "nomercy", ico: "💀", nombre: "No Mercy", desc: "+10, ruleta y fuera con 25", ops: { modo: "nomercy" } },
-    { id: "nomercyx", ico: "☠️", nombre: "No Mercy+", desc: "No Mercy con la expansión", ops: { modo: "nomercyx" } },
-    { id: "allwild", ico: "🌈", nombre: "All Wild", desc: "Todas las cartas son comodín", ops: { modo: "allwild" } },
-    { id: "liar", ico: "🤥", nombre: "Liar's", desc: "Boca abajo: se vale mentir", ops: { modo: "liar" } }
+    { id: "clasico", ico: "🃏", nombre: "Clásico", desc: "El de siempre", ops: { modo: "clasico" } },
+    { id: "nomercy", ico: "💀", nombre: "Sin piedad", desc: "+10, ruleta y fuera con 25", ops: { modo: "nomercy" } },
+    { id: "nomercyx", ico: "☠️", nombre: "Sin piedad+", desc: "Con monedas y muerte súbita", ops: { modo: "nomercyx" } },
+    { id: "allwild", ico: "🌈", nombre: "Todo comodín", desc: "Todas las cartas son comodín", ops: { modo: "allwild" } },
+    { id: "liar", ico: "🤥", nombre: "Mentiroso", desc: "Boca abajo: se vale mentir", ops: { modo: "liar" } }
   ],
   /* El Topo: lo que cambia el ritmo son las tareas. Los dos topos no van
      en ninguna: solo valen con siete o más, y con menos `sana` las
@@ -570,7 +605,7 @@ function leePopular() {
 }
 /* Los de un jugador, con su clave de popularidad. Cuentan como juegos en
    la marquesina: el «18» fijo de antes se quedó atrás con cada club. */
-const CLUBES = ["club-minas", "club-snake", "club-snaketd", "club-filo", "club-tetris", "club-sortem", "club-bbtan", "club-sopa", "club-electro", "club-integral", "club-frontera", "club-sudoku", "club-fanal", "club-atasco", "club-aleteo", "club-dosmil", "club-trigon", "club-typerace", "club-protiles", "club-pokelike", "club-metrorush", "club-tulones", "club-hero", "club-prodefender", "club-propac", "club-boxhead", "club-ajedrez"];
+const CLUBES = ["club-minas", "club-snake", "club-snaketd", "club-filo", "club-tetris", "club-sortem", "club-bbtan", "club-sopa", "club-electro", "club-integral", "club-frontera", "club-sudoku", "club-fanal", "club-atasco", "club-aleteo", "club-dosmil", "club-trigon", "club-typerace", "club-protiles", "club-pokelike", "club-metrorush", "club-tulones", "club-hero", "club-prodefender", "club-eclipse", "club-propac", "club-boxhead", "club-ajedrez"];
 function ordenPopular(claves) {
   const n = state.popular, pos = Object.fromEntries(claves.map((k, i) => [k, i]));
   return claves.slice().sort((a, b) => (n[b] || 0) - (n[a] || 0) || pos[a] - pos[b]);
@@ -633,23 +668,34 @@ function perfilDe(uid) {
       const antes = JSON.stringify(perfiles.get(uid) || null);
       if (JSON.stringify(p || null) === antes) return;
       perfiles.set(uid, p || null);
-      pintaTintas();
       if (state.base && uid === state.base.uid) aplicaPropio();
-      if (state.estado) vistePerfiles(state.estado);
-      if (ranks) ranks.refresca();
-      if (logrosVista) logrosVista.refresca();
-      if (paginaPerfil) paginaPerfil.refresca();
-      if (monedasVista) monedasVista.refresca();
-      if (prodropVista) prodropVista.refresca();
-      if (mercadoVista) mercadoVista.refresca();
-      if (individual && individual.refresca) individual.refresca();
-      const mini = miniAbierta();
-      if (mini && mini.uid === uid) mini.refresca();
-      render();
+      perfilesNuevos.add(uid);
+      if (perfilesNuevos.size === 1) setTimeout(repintaPerfiles, PERFILES_MS);
     }));
     perfiles.set(uid, perfiles.get(uid) || null);
   }
   return perfiles.get(uid) || null;
+}
+
+/* Los perfiles llegan de a decenas al abrir el salón (cada avatar del chat,
+   de los tops y de las tiras escucha el suyo), y cada uno repintaba la
+   página entera y rehacía la hoja de los nombres de color, que obliga a
+   recalcular el estilo de todo. Se juntan los que llegan casi a la vez. */
+const PERFILES_MS = 60, perfilesNuevos = new Set();
+function repintaPerfiles() {
+  const mini = miniAbierta(), toca = !!(mini && perfilesNuevos.has(mini.uid));
+  perfilesNuevos.clear();
+  pintaTintas();
+  if (state.estado) vistePerfiles(state.estado);
+  if (ranks) ranks.refresca();
+  if (logrosVista) logrosVista.refresca();
+  if (paginaPerfil) paginaPerfil.refresca();
+  if (monedasVista) monedasVista.refresca();
+  if (prodropVista) prodropVista.refresca();
+  if (mercadoVista) mercadoVista.refresca();
+  if (individual && individual.refresca) individual.refresca();
+  if (toca) mini.refresca();
+  render();
 }
 
 /* El nombre que se ve de alguien en una fila congelada (una sala, un
@@ -745,17 +791,53 @@ const fotoBreve = f => { const s = fotoSana(f, false); return s.length <= 400 ? 
 let datosP = null, offDatosP = null;
 const nadaPk = () => {};
 const oyentesP = new Set();
+/* En el salón, la llegada se prepara por partes. Cada escritura de cualquiera
+   (una partida del club, un sobre, una ronda del casino) rehace las monedas
+   de todos, los n.º 1 y los tops, y de un tirón eso congelaba la página
+   cien milisegundos o más. Aquí se calcula en trozos, cada uno en su turno,
+   sobre el objeto nuevo, mientras la página sigue mostrando el anterior; al
+   final se cambia y cada oyente repinta en su propio turno. Lo que llegue a
+   mitad de camino espera a la vuelta siguiente, y siempre gana lo último. */
+const DATOS_SALON_MS = 150;
+let crudosP = null, preparando = false;
+const turno = () => new Promise(ok => setTimeout(ok, 0));
+function ponDatosP(d) { datosP = conDerivados(Object.assign({}, d, { completo: !!d.completo })); }
+function avisaDatosP() {
+  if (!datosP) return;
+  pintaTintas();
+  for (const f of [...oyentesP]) f(datosP);
+  cierraSiToca();
+}
+async function preparaDatosP() {
+  if (preparando) return;
+  preparando = true;
+  try {
+    while (crudosP) {
+      await new Promise(ok => setTimeout(ok, DATOS_SALON_MS));
+      if (!crudosP) break;   // se salió del salón y ya se avisó de un tirón
+      const de = crudosP, d = conDerivados(Object.assign({}, de, { completo: !!de.completo }));
+      if (d.completo) for (const paso of [economia, topMonedas, x => x.lideres, campeones, x => state.user && estadisticas(state.user.uid, x)]) { paso(d); await turno(); }
+      if (!crudosP) break;
+      datosP = d;
+      if (crudosP === de) crudosP = null;
+      pintaTintas();
+      for (const f of [...oyentesP]) { await turno(); if (datosP !== d) break; if (oyentesP.has(f)) f(d); }
+      if (datosP === d) cierraSiToca();
+    }
+  } finally { preparando = false; }
+}
 function datosPerfil(cb) {
   oyentesP.add(cb);
   if (!offDatosP) offDatosP = fb.watchLogros(d => {
     /* Todos los nodos que lee `watchLogros` (las monedas los necesitan
        todos: el mercado y las partidas del club también mueven el saldo),
        en un objeto nuevo por llegada, que es lo que invalida las memorias
-       de juegos/monedas.js. */
-    datosP = conDerivados(Object.assign({}, d, { completo: !!d.completo }));
-    pintaTintas();
-    for (const f of [...oyentesP]) f(datosP);
-    cierraSiToca();
+       de juegos/monedas.js. En el salón, por partes (`preparaDatosP`); en
+       las demás vistas (casino, tienda, mercado) al tiro. */
+    if (state.vista === "vestibulo" && datosP) { crudosP = Object.assign({}, d); preparaDatosP(); return; }
+    crudosP = null;
+    ponDatosP(d);
+    avisaDatosP();
   }, () => (state.user ? state.user.uid : ""));
   else if (datosP) setTimeout(() => { if (oyentesP.has(cb)) cb(datosP); }, 0);
   return () => oyentesP.delete(cb);
@@ -1885,6 +1967,13 @@ async function anotar(p) {
     if (r) guardaConPodio(`club-boxhead-${mapaBoxhead(p)}`, u.uid, { nombre: u.name, puntos: r.ronda, tiempo: r.tiempo, partida: state.pid, con: r.con }, false)
       .catch(e => console.warn("[juegos] no se pudo apuntar la ronda de Pro BoxHead", e));
   }
+  /* Yemas 2: la fila de la sala y, aparte, la ronda a la que llegaron. */
+  if (p.juego === "yemas2") {
+    const ronda = (reducir(p) || {}).ronda || 0, tiempo = Math.min(604800000, Math.max(1, Math.round((+p.fin.at || 0) - (+p.at || 0)) || 1));
+    if (ronda >= 1) guardaConPodio(`yemas-zombis-${mapaYemas2(p)}`, u.uid, { nombre: u.name, puntos: ronda, tiempo, partida: state.pid }, false)
+      .catch(e => console.warn("[juegos] no se pudo apuntar la ronda de Yemas 2", e));
+    if (p.fin.motivo === "marea" && ganoEn(p, p.fin.ganador, u.uid)) cobraMarea(u.uid, state.pid);
+  }
   const g = p.fin.ganador || "";
   const res = !g ? "empate" : (ganoEn(p, g, u.uid) ? "ganada" : "perdida");
   try {
@@ -1899,6 +1988,18 @@ async function anotar(p) {
     anotada = "";
     console.warn("[juegos] no se pudo apuntar la partida", e);
   }
+}
+
+/* La misión del Balneario: 10.000 la primera vez y 1.000 después, una vez
+   por día de Chile. Si hoy ya cobró, se le dice: no cobrar en silencio
+   después de una hora de partida parece un error. */
+async function cobraMarea(uid, pid) {
+  try {
+    const previa = await fb.leerMarea(uid), reg = registraMarea(previa, diaMonedas(), pid);
+    if (!reg) { if (previa.p !== pid) avisaMonedas("🌊", "¡Otra vez la marea bajó!", "Hoy ya cobraste esta misión: mañana vuelve a pagar", 0, "podio"); return; }
+    await fb.apuntaMarea(uid, reg);
+    avisaMonedas("🌊", "¡La marea bajó!", reg.n === 1 ? "Entregaste la ofrenda en Yemas 2" : "Entregaste la ofrenda otra vez", pagoMareas(reg.n) - pagoMareas(reg.n - 1), "podio");
+  } catch (e) { console.warn("[juegos] no se pudo cobrar la misión del Balneario", e); }
 }
 
 /* ---------- monedas ----------
@@ -2196,7 +2297,7 @@ function celebra(juego, id) {
    barra de direcciones. */
 function leerRuta() {
   const h = (location.hash || "").replace(/^#/, "");
-  if (/^solo\/(minas|snake|snaketd|filo|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|trigon|typerace|protiles|metrorush|tulones|pokelike|hero|prodefender|propac|boxhead|ajedrez|bt3|mkw)$/.test(h)) return { vista: "solo-" + h.slice(5), pid: "" };
+  if (/^solo\/(minas|snake|snaketd|filo|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|trigon|typerace|protiles|metrorush|tulones|pokelike|hero|prodefender|eclipse|propac|boxhead|ajedrez|bt3|mkw)$/.test(h)) return { vista: "solo-" + h.slice(5), pid: "" };
   if (h === "ranks") return { vista: "ranks", pid: "" };
   if (h === "logros") return { vista: "logros", pid: "" };
   if (h === "monedas") return { vista: "monedas", pid: "" };
@@ -2409,6 +2510,8 @@ async function crear(juego, extra) {
   if (!u) return;
   if (salaEnObra(juego)) return;                    // «trabajando para usted»: la ficha ya no lo ofrece; esto cierra los demás caminos
   try {
+    // Trastienda: a quien ya salió de un nivel la sala le parte en la antesala; a quien no, en el primero.
+    if (juego === "trastienda") extra = { ...extra, variante: varianteTrastienda(await avanceTrastienda(u.uid) > 1 ? 0 : 1) };
     const pid = await fb.crearPartida(juego,
       { uid: u.uid, nombre: u.name, foto: fotoBreve(u.photo), color: u.color }, extra);
     if (juego !== "bt3" && juego !== "mkw") anunciaSala(!(JUEGOS[juego] || {}).beta && salaParaDiscord(pid, juego, extra, u));   // BT3 es privado y lo que está a prueba no se cuenta: ni en Discord
@@ -2420,7 +2523,7 @@ async function crear(juego, extra) {
    revancha también crea una partida, pero es para los mismos que ya
    jugaban y no hace falta llamar a nadie. Las opciones se traducen con
    la misma tabla que pinta los desplegables, así que el mensaje dice
-   «No Mercy» y no «nomercy». */
+   «Sin piedad» y no «nomercy». */
 function salaParaDiscord(pid, juego, extra, u) {
   const j = JUEGOS[juego] || {};
   const todo = Object.assign(porOmision(juego), extra || {});
@@ -2449,7 +2552,8 @@ async function entrar(pid) {
   try {
     await fb.unirse(pid, { uid: u.uid, nombre: u.name, foto: fotoBreve(u.photo), color: u.color });
     ir("#p/" + pid);
-  } catch (e) { avisa(e); }
+    return true;
+  } catch (e) { avisa(e); return false; }
 }
 
 /* ---------- cuando la base dice que no ---------- */
@@ -2577,6 +2681,7 @@ function render() {
   else if (state.vista === "casino" && casinoVista) casinoVista.ir(state.perfilUid);
   if (state.vista === "vestibulo") pintaVestibulo();
   else if (state.vista === "partida" && state.user) pintaPartida();
+  celular.pinta();
   portadaLienzo();
   pintaTabs();
   /* Los rieles (repeticiones y chat general) solo en las vistas de menú:
@@ -2719,7 +2824,7 @@ async function guardaConPodio(categoria, uid, dato, anunciar = true) {
        el récord que se acaba de guardar sea el que nombra esta partida. */
     if (sitio && sitio.uid && sitio.uid !== uid && dato.partida && /^[-_A-Za-z0-9]{6,80}$/.test(dato.partida)) {
       fb.cobraPodio(uid, dato.partida, { c: categoria, p: puesto, q: sitio.uid }).then(() =>
-        avisaMonedas(["", "👑", "🥈", "🥉"][puesto], `¡Le quitaste el puesto ${puesto} a ${sitio.nombre || "alguien"}!`, categoria.startsWith("yemas-zombis-") ? `Yemas zombis · ${YM_MAPAS[categoria.slice(13)] || categoria.slice(13)}` : nombreCategoria(categoria), PODIO[puesto], "podio"),
+        avisaMonedas(["", "👑", "🥈", "🥉"][puesto], `¡Le quitaste el puesto ${puesto} a ${sitio.nombre || "alguien"}!`, categoria.startsWith("yemas-zombis-") ? nombreZombis(categoria) : nombreCategoria(categoria), PODIO[puesto], "podio"),
         e => console.warn("[juegos] no se pudo cobrar el podio", e));
     }
     if (anunciar && !enPrueba(categoria.split("-")[1])) {
@@ -3058,7 +3163,9 @@ function armazon() {
       (state.invitado ? '<button class="btn jg-solo-entrar" type="button" data-login>Iniciar sesión</button>' : "") +
       `<nav aria-label="Juegos individuales">${club.map(x => `<a class="btn2${x === este ? " on" : ""}" href="${x.ruta}">${escapeHtml(corto[x.id] || x.nombre)}</a>`).join("")}` +
       `<button class="btn2" type="button" data-reglas-solo>📖 Reglas</button>` +
-      (este.ranking === false ? "" : `<button class="btn2" type="button" data-reto-de="${escapeHtml(clave)}" title="Comparte tu mejor marca de hoy">📣 Retar a un amigo</button>`) + `</nav>`;
+      (este.ranking === false ? "" : `<button class="btn2" type="button" data-reto-de="${escapeHtml(clave)}" title="Comparte tu mejor marca de hoy">📣 Retar a un amigo</button>`) + `<button class="btn2" type="button" data-pantalla-cel>⛶</button></nav>`;
+    pintaPantalla(barra.querySelector("[data-pantalla-cel]"));
+    barra.querySelector("[data-pantalla-cel]").onclick = alternaPantalla;
     barra.querySelector("[data-reglas-solo]").onclick = () => abreReglas(clave);
     h.insertBefore(barra, h.firstChild);
     /* En los destacados, el invitado lo lee antes de jugar, no solo al perder. */
@@ -3085,7 +3192,7 @@ function armazon() {
     logrosVista = crearLogros({ uid: state.user.uid, watchLogros: fb.watchLogros, perfil: perfilDe, icono: ICONO_TODOS,
       orden: () => ordenPopular([...Object.keys(JUEGOS), ...CLUBES]).filter(k => k !== "bt3" || bt3Visible()).filter(k => !enPrueba(k.replace(/^club-/, ""))),
       ocultos: () => [...(bt3Visible() ? [] : ["bt3", "mkw"]), ...EN_PRUEBA]
-        .map(k => ({ "club-minas": "minas", "club-snake": "snake", "club-snaketd": "snaketd", "club-filo": "filo", "club-tetris": "tetrisclub", "club-sortem": "sortem", "club-bbtan": "bbtan", "club-sopa": "sopa", "club-electro": "electro", "club-integral": "integral", "club-frontera": "frontera", "club-sudoku": "sudoku", "club-fanal": "fanal", "club-atasco": "atasco", "club-aleteo": "aleteo", "club-dosmil": "dosmil", "club-trigon": "trigon", "club-typerace": "typeraceclub", "club-protiles": "protiles", "club-pokelike": "pokelike", "club-metrorush": "metrorush", "club-tulones": "tulones", "club-hero": "hero", "club-prodefender": "prodefender", "club-propac": "propac", "club-boxhead": "boxheadclub", "club-ajedrez": "ajedrezclub" })[k] || k) });
+        .map(k => ({ "club-minas": "minas", "club-snake": "snake", "club-snaketd": "snaketd", "club-filo": "filo", "club-tetris": "tetrisclub", "club-sortem": "sortem", "club-bbtan": "bbtan", "club-sopa": "sopa", "club-electro": "electro", "club-integral": "integral", "club-frontera": "frontera", "club-sudoku": "sudoku", "club-fanal": "fanal", "club-atasco": "atasco", "club-aleteo": "aleteo", "club-dosmil": "dosmil", "club-trigon": "trigon", "club-typerace": "typeraceclub", "club-protiles": "protiles", "club-pokelike": "pokelike", "club-metrorush": "metrorush", "club-tulones": "tulones", "club-hero": "hero", "club-prodefender": "prodefender", "club-eclipse": "eclipse", "club-propac": "propac", "club-boxhead": "boxheadclub", "club-ajedrez": "ajedrezclub" })[k] || k) });
     logrosVista.montar(h);
     return;
   }
@@ -3163,7 +3270,7 @@ function armazon() {
     h.innerHTML = "";
     casinoVista = crearCasino({ uid: state.user.uid, fb, datos: datosPerfil, ahora: fb.ahora,
       nombreDe: u => (perfilDe(u) && perfilDe(u).nombre) || (datosP && nombreEnDatos(u, datosP)) || "Alguien",
-      ir: juego => ir(juego ? "#casino/" + juego : "#casino") });
+      ir: juego => ir(juego ? "#casino/" + juego : "#casino"), salir: () => ir("") });
     casinoVista.montar(h, state.perfilUid);
     return;
   }
@@ -3196,7 +3303,9 @@ function armazon() {
         <span class="grow"></span>
         <span id="jgQuienes" class="jg-quienes"></span>
         <button class="btn2" id="jgReglas" title="Cómo se juega">📖<span class="jg-cab-txt"> Reglas</span></button>
-        <button class="btn2" id="jgAbandonar" style="display:none">Abandonar</button>
+        <button class="btn2 jg-cab-chat" id="jgCabChat" type="button" title="Chat de la sala" aria-label="Chat de la sala">💬</button>
+        <button class="btn2 jg-cab-chat${iconoSonido() === "🔇" ? " mudo" : ""}" id="jgCabSon" type="button" title="Sonido y volumen" aria-label="Sonido y volumen">${iconoSonido()}</button>
+        <button class="btn2" id="jgAbandonar" style="display:none" title="Abandonar" aria-label="Abandonar">Abandonar</button>
         <button class="btn2 jg-inm-btn" id="jgInm" type="button"></button>
       </div>
       <div class="jg-partida-layout"><div class="jg-partida-juego">
@@ -3217,7 +3326,7 @@ function armazon() {
     $("jgVolver").onclick = salirDeLaPartida;
     $("jgAbandonar").onclick = abandonar;
     /* Las reglas se abren en la versión de esta sala: quien entra a un
-       No Mercy no tiene por qué leer primero las del clásico. */
+       Sin piedad no tiene por qué leer primero las del clásico. */
     $("jgReglas").onclick = () => {
       const p = state.partida;
       if (!p || !tieneReglas(p.juego)) return;
@@ -3240,10 +3349,19 @@ function armazon() {
        su marco, y así no queda nada de la página alrededor) lo hace; el
        resto usa el modo inmersivo de la sala. */
     $("jgInm").onclick = () => {
+      if (document.documentElement.classList.contains("jg-cel-sala")) { alternaPantalla(); return; }
       if (!enInmersivo() && modulo && modulo.pantallaCompleta && modulo.pantallaCompleta()) return;
       ponInmersivo(!enInmersivo());
     };
     $("jgChatAbre").onclick = () => chatAbierto(true);
+    /* El 💬 de la barra del celular: en partida abre el chat encima; en la espera, baja hasta él. */
+    $("jgCabChat").onclick = () => {
+      chatVistos = chatMsgs.length; pintaCabChat();
+      if (enInmersivo()) chatAbierto(!$("jgChat").classList.contains("abierto"));
+      else { $("jgChat").scrollIntoView({ behavior: "smooth", block: "end" }); $("jgChatTxt").focus({ preventScroll: true }); }
+    };
+    $("jgCabSon").onclick = () => abreSonido($("jgCabSon"), pintaSonido);
+    chatVistos = -1;
     /* El campo se cierra solo al perder el foco vacío; con algo escrito
        se queda, que es texto que alguien quería mandar. */
     $("jgChat").addEventListener("focusout", () => setTimeout(() => {
@@ -3414,6 +3532,30 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
+  { id: "eclipse", color: "#ffbe45", alta: "2026-12-29", titulo: "PRO HordaBonk",
+    gancho: "Ocho héroes contra una horda infinita", datos: [["8", "héroes"], ["3", "islas"], ["150", "enemigos"]],
+    lema: "Encadena rayos con Tesla o libera el poder del radio con Curie. ¿Cuántas rondas sobrevivirás?",
+    ruta: "#solo/eclipse", juego: "eclipse", boton: "Jugar", reglas: ["eclipse"], modo: "solo" },
+  { id: "minigolf", color: "#2fae66", alta: "2026-12-29", titulo: "PRO GOLFITO",
+    gancho: "Minigolf en seis mundos, 54 mapas y un solo palo", datos: [["54", "mapas"], ["6", "mundos"], ["1–8", "jugadores"]],
+    lema: "Pasa la bola entre las aspas de un molino, dispárala con un cañón pirata, salta un río de lava, aguanta el viento sobre el hielo o rodea un agujero negro. Recoge poderes por la pista (imán, cohete, fantasma…) y gástalos cuando más sirvan. ¿Va ganando tu amigo? Lánzale niebla, una bola gigante o ponle un muro en el camino. Solo contra bots, por turnos con tus amigos o en equipos, con mapas fáciles, normales y expertos.",
+    ficha: "minigolf", juego: "minigolf", boton: "Jugar", reglas: ["minigolf"], modo: "multi", jugadores: "1–8 jugadores" },
+  { id: "filozonas", color: "#ff7a2f", alta: "2026-12-29", titulo: "FILO: cuatro zonas nuevas",
+    gancho: "«Sin fin» cambia entero cada 5.000 metros", datos: [["4", "zonas nuevas"], ["13", "rivales nuevos"], ["🙃", "se corre por el techo"]],
+    lema: "Pasados los 5.000 metros la ciudad se termina y empieza otra cosa. Los Canales: colgarse de argollas sobre el agua. La Fundición: planchas que aparecen y desaparecen al compás. La Penumbra: un barrio sin luz donde alumbrar es un arma. Y La Corona, sobre las nubes, donde el techo también es piso. Llegar a cada una regala una vida, y después se puede practicar desde la portada.",
+    ruta: "#solo/filo", boton: "Correr", reglas: ["filo"], modo: "solo" },
+  { id: "balneario", color: "#2fa8b8", alta: "2026-12-28", titulo: "La Ofrenda",
+    gancho: "La gran misión del Balneario de Yemas 2", datos: [["4", "actos"], ["10.000", "monedas la primera vez"], ["🥚", "algo adentro"]],
+    lema: "Cada última noche de verano, el pueblo le entregaba un huevo al mar. Hace treinta años alguien se negó. Una voz muy amable los guía por los altavoces: devolver la luz al faro, fabricar un arma con un rayo, atravesar el pueblo con el huevo, enfrentar a la Reina de la Marea. Ella no viene a comérselos. Viene a impedirlo.",
+    ficha: "yemas2", juego: "yemas2", boton: "Entrar", reglas: ["yemas2"], modo: "multi", jugadores: "1–4 jugadores" },
+  { id: "cantapollo", color: "#e2592b", alta: "2026-12-25", titulo: "¡Canta, Pollo!",
+    gancho: "Un interrogatorio donde todo sale mal", datos: [["2–4", "jugadores"], ["14", "formas de pegar"], ["🐟", "merluza incluida"]],
+    lema: "Uno robó algo y no quiere hablar. Los demás se lo sacan a preguntas, a merluzazos, con la chancla de la mamá, un piano del quinto piso o la micro que atraviesa la pieza. El pollo miente poniendo cara de palo, llora a mares o se hace el muerto. Todos pasan por la silla y gana quien mejor pregunta y mejor chamulla.",
+    ficha: "cantapollo", juego: "cantapollo", boton: "Jugar", reglas: ["cantapollo"], modo: "multi", jugadores: "2–4 jugadores" },
+  { id: "yemas2", color: "#e0862a", alta: "2026-12-25", titulo: "Yemas 2",
+    gancho: "Zombis en una granja de huevos abandonada", datos: [["1–4", "jugadores"], ["13", "armas"], ["🤫", "una misión secreta"]],
+    lema: "Los huevos volvieron, ahora de noche y con cáscara de verdad. En El Nidal cada zombi te da puntos: abre puertas, compra armas en las paredes, prende la luz, toma bebidas que te mejoran y prueba suerte con la caja. Cada ronda llegan más, y más duros. Y si escuchas bien, la granja guarda secretos.",
+    ficha: "yemas2", juego: "yemas2", boton: "Entrar", reglas: ["yemas2"], modo: "multi", jugadores: "1–4 jugadores" },
   { id: "anio", color: "#ff4fa3", alta: "2026-12-15", titulo: "Tu 2026 en Paginita",
     gancho: "Cada partida tuya es un cubito", datos: [["🧊", "tu año en 3D"], ["❓", "adivina tu juego"], ["⚔️", "tu rival del año"]],
     lema: "Todas tus partidas caen del cielo hechas cubitos y arman tu año al ritmo de la música: tu juego favorito, tus torres, tu copa, tu rival, tus monedas y tu personalidad. Al final te llevas un afiche para compartir. Hasta el 31 de enero.",
@@ -3422,9 +3564,13 @@ const NOVEDADES = [
     gancho: "Seis mesas en 3D y un pingüino de smoking", datos: [["6", "mesas en 3D"], ["🎩", "crupier de la casa"], ["⛶", "pantalla completa"]],
     lema: "Rehicimos el Casino entero: un salón de noche con seis mesas que giran, una ruleta de madera con su bola de verdad, un avión que cruza las nubes, naipes nuevos que se reparten sobre el paño y premios que se celebran como corresponde. Los premios y las apuestas son los de siempre. Si tu equipo va justo, elige gráficos «Simple».",
     ruta: "#casino", boton: "Entrar", cuenta: true },
-  { id: "trastiendahondo", color: "#c9a227", alta: "2026-12-24", titulo: "Trastienda: dos niveles más abajo",
-    gancho: "Los túneles y las piscinas, cada uno con su monstruo", datos: [["2", "niveles nuevos"], ["2", "monstruos nuevos"], ["🎧", "mejor con audífonos"]],
-    lema: "En los túneles, el Farolero busca luces en lo oscuro: si su lámpara se apaga, te vio, y tienes un instante para apagar la tuya. En las piscinas el agua sube con cada bomba que enciendes, y el Bañista solo se ve en el reflejo: siente las olas, así que a veces lo único que sirve es quedarse inmóvil. Los tres niveles se eligen desde el principio, a solas, con Tomás o en una sala con hasta tres amigos.",
+  { id: "uno", color: "#ff3347", alta: "2026-12-24", titulo: "ONO",
+    gancho: "El clásico de soltar cartas, con nombre y mesa nuevos", datos: [["5", "versiones"], ["2–10", "jugadores"], ["🎨", "la mesa cambia de color"]],
+    lema: "Una mesa en 3D que se tiñe del color que manda, cartas que vuelan, giran y caen con peso, y tu mano en abanico: arrastra una carta y tírala. Los +4 sacuden la mesa y a quien se quede con una sin avisar lo pillan. Pensado también para el celular, de pie, acostado o a pantalla completa. Tus partidas, logros y monedas siguen igual.",
+    ficha: "uno", juego: "uno", boton: "Jugar", reglas: ["uno"], modo: "multi", jugadores: "2–10 jugadores" },
+  { id: "trastiendacumbre", color: "#9fb4c4", alta: "2026-12-27", titulo: "Trastienda: La cumbre",
+    gancho: "Un nivel nuevo, y nadie te persigue", datos: [["8", "niveles en total"], ["🪶", "ellos cantan"], ["🎧", "mejor con audífonos"]],
+    lema: "Las puertas de urgencias dan a un cerro nevado. Arriba hay unos pájaros blancos, altísimos, que cantan y no hacen nada. Cuando viene el viento no se ve ni la mano, y el único lugar tibio es debajo de sus plumas. No los mires a los ojos. Unos pocos no cantan: de esos, aléjate. Es el nivel 7, entre el hospital y el supermercado, que ahora es el 8. Ningún nivel repite el objetivo de otro, y cada uno se abre al salir del anterior.",
     ficha: "trastienda", juego: "trastienda", boton: "Entrar", reglas: ["trastienda"], modo: "multi", jugadores: "1–4 jugadores" },
   { id: "filo", color: "#ff4f8b", alta: "2026-12-23", titulo: "FILO",
     gancho: "Corre, salta y corta bajo la lluvia", datos: [["4", "niveles por tiempo"], ["3", "armas"], ["∞", "modo sin fin"]],
@@ -3827,7 +3973,7 @@ function topsLista(d) {
   };
   return l.map(x => {
     const q = nom(x.uid, x.c), o = nom(x.q, x.c);
-    const tabla = x.c.startsWith("yemas-zombis-") ? `Yemas zombis · ${YM_MAPAS[x.c.slice(13)] || x.c.slice(13)}` : nombreCategoria(x.c);
+    const tabla = x.c.startsWith("yemas-zombis-") ? nombreZombis(x.c) : nombreCategoria(x.c);
     const marca = x.fila ? valorMarca(x.c, x.fila) : "";
     return `<li class="jg-top p${x.p}">
           <span class="jg-top-med" aria-label="Puesto ${x.p}">${MEDALLA[x.p]}</span>
@@ -4444,10 +4590,30 @@ function pintaPartida() {
      las recreativas. Antes del 70 % no se toca, para que el tema suene
      a su tempo casi toda la partida y el cambio se note cuando llega. */
   ajustarMusica({ tempo: 1 + 0.12 * Math.max(0, (progreso(est, p.juego) - 0.7) / 0.3) });
+  entraSolo(p, est);
   montaJuego(p);
   if (modulo) modulo.actualizar(p, est);
   pintaRevancha(p, est);
   pintaFin(p, est);
+  /* El anfitrión partió de nuevo: en un juego que sigue solo, se va con él sin preguntar. Una vez por sala. */
+  if (p.revancha && modulo?.sigue?.() && seguida !== state.pid && !pidiendoRevancha) { seguida = state.pid; revancha(p, est); }
+}
+let seguida = "";
+
+/* En el celular la partida entra sola a la pantalla completa de la sala, sin
+   pedir la del navegador (que necesita un gesto y en el iPhone no existe).
+   Una vez por sala: quien sale con ✕ se queda afuera. */
+const celular = crearCelular(() => {
+  const p = state.vista === "partida" ? state.partida : null;
+  return { vista: state.vista.startsWith("solo-") ? "solo" : state.vista, juego: p ? p.juego : state.vista.startsWith("solo-") ? state.vista.slice(5) : "",
+    jugando: !!(p && state.estado && state.estado.listos && !datosFin(p, state.estado)), nombre: p && JUEGOS[p.juego] ? JUEGOS[p.juego].nombre : "" };
+});
+let inmSola = "";
+function entraSolo(p, est) {
+  celular.pinta();
+  if (!est.listos || datosFin(p, est) || inmSola === state.pid || CEL_PROPIO.has(p.juego) || !esTelefono()) return;
+  inmSola = state.pid;
+  ponInmersivo(true, true);
 }
 
 /* Una sala de dos se cierra sola al llenarse, así que ahí no hay nada
@@ -4462,7 +4628,7 @@ function panelEspera(p, est) {
   const dentro = p.juego === "mkw" ? (est.jugadores || []).filter(j => !(est.fuera && est.fuera[j.uid])).length : (est.jugadores || []).length;
   const min = minimoDe(p);
   const anfitrion = p.anfitrion === state.user.uid;
-  const varios = cupo > min || (p.juego === "pool" && cupo > 2);
+  const varios = cupo > min || ((p.juego === "pool" || p.juego === "tapitas") && cupo > 2);
   return `
     <div class="jg-invita">
       <b>${varios ? `${dentro} de ${cupo} dentro.` : "Falta el otro jugador."}</b>
@@ -4475,7 +4641,7 @@ function panelEspera(p, est) {
       ${p.juego === "haxball" ? `<div class="jg-nota">Elijan equipo abajo: quien abrió la sala empieza el partido.</div>`
         : p.juego === "mkw" ? `<div class="jg-nota">El anfitrión abre las carreras abajo cuando estén todos (la CPU completa los lugares libres); quien llegue con la copa andando se suma en la carrera siguiente.</div>`
         : p.juego === "bt3" ? `<div class="jg-nota">${varios ? "Cuando estén todos, el organizador empieza el torneo abajo." : "Elijan abajo quién es el anfitrión: él empieza la pelea."}</div>`
-        : p.juego === "pool" ? `<div class="jg-nota">Dos contra dos: empieza sola cuando entren los cuatro. Quien abrió la sala juega con el compañero que eligió.</div>`
+        : p.juego === "pool" || p.juego === "tapitas" && varios ? `<div class="jg-nota">Dos contra dos: empieza sola cuando entren los cuatro. Quien abrió la sala juega con el compañero que eligió.</div>`
         : !varios ? ""
         : anfitrion && dentro >= min
           ? `<button class="btn jg-empezar" id="jgEmpezar">Empezar con ${dentro}</button>`
@@ -4491,6 +4657,11 @@ function montaJuego(p) {
   /* Quien mira y se sienta (el Presidente deja entrar con la partida en
      marcha) necesita la pantalla de jugador, no la de mirón. */
   if (pidMontado === state.pid && modulo && mirandoMontado === !soyJugador()) return;
+  if (salto && salto === state.pid && modulo?.pasa && soyJugador()) {   // la revancha de un juego que sigue en el mismo marco
+    salto = ""; modulo.pasa(state.pid); pidMontado = state.pid; mirandoMontado = false;
+    return;
+  }
+  salto = "";
   desmontaJuego();
   const fab = FABRICAS[p.juego];
   if (!fab) { $("jgHost").innerHTML = `<div class="vacio">Ese juego no existe en esta versión.</div>`; return; }
@@ -4503,6 +4674,9 @@ function montaJuego(p) {
        un juego cuyo marco tapa la página (BT3 a pantalla completa) y que
        ofrece su propio botón de salida. */
     salir: salirDeLaPartida,
+    /* Partir de nuevo con los mismos, desde dentro del juego, y empezar una sala que espera (Trastienda). */
+    otra: cambios => revancha(state.partida, state.estado, cambios),
+    empezar: () => fb.setEstado(state.pid, "jugando"),
     /* El modo inmersivo de la sala (la pantalla completa del sitio, con el chat flotante): Mario Kart lo pone solo al
        empezar la copa y lo saca al volver al vestíbulo. */
     inmersivo: si => ponInmersivo(si),
@@ -4536,7 +4710,12 @@ function montaJuego(p) {
   if (enInmersivo()) reajusta();
 }
 
+/* La sala a la que se está pasando sin desmontar el juego (Trastienda: «Volver
+   a jugar» conserva el marco, y con él la pantalla completa y lo cargado). Vale
+   desde que se entra en ella hasta que su pantalla la toma, en `montaJuego`. */
+let salto = "";
 function desmontaJuego() {
+  if (salto && salto === state.pid && modulo) return;
   if (modulo) { try { modulo.destruir(); } catch (e) {} modulo = null; }
   pidMontado = "";
   const h = $("jgHost");
@@ -4571,7 +4750,7 @@ const FANFARRIA = { gano: "victoria", perdi: "derrota", empate: "empate", mirand
    En cartas es el choque entero (`CHOQUE`, 2,6 s): la ronda que gana
    el trío se enseña igual que las demás. Worms no pone fanfarria — el
    marco tiene su propio audio y su propio final. */
-const PAUSA_FIN = { trastienda: 2500, cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1000, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, clue: 1800, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, pinta: 2200, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900 };
+const PAUSA_FIN = { minigolf: 1200, trastienda: 2500, cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1800, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, yemas2: 4500, clue: 1800, cantapollo: 900, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, pinta: 2200, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900, tapitas: 700 };
 
 function pintaFin(p, est) {
   const caja = $("jgFin");
@@ -4605,7 +4784,7 @@ function pintaFin(p, est) {
   const yo = state.user.uid, g = f.ganador;
   const juega = !!(p.jugadores || {})[yo] && (p.juego !== "haxball" || !!(est.equipos || {})[yo]);
   const clase = !g ? "empate" : ganoEn(p, g, yo) ? "gano" : juega ? "perdi" : "mirando";
-  const titulo = f.motivo === "inactiva" ? "Sala cerrada" : f.motivo === "adentro" ? "Nadie salió"
+  const titulo = f.motivo === "inactiva" ? "Sala cerrada" : f.motivo === "adentro" ? "Nadie salió" : f.motivo === "cocinados" ? "Los cocinaron"
     : clase === "gano" ? "¡Has ganado!"
     : clase === "perdi" ? "Has perdido"
     : clase === "empate" ? "Empate"
@@ -4638,6 +4817,7 @@ function pintaFin(p, est) {
         </div>
       </div>
     </div>`;
+  if (modulo && modulo.vistaFin) modulo.vistaFin(caja);
   const cerrar = () => { finCerrado = state.pid; caja.innerHTML = ""; caja.dataset.firma = ""; $("jgRevanchaBtn")?.focus(); };
   $("jgFinX").onclick = cerrar;
   const dialogo = caja.querySelector('[role="dialog"]');
@@ -4670,7 +4850,7 @@ function marcadorFin(est) {
   if (!cuenta || !est.jugadores || !est.jugadores.length) return "";
   const filas = est.jugadores.map(x => ({ x, n: cuenta[x.uid] || 0 }));
   if (!filas.some(r => r.n)) return "";
-  filas.sort((a, b) => b.n - a.n);
+  filas.sort((a, b) => est.menosGana ? a.n - b.n : b.n - a.n);
   return `<div class="jg-fin-marca">` + filas.map(r => `
     <span class="jg-m" style="--c:${escapeHtml(r.x.color || "#888")}">
       <b>${r.n}</b><span>${escapeHtml(r.x.uid === state.user.uid ? "tú" : (r.x.nombre || "?"))}</span>
@@ -4681,6 +4861,8 @@ const RAZONES = {
   estrellas: "Capturó más energía en las 36 estrellas.",
   encontrado: "Encontró al personaje escondido.",
   abandono: "La partida acabó por abandono.",
+  goles: "Llegó primero a los goles que pedía el partido.",
+  ausente: "El rival dejó pasar tres turnos seguidos.",
   reloj: "Se acabó el tiempo: ganó el que llevaba más goles.",
   oro: "Gol de oro en el alargue.",
   inactiva: "Se cerró sola: pasaron seis horas sin una jugada. No cuenta para la clasificación.",
@@ -4691,6 +4873,9 @@ const RAZONES = {
   puntos: "Cerró más cajas que nadie.",
   fichas: "Acabó con más fichas sobre el tablero.",
   empate: "Nadie sacó ventaja.",
+  golpes: "Terminó el recorrido con menos golpes.",
+  golfestrellas: "Empataron en golpes y lo decidieron las estrellas recogidas.",
+  canto: "Sumó más puntos que nadie entre preguntar, pegar y mentir.",
   risas: "Sus memes sumaron más puntos que los de nadie.",
   tecleo: "Cruzó la meta antes que nadie.",
   cronometro: "Cuando se cortó la carrera, era quien iba más lejos.",
@@ -4726,6 +4911,10 @@ const RAZONES = {
   todosafuera: "Salieron todos por la puerta verde.",
   salida: "Encontraron la puerta verde. No todos llegaron.",
   adentro: "Nadie encontró la salida.",
+  cocinados: "La horda pudo con todos antes de la ronda 10.",
+  aguante: "Aguantaron hasta la ronda 10 o más.",
+  amanecio: "Cumplieron la misión: amaneció en El Nidal.",
+  marea: "Entregaron la ofrenda y la marea bajó.",
   eterna: "La partida duró demasiado y se cortó en tablas."
 };
 const razon = m => RAZONES[m] || "";
@@ -4808,7 +4997,7 @@ function pintaQuienes(p, est) {
     return `
     <span class="jg-quien-chip${out ? " fuera" : ""}" style="--c:${escapeHtml(x.color || "#888")}">
       ${avatarMarco(x.foto, x.nombre, x.color, marcoDeUid(x.uid), 20, x.uid)}
-      <span translate="no">${nombreHtml(x.uid, escapeHtml(x.nombre || "Alguien"))}</span>${x.uid === yo ? " (tú)" : ""}
+      <span translate="no">${nombreHtml(x.uid, escapeHtml(x.nombre || "Alguien"))}</span>${x.uid === yo ? `<span class="jg-quien-tu"> (tú)</span>` : ""}
       ${contra.length && !out ? `<small class="jg-voto-n" title="Votos para expulsar">⏏ ${contra.length}/${hace}</small>` : ""}
       ${boton}
     </span>`;
@@ -4836,7 +5025,17 @@ async function vota(contra) {
    Va aparte de `partidas/` (`chat/<pid>`) para que escribir no sea una
    jugada: el registro de jugadas es el estado, y un «hola» no puede
    cambiar de quién es el turno. Lo escriben también los espectadores. */
+/* Los mensajes sin ver, en el 💬 de la barra del celular. Al entrar, los que ya estaban no cuentan. */
+let chatVistos = -1;
+function pintaCabChat() {
+  const b = $("jgCabChat");
+  if (!b) return;
+  const c = $("jgChat");
+  if (chatVistos < 0 && chatMsgs.length || chatVistos > chatMsgs.length || (c && c.classList.contains("abierto"))) chatVistos = chatMsgs.length;
+  b.dataset.n = String(Math.min(99, chatMsgs.length - Math.max(0, chatVistos)));
+}
 function pintaChat() {
+  pintaCabChat();
   const lista = $("jgChatLista");
   if (!lista) return;
   /* Los nombres entran en la firma: un apodo que llega después repinta. */
@@ -4882,7 +5081,7 @@ function reajusta() {
   ajuste.reinicia();
 }
 const pantallaDelNavegador = () => document.fullscreenElement || document.webkitFullscreenElement || null;
-function ponInmersivo(si) {
+function ponInmersivo(si, sinApi) {
   const raiz = document.documentElement;
   if (!!si === enInmersivo()) return;
   raiz.classList.toggle("jg-inm", !!si);
@@ -4890,7 +5089,7 @@ function ponInmersivo(si) {
   if (meta) meta.content = "width=device-width, initial-scale=1" + (si ? ", viewport-fit=cover" : "");
   if (si) {
     const pide = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
-    if (pide && !pantallaDelNavegador()) {
+    if (pide && !sinApi && !pantallaDelNavegador()) {
       try {
         const r = pide.call(raiz, { navigationUI: "hide" });
         if (r && r.then) r.then(() => { inmPantalla = true; }, () => {});
@@ -4905,7 +5104,7 @@ function ponInmersivo(si) {
   }
   pintaInmersivo();
   refrescaChat();
-  /* Los juegos que miden su mesa (Flip 7, UNO, Catan) lo hacen al
+  /* Los juegos que miden su mesa (Flip 7, ONO, Catan) lo hacen al
      cambiar el tamaño de la ventana. */
   window.dispatchEvent(new Event("resize"));
   reajusta();
@@ -4913,6 +5112,7 @@ function ponInmersivo(si) {
 function pintaInmersivo() {
   const b = $("jgInm");
   if (!b) return;
+  if (document.documentElement.classList.contains("jg-cel-sala")) { pintaPantalla(b); return; }
   const si = enInmersivo();
   b.innerHTML = si ? `<span aria-hidden="true">✕</span><span class="jg-cab-txt"> Salir</span>`
     : `<span aria-hidden="true">⛶</span><span class="jg-cab-txt"> Pantalla completa</span>`;
@@ -4942,7 +5142,7 @@ function wireInmersivo() {
     if (pantallaDelNavegador()) return;
     /* Salió de la pantalla completa con Esc o el gesto del sistema: la
        clase se va con ella, o quedaría una página a medias. */
-    if (inmPantalla && enInmersivo()) ponInmersivo(false);
+    if (inmPantalla && enInmersivo() && !document.documentElement.classList.contains("jg-cel-sala")) ponInmersivo(false);
   };
   document.addEventListener("fullscreenchange", cambia);
   document.addEventListener("webkitfullscreenchange", cambia);
@@ -5134,6 +5334,7 @@ function wire() {
       if (offMonedas) { offMonedas(); offMonedas = null; datosMonedas = null; }
       if (referidosUi) referidosUi.cierra();
       limpiaInvitado();
+      try { sessionStorage.removeItem("jg.nombre"); } catch (e) { /* nada */ }
       mostrar(); pintaUsuario();
       const r = leerRuta();
       state.vista = r.vista; state.pid = r.pid; state.perfilUid = r.uid || "";
@@ -5162,6 +5363,8 @@ function wire() {
       color: colorForUid(user.uid)
     };
     state.user = Object.assign({}, state.base);
+    /* Trastienda escribe este nombre en el letrero de la fiesta (se abre en esta misma pestaña). No sale del navegador. */
+    try { sessionStorage.setItem("jg.nombre", state.base.name); } catch (e) { /* sin nombre, el letrero dice «a ti» */ }
     /* El castigo de esta cuenta, en vivo (otra pestaña u otro aparato
        puede ponerlo), y medido con el reloj del servidor: cuando llega la
        corrección se vuelve a mirar, así adelantar el reloj no lo acorta. */
@@ -5260,19 +5463,25 @@ function arteSala(k) {
 }
 
 let pidiendoRevancha = false;
-async function revancha(p, est) {
-  if (pidiendoRevancha) return;
+async function revancha(p, est, cambios) {   // devuelve si se llegó a la sala nueva
+  if (pidiendoRevancha || !p) return false;
   pidiendoRevancha = true;
   const pid = state.pid, u = state.user;
   for (const b of document.querySelectorAll("#jgOtra, #jgRevanchaBtn")) { b.disabled = true; b.textContent = "Preparando revancha…"; }
   try {
     const fin = datosFin(p, est);
     if (!p.fin) await fb.terminar(pid, fin.ganador, fin.motivo);
+    /* Minigolf: la revancha trae otros hoyos, los que menos repiten los de recién. */
+    if (p.juego === "minigolf" && globalThis.MinigolfMotor) cambios = { semilla: globalThis.MinigolfMotor.semillaFresca(p, [est.pista], () => crypto.getRandomValues(new Uint32Array(1))[0]), ...(cambios || {}) };
     const destino = p.revancha || await fb.pedirRevancha(pid, {
       uid: u.uid, nombre: u.name, foto: fotoBreve(u.photo), color: u.color
-    });
-    if (state.pid === pid) await entrar(destino);
-  } catch (e) { avisa(e, p.juego); }
+    }, cambios);
+    if (state.pid !== pid) return false;
+    if (modulo?.sigue?.()) salto = destino;
+    const llego = await entrar(destino);
+    if (!llego && salto === destino) salto = "";
+    return !!llego;
+  } catch (e) { avisa(e, p.juego); return false; }
   finally {
     pidiendoRevancha = false;
     if (state.pid === pid && state.partida && $("jgFin")) {

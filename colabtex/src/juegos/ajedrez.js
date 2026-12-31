@@ -322,7 +322,7 @@ export function crearAjedrez(ctx) {
 
     if (set("ajMovs", String(est.movs.length), hoja())) {
       const ol = host.querySelector("#ajMovs");
-      if (ol) ol.scrollTop = ol.scrollHeight;
+      if (ol) { ol.scrollTop = ol.scrollHeight; ol.scrollLeft = ol.scrollWidth; }   // en el celular la hoja es una tira
     }
     const r = est.reloj;
     set("ajRitmo", r ? r.base + "+" + r.inc : "", r ? `Jugadas · ${r.base / 60000}+${r.inc / 1000}` : "Jugadas · sin reloj");

@@ -15,7 +15,7 @@
  * - **Los puntos ocultos se revelan solos** cuando bastan para ganar: una
  *   carta de punto de victoria no sirve para otra cosa.
  * - **Al acabar**, la semilla se publica para la auditoría y se cierra la
- *   sala, como en el UNO.
+ *   sala, como en el ONO.
  *
  * El tablero es un SVG en capas: el fondo (mar, terrenos, fichas y
  * puertos) se pinta una vez; los caminos, barcos y edificios se repintan
@@ -285,6 +285,7 @@ export function crearCatan(ctx) {
               </svg>
               <div class="jg-ct-fx" id="ctFx"></div>
               </div></div>
+              <button type="button" class="jg-ct-lupa" data-lupa aria-label="Acercar la isla" aria-pressed="false">🔍</button>
               <div class="jg-ct-dados" id="ctDados"></div>
               <div class="jg-ct-banner" id="ctBanner"></div>
               <div class="jg-ct-toasts" id="ctToasts" aria-live="polite"></div>
@@ -406,6 +407,8 @@ export function crearCatan(ctx) {
     const svg = $("#ctSvg");
     svg.setAttribute("viewBox", `${f1(vb.x)} ${f1(vb.y)} ${f1(vb.w)} ${f1(vb.h)}`);
     host.querySelector(".jg-ct-isla").classList.toggle("ancha", vb.w / vb.h > 1.35);
+    host.querySelector(".jg-ct-isla").classList.toggle("mar", !!T.mar);
+    host.querySelector(".jg-ct-lienzo").style.setProperty("--prop", (vb.w / vb.h).toFixed(4));
     let s = "";
     for (const h of T.H) if (h.isla < 0) s += hexSvg(h);
     for (const h of T.H) if (h.isla >= 0) s += hexSvg(h);
@@ -885,7 +888,7 @@ export function crearCatan(ctx) {
           <button class="jg-btn" data-cierra="${esc(u)}|${esc(q.id)}"${puedo && !enviando ? "" : " disabled"}>Aceptar</button></div>`;
       }).join("")}</div>`;
     }
-    return `<div class="jg-ct-comercio">${tabs}${cuerpo}</div>`;
+    return `<div class="jg-ct-comercio">${tabs}${cuerpo ? `<div class="jg-ct-hoja">${cuerpo}</div>` : ""}</div>`;
   }
 
   /* Lo que ve quien no tiene el turno: la oferta en la mesa y la
@@ -1085,8 +1088,16 @@ export function crearCatan(ctx) {
   }
 
   function alClic(ev) {
-    if (!est || est.fase !== "jugando" || !juego()) return;
     const t = ev.target;
+    /* El teléfono (celular.css): la isla entera, o de cerca y se arrastra. */
+    const lupa = t.closest && t.closest("[data-lupa]");
+    if (lupa) {
+      const cerca = host.querySelector(".jg-ct-isla").classList.toggle("cerca"), sc = host.querySelector(".jg-ct-scroll");
+      lupa.setAttribute("aria-pressed", String(cerca));
+      sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2; sc.scrollTop = (sc.scrollHeight - sc.clientHeight) / 2;
+      return;
+    }
+    if (!est || est.fase !== "jugando" || !juego()) return;
     const nodo = sel => t.closest && t.closest(sel);
     const hv = nodo("[data-v]"), he = nodo("[data-e]"), hx = nodo("[data-x]"), hd = nodo("[data-de]");
     if (hv || he || hx || hd) {

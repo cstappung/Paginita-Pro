@@ -17,8 +17,9 @@
 
   const NOVEDADES = [
     {
-      version: 'v0.1', fecha: '2026-10-12', autores: ['Guerra-09'],
+      version: 'v0.1', fecha: '2026-12-27', autores: ['Guerra-09'],
       cambios: [
+        'En el celular el juego ocupa toda la pantalla: el mapa arriba con caminos más grandes para el dedo y tu equipo abajo, los tres iniciales a la vista y el combate completo sin desplazarse, también acostado.',
         'Roguelike de Kanto: elige a Bulbasaur, Charmander o Squirtle y recorre un mapa distinto en cada partida, con los 8 gimnasios y la Liga Pokémon.',
         'Combate 1 contra 1 automático o manual (teclas 1–4), con velocidad ×1/×2/×4. Experiencia, niveles, evoluciones y un equipo de hasta 6 que se ordena arrastrando desde las rayitas.',
         'Los 151 Pokémon de Kanto con la tabla de tipos moderna; los rivales salen evolucionados según su nivel. La partida se guarda sola.',

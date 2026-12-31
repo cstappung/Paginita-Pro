@@ -66,6 +66,7 @@ export const APODOS = {
   prodefender: "tower defense torres defensa bloons td estrategia reinos oleadas",
   snaketd: "snake 3d culebra serpiente viborita gusano saltos saltar isla islas locura meteoros",
   filo: "ghostrunner espada katana ninja correr parkour saltar muros cyberpunk neon lluvia contrarreloj speedrun mirrors edge primera persona",
+  eclipse: "eclipse horda bonk hordabonk supervivencia hordas heroes tesla einstein mozart wukong curie juana de arco cleopatra tomoe gozen bajas",
   propac: "pacman pac-man laberinto fantasmas arcade neon puntos comecocos",
   desafios: "plantilla once futbol prodrop cartas reto semanal mejor plantilla album clubes 4-3-3 equipo alineacion",
   frontera: "pokemon batalla torre palacio fabrica esmeralda",
@@ -82,20 +83,24 @@ export const APODOS = {
   cadena: "chain reaction reaccion atomos explosiones",
   flip7: "flip seven cartas numeros suerte",
   cacho: "dados dudo calzo perudo cachito",
-  uno: "uno no mercy cartas colores",
+  uno: "ono uno no mercy sin piedad all wild todo comodin liars mentiroso cartas colores",
   catan: "colonos colonizar isla recursos comercio",
   presidente: "culo cartas presidente",
   spicy: "faroleo mentir picante bluff",
   tetris: "tetris versus bloques",
   yemas: "huevos shooter disparos primera persona zombis fps",
+  yemas2: "yemas dos huevos zombis zombies cod call of duty black ops shooter disparos primera persona fps rondas nidal granja balneario playa faro muelle pulpo cangrejo easter egg cooperativo",
+  minigolf: "minigolf mini golf golfito golf putt putter hoyo hoyos molino pelota bola palo par birdie golf with friends golf it",
+  cantapollo: "canta pollo interrogatorio interrogar interrogado detective policia policía sospechoso pegar golpes cachetada merluza chancla mentir mentira chamullo humor chileno risa chistoso fiesta party gang beasts",
   clue: "cluedo detective misterio asesinato crimen",
   ajedrez: "chess jaque mate",
   typerace: "carrera copa etapas podio turbo teclas chile monkeytype monkey type typeracer mecanografia mecanografía escribir rapido rápido teclado palabras por minuto ppm wpm carrera tipeo",
   pool: "billar pool ocho bolas 8 ball bola ocho mesa taco lisas rayadas",
   topo: "impostor among us traidor topo tareas sabotaje deduccion deducción mafia infiltrado",
   pokemon: "pokemon showdown combates equipos entrenador",
-  trastienda: "backrooms back rooms terror miedo horror susto oficinas pasillos amarillo inquilino tuneles vapor farolero lampara piscinas agua bañista reflejo poolrooms",
+  trastienda: "backrooms back rooms terror miedo horror susto oficinas pasillos amarillo inquilino tuneles vapor farolero lampara piscinas agua bañista reflejo poolrooms hotel ascensor botones reloj maleta fiesta cumpleaños globo payaso animador torta careta fila trencito invitados hospital camillero camilla urgencias enfermero cumbre cerro nieve pajaros opium bird erosion bird plumas canto supermercado rastrera congelador huellas",
   boxhead: "box head zombis demonios disparos armas",
+  tapitas: "futbol soccer mesa table soccer tapas chapitas chapas botones arco goles plato penales",
   haxball: "futbol soccer pelota arco goles",
   pinta: "monos mono titi titíes pillarse pilla pilla tag gorila gorilla vr realidad virtual parkour trepar techos la lleva mancha",
   bt3: "dragon ball budokai tenkaichi goku pelea ps2",
@@ -174,7 +179,7 @@ export function distancia(a, b, max = 2) {
 
 /* Cuánto se parece la palabra buscada `t` a la palabra del índice `w`,
    de 0 a 1. `corta` deja que una sola letra cuente como principio (solo
-   en el nombre: «u» → UNO, pero no cualquier lema con «u»). */
+   en el nombre: «o» → ONO, pero no cualquier lema con «o»). */
 export function parecido(t, w, corta = false) {
   if (t === w) return 1;
   if (w.startsWith(t) && (t.length >= 2 || corta)) return 0.85;
@@ -200,7 +205,7 @@ export function buscaJuegos(indice, consulta, { popular = () => 0, nuevo = () =>
   const todas = palabras(consulta);
   const ts = todas.filter(t => !VACIAS.has(t));
   /* Una sola palabra vacía puede ser el principio de un nombre que se
-     está escribiendo («u» → UNO); varias, no dicen nada. */
+     está escribiendo («o» → ONO); varias, no dicen nada. */
   const q = ts.length ? ts : todas.length === 1 ? todas : [];
   if (!q.length) return [];
   const juntas = q.join("");

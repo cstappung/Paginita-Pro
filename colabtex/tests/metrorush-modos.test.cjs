@@ -341,7 +341,7 @@ test('el juego: elige el modo, lo manda a su tabla, pantalla completa, y las ver
  assert.match(js,/MP\.nueva\(\{[^}]*m: modo\.id, pm: modo\.reglas, v: version/);assert.match(js,/M\.crearGenerador\(semilla, \{ modo, version \}\)/);
  assert.match(js,/Club\.category\(c\.modo\.categoria\)/);assert.match(js,/c\.modo\.monedasMatan/);
  assert.match(js,/requestFullscreen/);assert.match(js,/webkitRequestFullscreen/);assert.match(js,/fullscreenchange/);assert.match(js,/KeyF/);
- assert.match(js,/Club\.inmersivo\(true\)/);assert.match(js,/Club\.inmersivo\(false\)/);
+ assert.match(js,/Club\.inmersivo\(true[,)]/);assert.match(js,/Club\.inmersivo\(false\)/);
  assert.match(html,/id="modosLista"/);assert.match(html,/id="hudModo"/);assert.match(html,/id="finTabla"/);
  assert.equal((html.match(/data-accion="pantallaCompleta"/g)||[]).length,2,'⛶ en la portada y en la pausa');
 });

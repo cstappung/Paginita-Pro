@@ -188,6 +188,9 @@ covers it). **Room**: ⛶ in the game bar clicks the header's `#jgInm`
 (`html.jg-inm`), and juegos.html sizes the pit to `100dvh` there; before,
 the room's fullscreen kept the pit at 260 px, which read as "not working".
 
+`repite.js`, loaded only with `?repite=1`, replays a Batalla ELO proof for the
+admin's videos (`juegos/club/CLAUDE.md`, «Repeticiones»).
+
 ## More detail: `CLAUDE-DETALLE.md` (not auto-loaded)
 
 These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the context small. Never Read it whole: `grep -n` a word from the list, then Read just that part with `offset`/`limit` (`grep -n "^#" CLAUDE-DETALLE.md` lists every section). New delivery notes and long explanations go there; this file keeps only what every edit needs.

@@ -34,6 +34,7 @@
  * refresca, abiertaPara}`; `ctx` trae lo que vive en `juegos-main.js`
  * (el arte de las portadas, las salas abiertas, crear y entrar, el login).
  */
+import { activaCapturas, capturasHtml } from "./capturas.js";
 import { fotoPortada } from "./portadas-foto.js";
 import { bloqueado, practicaDe, SALAS_EN_BETA } from "./salon-datos.js";
 import { parecidos } from "./ficha-datos.js";
@@ -96,9 +97,9 @@ export function crearSalon(ctx) {
   /* El arte de la portada: la foto de su juego (portadas-foto.js); una
      práctica con bots usa la de su sala. Sin foto —un juego recién llegado
      o uno oculto— queda `ctx.arteSala` o, si no, el nombre sobre su color. */
-  function arte(e, pista = "", lema = "") {
+  function arte(e, pista = "", lema = "", miniatura = true) {
     const p = pista || lema ? `<span class="jg-mn-pista">${lema ? `<span class="jg-mn-frase">${lema}</span>` : ""}${pista ? `<b>${esc(pista)}</b>` : ""}</span>` : "";
-    const id = e.modo === "bots" ? e.juego : e.id, foto = fotoPortada(id), propia = foto ? "" : ctx.arteSala(id);
+    const id = e.modo === "bots" ? e.juego : e.id, foto = fotoPortada(id, { miniatura }), propia = foto ? "" : ctx.arteSala(id);
     if (foto || propia) return `<span class="jg-mn-arte${foto ? " con-foto" : ` jg-portada jg-portada-${id}`}" aria-hidden="true">${foto || propia}${p}</span>`;
     return `<span class="jg-mn-arte jg-mn-sp" style="background:color-mix(in srgb,${esc(e.color)} 60%,#1a1030)" aria-hidden="true"><strong>${esc(e.nombre)} <span>${esc(e.icono)}</span></strong>${p}</span>`;
   }
@@ -466,6 +467,7 @@ export function crearSalon(ctx) {
     let medio = "", pie = "";
     // una pantalla de Juegos (`tipo: "sitio"`, los desafíos) no tiene manual: su ayuda está dentro
     const reglas = e.reglas ? `<button class="btn2" type="button" data-f="reglas" title="Cómo se juega">📖 Reglas</button>` : "";
+    const capturas = capturasHtml(e.modo === "bots" ? e.juego : e.id);
     const obra = enObra(e);
     if (obra) {
       /* «Trabajando para usted» (SALAS_EN_OBRA): sin salas ni opciones; si
@@ -494,13 +496,15 @@ export function crearSalon(ctx) {
       pie = `${reglas}<button class="btn jg-hoja-ya" type="button" data-f="login">Iniciar sesión y jugar</button>`;
     } else if (e.modo === "multi") {
       /* El podio va antes que las opciones: es la razón para abrir una sala de este juego y no de otro. */
-      medio = salasHtml(e) + `<div class="jg-hoja-podio" data-podio hidden></div>` + opcionesHtml(e) +
+      const podio = capturas + `<div class="jg-hoja-podio" data-podio hidden></div>`;
+      /* Si una opción cambia cuánta gente entra (`antes`), va primero: debajo del podio no se veía. */
+      medio = salasHtml(e) + (opsDe(e.id).some(o => o.antes) ? opcionesHtml(e) + podio : podio + opcionesHtml(e)) +
         (p ? `<p class="jg-hoja-nota">¿Quieres probar antes? <a href="${esc(p.ruta || p.url)}">${p.tipo === "club" ? "Juega solo contra bots o resuelve puzles" : "Practica solo contra bots"} →</a></p>` : "");
       pie = `${reglas}${e.id === "pokemon" ? '<button class="btn2" type="button" data-f="equipos" title="Mis equipos">📋 Equipos</button>' : ""}
         <button class="btn jg-hoja-ya" type="button" data-f="sala">Abrir sala e invitar <span aria-hidden="true">→</span></button>`;
     } else {
       medio = `<ul class="jg-hoja-modos" aria-label="Qué trae">${(e.modos || []).map(m => `<li>${esc(m)}</li>`).join("")}</ul>` +
-        (inv ? "" : `<div class="jg-hoja-podio" data-podio hidden></div>`) +
+        capturas + (inv ? "" : `<div class="jg-hoja-podio" data-podio hidden></div>`) +
         `<p class="jg-hoja-nota">${inv
           ? (e.modo === "bots" ? "Práctica contra la máquina: no se guarda ni puntúa, con o sin cuenta." : "Modo invitado: juegas igual, pero tu récord no se guarda ni entra en la clasificación. <button type=\"button\" class=\"jg-enlace-btn\" data-f=\"login\">Iniciar sesión</button>")
           : (e.nota ? esc(e.nota) : e.modo === "bots" ? "Práctica contra la máquina: no puntúa en la clasificación." : e.diario ? "Un reto nuevo cada día, igual para todos. Tu racha y tus récords quedan en tu cuenta." : "Cada modalidad tiene su clasificación. Tus récords quedan en tu cuenta.")}</p>`;
@@ -509,11 +513,12 @@ export function crearSalon(ctx) {
     return `
       <div class="jg-hoja-asa" aria-hidden="true"><i></i></div>
       <button class="jg-hoja-x" type="button" data-f="cierra" aria-label="Cerrar">✕</button>
-      ${arte(e).replace("jg-mn-arte", "jg-mn-arte jg-hoja-arte")}
+      ${arte(e, "", "", false).replace("jg-mn-arte", "jg-mn-arte jg-hoja-arte")}
       <div class="jg-hoja-cuerpo">
         <div class="jg-hoja-chips">${chips}</div>
         <div class="jg-hoja-titulo"><h2 id="jgFichaT">${esc(e.nombre)}</h2>${favHtml(e)}</div>
         <p class="jg-hoja-lema">${esc(e.lema)}</p>
+        ${obra || bloq ? capturas : ""}
         ${medio}
         ${parecidosHtml(e)}
       </div>
@@ -663,6 +668,7 @@ export function crearSalon(ctx) {
     ficha.classList.toggle("bloq", bloqueado(e, ctx.invitado()));
     ficha.setAttribute("aria-modal", String(movil()));
     ficha.innerHTML = cuerpo(e);
+    activaCapturas(ficha);
     ficha.dataset.salas = salasHtml(e).trim();
     ficha.scrollTop = 0;
     refresca();

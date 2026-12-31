@@ -14,7 +14,11 @@
   const M = window.PropacMotor, Club = window.Club;
   const $ = id => document.getElementById(id);
   const CATEGORIA = 'club-propac-puntos';
+  // `?repite=1`: la página la abrió la pestaña «Videos» del panel (juegos/club/CLAUDE.md, «Repeticiones»).
+  const REPITE = /[?&]repite=1(&|$)/.test(location.search);
   const TS = 24, HUD = 34;                       // px lógicos por casilla y franjas del lienzo
+  // La letra chica del marcador dibujado: en el teléfono el lienzo se encoge y con 8 px no se leía.
+  const CHICA = (document.documentElement.classList.contains('club-cel') ? 10 : 8) + 'px "Press Start 2P", monospace';
   const LW = 19 * TS, LH = 21 * TS + 2 * HUD;
   const PASO_MS = 1000 / M.TPS;
   const COLORES = ['#ff3b5c', '#ff7ad9', '#3df5ff', '#ffb23d', '#b6ff3d'];
@@ -36,6 +40,7 @@
   const lienzo = $('lienzo'), ctx = lienzo.getContext('2d'), escenario = $('escenario');
   let k = 1, ox = 0, oy = 0, dpr = 1;
   function mide() {
+    if (REPITE) return;
     const caja = lienzo.getBoundingClientRect();
     dpr = Math.min(2.5, window.devicePixelRatio || 1);
     const w = Math.max(1, Math.round(caja.width * dpr)), h = Math.max(1, Math.round(caja.height * dpr));
@@ -288,7 +293,7 @@
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
 
-  const inmersivo = v => { if (Club && Club.inmersivo) Club.inmersivo(v); };
+  const inmersivo = v => { if (Club && Club.inmersivo) Club.inmersivo(v, { apaisado: true }); };
   $('btnJugar').addEventListener('click', () => empieza());
   $('btnOtra').addEventListener('click', () => otraVez());
   $('btnSeguir').addEventListener('click', () => sigue());
@@ -733,21 +738,21 @@
     ctx.fillStyle = col; ctx.fillText('×' + mult, 10, top + HUD / 2 - 3);
     ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(10, top + HUD - 9, 70, 4);
     ctx.fillStyle = col; ctx.fillRect(10, top + HUD - 9, 70 * (E.rachaT / M.RACHA_TICS), 4);
-    ctx.font = '8px "Press Start 2P", monospace'; ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.font = CHICA; ctx.fillStyle = 'rgba(255,255,255,0.65)';
     ctx.fillText('racha ' + E.racha, 52, top + HUD / 2 - 3);
     ctx.textAlign = 'center'; ctx.fillStyle = E.mapa.color;
     ctx.font = '10px "Press Start 2P", monospace';
     ctx.fillText(sinTilde(E.mapa.nombre) + ' · ' + E.nivel, LW / 2 + 30, top + HUD / 2);
     if (E.mapa.compuertas) {
       const ab = M.abiertas(E), aviso = M.avisoCompuertas(E);
-      ctx.textAlign = 'right'; ctx.font = '8px "Press Start 2P", monospace';
+      ctx.textAlign = 'right'; ctx.font = CHICA;
       ctx.fillStyle = aviso && Math.floor(t / 110) % 2 ? '#fff' : ab ? '#7dff9b' : '#ff4d6d';
       ctx.fillText(ab ? 'COMPUERTAS ▯' : 'COMPUERTAS ▮', LW - 10, top + HUD / 2);
     }
   }
   function hudAbajo(bot) {
     // Abajo: energía del turbo, cargas de pulso y vidas.
-    ctx.textAlign = 'left'; ctx.font = '8px "Press Start 2P", monospace';
+    ctx.textAlign = 'left'; ctx.font = CHICA;
     const lista = E.energia >= M.TURBO_COSTO;
     ctx.fillStyle = lista ? '#7ff' : 'rgba(255,255,255,0.5)'; ctx.fillText('⚡TURBO', 10, bot + HUD / 2);
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(78, bot + HUD / 2 - 5, 90, 10);
@@ -773,7 +778,7 @@
     t1 = sinTilde(t1);
     ctx.fillStyle = '#000'; ctx.fillText(t1, LW / 2 + 2, y - 6 + 2);
     ctx.fillStyle = Math.floor(t / 200) % 2 ? '#ffe14d' : '#ff5fa2'; ctx.fillText(t1, LW / 2, y - 6);
-    if (t2) { ctx.font = '8px "Press Start 2P", monospace'; ctx.fillStyle = '#cfe8ff'; ctx.fillText(sinTilde(t2), LW / 2, y + 15); }
+    if (t2) { ctx.font = CHICA; ctx.fillStyle = '#cfe8ff'; ctx.fillText(sinTilde(t2), LW / 2, y + 15); }
   }
 
   /* El menú: un pacman que cruza perseguido, como en la recreativa. */
@@ -813,20 +818,53 @@
         if (E.estado === 'fin') { termina(false); break; }
       }
     }
-    const s = dt / 1000;
-    if (!pausado) {
-      for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.x += q.vx; q.y += q.vy; q.vx *= 0.92; q.vy *= 0.92; if ((q.v -= s) <= 0) parts.splice(i, 1); }
-      for (let i = textos.length - 1; i >= 0; i--) if ((textos[i].v -= s * 0.9) <= 0) textos.splice(i, 1);
-      for (let i = ondas.length - 1; i >= 0; i--) if ((ondas[i].v -= s * 1.8) <= 0) ondas.splice(i, 1);
-      for (let i = rastro.length - 1; i >= 0; i--) if ((rastro[i].v -= s * 3.5) <= 0) rastro.splice(i, 1);
-      sacudida = Math.max(0, sacudida - s * 1.6); destello = Math.max(0, destello - s * 1.5);
-    }
+    if (!pausado) pasaEfectos(dt / 1000);
     dibuja(t, estado === 'jugando' && !pausado ? clamp(acc / PASO_MS, 0, 1) : 1);
     musica();
     suenaOjos(t);
     pintaMarcador();
     requestAnimationFrame(frame);
   }
+  function pasaEfectos(s) {
+    for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.x += q.vx; q.y += q.vy; q.vx *= 0.92; q.vy *= 0.92; if ((q.v -= s) <= 0) parts.splice(i, 1); }
+    for (let i = textos.length - 1; i >= 0; i--) if ((textos[i].v -= s * 0.9) <= 0) textos.splice(i, 1);
+    for (let i = ondas.length - 1; i >= 0; i--) if ((ondas[i].v -= s * 1.8) <= 0) ondas.splice(i, 1);
+    for (let i = rastro.length - 1; i >= 0; i--) if ((rastro[i].v -= s * 3.5) <= 0) rastro.splice(i, 1);
+    sacudida = Math.max(0, sacudida - s * 1.6); destello = Math.max(0, destello - s * 1.5);
+  }
+
+  /* ---------- Repetición ----------
+     Una partida guardada, rehecha en este mismo lienzo y a paso de quien la
+     pide: sin bucle propio y sin mandar ni guardar nada. Suena solo con `suena`
+     (el video con sonido); después, `oye` lleva la música en cada paso. */
+  if (REPITE) window.__repite = p => {
+    const jugadas = M.decodifica(p.j);
+    if (!jugadas) throw new Error('jugadas ilegibles');
+    k = 2.4; ox = 0; oy = -HUD * k; lienzo.width = Math.round(LW * k); lienzo.height = Math.round((LH - HUD) * k);   // sin la franja de arriba: el video ya lleva los puntos
+    let j, sig;
+    const R = {
+      dur: p.n * PASO_MS + 900, ancho: lienzo.width, alto: lienzo.height,
+      reinicia() {
+        E = M.nueva(p.s, p.u, p.v); estado = 'jugando'; jug = []; ult = 0; cola = []; acc = 0; antes = null; banner = null; paredes = null;
+        parts.length = textos.length = ondas.length = 0; rastro = []; sacudida = destello = 0; j = 0; sig = jugadas.length ? jugadas[0][0] : Infinity;
+        eventos();
+      },
+      avanza(ms) {
+        acc += ms;
+        while (acc >= PASO_MS && E.tick < p.n && E.estado !== 'fin') {
+          acc -= PASO_MS;
+          while (sig === E.tick) { M.entrada(E, jugadas[j][1]); sig = ++j < jugadas.length ? sig + jugadas[j][0] : Infinity; }
+          tic(); pasaEfectos(1 / M.TPS);
+        }
+      },
+      pinta(t) { dibuja(t, clamp(acc / PASO_MS, 0, 1)); return lienzo; },
+      marcador: () => [['Puntos', E.puntos], ['Nivel', E.nivel]],
+      suena(op) { mudo = false; ac = sirena = null; audio(); if (!op.musica) musGan.gain.value = 0; },
+      oye() { musica(); suenaOjos(ac.currentTime * 1000); }
+    };
+    R.reinicia();
+    return R;
+  };
 
   /* ---------- Mando ---------- */
   if (window.Mando) {
@@ -885,5 +923,5 @@
   if (Club) Club.category(CATEGORIA);
   mide();
   pintaMarcador();
-  requestAnimationFrame(t => { ultimo = t; frame(t); });
+  if (!REPITE) requestAnimationFrame(t => { ultimo = t; frame(t); });
 })();

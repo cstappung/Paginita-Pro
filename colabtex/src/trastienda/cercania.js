@@ -33,7 +33,7 @@ export function crea(ctx, U) {
       return f;
     },
     cuadro(est, j, dt, aj, lin) {
-      const q = est.inq, si = j.vivo && !j.fuera && !(j.caido > 0) && !q.fuera && q.est !== "asoma" && est.nivel !== 3; T += dt;
+      const q = est.inq, si = j.vivo && !j.fuera && !(j.caido > 0) && !q.fuera && q.est !== "asoma" && (est.nivel < 3 || est.nivel === 4 && q.anda > 0); T += dt;
       const meta = si ? cuanto(q, j) * (q.est === "acecha" ? 0.6 : 1) : 0; c.mal += (meta - c.mal) * (1 - Math.exp(-dt / (meta > c.mal ? 1.3 : 4.5)));
       c.baja *= Math.exp(-dt * 6.5); c.luz = aj.destellos ? 1 - c.baja : 1 - c.mal * 0.28; // sin destellos, la luz solo decae despacio
       U.uMal.value = c.mal; u.uHora.value = T; u.uAlto.value = ctx.alto || 700; u.uLin.value = lin; caspa.visible = T - a[turno * 4 + 3] < 2.5;

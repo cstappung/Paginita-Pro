@@ -161,7 +161,7 @@ test("Tomás espera cuando se lo piden, y te sigue cuando lo llamas", () => {
   da(1, i => ({ giro: j.giro, orden: i > 5 && i < 9 })); assert.equal(ords.length, 2); assert.notEqual(ords[0], ords[1]);
 });
 test("cada frase de Tomás y de Nora tiene su texto y su grabación", async () => {
-  const { FRASES, LLAMADAS } = await textosT(), voz = JSON.parse(fsT.readFileSync(path.join(__dirname, "../../juegos/trastienda/audio/voces.json"), "utf8")), ids = []; for (const k in robot.FRASES) for (let i = 0; i < robot.FRASES[k]; i++) ids.push(k + i);
+  const { FRASES, LLAMADAS } = await textosT(), lee = f => JSON.parse(fsT.readFileSync(path.join(__dirname, "../../juegos/trastienda/audio/" + f), "utf8")), voz = { ...lee("voces.json"), ...lee("hotel.json") }, ids = []; for (const k in robot.FRASES) for (let i = 0; i < robot.FRASES[k]; i++) ids.push(k + i);
   assert.deepEqual(Object.keys(FRASES).sort(), ids.sort()); for (const k of ids) assert.ok(voz[k] && voz[k][1] > 0.2, "sin voz: " + k);
   LLAMADAS.forEach((_, i) => assert.ok(Object.keys(voz).some(k => !ids.includes(k) && k.endsWith(String(i))), "llamada sin voz: " + i));
 });
@@ -180,6 +180,13 @@ test("aguantar la respiración alcanza: escucha, se convence y se va caminando",
     if (aguanta) { total++; if (!mal) { libres++; assert.ok(seVa && pasos > 5, "se fue sin que se oyeran sus pasos"); } } else if (mal) sinAguantar++;
   } }
   assert.ok(libres >= total - 1, `libre ${libres} de ${total}`); assert.equal(sinAguantar, total, "respirar tiene que costar");
+});
+
+test("el aire dura y vuelve pronto: agotado aguantas 20 s, y en 2,5 s lo recuperas entero", () => {
+  const e = quieto(5), o = e.mapa.casilleros[0], j = e.jug[0], [gx, gz] = M.GIROS[o.g], g = Math.atan2(gx, gz); j.x = o.fx; j.z = o.fz; j.giro = g; j.aire = 0; T.paso(e, [{ giro: g }]);
+  T.paso(e, [{ giro: g, usa: true }]); for (let k = 0; k < 120 && j.dentro < 0; k++) T.paso(e, [{ giro: g }]); assert.equal(j.dentro, 0);
+  let s = 0; while (!j.sinAire && s < 60) { T.paso(e, [{ giro: 0, aguanta: true }]); s += T.DT; } assert.ok(s > 20 && s < 26, `aguantó ${s.toFixed(1)} s`);
+  let r = 0; while (j.aliento < 1 && r < 60) { T.paso(e, [{ giro: 0 }]); r += T.DT; } assert.ok(r < 2.6, `tardó ${r.toFixed(1)} s en volver`); assert.equal(j.sinAire, 0);
 });
 
 test("si sigues los golpes de un casillero, llegas a él", async () => {

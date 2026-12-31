@@ -39,6 +39,7 @@ import { crearPokemon } from "./pokemon.js";
 import { misEquipos, abreEquipos } from "./pokemon/equipos.js";
 import { htmlRival, skinRival, htmlEntrenador } from "./pokemon/entrenadores.js";
 import { suena } from "./sonido.js";
+import { abreSonido, iconoSonido } from "./celular.js";
 import { verificaClub, PRUEBA_MAX } from "./solo/verifica.js";
 import { MONEDA } from "./monedas-vista.js";   // la moneda dibujada: el emoji 🪙 sale como un cuadrito en algunos equipos
 
@@ -362,9 +363,12 @@ export function crearFrontera({ usuario, guardar, watch, partida, alResultado, r
     }
     arreglaSprites();
   }
+  /* En el celular no está la cabecera del sitio, que trae el sonido: este botón
+     (solo se ve ahí) mueve el mismo, así los dos quedan de acuerdo. */
+  const btnSonido = () => `<button class="btn2 jg-fr-son" data-x="sonido" aria-label="Sonido y volumen">${iconoSonido()}</button>`;
   const cabecera = (titulo, sub) => `<header class="jg-fr-cab"><button class="btn2" data-x="${vista === "menu" ? "volver" : "menu"}">← ${vista === "menu" ? "Juegos" : "Instalaciones"}</button>
     <div><small>FRONTERA BATALLA</small><h2>${esc(titulo)}</h2>${sub ? `<p>${sub}</p>` : ""}</div>
-    <button class="btn2" data-x="reglas">📖 Reglas</button></header>`;
+    <button class="btn2" data-x="reglas">📖 Reglas</button>${btnSonido()}</header>`;
 
   function htmlMenu() {
     const insts = Object.entries(F.INSTALACIONES).map(([id, I]) => {
@@ -560,7 +564,7 @@ export function crearFrontera({ usuario, guardar, watch, partida, alResultado, r
     vista = "pelea";
     const caja = raiz();
     caja.innerHTML = `<div class="jg-fr-hud"><span>${ICONO[sel.inst]} ${esc(F.INSTALACIONES[sel.inst].n)} · ${esc(F.NIVELES[sel.nivel])}</span>
-      <span>Serie ${F.serieDe(r.n) + 1} · combate ${(r.n - 1) % F.POR_SERIE + 1}/${F.POR_SERIE}</span><span>Racha ${r.n - 1}</span></div><div id="frPelea"></div>`;
+      <span>Serie ${F.serieDe(r.n) + 1} · combate ${(r.n - 1) % F.POR_SERIE + 1}/${F.POR_SERIE}</span><span>Racha ${r.n - 1}</span>${btnSonido()}</div><div id="frPelea"></div>`;
     const p = { formato: "gen9customgame", semilla: r.semilla };
     const refresca = () => { if (pk && pelea) pk.actualizar(p, pelea.est()); };
     pk = crearPokemon({
@@ -680,6 +684,10 @@ export function crearFrontera({ usuario, guardar, watch, partida, alResultado, r
     const x = b.dataset.x;
     if (x === "reintenta") { host.removeEventListener("click", alClic); montar(host); return; }
     if (x === "volver") { volver && volver(); return; }
+    if (x === "sonido") {
+      abreSonido(b);
+      return;
+    }
     if (x === "reglas") { import("./reglas.js").then(m => m.abreReglas("frontera")); return; }
     if (x !== "reglas" && x !== "volver") avisoFr = "";
     if (x === "menu") { vista = "menu"; resultado = null; pinta(); return; }

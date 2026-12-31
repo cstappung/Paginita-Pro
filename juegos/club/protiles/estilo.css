@@ -254,3 +254,45 @@ html.club-inm .scorebar .vj-ctl input,html.club-inm .scorebar .vj-ctl output{dis
 .muestra i:nth-child(2){margin-top:14px;border-radius:3px 3px 0 0}
 .muestra i:nth-child(4){margin-bottom:12px;border-radius:0 0 3px 3px}
 @media(max-width:420px){.aj-temas{grid-template-columns:repeat(3,1fr)}}
+
+/* ---------- En el teléfono (html.club-cel, conexion.js): la caja llena el marco
+   también en el menú, la pausa y el final. El marcador de la página repetía lo de
+   adentro: solo vuelve si el sonido del juego quedó apagado. ---------- */
+html.club-cel :is(.cab,.nota,.seg,#pFull,#bFull),html.club-cel .scorebar:not(:has(#sound-button[aria-pressed=false])){display:none!important}
+html.club-cel:not(.club-inm) .pt{height:calc(100dvh - 24px);min-height:0;margin:0 -8px;width:auto;border-radius:0}
+html.club-cel .wrap{padding:12px 14px 30px}
+html.club-cel .icon{width:42px;height:42px}
+html.club-cel .hero{margin:16px 0 0}
+html.club-cel .hero h2{font-size:34px;letter-spacing:-1.5px}
+html.club-cel .hero h2 br:first-of-type{display:none}
+html.club-cel .hero p{margin-top:8px;font-size:14px;line-height:1.45}
+html.club-cel .sec{margin:20px 2px 10px}
+html.club-cel .nuevas{margin-bottom:18px}
+html.club-cel .nivel{height:140px}html.club-cel .nuevas li:first-child .nivel{height:160px}
+html.club-cel #hud{height:58px;padding:0 6px 0 8px;grid-template-columns:44px 1fr auto auto;gap:4px}
+html.club-cel #score{font-size:27px}
+html.club-cel #bPause{width:44px;height:44px}
+html.club-cel #sub,html.club-cel #intro small{font-size:12px;letter-spacing:.6px}
+html.club-cel :is(#pause,#result,#ajustes) .card{padding:20px 18px 18px}
+html.club-cel .aj-sec:has(+.aj-teclas),html.club-cel :is(.aj-teclas,#ajAviso,.aj-reset){display:none}
+html.club-cel .tema b{font-size:12px}
+@media (orientation:landscape){
+  html.club-cel .hero{display:none}
+  html.club-cel .sec{margin-top:8px}
+  html.club-cel #hud{height:50px}
+  html.club-cel #intro{top:4%;padding:10px 14px}
+  html.club-cel #intro p{margin-top:6px}
+  html.club-cel .overlay{padding:8px}
+  html.club-cel :is(#pause,#result) .card{width:min(100%,560px);padding:12px 18px}
+  html.club-cel #pause .vstack{display:grid;grid-template-columns:1fr 1fr;margin-top:12px}
+  html.club-cel #pause .pri{grid-column:1/-1}
+  /* El resultado, en dos columnas: la nota a la izquierda, los datos y los botones a la derecha. */
+  html.club-cel #result .card{display:grid;grid-template-columns:1fr 1.2fr;gap:0 20px;align-items:center}
+  html.club-cel #result .card>*{grid-column:1}
+  html.club-cel #result .big{font-size:52px;margin-top:6px}
+  html.club-cel #result .rst{margin-top:4px}
+  html.club-cel #result .stats{grid-area:1/2/5/3;margin:0}
+  html.club-cel #result .btns{grid-area:5/2/8/3}
+  html.club-cel .btn{padding:12px}
+  html.club-cel .aj-temas{grid-template-columns:repeat(5,1fr)}
+}

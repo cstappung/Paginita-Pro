@@ -537,6 +537,16 @@ function yemas() {
     C.map((c, i) => en(62, 72 + i * 54, huevo(c, i))).join("") + en(64, 0, frito) + gira(7, en(60, 40, mira));
 }
 
+/* Yemas 2: paja trenzada, huevos rotos con los ojos prendidos y el sol que sale arriba. */
+function yemas2() {
+  const paja = cada(48, (i, a) => en(60, a, `<path d="M-3-7Q1 0-2 8" stroke="${i % 3 ? "#a8792f" : "#d9b35c"}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`, a + (i % 2 ? 24 : -20)));
+  const podrido = i => an(i % 2 ? "f" : "hop", 1.9 + i * .2, `<path d="M-4.8 1L-3.6-4L-2-2.4L0-6L1.6-3L3.8-4.4L4.8 1C4.8 8-4.8 8-4.8 1Z" fill="#d8d3bd" stroke="#3b3320" stroke-width=".7"/><circle cx="-1.7" cy="1" r="1.1" fill="#ffb347"/><circle cx="1.7" cy="1" r="1.1" fill="#ffb347"/>`, n1(-i * .35));
+  const sol = `<circle r="7.6" fill="#ffb347" opacity=".35"/><circle r="5.4" fill="#ffd57a" stroke="#c96a12" stroke-width=".8"/>` + cada(8, (i, a) => `<path d="M0-6.6V-9.4" transform="rotate(${a})" stroke="#ffb347" stroke-width="1.5" stroke-linecap="round"/>`);
+  return aro(60, "#4a3012", 17) + paja + aro(51.5, "#2a1a08", 2) + aro(68.5, "#c96a12", 2) +
+    [70, 125, 180, 235, 290].map((a, i) => en(61, a, podrido(i))).join("") + en(62, 0, an("l", 2.4, sol)) +
+    chispas([[68, 40, 2.4, 1.5, 0], [68, 320, 2.4, 1.8, -.6]], "#ffe0a0");
+}
+
 /* Boxhead: cabezas cuadradas en el anillo, un barril que tiembla y
    casquillos que caen. */
 function gato() {
@@ -617,6 +627,30 @@ function clue() {
     gira(10, en(60, 90, lupa)) + en(64, 0, an("l", 1.4, tx("?", 13, "#b91c1c", `font-family="Georgia,serif" stroke="#fde68a" stroke-width="1" paint-order="stroke"`)));
 }
 
+function cantapollo() {
+  /* Una reja de calabozo, la ampolleta que se balancea y el pollo mirando, con las patas que se escaparon. */
+  const barrotes = cada(12, (i, a) => en(60, a, `<rect x="-1.5" y="-8" width="3" height="16" rx="1.4" fill="#94a3b8" stroke="#334155" stroke-width=".6"/>`, a));
+  const pata = `<path d="M0 3V-1M0-1L-3-4M0-1L0-5M0-1L3-4" stroke="#f59e0b" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+  const pollo = `<ellipse cy="2" rx="8" ry="7.4" fill="#fde047" stroke="#a16207" stroke-width=".9"/><path d="M-3-6Q-2-10 0-6.6Q2-10 3-6" fill="#ef4444"/><circle cx="-3" cy="0" r="2.3" fill="#fff"/><circle cx="3" cy="0" r="2.3" fill="#fff"/>` +
+    an("f", 1.8, `<circle cx="-3" r="1" fill="#1c1917"/><circle cx="3" r="1" fill="#1c1917"/>`) + `<path d="M-1.8 2.6H1.8L0 5.4Z" fill="#f97316"/>`;
+  const foco = `<path d="M0-7V-3" stroke="#e2e8f0" stroke-width="1.2"/><path d="M-3.4-3H3.4L5.6 1H-5.6Z" fill="#15803d"/>` + an("l", 1.6, `<circle cy="2.4" r="2.8" fill="#fef9c3"/>`);
+  return aro(60, "#292524", 19) + aro(50.6, "#e2592b", 1.8) + aro(69.4, "#e2592b", 1.8) + barrotes +
+    gira(16, en(60, 95, an("ft", 2.4, pata), 95) + en(60, 130, an("ft", 2.4, pata, -.8), 130) + en(60, 265, an("ft", 2.4, pata, -1.4), 265)) +
+    en(62, 180, foco) + en(64, 0, an("hop", 1.4, pollo));
+}
+
+function minigolf() {
+  /* Un anillo de pasto a cuadros con su baranda, las aspas del molino, la bandera y la bola que da la vuelta. */
+  const cuadros = cada(24, (i, a) => i % 2 ? "" : en(60, a, `<rect x="-7.8" y="-8" width="15.6" height="16" fill="#46b85a"/>`, a));
+  const aspa = `<rect x="-1" y="-9" width="2" height="9" fill="#7a4e2a"/><rect x="1" y="-8.6" width="3.4" height="6.6" fill="#fffdf2" stroke="#7a4e2a" stroke-width=".5"/>`;
+  const molino = `<path d="M-5 9L-3.4-2H3.4L5 9Z" fill="#f6ead2" stroke="#7a4e2a" stroke-width=".8"/><path d="M-4.4-2L0-7L4.4-2Z" fill="#d9534a"/>` +
+    `<g transform="translate(0-2)">` + an("s", 5, `${[0, 90, 180, 270].map(a => `<g transform="rotate(${a})">${aspa}</g>`).join("")}`) + "</g>";
+  const bandera = `<ellipse cy="8" rx="5.4" ry="2.4" fill="#10241a"/><path d="M0 8V-9" stroke="#fff" stroke-width="1.6"/>` + an("f", 1.6, `<path d="M.8-9L10-5.8L.8-2.6Z" fill="#ff4d5e" stroke="#8f1d2a" stroke-width=".5"/>`);
+  const bola = `<circle r="4" fill="#fff" stroke="#0006" stroke-width=".8"/><circle cx="-1.2" cy="-1.3" r="1.1" fill="#dfe8f2"/>`;
+  return aro(60, "#2f9a49", 17) + cuadros + aro(51, "#f3e3bd", 2.6) + aro(69, "#f3e3bd", 2.6) + aro(49.4, "#a9743f", 1) + aro(70.6, "#a9743f", 1) +
+    gira(12, en(60, 110, bola)) + en(62, 180, molino) + en(63, 0, bandera);
+}
+
 function ajedrez() {
   const c = 2 * Math.PI * 60 / 24;
   const caballo = `<path d="M-5 7H5L4 3C4.4 0 3.6-2.6 2-4.4C2.6-6 1.6-8-.4-8.4L-1.4-6.4C-4-5.6-6-2.6-6-.4L-3.6-.2L-1.6-1.6L-3.6 3Z" fill="#fde047" stroke="#8a5a0a" stroke-width=".9" stroke-linejoin="round"/><circle cx="-.4" cy="-4.6" r=".7" fill="#8a5a0a"/><rect x="-6" y="6.4" width="12" height="2" rx=".8" fill="#d4a017" stroke="#8a5a0a" stroke-width=".6"/>`;
@@ -631,6 +665,15 @@ function pool() {
     gira(14, cada(6, (i, a) => en(60, a, bola(["#f7c612", "#d82828", "#161618", "#1452c4", "#0e7e42", "#6a2c92"][i], i === 2 ? "8" : String(i + 1), i)))) +
     gira(3, trazo(60, 0, 30, "#fff", 4, `opacity=".25" stroke-linecap="round"`)) +
     chispas([[68, 40, 2.4, 1.5, 0], [68, 160, 2, 1.9, -.5], [68, 280, 2.4, 1.7, -.9]], "#d1fae5");
+}
+
+function tapitas() {
+  /* Tapitas dentadas que giran sobre el pasto, y la pelota que va al arco. */
+  const tapa = (c, b, i) => an("l", 1.9, `<circle r="6" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-dasharray="1.6 1"/><circle r="4" fill="${c}" stroke="${b}" stroke-width=".7"/><path d="M0-2.6L.8-.8L2.6-.8L1.2.4L1.7 2.3L0 1.2L-1.7 2.3L-1.2.4L-2.6-.8L-.8-.8Z" fill="${b}"/>`, n1(-i * .4));
+  return aro(60, "#2f9a4c", 17) + aro(51.5, "#4a2f1f", 2.4) + aro(68.5, "#f3bf2b", 2.4) + aro(60, "#ffffff66", 1) +
+    gira(16, cada(5, (i, a) => en(60, a, tapa(["#c8372d", "#1c5fc4", "#f07a1a", "#6b3fc9", "#1d2433"][i], ["#fff3e0", "#ffffff", "#fff1d6", "#ffd84a", "#f4f4f0"][i], i)))) +
+    gira(5, en(60, 36, `<circle r="4" fill="#fbfbf7" stroke="#1c222b" stroke-width=".8"/><circle r="1.5" fill="#1c222b"/>`)) +
+    chispas([[68, 40, 2.4, 1.5, 0], [68, 160, 2, 1.9, -.5], [68, 280, 2.4, 1.7, -.9]], "#ffe9a8");
 }
 
 function topo() {
@@ -1251,7 +1294,7 @@ const DIBUJOS = {
   tcuadritos: cuadritos, treversi: reversi, tgato: gato, torbita: orbita, tcadena: cadena, tflip: flip, tcacho: cacho,
   tuno: uno, tcatan: catan, tpresidente: presidente, tspicy: spicy, tworms: worms, tyemas: yemas,
   tzombis: zombis, tclue: clue, tajedrez: ajedrez, tmonedas: monedas, tprodrop: prodrop, tsudoku: sudoku, tfanal: fanal, tboxhead: boxhead, thaxball: haxball, tpinta: pinta, tbt3: bt3, ttulones: tulones, tatasco: atasco, taleteo: aleteo, tdosmil: dosmil,
-  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttopo: topo, ttrastienda: trastienda,
+  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttapitas: tapitas, ttopo: topo, ttrastienda: trastienda, tyemas2: yemas2, tcantapollo: cantapollo, tminigolf: minigolf,
   cometa, vortice, sakura, plasma, mariposas,
   calabazas, murcielagos, telarana, fantasmas, caldero, parca, reycalabaza,
   luces, gorro, bastones, acebo, reno, globonieve, trineo, angel, envuelto

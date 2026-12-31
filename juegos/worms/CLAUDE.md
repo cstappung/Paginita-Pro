@@ -22,3 +22,5 @@ room — it simulates nothing. Four things hold it together:
   rules let only players write there and only until the game ends (or delete).
 - **Each log entry is forwarded to the frame once, by its key**, not by
   `jugadasDe`, whose helper overwrites the key with the entry's own `k`.
+
+- **Phone**: landscape only (`../gira.js` while `body.playing`); one dock: moves + sliders, then weapons + fire (`style.css`, landscape block). `render.js` leaves 46 px on top there.

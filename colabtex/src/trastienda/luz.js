@@ -15,11 +15,13 @@ export async function calcula(m, avisa) {
   const reparte = (que, total, por, extra, solo) => {
     const o = new Float32Array(total * por);
     if (!ob.length) { solo(o); return Promise.resolve(o); }
-    return Promise.all(ob.map((w, de) => new Promise((si, no) => {
+    const solito = () => { ob.forEach(w => w.terminate()); ob = []; const p = new Float32Array(total * por); solo(p); return p; }; // un ayudante murió (falta de memoria) o no contesta: se sigue sin ellos
+    let reloj = 0; const tarde = new Promise((_, no) => { reloj = setTimeout(() => no(new Error("los ayudantes no contestan")), 45000); });
+    return Promise.race([tarde, Promise.all(ob.map((w, de) => new Promise((si, no) => {
       w.onerror = no;
       w.onmessage = ({ data }) => { const s = data.sal; for (let i = de, k = 0; i < total; i += ob.length, k += por) for (let e = 0; e < por; e++) o[i * por + e] = s[k + e]; si(); };
       w.postMessage({ que, de, paso: ob.length, total, ...extra });
-    }))).then(() => o);
+    })))]).then(() => o, solito).finally(() => clearTimeout(reloj));
   };
   const suma = (a, b) => { const o = new Float32Array(a.length); for (let i = 0; i < o.length; i++) o[i] = a[i] + b[i]; return o; };
   avisa(0.05);

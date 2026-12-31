@@ -159,11 +159,11 @@ do?» comes up exactly when the cartel is on screen. It opens from three
 places: the room header (mid-game, which is when people ask), the ficha of
 every game in the lobby (before opening a room — it opens on the variant
 picked in the ficha's options), and a bar above the solo games' iframe (Mina
-Club, Snake Club). Games with variants (UNO, Flip 7, cacho with or without
+Club, Snake Club). Games with variants (ONO, Flip 7, cacho with or without
 *siciliana*) get one tab per variant and open on the room's: whoever is
 playing No Mercy need not read the whole classic first. The text describes
 **what the engine does, not what the box says** — where this version departs
-from the table game (UNO draws from private decks, Flip 7 does not shuffle)
+from the table game (ONO draws from private decks, Flip 7 does not shuffle)
 the manual says what happens here. Change a rule in `motor.js` and change it
 there too: a manual that lies is worse than none. Escape, the backdrop, ✕ and
 «Entendido» close it, and focus goes back to the button that opened it.

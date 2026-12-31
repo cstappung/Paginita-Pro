@@ -133,7 +133,7 @@
   });
   /* Modo celular (CLAUDE.md): mientras se vuela, el juego ocupa la pantalla
      y cualquier toque fuera del escenario también aletea. */
-  const inmersivo = v => { if (Club && Club.inmersivo) Club.inmersivo(v); };
+  const inmersivo = v => { if (Club && Club.inmersivo) Club.inmersivo(v, { apaisado: true }); };
   document.addEventListener('pointerdown', e => {
     if (!document.documentElement.classList.contains('club-inm') || escenario.contains(e.target) || e.target.closest('button,input,a')) return;
     if (estado === 'jugando') { e.preventDefault(); pulsa(!deVerdad(e) ? 'x' : e.pointerType === 'touch' ? 't' : 'r', e); }

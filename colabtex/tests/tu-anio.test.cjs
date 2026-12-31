@@ -10,7 +10,7 @@ const A=ctx.__A;
 const plano=x=>JSON.parse(JSON.stringify(x));
 
 const INFO={bbtan:{nombre:'BBTAN',genero:'Arcade',color:'#c4f568',icono:'●'},cacho:{nombre:'Cacho',genero:'Dados',color:'#b5462c',icono:'🎲'},
- uno:{nombre:'UNO',genero:'Cartas',color:'#e11',icono:'🟥'},sopa:{nombre:'Sopa de letras',genero:'Palabras',color:'#ffb070',icono:'🔤'}};
+ uno:{nombre:'ONO',genero:'Cartas',color:'#e11',icono:'🟥'},sopa:{nombre:'Sopa de letras',genero:'Palabras',color:'#ffb070',icono:'🔤'}};
 const info=j=>INFO[j]||{nombre:j,genero:'',color:'#888',icono:'🎮'};
 const datos={
  ranks:{cacho:{a:{jugadas:12,ganadas:10},b:{jugadas:10,ganadas:4}},uno:{a:{jugadas:4,ganadas:1},c:{jugadas:1}}},
@@ -52,7 +52,7 @@ test('el resumen: láminas en orden y con sus números',()=>{
  assert.equal(L('adivina').es,'bbtan');
  assert.deepEqual(plano(L('adivina').opciones.map(x=>x.j)).sort(),['bbtan','cacho','uno'],'las opciones son los tres más jugados');
  assert.deepEqual(plano(r.juegos.map(x=>x.n)),[30,12,4,2],'el orden de los juegos es el de los cubos');
- assert.equal(r.tarjeta.favorito,'BBTAN');assert.deepEqual(plano(r.tarjeta.top),['BBTAN','Cacho','UNO']);
+ assert.equal(r.tarjeta.favorito,'BBTAN');assert.deepEqual(plano(r.tarjeta.top),['BBTAN','Cacho','ONO']);
  assert.equal(r.tarjeta.partidas,48);assert.equal(r.tarjeta.juegos,4);
  assert.ok(!r.vacio);
 });

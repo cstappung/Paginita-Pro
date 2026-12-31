@@ -23,3 +23,46 @@
 @media(max-width:560px){.shell{padding:0 12px}.field{padding:12px 6px 0}.board-scroll{padding:0 0 7px}.game-toolbar{padding:13px 14px;gap:18px}.modo-toque{margin-bottom:12px}.modo-toque button{padding:9px 18px;font-size:12px;min-height:40px}}
 @media(max-width:380px){.game-toolbar{gap:12px;padding:12px 10px}.game-toolbar .stat strong{font-size:21px}.stat{gap:7px}.field-meta{letter-spacing:.5px}}
 .cell:active{transform:none}
+
+/* ===== En el teléfono (html.club-cel) =====
+   La tarjeta mide lo que se ve: marcador de 48 px, tablero entero (o ampliado y
+   arrastrable, game.js acomodarCelular) y el selector grande bajo el pulgar. */
+.nivel-cel,.lupa-cel{display:none!important}
+html.club-cel .shell{max-width:none;padding:0 6px max(10px,env(safe-area-inset-bottom))!important}
+html.club-cel :is(.field-meta,.game-bottom,.field-caption,.underboard,.progress-track,.stat div>span,.stat:nth-child(2)>svg){display:none}
+html.club-cel .game-card{height:100dvh;display:flex;flex-direction:column;border:0;border-radius:0;background:none;box-shadow:none;user-select:none;-webkit-user-select:none}
+html.club-cel .game-toolbar{flex:none;height:48px;padding:0 6px;gap:12px;background:none}
+html.club-cel .stat{gap:6px}html.club-cel .stat>svg{width:20px;height:20px}
+html.club-cel .game-toolbar .stat strong{font-size:22px}
+html.club-cel .nivel-cel{display:block!important;height:40px;width:76px;flex:none;padding:0 4px;text-align-last:center;-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:16px;font-weight:600}
+html.club-cel .toolbar-actions{gap:4px;align-items:center}
+html.club-cel .icon-button{width:40px;height:40px}
+html.club-cel .field{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px;border-radius:14px}
+html.club-cel .board-scroll{flex:1;min-height:0;padding:2px 0 6px;display:grid;overflow:hidden;scrollbar-width:none}
+html.club-cel #board{margin:auto;width:calc(var(--cols)*var(--max-cell) + 10px);max-width:none;height:max-content}
+html.club-cel .cell{touch-action:none}
+html.club-cel .field.ampliado .board-scroll{overflow:auto;overscroll-behavior:contain}
+html.club-cel .field.ampliado .cell{touch-action:pan-x pan-y}
+html.club-cel .modo-toque{order:2;flex:none;width:100%;margin:6px 0 max(0px,env(safe-area-inset-bottom));border-radius:14px}
+html.club-cel .modo-toque button{flex:1;justify-content:center;min-height:48px;font-size:15px;padding:0 8px;border-radius:11px;touch-action:manipulation}
+html.club-cel .field.con-lupa .lupa-cel{display:flex!important;flex:0 0 52px;font-size:20px;background:#fffefa99}
+html.club-cel .section-heading h2{font-size:16px}html.club-cel .section-heading>span{display:none}
+html.club-cel .difficulty strong{font-size:15px}html.club-cel .difficulty em{font-size:12px}html.club-cel .difficulty small{font-size:13px}
+html.club-cel :is(.music-top h2){font-size:15px}html.club-cel :is(.music-top p,.music-bottom,.tip-card p,.tip-example,.tip-controls,.best-row){font-size:13px}
+html.club-cel dialog .eyebrow{font-size:12px;letter-spacing:.5px}
+html.club-cel dialog :is(p,li){font-size:14px}html.club-cel .result-stats span{font-size:12px}
+html.club-cel dialog :is(.primary,.text-button){min-height:46px;font-size:15px}
+html.club-cel[data-tema=oscuro] .field{background:#1f2a22}html.club-cel[data-tema=oscuro] .nivel-cel{background:#222638}
+html.club-cel[data-tema=oscuro] .modo-toque{background:#2a372c;border-color:#3b4a3c}html.club-cel[data-tema=oscuro] .modo-toque button[aria-checked=true]{background:#43553b;color:#fff}html.club-cel[data-tema=oscuro] .modo-toque button{color:#b8c8a8}
+/* Acostado: marcador y selector a la derecha, el tablero con todo el alto. */
+@media(orientation:landscape){
+html.club-cel .game-card{position:relative}
+html.club-cel .field{padding-right:178px}
+html.club-cel .game-toolbar{position:absolute;right:4px;top:4px;z-index:2;width:172px;height:auto;flex-wrap:wrap;gap:8px 12px;padding:4px}
+html.club-cel .toolbar-actions{margin:0}
+html.club-cel .modo-toque{position:absolute;right:4px;bottom:4px;width:172px;margin:0;flex-wrap:wrap}
+html.club-cel .modo-toque button{flex:1 0 100%;min-height:46px}html.club-cel .field.con-lupa .lupa-cel{flex:1 0 100%;min-height:38px}
+html.club-cel dialog{max-height:calc(100dvh - 12px);overflow:auto;padding:16px 22px}html.club-cel .result-icon{display:none}
+}
+@media(max-width:380px) and (orientation:portrait){html.club-cel .game-toolbar{gap:7px;padding:0 4px}html.club-cel .stat{gap:3px}html.club-cel .nivel-cel{width:66px;font-size:14px}html.club-cel .toolbar-actions{gap:3px}html.club-cel .icon-button{width:38px}}
+html.club-cel .pause-screen p{font-size:15px}html.club-cel .pause-screen .primary{min-height:50px;font-size:16px}

@@ -46,16 +46,16 @@ test('el mismo correo lleva a la misma cuenta: los textos dicen cómo',()=>{
 });
 
 test('cada página entra por el cuadro, no por loginGoogle',()=>{
- for(const f of ['src/main.js','src/draw-main.js','src/reports-main.js','src/viajes-main.js','src/radar-main.js','src/juegos-main.js','src/juegos/pokelike-nube.js']){
+ for(const f of ['src/main.js','src/draw-main.js','src/reports-main.js','src/viajes-main.js','src/radar-main.js','src/multicanal-main.js','src/juegos-main.js','src/juegos/pokelike-nube.js']){
   const s=lee(f);
   assert.match(s,/iniciarSesion\(\)/,f);
   assert.doesNotMatch(s,/loginGoogle/,f+' ya no llama a loginGoogle');
  }
  // La vuelta de la redirección del iPhone se recoge con la versión que conoce las tres formas.
- for(const f of ['src/juegos-main.js','src/viajes-main.js','src/radar-main.js'])
+ for(const f of ['src/juegos-main.js','src/viajes-main.js','src/radar-main.js','src/multicanal-main.js'])
   assert.match(lee(f),/resultadoLogin[^\n]*from "\.\/inicio-sesion\.js"|from "\.\/inicio-sesion\.js";/,f);
  // Los botones ya no prometen solo Google.
- for(const f of ['../colabtex.html','../colabdraw.html','../informes.html','../viajes.html','../radar.html'])
+ for(const f of ['../colabtex.html','../colabdraw.html','../informes.html','../viajes.html','../radar.html','../multicanal.html'])
   assert.doesNotMatch(lee(f),/(Continuar|Entrar) con Google/,f);
 });
 

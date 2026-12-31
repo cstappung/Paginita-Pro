@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script src="../../i18n.js?v=202612311158"></script>
+<script src="../audio/mando.js?v=mando-2"></script>
+<script src="../audio/volumen.js?v=vol-2"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script>/* @controles: tactil raton teclado mando */</script>
+<title>Yemas 2</title>
+<link rel="stylesheet" href="estilo.css?v=b5ca3432">
+<script type="importmap">
+{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+"yemas2/arsenal":"./js/arsenal.js?v=b5ca3432",
+"./armas/acciones.js":"./armas/acciones.js?v=b5ca3432",
+"./armas/armas.js":"./armas/armas.js?v=b5ca3432",
+"./armas/efectos.js":"./armas/efectos.js?v=b5ca3432",
+"./armas/guiones.js":"./armas/guiones.js?v=b5ca3432",
+"./armas/manos.js":"./armas/manos.js?v=b5ca3432",
+"./armas/materiales.js":"./armas/materiales.js?v=b5ca3432",
+"./armas/modelos.js":"./armas/modelos.js?v=b5ca3432",
+"./armas/pistas.js":"./armas/pistas.js?v=b5ca3432",
+"./armas/sonidos.js":"./armas/sonidos.js?v=b5ca3432",
+"./armas/vista.js":"./armas/vista.js?v=b5ca3432",
+"./js/afuera.js":"./js/afuera.js?v=b5ca3432",
+"./js/ambiente.js":"./js/ambiente.js?v=b5ca3432",
+"./js/arsenal.js":"./js/arsenal.js?v=b5ca3432",
+"./js/audio.js":"./js/audio.js?v=b5ca3432",
+"./js/balneario/animos.js":"./js/balneario/animos.js?v=b5ca3432",
+"./js/balneario/bichos.js":"./js/balneario/bichos.js?v=b5ca3432",
+"./js/balneario/cosas.js":"./js/balneario/cosas.js?v=b5ca3432",
+"./js/balneario/cuerpos.js":"./js/balneario/cuerpos.js?v=b5ca3432",
+"./js/balneario/escenas.js":"./js/balneario/escenas.js?v=b5ca3432",
+"./js/balneario/fotos.js":"./js/balneario/fotos.js?v=b5ca3432",
+"./js/balneario/huesos.js":"./js/balneario/huesos.js?v=b5ca3432",
+"./js/balneario/index.js":"./js/balneario/index.js?v=b5ca3432",
+"./js/balneario/letreros.js":"./js/balneario/letreros.js?v=b5ca3432",
+"./js/balneario/lugares.js":"./js/balneario/lugares.js?v=b5ca3432",
+"./js/balneario/marea.js":"./js/balneario/marea.js?v=b5ca3432",
+"./js/balneario/mision.js":"./js/balneario/mision.js?v=b5ca3432",
+"./js/balneario/piedra.js":"./js/balneario/piedra.js?v=b5ca3432",
+"./js/balneario/pompas.js":"./js/balneario/pompas.js?v=b5ca3432",
+"./js/balneario/prendas.js":"./js/balneario/prendas.js?v=b5ca3432",
+"./js/balneario/reina.js":"./js/balneario/reina.js?v=b5ca3432",
+"./js/balneario/secreto.js":"./js/balneario/secreto.js?v=b5ca3432",
+"./js/balneario/temporal.js":"./js/balneario/temporal.js?v=b5ca3432",
+"./js/balneario/tentaculo.js":"./js/balneario/tentaculo.js?v=b5ca3432",
+"./js/balneario/vivo.js":"./js/balneario/vivo.js?v=b5ca3432",
+"./js/balneario/voces.js":"./js/balneario/voces.js?v=b5ca3432",
+"./js/control.js":"./js/control.js?v=b5ca3432",
+"./js/cosas.js":"./js/cosas.js?v=b5ca3432",
+"./js/detalles.js":"./js/detalles.js?v=b5ca3432",
+"./js/direccion.js":"./js/direccion.js?v=b5ca3432",
+"./js/efectos.js":"./js/efectos.js?v=b5ca3432",
+"./js/estado.js":"./js/estado.js?v=b5ca3432",
+"./js/fisica.js":"./js/fisica.js?v=b5ca3432",
+"./js/hud.js":"./js/hud.js?v=b5ca3432",
+"./js/hueco.js":"./js/hueco.js?v=b5ca3432",
+"./js/huevos.js":"./js/huevos.js?v=b5ca3432",
+"./js/juego.js":"./js/juego.js?v=b5ca3432",
+"./js/jugadores.js":"./js/jugadores.js?v=b5ca3432",
+"./js/luz.js":"./js/luz.js?v=b5ca3432",
+"./js/main.js":"./js/main.js?v=b5ca3432",
+"./js/mapa.js":"./js/mapa.js?v=b5ca3432",
+"./js/mapas/balneario-mision.js":"./js/mapas/balneario-mision.js?v=b5ca3432",
+"./js/mapas/balneario.js":"./js/mapas/balneario.js?v=b5ca3432",
+"./js/mapas/comun.js":"./js/mapas/comun.js?v=b5ca3432",
+"./js/mapas/nidal.js":"./js/mapas/nidal.js?v=b5ca3432",
+"./js/materiales.js":"./js/materiales.js?v=b5ca3432",
+"./js/movil.js":"./js/movil.js?v=b5ca3432",
+"./js/muebles.js":"./js/muebles.js?v=b5ca3432",
+"./js/muestras.js":"./js/muestras.js?v=b5ca3432",
+"./js/mundo.js":"./js/mundo.js?v=b5ca3432",
+"./js/nidal/aire.js":"./js/nidal/aire.js?v=b5ca3432",
+"./js/nidal/cosas.js":"./js/nidal/cosas.js?v=b5ca3432",
+"./js/nidal/index.js":"./js/nidal/index.js?v=b5ca3432",
+"./js/nidal/lugares.js":"./js/nidal/lugares.js?v=b5ca3432",
+"./js/nidal/murales.js":"./js/nidal/murales.js?v=b5ca3432",
+"./js/nidal/piel.js":"./js/nidal/piel.js?v=b5ca3432",
+"./js/pintor.js":"./js/pintor.js?v=b5ca3432",
+"./js/red.js":"./js/red.js?v=b5ca3432",
+"./js/retos.js":"./js/retos.js?v=b5ca3432",
+"./js/rotulos.js":"./js/rotulos.js?v=b5ca3432",
+"./js/salas.js":"./js/salas.js?v=b5ca3432",
+"./js/taller.js":"./js/taller.js?v=b5ca3432",
+"./js/texturas.js":"./js/texturas.js?v=b5ca3432",
+"./js/tiros.js":"./js/tiros.js?v=b5ca3432",
+"./js/uso.js":"./js/uso.js?v=b5ca3432",
+"./js/yo.js":"./js/yo.js?v=b5ca3432",
+"./js/zombis.js":"./js/zombis.js?v=b5ca3432"
+}}
+</script>
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+
+<div id="hud" hidden>
+  <div id="danos"></div>
+  <div id="mira"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="marca"><i></i><i></i><i></i><i></i></div>
+  <div id="marcas"></div>
+  <div id="arriba"><div id="grande" hidden></div><div id="fx"></div></div>
+  <div id="lado"><div id="reto" hidden></div><div id="meta" hidden></div></div>
+  <div id="anuncio"><strong></strong><span></span></div>
+  <div id="aviso"></div>
+  <div id="caido" hidden><strong>Te rompieron la cáscara</strong><span></span><div class="barra"><i></i></div></div>
+  <div id="izq">
+    <div id="equipo"></div>
+    <div id="mio"><span id="puntos">500</span><div id="sumas"></div></div>
+    <div id="chaleco" hidden><i></i></div>
+    <div id="ronda"></div>
+  </div>
+  <div id="bebidas"></div>
+  <div id="der">
+    <div id="arma"></div>
+    <div id="municion"><b>8</b><span>80</span></div>
+    <div id="lanza"></div>
+  </div>
+  <div id="dice"></div>
+</div>
+
+<div id="tabla" hidden></div>
+<div id="nota" hidden><article><h2></h2><div></div><button type="button">Guardar la nota</button></article></div>
+
+<div id="tactil" hidden>
+  <div class="fondo"></div>
+  <div class="palo"><div class="bola"></div></div>
+  <button data-b="fuego" class="t-fuego" aria-label="Disparar"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="5"/></svg></button>
+  <button data-b="apunta" class="t-apunta" aria-label="Apuntar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.5"/></svg></button>
+  <button data-b="salta" class="t-salta" aria-label="Saltar"><svg viewBox="0 0 24 24"><path d="M6 14l6-7 6 7M6 19h12"/></svg></button>
+  <button data-b="agacha" class="t-agacha" aria-label="Agacharse"><svg viewBox="0 0 24 24"><path d="M6 8l6 7 6-7M6 19h12"/></svg></button>
+  <button data-b="usa" class="t-usa">Usar</button>
+  <button data-b="recarga" class="t-recarga" aria-label="Recargar"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M17 3v4h-4"/></svg></button>
+  <button data-b="cambia" class="t-cambia" aria-label="Cambiar de arma"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></button>
+  <button data-b="golpe" class="t-golpe" aria-label="Sartenazo"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5.5"/><path d="M13 13l7 7"/></svg></button>
+  <button data-b="duro" class="t-duro" aria-label="Lanzar huevo duro"><svg viewBox="0 0 24 24"><path d="M12 4c3 0 6 5 6 9a6 6 0 0 1-12 0c0-4 3-9 6-9z"/></svg></button>
+  <button data-b="gallina" class="t-gallina" aria-label="Lanzar gallina de cuerda"><svg viewBox="0 0 24 24"><path d="M5 12c0 5 3 7 7 7s7-3 7-8l-4 1-3-6-3-1-1 3-2 1z"/></svg></button>
+  <button data-b="pausa" class="t-pausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+</div>
+
+<div id="tapa">
+  <section id="panel">
+    <header><p>Yemas 2</p><h1>El Nidal</h1></header>
+    <nav id="mapas" aria-label="Elegir mapa" hidden></nav>
+    <div id="cargando"><div class="barra"><i></i></div><span>Preparando la granja</span></div>
+    <div id="acciones" hidden>
+      <button type="button" id="jugar">Entrar a la granja</button>
+      <button type="button" id="otra" class="sec" hidden>Empezar de nuevo</button>
+      <button type="button" id="full" class="sec">Pantalla completa</button>
+    </div>
+    <div id="fin" hidden></div>
+    <div id="ajustes" hidden>
+      <label>Volumen <span data-volumen></span></label>
+      <label>Sensibilidad <input id="sens" type="range" min="0.2" max="3" step="0.05"></label>
+      <label>Invertir la mirada vertical <input id="inv" type="checkbox"></label>
+      <label>Balanceo de la cámara <input id="vaiven" type="checkbox"></label>
+      <label>Calidad de imagen <select id="calidad"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></label>
+    </div>
+    <details id="teclas" hidden><summary>Controles</summary><dl>
+      <dt>W A S D</dt><dd>moverte</dd><dt>Shift o W dos veces</dt><dd>correr</dd><dt>Ctrl o C</dt><dd>agacharte, o deslizarte si corres</dd>
+      <dt>Espacio</dt><dd>saltar, o trepar si hay algo delante</dd><dt>Clic</dt><dd>disparar</dd><dt>Clic derecho</dt><dd>apuntar</dd>
+      <dt>R</dt><dd>recargar</dd><dt>Q o rueda</dt><dd>cambiar de arma</dd><dt>E (mantener)</dt><dd>comprar, reparar, reanimar</dd>
+      <dt>F</dt><dd>sartenazo</dd><dt>G</dt><dd>huevo duro</dd><dt>T</dt><dd>gallina de cuerda</dd><dt>V</dt><dd>hablar</dd><dt>Tab</dt><dd>puntajes</dd>
+    </dl></details>
+    <p class="cred">Efectos de sonido: <a href="https://elevenlabs.io" target="_blank" rel="noopener" translate="no">elevenlabs.io</a> y <a href="https://freesound.org" target="_blank" rel="noopener" translate="no">freesound.org</a></p>
+  </section>
+</div>
+<script type="module" src="js/main.js?v=b5ca3432"></script>
+<script src="../gira.js?v=2" data-juego="Yemas 2" data-libre data-cuando="body.jugando,#tapa.pausa:not([hidden])"></script>
+</body>
+</html>

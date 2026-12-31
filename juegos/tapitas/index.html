@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script src="../../i18n.js?v=202612311158"></script>
+<script src="../audio/mando.js?v=mando-2"></script>
+<script src="../audio/volumen.js?v=vol-2"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a13">
+<title>PRO TAPAGOL · práctica</title>
+<script>try{var t=localStorage.getItem("jg.tema");document.documentElement.dataset.tema=t==="claro"?"claro":"oscuro"}catch(e){document.documentElement.dataset.tema="oscuro"}</script>
+<link rel="preload" href="banderas.webp?v=1" as="image"><link rel="preload" href="titulo.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="texto.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+:root{--tit:"Tapitas Titulo","Trebuchet MS",sans-serif;--txt:"Tapitas Texto",system-ui,-apple-system,"Segoe UI",sans-serif;--f:#eef3ea;--s:#fff;--s2:#f1f5ef;--b:#d3ddd0;--t:#1d2b22;--t2:#55645a;--v:#1a7a3c}
+:root[data-tema=oscuro]{--f:#101a13;--s:#1b241e;--s2:#26312a;--b:#ffffff24;--t:#eef5ef;--t2:#b9c7bd;--v:#3fbf6d}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:var(--f);color:var(--t);font:15px/1.4 var(--txt);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body.jugando{overscroll-behavior:none;touch-action:pan-y}body.jugando .i18n-flota{display:none!important}
+.i18n-flota{position:static!important;z-index:auto!important;box-shadow:none!important}
+body:not(.jugando) header h1{visibility:hidden}
+@media(max-width:520px){body.jugando header h1{visibility:hidden}header{gap:6px;padding:4px 8px}}
+@media(max-width:400px){header a.b span{display:none}}
+button{font:inherit}button,a.b{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:3px solid #ffb31a;outline-offset:2px}
+header{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:52px}
+header h1{margin:0;font:400 19px/1 var(--tit);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b{min-height:44px;white-space:nowrap;padding:0 13px;border-radius:11px;border:2px solid var(--b);background:var(--s);font-weight:600;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+@media(hover:hover){.b:hover{border-color:var(--t2)}}
+#campo{padding:0 8px 6px}
+#menu{max-width:min(1500px,165vh);margin:0 auto;padding:4px 16px 24px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:0 28px;align-items:center}
+#hero{position:relative;min-width:0}
+#demo .tp-hud,#demo .tp-pie{display:none!important}#demo .jg-tp{max-width:none}#demo canvas{pointer-events:none}#demo .tp-escena{touch-action:auto}
+#hero h1{rotate:-2deg;position:absolute;z-index:2;left:0;right:0;top:3%;margin:0;text-align:center;pointer-events:none;font:400 clamp(34px,5vw,74px)/1 var(--tit)}
+#op>p{margin:0 0 14px;color:var(--t2);font-size:16px}
+.g{text-align:left;margin:0 0 14px}.g b{display:block;margin-bottom:6px;font-size:14.5px;font-weight:600;color:var(--t2)}
+.g>div{display:flex;gap:7px}#o-rival,#o-modo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#o-modo button{line-height:1.1;white-space:normal;padding:0 3px;display:flex;align-items:center;justify-content:center;text-align:center}#g-nivel[hidden]{display:none}.llave{list-style:none;margin:2px 0;padding:0;display:flex;justify-content:space-between;position:relative}.llave::before{content:"";position:absolute;left:12%;right:12%;top:17px;height:3px;background:var(--b)}.llave li{flex:1;display:grid;justify-items:center;gap:2px;font-size:12.5px;position:relative;opacity:.78}.llave canvas{width:34px!important;height:34px!important}.llave .ok,.llave .no{opacity:1;font-weight:600}.llave .ok::after,.llave .no::after{content:"✓";position:absolute;left:calc(50% + 7px);top:18px;width:17px;height:17px;border-radius:50%;background:#1a7a3c;color:#fff;font:700 12px/17px sans-serif;text-align:center}.llave .no::after{content:"✕";background:#b4232a}@media(max-height:640px){.llave li{font-size:11.5px}.llave canvas{width:26px!important;height:26px!important}.llave::before{top:13px}.llave .ok::after,.llave .no::after{top:11px}#finC:not([hidden])~#finS li:nth-child(n+4){display:none}}@media(orientation:landscape) and (max-height:350px){#finC:not([hidden])~#finS{display:none}}
+.g button{flex:1 1 auto;min-width:0;line-height:1.15;min-height:46px;padding:0 10px;border-radius:12px;border:2px solid var(--b);background:var(--s);font-weight:600}
+@media(hover:hover){.g button:not([aria-checked=true]):hover{border-color:var(--t2)}}
+.g button[aria-checked=true]{border-color:var(--v);background:color-mix(in srgb,var(--v) 18%,var(--s))}
+.i18n-flota select{height:44px!important;border-radius:11px!important;border:2px solid var(--b)!important;background:var(--s)!important;color:var(--t)!important;font:600 14px/1 var(--txt)!important}
+#sigue{width:100%;min-height:52px;margin-bottom:10px;justify-content:center;gap:8px;border-color:var(--v);flex-wrap:wrap;white-space:normal}#sigue span{color:var(--t2);font-weight:600}
+.p{width:100%;min-height:58px;border:0;border-radius:15px;background:#1a7a3c;color:#fff;font:400 26px/1 var(--tit);letter-spacing:.01em;text-shadow:0 2px 0 #0004;box-shadow:0 4px 0 #0f5427}
+.p:hover{background:#1d8843}.p:active{transform:translateY(3px);box-shadow:0 1px 0 #0f5427}
+.como{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0 0;padding:0;list-style:none;font-size:14px;font-weight:500;line-height:1.3;color:var(--t2)}
+.como canvas{display:block;width:100%;height:auto;border-radius:12px;margin-bottom:6px}
+#fin{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:12px;background:#06100ab8;overflow:auto}
+#fin>div:last-child{position:relative;background:var(--s);border-radius:22px;padding:20px 22px;width:min(430px,100%);text-align:center;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;box-shadow:0 20px 60px #000a;animation:entra .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes entra{from{transform:translateY(40px) scale(.9);opacity:0}}
+#finT{font:400 38px/1.05 var(--tit)}#fin.bien #finT{font-size:52px;line-height:1.05;margin-bottom:4px}[data-tema=oscuro] #fin.bien #finT{--k:#8a4b00}
+#finM{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px}#finM>div{display:grid;justify-items:center;min-width:0}#finM span{height:40px}#finM span svg{height:40px;width:40px}
+#finM canvas{width:70px;height:70px;filter:grayscale(.55);opacity:.8}#finM .gan canvas{width:92px;height:92px;filter:none;opacity:1}#finM b{font-size:15px;line-height:1.15;margin-top:4px}#finM small{color:var(--t2);font-size:13px}
+#finM strong{font:400 62px/1 var(--tit);align-self:center;white-space:nowrap}#finM strong i{font-style:normal;opacity:.6;margin:0 6px;font-size:40px;vertical-align:.12em}#fin.mal #finM strong{color:var(--t2)}#fin.bien #finM strong{color:var(--v)}
+#finS{list-style:none;margin:2px 0 4px;padding:0;font-size:14px}#finS li{display:grid;grid-template-columns:44px 1fr 44px;padding:4px 0;border-top:1px solid var(--b)}#finS span{color:var(--t2)}
+#fin .b{justify-content:center;min-height:46px}.dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#lluvia{position:fixed;inset:0;overflow:hidden;pointer-events:none}#lluvia i{position:absolute;top:-20px;width:10px;height:15px;animation:cae 3s linear infinite}@keyframes cae{to{transform:translateY(105vh) rotate(700deg)}}
+@media(prefers-reduced-motion:reduce){#lluvia{display:none}#fin>div:last-child{animation:none}}
+@media(max-width:520px){#fin.bien #finT{font-size:clamp(32px,10.5vw,46px);text-wrap:balance}#finT{font-size:34px}}
+@media(max-width:360px){#finT{font-size:30px}#finM{gap:6px}#finM strong{font-size:44px}#finM strong i{font-size:28px;margin:0 3px}#finM canvas{width:56px;height:56px}#finM .gan canvas{width:72px;height:72px}#finM b{font-size:14px}}
+/* El final siempre entra entero: sin eso los botones quedaban abajo del borde. */
+@media(max-height:640px) and (orientation:portrait){#fin>div:last-child{padding:12px 14px;gap:6px}#finM span,#finM span svg{height:26px;width:26px}#finM canvas{width:50px;height:50px}#finM .gan canvas{width:62px;height:62px}#finM small{font-size:12px}#finS{font-size:13px}#finS li{padding:2px 0}#fin .p{min-height:48px;font-size:22px}#fin .b{min-height:44px}}
+/* Monitores grandes: el menú crece entero. */
+@media(min-width:1800px) and (min-height:900px){#menu{zoom:1.2;max-width:min(1500px,calc(165vh/1.2))!important;min-height:calc(100vh/1.2 - 60px)!important}header,#fin>div:last-child{zoom:1.15}}
+@media(min-width:2400px) and (min-height:1250px){#menu{zoom:1.6;max-width:min(1500px,calc(165vh/1.6))!important;min-height:calc(100vh/1.6 - 60px)!important}header,#fin>div:last-child{zoom:1.4}}
+/* De pie: la cancha arriba y las opciones debajo */
+@media(orientation:portrait),(max-width:760px) and (min-height:521px){#menu{grid-template-columns:minmax(0,1fr);max-width:720px;padding:0 12px 20px;gap:12px}#hero h1{font-size:clamp(32px,9.2vw,70px)}.g{margin-bottom:10px}.como{margin-top:16px}}
+@media(orientation:portrait) and (min-width:700px){.g button{min-height:56px;font-size:17px}.p{min-height:68px}.como{font-size:16px}#op>p{font-size:18px;text-align:center}}
+@media(max-width:520px){#op>p{display:none}.g button{padding:0 8px}}
+@media(max-width:350px){.i18n-flota select{width:104px;padding:0 4px!important;font-size:13px!important}.b.nota{width:40px}header{gap:4px!important}.g button{padding:0 4px;font-size:14px}header{padding:4px 6px}}
+@media(min-width:761px) and (min-height:521px) and (orientation:landscape){#menu{min-height:calc(100vh - 64px);padding-bottom:3vh}}
+@media(min-width:761px) and (max-height:720px){.g{margin-bottom:9px}.como{margin-top:12px;font-size:13px}#op>p{margin-bottom:8px}#menu{padding-bottom:8px}}
+@media(orientation:landscape) and (max-height:520px){header{min-height:44px;padding:0 10px}header .b{min-height:40px}#menu{padding:0 12px 6px;gap:0 14px;grid-template-columns:minmax(0,1.15fr) minmax(280px,1fr)}#op>p,.como{display:none}.g{margin-bottom:6px}.g b{margin-bottom:3px;font-size:13px}.g button{min-height:40px;padding:0 4px;font-size:13px;white-space:nowrap}.p{min-height:48px}#sigue{min-height:40px;margin-bottom:6px;font-size:13px}
+#fin>div:last-child{padding:10px 18px;gap:5px;width:min(560px,100%)}#finT,#fin.bien #finT{font-size:28px}#finM span{height:0}#finM span svg{height:26px;width:26px}#finM canvas{width:46px;height:46px}#finM .gan canvas{width:60px;height:60px}#finS{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;font-size:12.5px}#fin .p{min-height:46px}}
+.nota{padding:0;width:44px;flex:none;justify-content:center;font-size:19px}#nota[aria-pressed=false]{opacity:.55;background-image:linear-gradient(45deg,#0000 46%,currentColor 47% 52%,#0000 53%)}
+.ic{width:18px;height:18px;flex:none}#llena svg{width:20px;height:20px}#llena svg,.ic{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.vj-ctl{background:var(--s)!important;border:2px solid var(--b)!important;border-radius:11px!important;min-height:44px}.vj-ctl button{width:36px!important;height:36px!important}.vj-ctl.vj-cel>button{width:40px!important;height:40px!important;border-radius:9px!important}
+@media(orientation:landscape) and (max-height:520px){.vj-ctl{min-height:40px}}
+body.llena.jugando header{padding:3px 8px;justify-content:flex-end}body.llena.jugando header h1{visibility:hidden}body.llena.jugando header a{display:none}
+/* Celular de pie y bajo: la cabecera se va a la franja del lado, que está libre */
+@media(orientation:portrait) and (max-width:700px) and (min-aspect-ratio:51/100){
+body.llena.jugando header{position:fixed;z-index:4;right:max(4px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 66px);flex-direction:column;padding:0;gap:8px;min-height:0}
+body.llena.jugando header h1,body.llena.jugando #aMenu{display:none}body.llena.jugando #campo{padding-top:4px}body.llena.jugando .tp-escena{margin-right:48px}
+}
+@media(orientation:landscape) and (max-height:520px){
+body.llena.jugando header{position:fixed;z-index:4;top:max(4px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));padding:0;gap:4px;width:148px}
+body.llena.jugando #aMenu,body.llena.jugando header h1{display:none}body.llena.jugando header>*{flex:1}body.llena.jugando .tp-hud{margin-top:46px!important}body.llena.jugando #campo{padding-top:4px}
+}
+@media(orientation:landscape) and (max-height:350px){#fin{padding:4px}#fin>div:last-child{padding:6px 14px;gap:3px}#finT,#fin.bien #finT{font-size:24px!important;margin:0}#finM canvas{width:36px;height:36px}#finM .gan canvas{width:46px;height:46px}#finM strong{font-size:36px}#finM b{font-size:13px;margin-top:1px}#finM small{display:none}#finS li{padding:1px 0}#fin .p{min-height:42px;font-size:20px}#fin .b{min-height:40px}}
+/* «Jugar» siempre a la vista, aunque el menú no quepa entero. */
+@media(orientation:portrait) and (max-height:700px){#menu .jj{position:sticky;bottom:8px;z-index:2}.g{margin-bottom:7px!important}.g b{margin-bottom:3px!important}.g button{min-height:42px!important}}
+@media(orientation:landscape) and (max-height:520px){#hero h1{font-size:clamp(26px,4.3vw,40px)}}
+/* En pantallas bajas, goles y ayuda comparten fila: «Jugar» queda a la vista. */
+@media(max-height:400px) and (orientation:landscape),(max-height:700px) and (orientation:portrait),(min-width:761px) and (min-height:521px) and (max-height:720px) and (orientation:landscape){#op{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:0 10px}#op>*{grid-column:1/3}}
+/* El parlante, con el mismo trazo que los demás íconos. */
+.vj-ctl button,.vj-pop button{font-size:0!important;position:relative!important}.vj-ctl button::before,.vj-pop button::before{content:"";position:absolute;inset:0;margin:auto;width:21px;height:21px;background:currentColor;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5V14.5H8L13 19V5L8 9.5Z'/%3E%3Cpath d='M16.5 9A4 4 0 0 1 16.5 15M19 6.5A8 8 0 0 1 19 17.5'/%3E%3C/svg%3E");-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.vj-ctl.mudo button::before,.vj-pop button[aria-pressed=true]::before{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5V14.5H8L13 19V5L8 9.5Z'/%3E%3Cpath d='M17 9.5L22 14.5M22 9.5L17 14.5'/%3E%3C/svg%3E")}
+.vj-ctl button::after{content:"";position:absolute;inset:-4px}.vj-ctl input{height:40px}
+.vj-pop{background:var(--s)!important;color:var(--t)!important;border:2px solid var(--b)!important}.vj-pop button{background:var(--s2)!important;min-width:44px!important;height:44px!important}
+@media(orientation:landscape) and (max-height:400px){#menu .jj{position:sticky;bottom:4px;z-index:2}}
+.llave .va{opacity:1;font-weight:700}.llave .va canvas{border-radius:50%;box-shadow:0 0 0 3px var(--v)}
+#copaM{margin:0 0 12px}.cop{display:inline-block;vertical-align:-5px;margin-right:5px}.cop svg{width:21px;height:21px}
+.tp-copa{width:min(440px,100%);margin:0 auto}
+@media(max-height:700px) and (orientation:portrait),(max-height:520px){.tp-copa{display:none!important}#copaM{margin-bottom:7px}#copaM .llave canvas{width:30px;height:30px}#copaM .llave{gap:2px}}
+/* El teléfono acostado: en la copa manda la llave, y los botones siempre se ven. */
+@media(orientation:landscape) and (max-height:520px){#finC:not([hidden])~#finS{display:none!important}#fin.campeon #finM .gan span,#fin.campeon #finM .gan span svg{height:30px!important;width:30px!important}#fin.campeon #finT{font-size:28px!important}}
+/* El campeón tiene su propia escena: rayos dorados y la copa grande. */
+#fin.campeon::before{content:"";position:fixed;left:50%;top:42%;width:200vmax;height:200vmax;margin:-100vmax;background:repeating-conic-gradient(#ffcf3f55 0 9deg,#ffcf3f12 9deg 18deg);-webkit-mask:radial-gradient(#000 12%,#0000 58%);mask:radial-gradient(#000 12%,#0000 58%);animation:rayos 60s linear infinite}@keyframes rayos{to{rotate:360deg}}
+#fin.campeon #finS{display:none!important}
+@media(prefers-reduced-motion:reduce){#fin.campeon::before{animation:none}}
+/* Ganar la copa se nota más que pasar de ronda. */
+#fin.campeon>div:last-child{width:min(500px,100%);border:3px solid #ffcf3f}#fin.campeon #finM .gan span{height:112px}#fin.campeon #finM .gan span svg{width:112px;height:112px}#fin.campeon>div:last-child{background:linear-gradient(#ffd84a40,#ffd84a00 46%),var(--s)}#fin.campeon #finT{font-size:clamp(38px,11vw,66px)}
+@media(max-height:640px){#fin.campeon #finM .gan span,#fin.campeon #finM .gan span svg{height:40px;width:40px}#fin.campeon #finT{font-size:34px}}
+@media(max-height:350px){#fin.campeon #finM .gan span{height:0}}
+/* Pantalla completa en el PC: los controles van al margen y la cancha usa todo el alto. */
+@media(min-width:1000px) and (min-height:521px) and (min-aspect-ratio:145/100){body.llena.jugando header{position:fixed;z-index:6;top:8px;right:8px;width:200px;flex-wrap:wrap;justify-content:flex-end;padding:0;min-height:0;gap:8px}body.llena.jugando header h1{display:none}body.llena.jugando header>.b{flex:1;justify-content:center;padding:0 6px}body.llena.jugando header>[data-volumen]{order:9;flex:0 0 100%}body.llena.jugando header .vj-ctl{width:100%;box-sizing:border-box}body.llena.jugando header .vj-ctl input{flex:1;width:auto;min-width:0}body.llena.jugando #campo:has(.jg-tp.juego){padding:6px 8px}body.llena.jugando .ancha .tp-hud{margin-top:112px!important}}
+.i18n-flota{background:none!important;border:0!important;padding:0!important}
+@media(max-height:520px){#finT{white-space:nowrap}}#finT{text-wrap:balance}#fin.bien #finT{line-height:1.16}
+/* Jugar y, al lado, los retos del día. */
+.jj{display:flex;gap:9px;align-items:stretch}.jj .p{flex:1;min-width:0}#retos{flex:none;border:0;border-radius:15px;background:#ffcf3f;color:#3a2600;box-shadow:0 4px 0 #b57c0c;padding:0 14px;display:grid;place-content:center;justify-items:center;gap:1px;cursor:pointer;font:700 13.5px/1.2 var(--txt,inherit)}#retos span{display:flex;align-items:center;gap:4px;font:400 19px/1 var(--tit)}#retos:active{transform:translateY(3px);box-shadow:0 1px 0 #b57c0c}
+.est{width:20px;height:20px;fill:none;stroke:var(--t2);stroke-width:1.8;stroke-linejoin:round;opacity:.55}.est.si{fill:#ffc526;stroke:#8a5a00;opacity:1}#retos .est.si{fill:#fff3c0}
+#vit{all:unset;grid-column:1/-1;box-sizing:border-box;cursor:pointer;width:100%;min-height:44px;padding:4px 13px;border:2px solid var(--b);border-radius:12px;background:var(--s);display:flex;align-items:center;gap:4px 14px;margin-top:12px;font-size:14px;color:var(--t2)}#vit b{color:var(--t)}#vit span{display:flex;align-items:center;gap:4px;white-space:nowrap}#vit em{font-style:normal;font-weight:600;color:var(--v);margin-left:auto;white-space:nowrap}#vit i{display:flex}#vit canvas{width:24px;height:24px;margin-left:-6px}#vit:focus-visible{outline:3px solid #ffb31a;outline-offset:2px}#vit span:not(:has(canvas,svg)){display:block}@media(max-width:420px),(max-height:520px){#vit>span:nth-child(2){display:none}}@media(max-width:350px),(max-height:520px){#vit{font-size:13px;padding:4px 9px;column-gap:6px}#vit i{margin-left:3px}}
+@media(max-width:560px){.vj-ctl:not(.vj-cel)>:not(button){display:none!important}}
+#finN{display:grid;gap:3px;justify-items:center;font-size:14.5px}#finN[hidden]{display:none}@media(max-height:520px){#finN:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px;font-size:13px}#finN .est{width:16px;height:16px}#fin.campeon #finM{margin-top:0;padding-top:0}#fin.campeon #finM canvas{width:46px;height:46px}#fin.campeon #finM .gan>span{display:none}}#finN span{display:flex;align-items:center;gap:6px;line-height:1.2}
+#trof{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:10px;background:#06100ab8}#trof[hidden]{display:none}#trof>div{background:var(--s);border-radius:20px;width:min(640px,100%);max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);box-sizing:border-box;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;padding:18px}#trofC{overflow:auto;overscroll-behavior:contain;padding:0 4px}
+#trof h2{font:400 28px/1.1 var(--tit);margin:0 0 12px;text-align:center}#trof h3{font-size:16px;margin:18px 0 6px;display:flex;justify-content:space-between}#trof h3 span{color:var(--t2);font-weight:600}#trof p{margin:0 0 8px;color:var(--t2);font-size:14px}#trof ul{list-style:none;margin:0;padding:0}
+.tn{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.tn li{background:var(--s2);border-radius:12px;padding:9px 2px;text-align:center;font-size:12.5px;color:var(--t2)}.tn b{display:block;font:400 25px/1.1 var(--tit);color:var(--t)}
+.lat{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--t2)}.lat canvas{width:46px;height:46px}.lat .no{filter:grayscale(1);opacity:.45}
+.med{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:7px}.med li{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;border:2px solid var(--b)}.med li.si{background:#ffcf3f26;border-color:#e0a82e}.med .est{width:30px;height:30px;flex:none}.med div{flex:1;min-width:0}.med b,.med small{display:block;line-height:1.25}.med b{font-size:14.5px}.med small{color:var(--t2);font-size:12.5px}.med i{display:block;height:6px;border-radius:3px;background:var(--b);margin:5px 0 2px;overflow:hidden}.med u{display:block;height:100%;background:#e0a82e}
+.niv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px}.niv li{display:flex;justify-content:space-between;background:var(--s2);border-radius:10px;padding:8px 11px;font-size:14px}
+#fin.reto #finM{display:block}#fin.reto #finM>.ests{display:flex;justify-content:center;align-items:center;gap:4px}.retando [data-forma]{display:none!important}.ests .est{width:74px;height:74px;stroke-width:1.2}.ests .est:nth-child(2){width:92px;height:92px}#finM p{margin:4px 0 0;font-size:16px;text-wrap:balance}
+.retl{list-style:none;margin:2px 0;padding:0;display:flex;gap:7px}.retl li{flex:1}.retl button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:52px;border-radius:11px;border:2px solid var(--b);background:var(--s2);display:grid;place-content:center;justify-items:center;gap:2px}.retl button.va{border-color:var(--v)}.retl button:focus-visible{outline:3px solid var(--v);outline-offset:2px}.retl b{font:400 17px/1 var(--tit)}.retl .est{width:13px;height:13px}
+@media(max-height:520px){.ests .est,.ests .est:nth-child(2){width:46px;height:46px}#finM p{font-size:14px}#vit{margin-top:6px;min-height:40px}#trof>div{padding:10px 14px;gap:8px}}
+@media(max-height:350px){.ests .est,.ests .est:nth-child(2){width:32px;height:32px}.retl button{min-height:40px}}
+#finM span:empty{height:0!important}
+@media(max-height:720px){#copaM:not([hidden])~.como{display:none}}
+.vj-ctl input,.vj-pop input{accent-color:var(--v)!important}
+/* La copa del campeón, al centro y sola. */
+#finK:empty{display:none}#finK svg{width:120px;height:120px;filter:drop-shadow(0 6px 10px #0005)}
+@media(max-height:640px){#finK svg{width:64px;height:64px}}@media(max-height:520px){#finK{position:absolute;left:26px;top:8px}#finK svg{width:44px;height:44px}}
+#finM.dosl b{min-height:2.35em}@media(max-width:360px){#finM b{font-size:13px}}
+.cop{vertical-align:-4px;line-height:0}#o-modo .cop{margin-right:4px}#vit i{margin-left:8px}
+/* El fondo: una cancha apenas insinuada. */
+:root{--cesped:#dcebd6}:root[data-tema=oscuro]{--cesped:#14261a}
+body{background:radial-gradient(90vmax 70vmax at 50% 40%,#0000,var(--f) 100%),repeating-linear-gradient(90deg,var(--cesped) 0 110px,var(--f) 110px 220px) var(--f);background-attachment:fixed}
+#jugar{white-space:nowrap}@media(max-width:350px),(max-height:520px){#jugar{font-size:20px;padding:0 8px}}
+/* Con un partido a medias, seguirlo es lo primero. */
+.con #sigue{background:var(--v);border-color:var(--v);color:#fff}:root[data-tema=oscuro] .con #sigue{background:#1d7a40;border-color:#1d7a40}.con #sigue span{color:#fff}
+@media(orientation:portrait) and (max-height:700px){.con #hero{width:62%;margin:0 auto}.con #hero h1{font-size:24px}.con #sigue{position:sticky;bottom:74px;z-index:2}}
+/* Cabecera pareja, y la raya de «sin música» dentro del ícono. */
+header .vj-ctl{box-sizing:border-box;height:44px}#nota[aria-pressed=false]{background-size:24px 24px;background-position:center;background-repeat:no-repeat}
+@media(orientation:landscape) and (max-height:520px){header .b,header .vj-ctl{height:40px;min-height:40px;box-sizing:border-box}.i18n-flota select{height:40px!important}.vj-ctl button{height:32px!important}header{align-items:center;padding-block:3px!important}
+#trofX{min-height:40px;font-size:18px}#trof h2{font-size:22px;margin-bottom:6px}#trof h3{margin:9px 0 4px}#trof .tn li{padding:4px 2px}}
+/* «Menú» también en la pantalla completa de los teléfonos chicos. */
+@media(orientation:portrait) and (max-width:700px) and (min-aspect-ratio:51/100){body.llena.jugando #aMenu{display:inline-flex;width:44px;padding:0;justify-content:center;font-size:12.5px}}
+@media(orientation:landscape) and (max-height:520px){body.llena.jugando #aMenu{display:inline-flex;padding:0;justify-content:center;font-size:12.5px}body.llena.jugando header{gap:3px}body.llena.jugando header>*{padding:0!important;min-width:0}}
+@media(orientation:landscape) and (min-height:351px) and (max-height:520px){body.llena.jugando header{display:grid;grid-template-columns:1fr 1fr;gap:5px}body.llena.jugando .tp-hud{margin-top:90px!important}body.llena.jugando header>*{width:auto!important}body.llena.jugando header .vj-ctl{justify-content:center;width:100%!important}}
+@media(orientation:landscape) and (max-height:350px){body.llena.jugando header .vj-ctl button{width:32px!important}}
+.rp{text-align:center}#trof .rl{display:grid;gap:7px;list-style:none;margin:0;padding:0}.rl button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:58px;display:flex;align-items:center;gap:11px;padding:7px 11px;border:2px solid var(--b);border-radius:13px}.rl button.va{border-color:var(--v);background:color-mix(in srgb,var(--v) 14%,transparent)}.rl button:focus-visible{outline:3px solid #ffb31a;outline-offset:1px}.rl .rn{font:400 24px/1 var(--tit);width:22px;text-align:center;flex:none}.rl span{flex:1;min-width:0}.rl span b,.rl small{display:block;line-height:1.25}.rl small{color:var(--t2);font-size:13px}.rl i{display:flex;flex:none}.rl .est{width:20px;height:20px}
+@media(max-width:350px){.rl button{gap:6px;padding:6px 7px}.rl .rn{width:16px}.rl .est{width:16px;height:16px}}
+@media(orientation:landscape) and (max-height:520px){#trof .rl{grid-template-columns:1fr 1fr}.rl button{min-height:52px}.rp{display:none}}
+#trofX{justify-content:center;min-height:46px;font-size:17px}#finT,#fin.bien #finT{white-space:pre!important}
+@media(max-height:520px){#finM.dosl b{min-height:0!important}#finM small{margin-top:0}}@media(orientation:portrait) and (max-width:520px) and (min-height:701px){.g{margin-bottom:7px}#vit{margin-top:10px}.como{margin-top:10px!important}}
+.con #jugar{background:var(--s);color:var(--t);box-shadow:0 0 0 2px var(--b) inset,0 4px 0 var(--b);text-shadow:none}
+/* En un computador nada baja de 14 px, y los trofeos usan el ancho. */
+@media(min-width:1000px) and (min-height:521px){.llave li,.med small,.tn li,.como,#trof p,#finC span{font-size:14px!important}.med b{font-size:15.5px}.rl small{font-size:14.5px}#o-modo{grid-template-columns:1fr 1fr 1.1fr 1.32fr!important}#o-modo button{white-space:nowrap}#trof:has(.med)>div{width:min(980px,100%)}.med{grid-template-columns:repeat(3,1fr)}.med li,.tn li{padding-block:7px}#trof h3{margin-top:13px}}
+@media(min-width:1000px) and (min-height:521px) and (max-height:720px){#menu{min-height:0!important;align-content:center;height:calc(100vh - 72px)}.como{margin-top:10px}.como canvas{margin-bottom:3px}.como li{line-height:1.15}}
+.g[hidden],.b[hidden],#copaG[hidden]{display:none!important}#o-copaT button:disabled{opacity:.6;cursor:not-allowed}#o-copaT button:disabled::before{content:"";display:inline-block;width:12px;height:14px;margin-right:6px;vertical-align:-1px;background:currentColor;-webkit-mask:var(--cand) center/contain no-repeat;mask:var(--cand) center/contain no-repeat;--cand:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M3 12h18v14H3z'/%3E%3Cpath d='M7 12V8a5 5 0 0 1 10 0v4' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E")}
+#copaG{margin:0 0 10px;font-size:14px;color:var(--t2);text-align:center;display:block!important}
+#finK.t1 svg{filter:hue-rotate(-20deg) saturate(.8) brightness(.85) drop-shadow(0 6px 10px #0005)}#finK.t2 svg{filter:grayscale(1) brightness(1.2) drop-shadow(0 6px 10px #0005)}
+@media(max-height:520px),(max-height:700px) and (orientation:portrait){#copaG{display:none!important}}
+#finEq[hidden]+*{grid-column:1/-1}
+</style>
+</head>
+<body>
+<header><a class="b" href="../../juegos.html" aria-label="Volver a Juegos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg><span>&nbsp;Juegos</span></a><h1 aria-hidden="true">PRO TAPAGOL</h1><button class="b nota" id="nota" aria-label="Música"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button><span data-volumen></span><button class="b nota" id="llena" aria-label="Pantalla completa" title="Pantalla completa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4V9M15 4H20V9M9 20H4V15M15 20H20V15"/></svg></button><button class="b" id="aMenu" hidden>Menú</button></header>
+<main>
+<section id="menu">
+  <div id="hero"><h1 class="tp-letra">PRO TAPAGOL</h1><div id="demo"></div></div>
+  <div id="op">
+  <p>Un tiro por turno, y a meterla en el arco del otro. Si se la pasas a otra tapa tuya, tiras de nuevo.</p>
+  <div class="g"><b id="l0">Contra quién</b><div id="o-modo" role="radiogroup" aria-labelledby="l0"></div></div>
+  <div class="g" id="g-copa" hidden><b id="l5">Qué copa</b><div id="o-copaT" role="radiogroup" aria-labelledby="l5"></div></div>
+  <div class="g" id="g-nivel"><b id="l1">Nivel del robot</b><div id="o-rival" role="radiogroup" aria-labelledby="l1"></div></div>
+  <div class="g" id="g-goles"><b id="l2">Goles para ganar</b><div id="o-goles" role="radiogroup" aria-labelledby="l2"></div></div>
+  <button class="b" id="sigue" hidden></button>
+  <div id="copaM" hidden></div><p id="copaG" hidden></p><div class="jj"><button class="p" id="jugar">Jugar</button><button id="retos" type="button"></button></div><button id="vit" type="button" aria-label="Tus trofeos"></button>
+  <ol class="como">
+    <li><canvas width="360" height="216"></canvas>Toca una tapa</li>
+    <li><canvas width="360" height="216"></canvas>Arrastra atrás</li>
+    <li><canvas width="360" height="216"></canvas>Suelta y tira</li>
+  </ol>
+  </div>
+</section>
+<section id="campo" hidden></section>
+</main>
+<div id="trof" hidden role="dialog" aria-modal="true" aria-label="Tus trofeos"><div><div id="trofC"></div><button class="b" id="trofX">Listo</button></div></div>
+<div id="fin" hidden role="dialog" aria-modal="true" aria-labelledby="finT"><div id="lluvia" aria-hidden="true"></div><div><div id="finT"></div><div id="finK"></div><div id="finM"></div><div id="finC" hidden></div><div id="finN" hidden></div><ul id="finS"></ul><button class="p" id="otra">Jugar otra</button><div class="dos"><button class="b" id="finEq">Cambiar equipo</button><button class="b" id="finMenu">Menú</button></div></div></div>
+<script src="../audio/chip.js?v=snake-audio-1"></script>
+<script src="app.js?v=202612311158"></script>
+</body>
+</html>

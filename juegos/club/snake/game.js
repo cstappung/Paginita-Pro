@@ -126,8 +126,24 @@
     } catch (_) { /* Sound never blocks the game. */ }
   }
 
+  /* En el teléfono de pie el tablero (más ancho que alto) se dibuja
+     traspuesto: 28 × 22 se ve como 22 × 28, con casillas un 27 % más grandes.
+     Solo cambia el dibujo y a qué dirección del motor corresponde cada gesto
+     (enqueue): el motor, la prueba y los puntos no se enteran. */
+  let traspuesto = false;
+  const enCel = () => /\bclub-cel\b/.test(document.documentElement.className || '');
+  const v = p => traspuesto && p ? { ...p, x: p.y, y: p.x } : p;
+  const TRASPONE = { up: 'left', left: 'up', down: 'right', right: 'down' };
+  function acomoda() {
+    let pie = false;
+    try { pie = window.top.innerHeight > window.top.innerWidth; } catch (_) { /* fuera de Juegos no aplica */ }
+    const t = enCel() && pie;
+    if (t !== traspuesto) { traspuesto = t; applySize(); }
+  }
+  window.addEventListener('resize', acomoda);
   function applySize() {
     COLS = SIZES[size].cols; ROWS = SIZES[size].rows;
+    if (traspuesto) [COLS, ROWS] = [ROWS, COLS];
     $('board-wrap').style.setProperty('--ar', `${COLS}/${ROWS}`);
     $('board-wrap').style.setProperty('--arn', COLS / ROWS);
     resize();
@@ -181,7 +197,10 @@
     $('overlay').setAttribute('aria-hidden', 'false');
     $('overlay').classList.remove('hidden');
   }
-  function status(text) { $('game-status').innerHTML = `<span class="live-dot"></span> ${text}`; }
+  // `sk-jugando`: en el teléfono la página no se desplaza mientras se juega.
+  function status(text) {
+    const j = state === 'playing'; document.documentElement.classList.toggle('sk-jugando', j); if (j && enCel()) window.scrollTo(0, 0);
+    $('game-status').innerHTML = `<span class="live-dot"></span> ${text}`; }
   function ready() {
     state = 'ready'; reset();
     $('pause-button').disabled = true;
@@ -241,6 +260,7 @@
   }
   function enqueue(name, event) {
     if (state !== 'playing') return;
+    if (traspuesto) name = TRASPONE[name];
     // Solo se anota lo que entró en la cola; el motor aplica el espejo.
     if (m.enqueue(name)) { giros += Motor.codificaGiro(ultimoGiro, m.ticks, name, marcas(event)); ultimoGiro = m.ticks; }
   }
@@ -318,7 +338,7 @@
     circle(0, 0, cell * .19, color + '22'); ctx.restore();
   }
   function drawPickup() {
-    const pickup = m.pickup;
+    const pickup = v(m.pickup);
     if (!pickup) return;
     const info = POWER_TYPES[pickup.type], x = (pickup.x + .5) * cell, y = (pickup.y + .5) * cell;
     if (pickup.expires - m.gameTime < 3 && Math.sin(visualTime * 12) < 0) return;
@@ -377,14 +397,15 @@
     const vignette = ctx.createRadialGradient(width / 2, height / 2, width * .1, width / 2, height / 2, width * .65);
     vignette.addColorStop(0, '#00000000'); vignette.addColorStop(1, '#07160c45'); ctx.fillStyle = vignette; ctx.fillRect(0, 0, width, height);
     if (state === 'ready') { idleSnake(); return; }
-    m.portals.forEach(drawPortal);
-    for (const p of m.obstacles) {
+    m.portals.forEach((p, i) => drawPortal(v(p), i));
+    for (const o of m.obstacles) {
+      const p = v(o);
       roundRect((p.x + .13) * cell, (p.y + .13) * cell, cell * .74, cell * .74, cell * .16, '#63745a');
       roundRect((p.x + .24) * cell, (p.y + .24) * cell, cell * .52, cell * .11, cell * .04, '#829375');
     }
     if (m.mirrored) { ctx.fillStyle = '#9b91f114'; ctx.fillRect(0, 0, width, height); }
-    drawFruit(m.fruit);
-    if (m.bonus && (m.bonus.expires - m.gameTime > 3 || Math.sin(visualTime * 12) > 0)) drawFruit(m.bonus, true);
+    drawFruit(v(m.fruit));
+    if (m.bonus && (m.bonus.expires - m.gameTime > 3 || Math.sin(visualTime * 12) > 0)) drawFruit(v(m.bonus), true);
     drawPickup();
     const alpha = state === 'playing' ? Math.min(1, accumulator / interval()) : 1;
     const points = m.snake.map((p, i) => {
@@ -392,8 +413,8 @@
       if (Math.abs(old.x - p.x) + Math.abs(old.y - p.y) > 1.8) return p;
       return { x: old.x + (p.x - old.x) * alpha, y: old.y + (p.y - old.y) * alpha };
     });
-    drawSnake(points, m.direction, state === 'over' ? .6 : 1);
-    for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life / p.max); circle(p.x * cell, p.y * cell, p.size * cell, p.color); }
+    drawSnake(points.map(v), v(m.direction), state === 'over' ? .6 : 1);
+    for (const q of particles) { const p = v(q); ctx.globalAlpha = Math.max(0, p.life / p.max); circle(p.x * cell, p.y * cell, p.size * cell, p.color); }
     ctx.globalAlpha = 1;
     if (!reducedMotion && state === 'over' && visualTime - deathAt < .35) { ctx.fillStyle = `rgba(240,153,123,${(.35 - (visualTime - deathAt)) * .35})`; ctx.fillRect(0, 0, width, height); }
   }
@@ -483,5 +504,6 @@
     pistas: [['dpad stickL', 'moverte'], ['a', 'empezar'], ['start', 'pausa'], ['x', 'reinicia']],
     zonas: [{ sel: '.controls-caption' }, { sel: '#keyboard-start', prefijo: 'o pulsa ', pistas: [['a', '']] }]
   });
-  applySize(); syncSettings(); ready(); requestAnimationFrame(frame);
+  $('ajustes-cel').addEventListener('click', () => document.querySelector('.sidebar').scrollIntoView({ behavior: 'smooth' }));
+  acomoda(); applySize(); syncSettings(); ready(); requestAnimationFrame(frame);
 })();

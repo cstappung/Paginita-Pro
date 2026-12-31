@@ -125,6 +125,10 @@ export const SOLOS = [
     ruta: "#solo/prodefender", reglas: "prodefender", popular: "club-prodefender", ranking: true,
     lema: "Tower defense: 20 reinos y 5 mundos vivos que se tocan, 100 rondas cada uno, 37 defensores, quince héroes y más de 110 atacantes. Cada ronda nueva de tu récord paga monedas.",
     modos: ["Un récord por reino", "Hasta 10 000 monedas por reino"] },
+  { id: "eclipse", tipo: "club", nombre: "PRO HordaBonk", genero: "Acción", icono: "⚔️", alta: "2026-12-29",
+    ruta: "#solo/eclipse", reglas: "eclipse", popular: "club-eclipse", ranking: true,
+    lema: "Ocho héroes contra 150 especies de cinco rarezas y nueve jefes. Rueda, conquista forjas y combina reliquias para batir tu récord de bajas.",
+    modos: ["3 mapas", "Bajas por mapa"] },
   { id: "propac", tipo: "club", nombre: "PRO PACMAN", genero: "Arcade", icono: "🟡", alta: "2026-10-20",
     ruta: "#solo/propac", reglas: "propac", popular: "club-propac", ranking: true,
     lema: "El laberinto de siempre, en neón: rachas que multiplican los puntos, turbo, un pulso que aturde, compuertas que se cierran y un fantasma que salta.",
@@ -136,7 +140,7 @@ export const SOLOS = [
   { id: "filo", tipo: "club", nombre: "FILO", genero: "Acción", icono: "🗡️", alta: "2026-12-23",
     ruta: "#solo/filo", reglas: "filo", popular: "club-filo", ranking: true,
     lema: "Corre por los techos de una ciudad donde nunca deja de llover: salta de muro en muro, devuelve las balas con la espada, aplasta con el mazo y ábrete paso a tiros. Un golpe y se acaba.",
-    modos: ["4 niveles y «Sin fin»", "Una tabla por nivel"] },
+    modos: ["4 niveles y «Sin fin»", "5 zonas", "Una tabla por nivel"] },
   { id: "protiles", tipo: "club", nombre: "PRO TILES", genero: "Ritmo", icono: "🎹", alta: "2026-10-17",
     ruta: "#solo/protiles", reglas: "protiles", popular: "club-protiles", ranking: true,
     lema: "Toca las fichas al ritmo de 13 canciones que nunca terminan: ocho clásicas a piano y cinco niveles nuevos con música propia, fichas dobles y escenario animado. Un error y se acaba.",
@@ -157,22 +161,34 @@ export const SOLOS = [
     ruta: "#solo/hero", reglas: "hero", popular: "club-hero", ranking: true,
     lema: "Guitarra, bajo o batería en 333 canciones de Clone Hero. Estrellas doradas en Experto, top por canción y salas en línea.",
     modos: ["Clasificación por estrellas", "Top por canción"] },
-  { id: "frontera", tipo: "club", nombre: "Frontera Batalla", genero: "Pokémon", icono: "🏰", alta: "2026-10-02",
+  { id: "frontera", tipo: "club", nombre: "Frontera Batalla", genero: "Combate", icono: "🏰", alta: "2026-10-02",
     ruta: "#solo/frontera", reglas: "frontera", popular: "club-frontera", ranking: true,
     lema: "Torre, Palacio y Fábrica de Esmeralda: rachas de siete combates contra entrenadores cada vez más duros.",
     modos: ["Torre", "Palacio", "Fábrica"] },
   { id: "bots-worms", tipo: "bots", juego: "worms", nombre: "Circuit Breakers", genero: "Artillería", icono: "💥", alta: "2026-09-23",
-    url: "juegos/worms/index.html?v=worms-4", reglas: "worms",
+    url: "juegos/worms/index.html?v=worms-5", reglas: "worms",
     lema: "Tu cuadrilla contra bots, o contra amigos turnándose en el mismo equipo.",
     modos: ["Contra bots", "Mismo equipo"] },
   { id: "bots-yemas", tipo: "bots", juego: "yemas", nombre: "Yemas · práctica", genero: "Acción", icono: "🥚", alta: "2026-09-28",
     url: "juegos/yemas/index.html", reglas: "yemas",
     lema: "El shooter de huevos contra cuatro bots, o las oleadas de zombis en cinco mapas.",
     modos: ["Todos contra todos", "Zombis"] },
+  { id: "bots-yemas2", tipo: "bots", juego: "yemas2", nombre: "Yemas 2 · un jugador", genero: "Zombis", icono: "🐔", alta: "2026-12-25",
+    url: "juegos/yemas2/index.html", reglas: "yemas2",
+    lema: "Tú solo contra la horda, en la granja o en el balneario: puntos, armas, bebidas, trampas y misiones secretas. Tu mejor ronda queda guardada en este equipo.",
+    modos: ["El Nidal", "Balneario Cáscara Brava"] },
   { id: "bots-clue", tipo: "bots", juego: "clue", nombre: "Clue · práctica", genero: "Deducción", icono: "🕵️", alta: "2026-09-29",
     url: "juegos/clue/index.html", reglas: "clue",
     lema: "Resuelve el crimen del edificio contra detectives automáticos.",
     modos: ["Contra bots"] },
+  { id: "bots-cantapollo", tipo: "bots", juego: "cantapollo", nombre: "¡Canta, Pollo! · práctica", genero: "Fiesta", icono: "🐥", alta: "2026-12-25",
+    url: "juegos/cantapollo/index.html", reglas: "cantapollo",
+    lema: "Interroga a un pollo automático, o siéntate tú en la silla y aguanta.",
+    modos: ["De detective", "De pollo"] },
+  { id: "bots-minigolf", tipo: "bots", juego: "minigolf", nombre: "PRO GOLFITO · contra bots", genero: "Deporte", icono: "⛳", alta: "2026-12-29",
+    url: "juegos/minigolf/index.html", reglas: "minigolf",
+    lema: "Minigolf en seis mundos y 54 mapas, fáciles, normales y expertos, contra bots o con más gente en el mismo aparato.",
+    modos: ["Individual", "Mejor bola", "Una bola por equipo"] },
   /* Pro BoxHead solo: era una práctica sin tabla (bots-boxhead); desde la fase 2
      de la mega actualización es del Solo Club, con una tabla por mapa del nivel
      más alto al que se llega, verificado rehaciendo la partida. */
@@ -188,9 +204,13 @@ export const SOLOS = [
     url: "juegos/pinta/index.html", reglas: "pinta",
     lema: "Trepa por los techos con las manos y escapa de los titíes pintados, en dos mapas y contra bots. También en realidad virtual.",
     modos: ["La mancha", "La lleva", "VR"] },
+  { id: "bots-tapitas", tipo: "bots", juego: "tapitas", nombre: "PRO TAPAGOL · práctica", genero: "Deporte", icono: "🥅", alta: "2026-12-29",
+    url: "juegos/tapitas/index.html", reglas: "tapitas",
+    lema: "Fútbol de mesa con tapitas contra el robot, en cuatro niveles, o de a dos en el mismo equipo.",
+    modos: ["Contra el robot", "2 en este equipo"] },
   { id: "bots-trastienda", tipo: "bots", juego: "trastienda", nombre: "Trastienda · un jugador", genero: "Terror", icono: "🚪", alta: "2026-12-23",
     url: "juegos/trastienda/index.html", reglas: "trastienda",
-    lema: "Terror en los Backrooms en tres niveles, cada uno con su monstruo: a solas o con Tomás, que te acompaña y te avisa en susurros. Tus mejores tiempos quedan guardados en este equipo.",
+    lema: "Terror en los Backrooms en ocho niveles, cada uno con su monstruo: a solas o con Tomás, que te acompaña y te avisa en susurros. Tus mejores tiempos quedan guardados en este equipo.",
     modos: ["A solas", "Con Tomás"] },
   { id: "bots-bt3", tipo: "bots", juego: "bt3", nombre: "Tenkaichi 3 · un jugador", genero: "Pelea", icono: "🐉", alta: "2026-10-14",
     url: "juegos/bt3/index.html", ruta: "#solo/bt3", reglas: "bt3",   // (se juega dentro de Juegos: la página del juego necesita la sesión para el disco privado)
@@ -217,8 +237,8 @@ export const GENERO = {
   orbita: "Física", escondite: "Búsqueda", cartas: "Cartas", cuadritos: "Tablero",
   worms: "Artillería", reversi: "Tablero", gato: "Tablero", cadena: "Estrategia", flip7: "Cartas",
   cacho: "Dados", uno: "Cartas", catan: "Tablero", presidente: "Cartas",
-  spicy: "Faroleo", tetris: "Reflejos", yemas: "Acción", clue: "Deducción",
-  ajedrez: "Tablero", pokemon: "Combate", boxhead: "Acción", trastienda: "Terror", haxball: "Deporte", pinta: "Persecución", bt3: "Pelea", mkw: "Carreras", tulones: "Física", hero: "Ritmo", memazo: "Fiesta", basta: "Fiesta", garabato: "Fiesta", typerace: "Teclado", pool: "Deporte", topo: "Deducción"
+  spicy: "Faroleo", tetris: "Reflejos", yemas: "Acción", yemas2: "Zombis", clue: "Deducción",
+  ajedrez: "Tablero", pokemon: "Combate", boxhead: "Acción", trastienda: "Terror", haxball: "Deporte", pinta: "Persecución", bt3: "Pelea", mkw: "Carreras", tulones: "Física", hero: "Ritmo", memazo: "Fiesta", basta: "Fiesta", garabato: "Fiesta", typerace: "Teclado", cantapollo: "Fiesta", minigolf: "Deporte", pool: "Deporte", tapitas: "Deporte", topo: "Deducción"
 };
 
 /* La práctica contra bots de un multijugador, si la tiene: la ficha la
@@ -276,7 +296,7 @@ export function entradasSalon(juegos, orden = Object.keys(juegos), { beta = fals
 export const COLOR_SOLO = {
   desafios: "#3ccf6e", prokingdoms: "#e8b84a", lienzo: "#ff4f8b",
   minas: "#f6bc64", snake: "#58f5c0", snaketd: "#35b6ff", filo: "#ff4f8b", tetrisclub: "#2fd3e8", sortem: "#00f5ff", bbtan: "#c4f568",
-  sopa: "#ffb070", electro: "#fbbf24", integral: "#2c5aa8", sudoku: "#ff2fb4", fanal: "#d9a85b", atasco: "#e8322f", aleteo: "#3fb6f5", dosmil: "#edc22e", trigon: "#f6d23c", typeraceclub: "#1f9d62", ajedrezclub: "#e3b44f", boxheadclub: "#c9733a", protiles: "#ff5a36", pokelike: "#e3350d", metrorush: "#ff6a3d", tulonesclub: "#63b8ee", heroclub: "#ffb21e", prodefender: "#ffcf4d", propac: "#ffe14d", frontera: "#fb923c"
+  sopa: "#ffb070", electro: "#fbbf24", integral: "#2c5aa8", sudoku: "#ff2fb4", fanal: "#d9a85b", atasco: "#e8322f", aleteo: "#3fb6f5", dosmil: "#edc22e", trigon: "#f6d23c", typeraceclub: "#1f9d62", ajedrezclub: "#e3b44f", boxheadclub: "#c9733a", protiles: "#ff5a36", pokelike: "#e3350d", metrorush: "#ff6a3d", tulonesclub: "#63b8ee", heroclub: "#ffb21e", prodefender: "#ffcf4d", eclipse: "#b696ff", propac: "#ffe14d", frontera: "#fb923c"
 };
 
 /* Dónde se juega cada entrada: en el celular (con el dedo), en el PC

@@ -168,6 +168,17 @@ test('BBTAN: la repetición llega a la ronda del robot, también saltando hacia 
     r.en(r.dur-1);assert.equal(r.fin,false);
   }
 });
+test('Las siete avisan lo que pasa, para ponerle sonido, sin cambiar la partida',()=>{
+  const casos={tetris:[tetris(11),['fija','gira']],snake:[snake(42).prueba,['come']],sortem:[sortem(6).prueba,['agarra','junta']],minas:[minas(77).prueba,['abre']],
+    dosmil:[dosmil(808).prueba,['mueve']],aleteo:[aleteo(9).prueba,['aletea','punto','muere']],bbtan:[bbtan(17).prueba,['lanza','golpe','rompe','recoge']]};
+  for(const [j,[p,esperados]] of Object.entries(casos)){
+    const vistos=new Set(),r=crearRepro(j,p,{oye:e=>vistos.add(e.k||e.e)}),q=crearRepro(j,p);
+    for(let ms=0;ms<r.dur+50;ms+=50)r.en(ms);
+    q.en(q.dur);
+    assert.deepEqual(r.marcador(),q.marcador(),j);
+    for(const e of esperados)assert.ok(vistos.has(e),`${j}: no avisa «${e}» (${[...vistos]})`);
+  }
+});
 test('Todos los modos: cada tabla del riel se repite hasta el final del motor',()=>{
   for(const modo of ['sprint','ultra']){
     const p=tetris(5,modo),ok=TM.rehace(p);assert.ok(!ok.error,ok.error);
@@ -320,4 +331,11 @@ test('Las reglas del super chat: el mensaje y su cobro van juntos y dicen el mis
   assert.match(s,/child\('superChat'\)\.child\(auth\.uid\)\.child\(\$id\)\.child\('p'\)\.val\(\) === newData\.val\(\)/);
   assert.match(v,/child\('chatGeneral'\)\.child\(\$k\)\.child\('s'\)\.val\(\) === newData\.child\('p'\)\.val\(\)/);
   assert.match(reglas.superChat.$uid.$k['.write'],/!data\.exists\(\)/,'un cobro no se reescribe ni se borra');
+});
+
+test('Fluidez del salón: el scroll no toca <html> y lo que se mueve no lleva filtros',()=>{
+  const rieles=fs.readFileSync('src/juegos/rieles.js','utf8'),html=fs.readFileSync('../juegos.html','utf8');
+  assert.ok(!/documentElement\.style\.setProperty/.test(rieles),'una variable en <html> recalcula la página entera en cada paso');
+  assert.match(html,/@property --jg-scroll\{[^}]*inherits:false/);
+  assert.ok(!/\.nv-aurora\{[^}]*filter/.test(html),'el desenfoque de la aurora va en su pieza quieta (::before)');
 });

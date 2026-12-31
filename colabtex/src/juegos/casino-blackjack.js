@@ -54,10 +54,10 @@ export function montarBlackjack(h, api) {
       </div>
       <div class="jg-cs-acciones" data-acciones>
         <button type="button" class="jg-cs-boton" data-repartir></button>
-        <button type="button" class="jg-cs-boton salta" data-t="p" hidden>Pedir <small>P</small></button>
-        <button type="button" class="jg-cs-boton retira" data-t="q" hidden>Plantarse <small>M</small></button>
-        <button type="button" class="jg-cs-boton jg-cs-bj-dobla" data-t="d" hidden>Doblar <small>D</small></button>
-        <button type="button" class="jg-cs-boton jg-cs-bj-separa" data-t="s" hidden>Separar <small>S</small></button>
+        <button type="button" class="jg-cs-boton salta" data-t="p" hidden>Pedir <small data-tecla>P</small></button>
+        <button type="button" class="jg-cs-boton retira" data-t="q" hidden>Plantarse <small data-tecla>M</small></button>
+        <button type="button" class="jg-cs-boton jg-cs-bj-dobla" data-t="d" hidden>Doblar <small data-tecla>D</small></button>
+        <button type="button" class="jg-cs-boton jg-cs-bj-separa" data-t="s" hidden>Separar <small data-tecla>S</small></button>
       </div>
       <p class="jg-cs-msg" data-msg role="status"></p>
     </div>
@@ -210,8 +210,8 @@ export function montarBlackjack(h, api) {
     }
     if (jugando) {
       const p = activa.r.p;
-      $("[data-t=d]").innerHTML = `Doblar <small>D · +${formatoMonedas(p)}</small>`;
-      $("[data-t=s]").innerHTML = `Separar <small>S · +${formatoMonedas(p)}</small>`;
+      $("[data-t=d]").innerHTML = `Doblar <small><span data-tecla>D · </span>+${formatoMonedas(p)}</small>`;
+      $("[data-t=s]").innerHTML = `Separar <small><span data-tecla>S · </span>+${formatoMonedas(p)}</small>`;
       $("[data-t=s]").hidden = !puede("s") && !ocupado;
     }
   }

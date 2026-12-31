@@ -132,3 +132,32 @@ the neck was ~40 % of every frame, and the first Star Power bolt stalled.
   no coins. The results screen and the room lobby say so.
 - Outside Juegos, i18n.js's floating language selector sat on the green
   button: hidden while playing (`html.celular.tocando`).
+
+## Vertical videos for social networks (`js/video/`, `js/ui/video.js`)
+
+Admins only: «Crear video» in the main menu (`sitio.admin`, sent by `mandaAdmin` in
+`colabtex/src/juegos/hero.js` as the `admin` message; it only hides the button, nothing it does is
+privileged). Pick a song, part, length and start; the bot plays it and you get a 1080×1920 `.mp4`
+with sound. Computer only (`celular` → toast).
+
+- **It is not a screen recording.** `SesionVideo` extends `GameSession` with its own clock
+  (`_reloj`, `opts.perf`) and silent audio (`_creaAudio` → `AudioVideo`, which writes down each
+  effect); `cuadro(v, dt)` draws second `v`, always in order. So the video is even on a slow PC.
+  **Anything new drawn in the highway must read `this.perf`, never `performance.now()`**, or it
+  runs at the wrong speed in videos.
+- **Nothing is saved**: the player is the bot (no `Grabadora`, no `prueba`), and nothing in
+  `js/video/` talks to the page (test).
+- **The 3D stage runs in the page**, not the worker (its canvas must be copied in the same task):
+  `rock.video({yo, w, h, abre, sube})` fixes the size, full quality, no loop and no governor
+  (`VIDEO` in `escena.js`); `rock.cuadro(dt, pinta)` steps it; `desmonta` ends the mode. Scene
+  titles are off (they covered the song's name). Without WebGL: the blurred cover.
+- Starting mid-song, the bot plays everything before and the stage runs `CALIENTA` seconds
+  undrawn, so the score, streak, crowd and lights are the ones of that moment.
+- `guion.js` (pure, tested): `mejorTramo` (most notes, solos worth more), fades, closing card.
+- `encuadre.js`: layout in 540×960 units. The invitation, song and score stay top/left: apps cover
+  the bottom (caption) and the right side (buttons). The highway's geometry goes in as
+  `opts.video`, its score is `_hudVideo`.
+- `grabador.js`: WebCodecs + `vendor/mp4-muxer-5.2.2`. H.264 + AAC when the browser has them
+  (Chrome/Edge on Windows/Mac), else VP9/Opus with a warning: Playwright's Chromium has no AAC.
+- To test: the fake `api/library` of `?fuente=servidor` and a page that embeds `index.html` and
+  answers `listo` with `admin {si: true}`. SwiftShader takes ~2 s per frame with the stage.

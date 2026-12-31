@@ -231,16 +231,15 @@ def corrida() -> dict:
 # ---------------------------------------------------------------- comandos
 def contar_sondeo(s: dict) -> list:
     """El resultado de turnos.sondear en frases, para pegárselas a Claude."""
-    if s["estado"] != "ok" and not s["pruebas"] and not s["corte"]:
+    if s["estado"] != "ok" and not s["pruebas"] and not s["cortes"]:
         return [f"✘ portalinmobiliario: NO responde normal ({s['estado']})"]
     out = [f"✔ portalinmobiliario: responde normal · dice tener {s['total']} avisos ({s['paginas']} páginas) en la búsqueda de prueba"]
     for p in s["pruebas"]:
         bien = p["estado"] == "ok" and p["avisos"] > p["repetidos"]
         out.append(f"{'✔' if bien else '•'} página {p['pagina']}: "
                    + (f"{p['avisos']} avisos, {p['repetidos']} repetidos de la primera" if p["estado"] == "ok" else p["estado"]))
-    c = s["corte"]
-    if c:
-        out.append(f"{'✔' if c['filtra'] else '•'} dividir por dormitorios ({c['nombre']}): "
+    for c in s["cortes"]:
+        out.append(f"{'✔' if c['filtra'] else '•'} dividir por {'barrio' if '/' in c['nombre'] else 'dormitorios'} ({c['nombre']}): "
                    + (f"{c['total']} avisos, {'sí filtra' if c['filtra'] else 'NO filtra'}" if c["estado"] == "ok" else c["estado"]))
     if s["estado"] == "blocked":
         out.append("✘ portalinmobiliario pidió verificación durante la prueba: descansa y no se insiste")
@@ -261,7 +260,7 @@ def probar() -> int:
         print(f"• portalinmobiliario: descansa hasta el {hasta:%d-%m a las %H:%M} (pidió verificación). Repite esta prueba después.")
     else:
         from app import turnos
-        print("  Probando Portal Inmobiliario (un minuto)…")
+        print("  Probando Portal Inmobiliario (unos dos minutos)…")
         s = turnos.sondear("portalinmobiliario", http)
         cuando = ahora.isoformat(timespec="seconds")
         guardar_estado(sondeo={"cuando": cuando, **s}, **({"portal_bloqueado": cuando} if s["estado"] == "blocked" else {}))

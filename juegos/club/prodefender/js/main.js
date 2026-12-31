@@ -147,7 +147,7 @@
   function toast(html, cls, icon, dur) {
     const box = $('#toasts');
     if (movil.on) {
-      if (box.querySelectorAll('.toast:not(.out)').length >= 2) { colaToast.push([html, cls, icon, dur]); if (colaToast.length > 4) colaToast.shift(); return; }
+      if (box.querySelectorAll('.toast:not(.out)').length >= (movil.vert ? 1 : 2)) { colaToast.push([html, cls, icon, dur]); if (colaToast.length > 4) colaToast.shift(); return; }
       dur = Math.min(dur || 4200, 4500);
     }
     while (box.children.length >= 4) box.firstChild.remove();
@@ -1525,6 +1525,79 @@
     const q = game.sounds;
     if (q && q.length) { for (let i = 0; i < q.length; i += 2) AU.play(q[i], q[i + 1]); q.length = 0; }
     AU.setIntensity(game.bosses.length && !game.over ? 1 : 0);
+  }
+
+  // ------------------------------ Repetición ------------------------------
+  // Una partida guardada, rehecha en este mismo lienzo y al ritmo de quien la pide (el
+  // panel de Videos): sin bucle propio y sin guardar ni mandar nada; suena solo con `suena`.
+  if (PARAMS.get('repite') === '1') {
+    window.__repite = p => {
+      const vista = { vt: 0, selected: null, placing: null, mouse: null, lw: 1 };
+      let R, resto, cartel, tras = 0, suena = false;
+      cv.width = W * 2; cv.height = H * 2;
+      // El cuadro: el reino entero arriba y, abajo, una cámara que sigue de cerca al jefe
+      // o al enemigo que va más adelante.
+      const CW = 1080, CA = Math.round(CW * H / W), CC = 600, ZOOM = 2.3, HUECO = 14;
+      const cuadro = document.createElement('canvas'), q = cuadro.getContext('2d'), mira = { x: W / 2, y: H / 2, listo: false };
+      cuadro.width = CW; cuadro.height = CA + HUECO + CC;
+      const sigue = dt => {
+        let m = null, mejor = -1;
+        for (const e of R.game.enemies) { if (e.dead || e.dist < 0) continue; const v = (e.d.boss ? 1e6 : 0) + e.dist; if (v > mejor) { mejor = v; m = e; } }
+        if (!m) return;
+        const k = mira.listo ? 1 - Math.exp(-dt * 3.5) : 1; mira.listo = true;
+        mira.x += (m.x - mira.x) * k; mira.y += (m.y - mira.y) * k;
+      };
+      const avisa = () => {
+        for (const ev of R.game.events) {
+          if (ev.type === 'roundStart') cartel = { t: `Ronda ${ev.round}`, v: 1.6 };
+          else if (ev.type === 'boss') cartel = { t: `☠ ${ev.enemy.name || ev.enemy.d.name}`, v: 2.4 };
+        }
+        R.game.events.length = 0;
+      };
+      const rep = {
+        ancho: cuadro.width, alto: cuadro.height,
+        reinicia() { R = PR.repite(p); resto = 0; cartel = null; mira.listo = false; vista.vt = 0; PD.Render.lastT = 0; PD.Render.bgKey = ''; },
+        avanza(ms) {
+          resto += ms / 1000; vista.vt += ms / 1000; tras += ms / 1000;
+          if (cartel && (cartel.v -= ms / 1000) <= 0) cartel = null;
+          while (resto >= STEP) { if (suena && !R.game.sounds) R.game.sounds = []; resto -= STEP; if (!R.paso()) { resto = 0; break; } if (R.game.events.length) avisa(); }
+        },
+        pinta() {
+          PD.Render.frame(ctx, R.game, vista);
+          sigue(Math.min(0.2, tras)); tras = 0;
+          const e = cv.width / W, aw = W / ZOOM, ah = aw * CC / CW, x = Math.max(0, Math.min(W - aw, mira.x - aw / 2)), y = Math.max(0, Math.min(H - ah, mira.y - ah / 2));
+          q.fillStyle = '#0c0614'; q.fillRect(0, 0, CW, cuadro.height);
+          q.imageSmoothingQuality = 'high'; q.drawImage(cv, x * e, y * e, aw * e, ah * e, 0, CA + HUECO, CW, CC);
+          if (cartel) {
+            ctx.save(); ctx.globalAlpha = Math.min(1, cartel.v / 0.4);
+            ctx.font = '700 54px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+            ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(12,6,20,0.85)'; ctx.fillStyle = '#ffe14d';
+            ctx.strokeText(cartel.t, W / 2, H * 0.26); ctx.fillText(cartel.t, W / 2, H * 0.26);
+            ctx.restore();
+          }
+          q.drawImage(cv, 0, 0, CW, CA);
+          // Lo que muestra la cámara, marcado en el reino.
+          const u = CW / W; q.strokeStyle = 'rgba(255,225,77,.75)'; q.lineWidth = 4; q.strokeRect(x * u, y * u, aw * u, ah * u);
+          return cuadro;
+        },
+        marcador: () => [['Ronda', R.game.active ? R.game.round + 1 : R.game.round], ['Vidas', R.game.lives], ['Oro', Math.floor(R.game.money)]],
+        suena(op) {
+          const G = R.game;
+          suena = true; AU.setMuted(false); AU.setVolumes(0.9, op.musica ? 0.7 : 0);
+          if (op.musica) AU.playMusic(G.L.musica !== undefined ? G.L.musica : G.li); else AU.stopMusic();
+          AU.init();
+        },
+        oye() {
+          const G = R.game, q = G.sounds || [];   // la prueba puede empezar de nuevo la partida, con otro `game`
+          for (let i = 0; i < q.length; i += 2) AU.play(q[i], q[i + 1]);
+          q.length = 0; AU.setIntensity(G.bosses.length && !G.over ? 1 : 0);
+        }
+      };
+      rep.reinicia();
+      rep.dur = R.total * 1000 / 60 + 1200;
+      return rep;
+    };
+    return;
   }
 
   // ---------------------------- Bucle principal ---------------------------

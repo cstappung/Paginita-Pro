@@ -670,6 +670,9 @@ console.log("— Monedas: partidas del club y podios —");
   await denied("una fila sin prueba no entra", () => set(ref(db, `soloRanks/club-bbtan-rondas/${ua.uid}`), { nombre: "A", puntos: 5, tiempo: 1000, partida: "sinPrueba1" }));
   await denied("la prueba no inventa la hora", () => prueba("club-bbtan-rondas", "partidaA1", { at: Date.now() - 9000 }));
   await denied("ni pasa del tamaño", () => prueba("club-bbtan-rondas", "partidaA1", { d: "x".repeat(200001) }));
+  await allowed("la de «Sin fin» de FILO puede ser más larga", () => prueba("club-filo-sinfin", "partidaS1", { d: "x".repeat(1600000) }));
+  await denied("pero también tiene tope", () => prueba("club-filo-sinfin", "partidaS2", { d: "x".repeat(1600001) }));
+  await denied("y es solo para ella", () => prueba("club-filo-techos1", "partidaS3", { d: "x".repeat(200001) }));
   await denied("ni es de una categoría inventada", () => prueba("club-inventada-x", "partidaA1", {}));
   await allowed("A guarda la prueba de su partida", () => prueba("club-bbtan-rondas", "partidaA1", {}));
   await denied("y no la reescribe", () => prueba("club-bbtan-rondas", "partidaA1", { d: "[]" }));
@@ -698,10 +701,27 @@ console.log("— Monedas: partidas del club y podios —");
   await denied("ni un puesto 4", () => cobra(fila.partida, { c: "club-bbtan-rondas", p: 4, q: "usuarioOtro1" }));
   await allowed("A cobra el podio de su récord", () => cobra(fila.partida, { c: "club-bbtan-rondas", p: 1, q: "usuarioOtro1" }));
   await denied("y no lo cobra dos veces", () => cobra(fila.partida, { c: "club-bbtan-rondas", p: 1, q: "usuarioOtro2" }));
+  // la misión del Balneario (Yemas 2): una vez por día, y solo de una partida que terminó así
+  const mar = async (k, extra, fin) => {
+    await set(ref(db, `partidas/${k}`), Object.assign({ juego: "yemas2", estado: "jugando", anfitrion: ua.uid, nombre: "A", semilla: 1, cupo: 4, mapa: "balneario", at: Date.now() - 3600000, jugadores: { [ua.uid]: { nombre: "A", orden: 0 } } }, extra));
+    if (fin) await set(ref(db, `partidas/${k}/fin`), fin);
+  };
+  const bien = { ganador: "eq:granja", motivo: "marea", at: Date.now() }, z = Date.now().toString(36);
+  const marea = (n, dia, p) => set(ref(db, `mareas/${ua.uid}`), { n, dia, p, at: serverTimestamp() });
+  await mar("mareaSinFin" + z, {}, null); await mar("mareaMal" + z, {}, { ganador: "", motivo: "cocinados", at: 1 }); await mar("mareaNidal" + z, { mapa: "nidal" }, bien);
+  await mar("mareaCorta" + z, { at: serverTimestamp() }, bien); await mar("mareaA" + z, {}, bien); await mar("mareaB" + z, {}, bien);
+  for (const [t, k] of [["sin terminar", "mareaSinFin"], ["perdida", "mareaMal"], ["de otro mapa", "mareaNidal"], ["de un minuto", "mareaCorta"], ["que no existe", "mareaNada"]])
+    await denied(`la marea no se cobra con una partida ${t}`, () => marea(1, hoy, k + z));
+  await denied("ni dos de una vez", () => marea(2, hoy, "mareaA" + z));
+  await denied("ni con fecha de mañana", () => marea(1, hoy + 1, "mareaA" + z));
+  await allowed("A cobra la misión del Balneario", () => marea(1, hoy, "mareaA" + z));
+  await denied("y no otra vez el mismo día", () => marea(2, hoy, "mareaB" + z));
+  await denied("ni borra el registro para volver a cobrar 10.000", () => remove(ref(db, `mareas/${ua.uid}`)));
   // una sola prueba por récord (PRO DEFENDER): el dueño borra la que ya no nombra su fila, nunca la vigente
   await prueba("club-bbtan-rondas", "partidaA0", {}).catch(() => {});
   await denied("A no borra la prueba de su récord vigente", () => remove(ref(db, `soloPruebas/club-bbtan-rondas/${ua.uid}/${fila.partida}`)));
   await loginAs(B);
+  await denied("B no cobra la marea a nombre de A", () => set(ref(db, `mareas/${ua.uid}`), { n: 2, dia: hoy, p: "mareaB" + z, at: serverTimestamp() }));
   await denied("B no cobra a nombre de A", () => set(ref(db, `podios/${ua.uid}/x123456`), { c: "club-bbtan-rondas", p: 1, q: "usuarioOtro1", at: serverTimestamp() }));
   await denied("B no borra las pruebas de A", () => remove(ref(db, `soloPruebas/club-bbtan-rondas/${ua.uid}/partidaA0`)));
   await loginAs(A);
@@ -958,6 +978,9 @@ console.log("— Administración: revisiones, auditoría, ajustes y suspensiones
   await set(ref(db, `soloPruebas/club-bbtan-rondas/${ub.uid}/partidaB9`), { v: 1, d: "{}", at: serverTimestamp() }).catch(() => {});
   await remove(ref(db, `soloRanks/club-bbtan-rondas/${ub.uid}`)).catch(() => {});
   await allowed("B guarda su récord", () => set(ref(db, `soloRanks/club-bbtan-rondas/${ub.uid}`), { nombre: "B", puntos: 900, tiempo: 1000, partida: "partidaB9" }));
+  // Yemas 2: una tabla de rondas por mapa, y ninguna para un mapa que no existe.
+  for (const m of ["nidal", "balneario"]) await allowed(`B guarda su ronda de Yemas 2 en ${m}`, () => set(ref(db, `soloRanks/yemas-zombis-${m}/${ub.uid}`), { nombre: "B", puntos: 12, tiempo: 1000, partida: "partidaY2" }));
+  await denied("Yemas 2: una tabla de un mapa inventado no existe", () => set(ref(db, `soloRanks/yemas-zombis-lago/${ub.uid}`), { nombre: "B", puntos: 12, tiempo: 1000, partida: "partidaY2" }));
   const rev = (u, x) => set(ref(db, `revisiones/club-bbtan-rondas/${u}`), Object.assign({ p: "partidaB9", pts: 900, t: 1000, l: 1, n: "B", at: serverTimestamp() }, x));
   await denied("una revisión no nombra otra partida", () => rev(ub.uid, { p: "otraPartida" }));
   await denied("ni la escribe otro", () => rev(ua.uid, {}));
@@ -1092,6 +1115,15 @@ console.log("— Administración: revisiones, auditoría, ajustes y suspensiones
   await denied("ni se pone en la Serie 01", () => s1(ua.uid, {}));
 }
 
+console.log("— Multicanal: solo lo toca su servidor —");
+{
+  const ua = await loginAs(A);
+  await denied("nadie lee los grupos de canales", () => get(ref(db, "multicanal/grupos")));
+  await denied("ni los datos de uno", () => get(ref(db, "multicanal/datos/g1/posts")));
+  await denied("ni se agrega a uno", () => set(ref(db, `multicanal/miembros/${ua.uid}`), { j: "{}" }));
+  await denied("ni mete un aviso en la agenda", () => set(ref(db, "multicanal/agenda/g1~p1"), { j: "{}", at: 1 }));
+}
+
 console.log("— Radar Inmobiliario: estado, pedidos y lo de cada cuenta —");
 {
   const { serverTimestamp } = await import("firebase/database");
@@ -1122,6 +1154,20 @@ console.log("— Radar Inmobiliario: estado, pedidos y lo de cada cuenta —");
   await denied("ni le escribe", () => set(ref(db, `radarUsuarios/${ua.uid}/favs/x`), { id: "x" }));
   await denied("ni pide a nombre de A", () => set(ref(db, "radar/pedido"), { uid: ua.uid, at: serverTimestamp() }));
   await allowed("B lee lo suyo", () => get(ref(db, `radarUsuarios/${ub.uid}`)));
+}
+
+console.log("— Viajes: una boleta suelta —");
+{
+  const ua = await loginAs(A);
+  const boleta = tipo => ({
+    meta: { nombre: "Liguria", moneda: "CLP", tipo, creado: Date.now(), creadoPor: ua.uid },
+    acceso: { [ua.uid]: { rol: "owner", at: Date.now() } }
+  });
+  await allowed("A guarda una boleta suelta", () => set(ref(db, "viajes/boleta1"), boleta("boleta")));
+  await denied("otro tipo de viaje no existe", () => set(ref(db, "viajes/boleta2"), boleta("fiesta")));
+  await allowed("la convierte en viaje", () => remove(ref(db, "viajes/boleta1/meta/tipo")));
+  await loginAs(B);
+  await denied("un extraño no ve la boleta", () => get(ref(db, "viajes/boleta1")));
 }
 
 await signOut(auth);

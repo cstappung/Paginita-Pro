@@ -32,6 +32,12 @@ module.exports = {
       await s.ev(n => { __filo.para = true; __filo.accion("juega"); const r = FiloRobot.crea(__filo.ctx.trazado); window.lee = e => r.lee(e); __filo.avanza(n, lee); }, Math.round((choque() - 2) * 120)); },
     cuadro: s => s.ev(() => __filo.avanza(4, lee)) },
 
+  /* Las zonas nuevas de «Sin fin»: La Fundición, cruzando las planchas sobre el metal. */
+  filozonas: { url: "juegos/club/filo/index.html?nivel=sinfin&desde=10000&arma=katana&semilla=21&c=media&dpr=1&inmune", lento: 1, vista: [960, 720], dur: 5, foto: 1, css: QUITA + ".fi-zona,.fi-gana,.fi-racha,.fi-vidas,.fi-lleva,.fi-poder,.fi-falta{display:none!important}", solo: 1,
+    async prepara(s) { await s.p.waitForFunction(() => window.__filo && __filo.estado === "portada", null, { timeout: 120000 }); await s.p.addScriptTag({ url: "/juegos/club/filo/robot.js" });
+      await s.ev(n => { __filo.para = true; __filo.accion("juega"); const r = FiloRobot.crea(__filo.est.trazado); window.lee = e => { if (e.ev.some(q => q[0] === "tramo" || q[0] === "revive")) r.ubica(e); return r.lee(e); }; __filo.avanza(n, lee); }, 290); },
+    cuadro: s => s.ev(() => __filo.avanza(4, lee)) },
+
   /* El pasillo iluminado más despejado del mapa, con el Inquilino acercándose. */
   trastienda: { url: "juegos/trastienda/index.html?semilla=22&c=media&dpr=1", lento: 1, vista: [960, 720], dur: 5, foto: 2.5, css: QUITA + ".ts-meta,.ts-aviso,.ts-usa{display:none!important}",
     async prepara(s) { await s.p.waitForFunction(() => window.__trastienda && __trastienda.estado === "portada", null, { timeout: 120000 }); for (const f of ["mapa", "motor"]) await s.p.addScriptTag({ url: `/juegos/trastienda/motor/${f}.js` });
@@ -47,6 +53,32 @@ module.exports = {
         for (const q of m.salas) if (q.c >= 0) for (const g of [0, 1, 2, 3]) { const x = (q.c % M.N + .5) * M.CEL, z = ((q.c / M.N | 0) + .5) * M.CEL, a = g * Math.PI / 2, d = M.rayo(m.s, x, z, -Math.sin(a), -Math.cos(a), 26); if (d > b[0]) b = [d, x, z, a]; }
         const [, x, z, a] = b; T.ciego = false; T.est.jug[0].linterna = 0; T.vista.s.on = 0; T.est.dir.calma = 99; T.ctx.ajustes.movimiento = false; let d = 5.4;
         window.anda = () => { const q = T.est.inq, k = 1 / 30; d -= k * .75; q.x = q.xa = x - Math.sin(a) * d; q.z = q.za = z - Math.cos(a) * d; q.giro = a + Math.PI; q.v = q.anda = .75; q.est = "ronda"; q.fuera = false; q.t = 3; T.est.t += k; T.est.dir.tension = 0; Object.assign(T.ctx.cuerpo, { miedo: 0, F: 0 }); T.pinta(k); }; T.pon(x, z, a, .02); T.sinNegro(); for (let i = 0; i < 6; i++) anda(); }); },
+    cuadro: s => s.ev(() => anda()) },
+
+  /* El Animador viene entre los invitados de la fila y la cabeza se le infla de tanto mirarlo. */
+  trastiendafiesta: { url: "juegos/trastienda/index.html?semilla=4242&nivel=5&c=baja&dpr=1", lento: 1, vista: [960, 720], dur: 5, foto: 3.6, css: QUITA + ".ts-meta,.ts-aviso,.ts-dice,.ts-usa{display:none!important}",
+    async prepara(s) { await s.p.waitForFunction(() => window.__trastienda && __trastienda.estado === "portada", null, { timeout: 120000 });
+      await s.ev(() => { const T = __trastienda, M = T.M; T.para = true; T.ciego = true; T.accion("solo"); T.accion("adentro"); T.avanza(60, {});
+        const x = 44.35, z = 29.41, a = Math.PI / 2; T.ciego = false; T.est.jug[0].linterna = 0; T.vista.s.on = 0; T.est.dir.calma = 99; T.ctx.ajustes.movimiento = false; let d = 2.95, ve = .25;
+        window.anda = () => { const q = T.est.inq, k = 1 / 30; d -= k * .14; ve = Math.min(.96, ve + k * .16); q.x = q.xa = x - Math.sin(a) * d; q.z = q.za = z - Math.cos(a) * d; q.giro = a + Math.PI; q.v = q.anda = .22; q.ve = ve; q.est = "acecha"; q.fuera = false; q.t = 3; T.est.t += k; T.est.fila.inv.forEach((g, i) => { const l = (i % 2 ? 1 : -1) * (.62 + (i >> 1) * .92), h = d + .75 + (i >> 1) * .3; Object.assign(g, { vivo: 1, sale: 0, x: x - Math.sin(a) * h + Math.cos(a) * l, z: z - Math.cos(a) * h - Math.sin(a) * l, giro: a + Math.PI, v: .3 }); }); T.est.dir.tension = 0; Object.assign(T.ctx.cuerpo, { miedo: 0, F: 0 }); T.pinta(k); }; T.pon(x, z, a, .2); T.sinNegro(); for (let i = 0; i < 6; i++) anda(); }); },
+    cuadro: s => s.ev(() => anda()) },
+  trastiendaurgencias: { url: "juegos/trastienda/index.html?semilla=9&nivel=6&c=baja&dpr=1", lento: 1, vista: [960, 720], dur: 5, foto: 3.4, css: QUITA + ".ts-meta,.ts-aviso,.ts-dice,.ts-usa,.ts-pila{display:none!important}",
+    async prepara(s) { await s.p.waitForFunction(() => window.__trastienda && __trastienda.estado === "portada", null, { timeout: 120000 });
+      await s.ev(() => { const T = __trastienda; T.para = true; T.ciego = true; T.accion("solo"); T.accion("adentro"); T.avanza(60, {}); T.ciego = false;
+        const m = T.est.mapa; let i0 = 0, n0 = 0; for (let i = 0; i < m.dirs.length; i++) { let n = 0; while (m.dirs[i + n] === m.dirs[i]) n++; if (n > n0) { n0 = n; i0 = i; } }
+        const D = [[1, 0], [0, 1], [-1, 0], [0, -1]][m.dirs[i0]], a = m.ruta[i0], q = T.est.inq, e = T.est; let u = 4, d = 4.9, t = 0; e.hos.alarma = .01; e.hos.hito = 1; e.jug[0].linterna = 1; T.vista.s.on = 1; T.ctx.ajustes.movimiento = false;
+        window.anda = () => { const k = 1 / 30; t += k; u += k * 1.5; d -= k * .4; const x = a.x + D[0] * u, z = a.z + D[1] * u; T.pon(x, z, Math.atan2(D[0], D[1]) + Math.sin(t * 2.5) * .02, .02 + Math.sin(t * 5) * .008);
+          Object.assign(q, { fuera: false, est: "viene", x: x - D[0] * d, z: z - D[1] * d, giro: Math.atan2(-D[0], -D[1]), v: 2.05, anda: 2.05, ve: .9, t: 3 }); q.xa = q.x; q.za = q.z; e.t += k; e.dir.tension = 0; Object.assign(T.ctx.cuerpo, { miedo: 0, F: 0 }); T.pinta(k); };
+        T.sinNegro(); for (let i = 0; i < 24; i++) anda(); }); },
+    cuadro: s => s.ev(() => anda()) },
+  trastiendacumbre: { url: "juegos/trastienda/index.html?semilla=4242&nivel=7&c=media&dpr=1", lento: 1, vista: [960, 720], dur: 5, foto: 3.4, css: QUITA + ".ts-meta,.ts-aviso,.ts-dice,.ts-usa,.ts-pila{display:none!important}",
+    async prepara(s) { await s.p.waitForFunction(() => window.__trastienda && __trastienda.estado === "portada", null, { timeout: 120000 });
+      await s.ev(() => { const T = __trastienda; T.para = true; T.ciego = true; T.accion("solo"); T.accion("adentro"); T.avanza(60, {}); T.ciego = false; T.ctx.ajustes.movimiento = false;
+        const e = T.est, m = e.mapa, i = m.aves.findIndex(a => a.t === "canta"), a = e.nie.aves[i], u = a.u; let t = 0; e.jug[0].linterna = 0;
+        /* Se sube hacia uno que canta; más atrás, en la huella, hay otro. */
+        window.anda = () => { const k = 1 / 30; t += k; const p = m.ruta.en(u - .0225 + t * .0012, 0), x = p.x, z = p.z, g = Math.atan2(x - a.x, z - a.z); T.pon(x, z, g - .06 + Math.sin(t * 1.3) * .012, .24 + Math.sin(t * 2.6) * .006);
+          e.t += k; e.nie.mt = 6; Object.assign(T.ctx.cuerpo, { miedo: 0, F: 0 }); T.pinta(k); };
+        T.sinNegro(); for (let i = 0; i < 24; i++) anda(); }); },
     cuadro: s => s.ev(() => anda()) },
 
   mascotas: { pagina: `<!doctype html><html lang="es"><body style="margin:0"><iframe id="f" src="juegos/mascotas/index.html" style="border:0;width:100vw;height:100vh;display:block"></iframe><script>

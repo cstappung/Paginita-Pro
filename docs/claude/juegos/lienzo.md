@@ -14,7 +14,9 @@ the Lienzo card of the salón rail. Asked for by the owner on 2026-12-15:
 - `lienzo/vista.js` — the `#lienzo` screen (route in `leerRuta`, mounted in
   `armazon`, `lienzoVista`). Pick a colour, tap a pixel, «Pintar». Drag pans,
   wheel / pinch zooms, arrows + Enter from the keyboard. Own 🔊 (the shared
-  `jg.sonido` mute) and ⛶ (real fullscreen, or `.pleno` where there is none).
+  `jg.sonido` mute) and ⛶ (real fullscreen, or `.pleno` where there is none; on a phone the board already fills the window under
+  `html.jg-cel-mundo` and ⛶ only shows if the API exists). With a finger, a
+  tap on a far-away view zooms in first; the next one picks the pixel.
 - `lienzo/mini.js` — the live thumbnail: first card of the rail
   (`rieles.js`, replaces one replay: `alineacionDelDia(..., POR_DIA - 1)`)
   and its «Tus juegos» tile (`portadaLienzo` in

@@ -155,7 +155,7 @@
     };
     for (let i = 0; i < e.blancos.length; i++) { const b = e.blancos[i]; if (b.vivo) mira('blanco', i, roza(x, y, z, dx, dy, dz, b.x, b.y, b.z, 0), b.r, b.r + 0.2); }
     for (let i = 0; i < e.malos.length; i++) {
-      const m = e.malos[i]; if (!m.vivo) continue; const q = TALLA[m.tipo] || HUMANO, r = roza(x, y, z, dx, dy, dz, m.x, m.y + q[0], m.z, q[1]);
+      const m = e.malos[i]; if (!m.vivo) continue; const q = m.propio && m.propio.talla || TALLA[m.tipo] || HUMANO, r = roza(x, y, z, dx, dy, dz, m.x, m.y + q[0], m.z, q[1]);
       if (r && r[1] > D && u.tapado(e, x, y, z, m.x, r[2], m.z)) continue;
       mira('malo', i, r, q[2], 0.5);
     }
@@ -206,7 +206,7 @@
     if (pide && e.poder >= 1 && !e.rafaga.length) {
       const cp = coseno(e.alza), fx = -seno(e.giro) * cp, fy = seno(e.alza), fz = -coseno(e.giro) * cp, y = e.y + P.ojo, L = [];
       for (let i = 0; i < e.malos.length; i++) {
-        const m = e.malos[i]; if (!m.vivo) continue; const h = m.tipo === 'mastin' ? 0.45 : 1.2, X = m.x - e.x, Y = m.y + h - y, Z = m.z - e.z, d = largo(X, Y, Z) || 1;
+        const m = e.malos[i]; if (!m.vivo) continue; const h = m.propio ? m.propio.cuerpo[0] : m.tipo === 'mastin' ? 0.45 : 1.2, X = m.x - e.x, Y = m.y + h - y, Z = m.z - e.z, d = largo(X, Y, Z) || 1;
         if (d > P.rafagaL || (X * fx + Y * fy + Z * fz) / d < P.rafagaC || u.tapado(e, e.x, y, e.z, m.x, m.y + h, m.z)) continue;
         L.push([d, i]);
       }
@@ -214,7 +214,7 @@
     }
     if (!e.rafaga.length || (e.rafagaC -= dt) > 0) return;
     const i = e.rafaga.shift(), m = e.malos[i]; e.rafagaC = P.rafagaT; if (!m.vivo) return;
-    const y = e.y + (e.h < 1 ? P.ojoBajo : P.ojo), X = m.x - e.x, Y = m.y + (m.tipo === 'mastin' ? 0.45 : 1.2) - y, Z = m.z - e.z, d = largo(X, Y, Z) || 1;
+    const y = e.y + (e.h < 1 ? P.ojoBajo : P.ojo), X = m.x - e.x, Y = m.y + (m.propio ? m.propio.cuerpo[0] : m.tipo === 'mastin' ? 0.45 : 1.2) - y, Z = m.z - e.z, d = largo(X, Y, Z) || 1;
     const carga = e.poder; dispara(e, u, X / d, Y / d, Z / d, true); e.poder = carga;      // lo que tumba la ráfaga no la vuelve a cargar
     e.congela = 2;
   }

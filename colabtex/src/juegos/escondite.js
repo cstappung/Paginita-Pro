@@ -107,7 +107,7 @@ export function crearEscondite(ctx) {
         <div class="esc-visor"><div class="jg-lienzo" id="escLienzo"><canvas id="escCanvas" tabindex="0" aria-label="Paisaje interactivo. Usa las flechas para mover el cursor y Enter para elegir." ></canvas>
           <div class="jg-capa" id="escCapa"></div>
         </div>
-        </div><div class="jg-pie" id="escPie" aria-live="polite"></div>
+        </div><div class="esc-lupas"><button type="button" data-z="-1" aria-label="Alejar">−</button><button type="button" data-z="1" aria-label="Acercar">+</button></div><div class="jg-pie" id="escPie" aria-live="polite"></div>
         <details class="esc-ayuda"><summary>Cómo jugar</summary><p>Tienes 90 segundos para vestirte —gorro, camiseta y lo que llevas en la mano— y esconderte en tu escena. Tu combinación es única: nadie de la multitud la lleva entera, pero muchos comparten dos de las tres prendas. Lo que tengas justo delante tapa tus piernas, nunca la cabeza; en el agua solo asoman cabeza y hombros. Después buscas a tu rival en la suya, con su cartel de SE BUSCA a la vista. Con ratón, la lupa amplía lo que tienes debajo; también puedes hacer zoom y desplazarte. Cada fallo bloquea los intentos durante dos segundos, y a los 40 segundos aparece una pista.</p><p>Teclado: flechas para mover el cursor, Enter para colocar o buscar. Música: Midnight Pulse · pista aportada por el creador · reproducción en bucle.</p></details>
       </div>`;
     lienzo = host.querySelector("#escCanvas");
@@ -130,8 +130,13 @@ export function crearEscondite(ctx) {
       if (!lupaPedida) { lupaPedida = true; requestAnimationFrame(() => { lupaPedida = false; pintar(); }); }
     });
     lienzo.addEventListener("pointerleave", () => { lupa = null; pintar(); });
-    host.querySelector("#escZoom").onchange = e => {
-      zoom = Number(e.target.value); host.querySelector("#escLienzo").style.width = (zoom*100)+"%"; medir(); pintar();
+    host.querySelector("#escZoom").onchange = e => ponZoom(Number(e.target.value));
+    /* En el teléfono, dos botones sobre la escena en vez de la lista. */
+    host.querySelector(".esc-lupas").onclick = e => {
+      const b = e.target.closest("[data-z]"); if (!b) return;
+      const min = zoomLleno(), pasos = [1, min, min * 1.5, min * 2.2, min * 3].filter((z, i, l) => l.findIndex(q => Math.abs(q - z) < .06) === i);
+      const i = pasos.reduce((m, z, j) => Math.abs(z - zoom) < Math.abs(pasos[m] - zoom) ? j : m, 0);
+      ponZoom(pasos[Math.max(0, Math.min(pasos.length - 1, i + Number(b.dataset.z)))]);
     };
     let cursor = {x:.5,y:.5};
     lienzo.addEventListener("keydown", e => {
@@ -141,6 +146,7 @@ export function crearEscondite(ctx) {
     });
     ro = new ResizeObserver(() => { medir(); pintar(); });
     ro.observe(host.querySelector("#escLienzo"));
+    ro.observe(host.querySelector(".esc-visor"));
     /* Un tic por segundo: la cuenta atrás y el cronómetro no dependen de
        que llegue nada de la base, y el castigo por fallar tiene que
        levantarse solo. */
@@ -148,8 +154,25 @@ export function crearEscondite(ctx) {
     medir();
   }
 
+  const enCel = () => document.documentElement.matches(".jg-cel-lleno.jg-inm");
+  /* El zoom con que la escena llena el visor a lo alto (se recorre de lado). */
+  function zoomLleno() {
+    const v = host.querySelector(".esc-visor");
+    return enCel() && v.clientWidth ? Math.max(1, v.clientHeight / (v.clientWidth * 0.62)) : 1;
+  }
+  /* Acerca sin perder de vista lo que había en el centro. */
+  function ponZoom(z) {
+    const v = host.querySelector(".esc-visor"), w = v.scrollWidth || 1, h = v.scrollHeight || 1;
+    const cx = (v.scrollLeft + v.clientWidth / 2) / w, cy = (v.scrollTop + v.clientHeight / 2) / h;
+    zoom = z; host.querySelector("#escLienzo").style.width = (z * 100) + "%"; medir(); pintar();
+    if (enCel()) { v.scrollLeft = cx * v.scrollWidth - v.clientWidth / 2; v.scrollTop = cy * v.scrollHeight - v.clientHeight / 2; }
+  }
+  let visorCel = "";
   function medir() {
     if (!lienzo) return;
+    /* Al entrar en el teléfono, y cada vez que cambia el hueco, la escena vuelve a llenarlo. */
+    const v = host.querySelector(".esc-visor"), hueco = enCel() ? v.clientWidth + "x" + v.clientHeight : "";
+    if (hueco !== visorCel) { visorCel = hueco; ponZoom(zoomLleno()); return; }
     const caja = lienzo.parentElement.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const W = Math.max(240, Math.round(caja.width)), H = Math.round(W * 0.62);
@@ -327,6 +350,7 @@ export function crearEscondite(ctx) {
       b.classList.toggle("sel", Number(b.dataset.i) === puesto[b.dataset.p]);
     });
     host.querySelector("#escPrendas").classList.toggle("fijo", cerrado);
+    host.firstElementChild.classList.toggle("vestido", cerrado);   // celular.css: con el traje puesto, las prendas sobran
     const esc = escenaActual();
     host.querySelector("#escTema").textContent = esc ? `${TEMAS[esc.tema].nombre.toUpperCase()} · DUELO DE OBSERVACIÓN` : "DUELO DE OBSERVACIÓN";
     const cazando = f === "buscar" || f === "fin";

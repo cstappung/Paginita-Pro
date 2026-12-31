@@ -27,6 +27,7 @@
  */
 import { claveRaya, rayaValida, cajasQueCierra } from "./motor.js";
 import { suena } from "./sonido.js";
+import { apuntaDedo } from "./apunta-dedo.js";
 
 /* Quién hizo la última jugada. El reductor no lo guarda —no le hace
    falta para dibujar— y el log sí, así que se lee de ahí: el sonido
@@ -52,6 +53,7 @@ export function crearCuadritos(ctx) {
   let enviando = false;
   let vistas = -1;             // cuántas jugadas llevaba el log la última vez
   const firmas = {};
+  let offDedo = () => {};
 
   function montar(donde) {
     host = donde;
@@ -66,10 +68,16 @@ export function crearCuadritos(ctx) {
         <div class="jg-pie" id="cuPie"></div>
       </div>`;
     host.addEventListener("click", alClic);
+    offDedo = apuntaDedo(host, {
+      activo: () => est && est.fase === "jugando" && est.turno === uid && !enviando,
+      sel: ".jg-hueco", tope: svg => svg.getBoundingClientRect().width * S * 0.75 / (M * 2 + (est.lado - 1) * S),
+      suelta: el => alClic({ target: el })
+    });
   }
 
   function destruir() {
     muerto = true;
+    offDedo();
     if (host) { host.removeEventListener("click", alClic); host.innerHTML = ""; }
     host = null;
   }

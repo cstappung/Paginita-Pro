@@ -11,7 +11,7 @@
    devolver, levantarse, votar el final — espera al jugador.
 
    Mismo latido (LATIDO_MS) y mismo tope por escritura (ENVIO_MAX) que
-   UNO, Flip 7 y el cacho, por las mismas razones: un temporizador
+   ONO, Flip 7 y el cacho, por las mismas razones: un temporizador
    perdido o una escritura sin red no pueden dejar la mesa parada.
    ============================================================ */
 import {
@@ -33,6 +33,13 @@ const SALTO = { reparto: 12000, da: 12000, devuelve: 50000, juego: 30000 };
 const ICONO_ROL = { pres: "👑", vice: "🎩", pueblo: "", vculo: "🧹", culo: "💩" };
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* Cuántas cartas de la mano van por fila (todas, salvo en un teléfono con la mano llena). */
+export function filaMano(n, W, cw) {
+  if (n < 2 || !document.documentElement?.classList.contains("jg-cel") || (W - cw) / (n - 1) >= 34) return Math.max(1, n);
+  const caben = Math.floor((W - cw) / 34) + 1;
+  return Math.ceil(n / Math.ceil(n / caben));
+}
 
 /* Una carta francesa: blanca, con el palo en rojo o negro. */
 export function cartaPr(id, cls = "") {
@@ -74,6 +81,7 @@ export function crearPresidente(ctx) {
     </div>`;
     host.addEventListener("click", alClic);
     document.addEventListener("visibilitychange", alVolver);
+    globalThis.addEventListener?.("resize", alGirar);
     latido = setInterval(late, LATIDO_MS);
     pideSecreto();
   }
@@ -84,6 +92,7 @@ export function crearPresidente(ctx) {
     for (const t of temporizadores) clearTimeout(t);
     temporizadores.clear();
     document.removeEventListener("visibilitychange", alVolver);
+    globalThis.removeEventListener?.("resize", alGirar);
     if (host) { host.removeEventListener("click", alClic); host.innerHTML = ""; }
     host = null;
   }
@@ -241,6 +250,8 @@ export function crearPresidente(ctx) {
   }
 
   /* ---------- pintar ---------- */
+  /* Al girar el celular la mano se vuelve a repartir en filas. */
+  const alGirar = () => { if (est && !muerto && document.documentElement.classList.contains("jg-cel")) pintaMano(); };
   function pinta() {
     if (!host || !est) return;
     pintaCabeza(); pintaAsientos(); pintaMesa(); pintaMano(); pintaPie(); pintaControl(); pintaMarcador(); pintaHist(); pintaTrampa();
@@ -347,14 +358,17 @@ export function crearPresidente(ctx) {
     const puedo = est.etapa === "juego" && est.turno === uid;
     const devolver = cb && devuelvoYa(cb);
     const W = Math.min(900, (host.clientWidth || 700) - 20), cw = W < 520 ? 50 : 62;
-    const g = n > 1 ? Math.max(-0.76 * cw, Math.min(8, (Math.max(120, W - 40) - n * cw) / (n - 1))) : 0;
+    /* En el celular, si a cada carta le tocan menos de 34 px a la vista, la mano va en dos o tres filas. */
+    const fila = filaMano(n, W, cw), filas = fila < n;
+    const g = filas ? Math.min(6, (W - 6 - fila * cw) / (fila - 1)) : n > 1 ? Math.max(-0.76 * cw, Math.min(8, (Math.max(120, W - 40) - n * cw) / (n - 1))) : 0;
     const paso = Math.min(5, 48 / Math.max(1, n));
-    let h = `<div class="jg-un-mano-t"><b>Tu mano</b> <span>${nc(n)}${est.roles[uid] ? " · " + ICONO_ROL[est.roles[uid]] + " " + PR_ROLES[est.roles[uid]] : ""}</span></div><div class="jg-un-cartas" style="--n:${n}">`;
+    let h = `<div class="jg-un-mano-t"><b>Tu mano</b> <span>${nc(n)}${est.roles[uid] ? " · " + ICONO_ROL[est.roles[uid]] + " " + PR_ROLES[est.roles[uid]] : ""}</span></div><div class="jg-un-cartas${filas ? " filas" : ""}" style="--n:${n}">`;
     mano.forEach((c, i) => {
-      const r = (i - (n - 1) / 2) * paso, y = 420 * (1 - Math.cos(r * Math.PI / 180));
+      if (filas && i && i % fila === 0) h += `</div><div class="jg-un-cartas filas">`;
+      const r = filas ? 0 : (i - (n - 1) / 2) * paso, y = 420 * (1 - Math.cos(r * Math.PI / 180));
       const ok = (puedo && sirve(c, mano)) || devolver;
       const cls = ["jg-un-hueco", sel.includes(c) ? "sel" : ok ? "ok" : (puedo ? "no" : "")].filter(Boolean).join(" ");
-      h += `<button class="${cls}" data-carta="${c}" ${ok ? "" : "disabled"} style="--r:${r.toFixed(2)}deg;--y:${y.toFixed(1)}px;margin-left:${i ? g.toFixed(1) : 0}px;z-index:${i + 1}">${cartaPr(c)}</button>`;
+      h += `<button class="${cls}" data-carta="${c}" ${ok ? "" : "disabled"} style="--r:${r.toFixed(2)}deg;--y:${y.toFixed(1)}px;margin-left:${i % fila ? g.toFixed(1) : 0}px;z-index:${i + 1}">${cartaPr(c)}</button>`;
     });
     pon("prMano", h + "</div>");
   }

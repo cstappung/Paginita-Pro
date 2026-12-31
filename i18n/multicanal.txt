@@ -1,0 +1,106 @@
+# Multicanal (multicanal.html)
+Todos tus canales, manejados en grupo || All your channels, managed as a group || Tutti i tuoi canali, gestiti in gruppo
+Crea tu grupo de canales || Create your channel group || Crea il tuo gruppo di canali
+Crear grupo de canales || Create channel group || Crea gruppo di canali
+Nuevo grupo de canales || New channel group || Nuovo gruppo di canali
+Tus grupos de canales || Your channel groups || I tuoi gruppi di canali
+Nuevo grupo || New group || Nuovo gruppo
+Nombre del grupo || Group name || Nome del gruppo
+Cambiar de grupo || Change group || Cambia gruppo
+Este grupo || This group || Questo gruppo
+Salir del grupo || Leave group || Esci dal gruppo
+Eliminar grupo || Delete group || Elimina gruppo
+¿Eliminar el grupo? || Delete the group? || Eliminare il gruppo?
+¿Salir del grupo? || Leave the group? || Uscire dal gruppo?
+Entrar al grupo || Join the group || Entra nel gruppo
+Te invitaron a  || You were invited to  || Ti hanno invitato a 
+Sin canales todavía || No channels yet || Ancora nessun canale
+1 persona || 1 person || 1 persona
+{} personas || {} people || {} persone
+Administra el grupo || Runs the group || Gestisce il gruppo
+Integrante || Member || Membro
+Sacar || Remove || Rimuovi
+¿Sacar a esta persona? || Remove this person? || Rimuovere questa persona?
+Crear enlace de invitación || Create invite link || Crea link d'invito
+Copiar enlace || Copy link || Copia link
+Enlace copiado. || Link copied. || Link copiato.
+Crear otro || Create another || Creane un altro
+Anular || Cancel link || Annulla link
+Vence en {} días. || Expires in {} days. || Scade tra {} giorni.
+Panel || Dashboard || Pannello
+Publicar || Publish || Pubblica
+Publicaciones || Posts || Pubblicazioni
+Canales || Channels || Canali
+Marcas || Brands || Marchi
+Claves || Keys || Chiavi
+Personas || People || Persone
+Actualizar datos || Refresh data || Aggiorna dati
+Publicar video || Publish video || Pubblica video
+Todas las marcas || All brands || Tutti i marchi
+Todas las plataformas || All platforms || Tutte le piattaforme
+Seguidores || Followers || Follower
+Vistas || Views || Visualizzazioni
+Interacciones || Interactions || Interazioni
+Videos publicados || Published videos || Video pubblicati
+Vistas por día || Views per day || Visualizzazioni al giorno
+Rendimiento por canal || Performance by channel || Rendimento per canale
+Videos más vistos || Most viewed videos || Video più visti
+Dónde publicar || Where to publish || Dove pubblicare
+Cuándo || When || Quando
+Ahora || Now || Adesso
+Programar || Schedule || Programma
+Programar publicación || Schedule post || Programma pubblicazione
+Publicar ahora || Publish now || Pubblica ora
+Falta elegir el video. || Choose the video first. || Scegli prima il video.
+Falta el título. || The title is missing. || Manca il titolo.
+Programada || Scheduled || Programmata
+Publicando || Publishing || In pubblicazione
+Termina en el celular || Finish on your phone || Completa sul telefono
+Desconectar || Disconnect || Scollega
+Nueva marca || New brand || Nuovo marchio
+Claves propias || Your own keys || Chiavi proprie
+Conecta tu primer canal || Connect your first channel || Collega il tuo primo canale
+Conectar otro canal || Connect another channel || Collega un altro canale
+Conectar || Connect || Collega
+Próximamente || Coming soon || Prossimamente
+Apps del sitio || Site apps || App del sito
+Mis grupos || My groups || I miei gruppi
+En prueba || Testing || In prova
+Abierta a todos || Open to everyone || Aperta a tutti
+Dirección de redirección || Redirect address || Indirizzo di reindirizzamento
+✓ Configurado || ✓ Set up || ✓ Configurato
+Sin configurar || Not set up || Non configurato
+Guardar claves || Save keys || Salva chiavi
+En tus canales || On your channels || Nei tuoi canali
+No hay subidas en curso || No uploads in progress || Nessun caricamento in corso
+Aquí verás el avance de lo que publiques desde Multicanal y los videos programados. || Here you will see the progress of what you publish from Multicanal and your scheduled videos. || Qui vedrai l'avanzamento di ciò che pubblichi da Multicanal e i video programmati.
+Conecta un canal para ver aquí sus videos. || Connect a channel to see its videos here. || Collega un canale per vedere qui i suoi video.
+Sin dato || No data || Nessun dato
+Ver más || Show more || Mostra altro
+YouTube entrega las vistas por día con 2 o 3 días de atraso. Las más recientes son una estimación y se corrigen solas. || YouTube reports daily views 2 or 3 days late. The latest ones are an estimate and correct themselves. || YouTube fornisce le visualizzazioni giornaliere con 2 o 3 giorni di ritardo. Le più recenti sono una stima e si correggono da sole.
+La línea punteada marca lo estimado. || The dotted line marks estimates. || La linea tratteggiata indica le stime.
+Usar modo oscuro || Use dark mode || Usa la modalità scura
+Usar modo claro || Use light mode || Usa la modalità chiara
+Hoy || Today || Oggi
+Más || More || Altro
+Todas || All || Tutte
+Más recientes || Most recent || Più recenti
+Más vistos || Most viewed || Più visti
+seguidores || followers || follower
+Mediante Buffer, que no entrega seguidores. || Through Buffer, which does not report followers. || Tramite Buffer, che non fornisce i follower.
+Trayendo sus datos… || Fetching its data… || Recupero dei dati…
+Toca para elegir un video || Tap to choose a video || Tocca per scegliere un video
+Publicar en privado, sin Buffer (actívalo en Claves) || Publish privately, without Buffer (turn it on in Keys) || Pubblica in privato, senza Buffer (attivalo in Chiavi)
+{} me gusta || {} likes || {} mi piace
+me gusta || likes || mi piace
+{} vistas || {} views || {} visualizzazioni
+vistas || views || visualizzazioni
+{} videos || {} videos || {} video
+{} seguidores || {} followers || {} follower
+Falta tu parte || Your part is pending || Manca la tua parte
+Enviado || Sent || Inviato
+Ver || View || Vedi
+Publicar en {} canales || Publish to {} channels || Pubblica su {} canali
+{} no entrega el historial de vistas por día: las contamos desde el {}. || {} does not provide daily view history: we count it since {}. || {} non fornisce lo storico giornaliero delle visualizzazioni: le contiamo dal {}.
+{} no entrega el historial de vistas por día: las contamos desde el {}. Antes de esa fecha estimamos con los videos recientes. || {} does not provide daily view history: we count it since {}. Before that date we estimate from recent videos. || {} non fornisce lo storico giornaliero delle visualizzazioni: le contiamo dal {}. Prima di quella data stimiamo con i video recenti.
+Todas las redes || All networks || Tutte le reti

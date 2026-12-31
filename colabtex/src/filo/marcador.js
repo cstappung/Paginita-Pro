@@ -243,9 +243,15 @@ export function crea(ctx) {
   }
   /* ×3 junto a la mira; las palabras (Choque, Remata) van centradas más
      arriba, para no tapar al rival. `mal` = no entró. */
+  /* Lo que ponen las zonas de «Sin fin»: causas de muerte y consejos en su ficha
+     (`causas`, `consejos`: texto o función de los botones), y desde su módulo
+     `ctx.dice(texto, mal)` y `ctx.pista(texto o función, segundos)`. */
+  const llano = f => typeof f === "function" ? f(BOTON[manos()] || BOTON.tecla, manos()) : f, deZona = haz => llano(ctx.zona?.consejos?.[haz]);
+  const PISTA = { haz: "zona", veces: 0 }; ctx.pista = (x, seg = 3) => { dada = PISTA; hasta = ctx.est().t + seg; guia.textContent = llano(x); }; ctx.dice = (x, mal) => dice(x, mal);
   const dice = (x, mal) => { racha.textContent = x; racha.classList.toggle("mal", !!mal); racha.classList.toggle("voz", x[0] !== "×"); racha.classList.add("va"); lanza(racha); };
   function evento(ev, est) {
     const q = ev[0]; inf?.evento(ev, est); lec?.evento(ev, est);
+    if (q === "zona") { dada = null; return; }
     if (q === "arma") { if (cual) cual.textContent = ARMA[ev[1]].poder; dada = null; for (const k in TAPA) TAPA[k].veces = 0; return; }
     if (q === "martillazo") { mira.classList.add("da"); lanza(mira); return; }
     if (q === "corta") {
@@ -269,12 +275,12 @@ export function crea(ctx) {
     else if (q === "abre" && T.arma === "pistola") dice("Remata");
     else if (q === "choca") dice("En el aire");
     else if (q === "seco" && nuevo) enseña(SECO, est, 2.4);
-    else if (q === "muere") { const por = ev[1] === "portico" ? porticoDe(est) : ev[1]; if (por !== ev[1]) VIA[por] = { haz: por, veces: 0 }; for (const k in TAPA) TAPA[k].veces = 0; caen.borra(); caidas = tramo === est.punto ? caidas + 1 : 1; tramo = est.punto; dada = null; causa.textContent = CAUSA[por] || ""; for (const e of [cae, causa]) { e.classList.add("va"); lanza(e); } racha.classList.remove("va");
+    else if (q === "muere") { const por = ev[1] === "portico" ? porticoDe(est) : ev[1]; if (por !== ev[1]) VIA[por] = { haz: por, veces: 0 }; for (const k in TAPA) TAPA[k].veces = 0; caen.borra(); caidas = tramo === est.punto ? caidas + 1 : 1; tramo = est.punto; dada = null; causa.textContent = ctx.zona?.causas?.[por] || CAUSA[por] || ""; for (const e of [cae, causa]) { e.classList.add("va"); lanza(e); } racha.classList.remove("va");
       /* A la segunda caída seguida, un consejo; a la cuarta, el modo tranquilo.
          Los del pórtico y el duelo salen desde la primera: se ganan de una
          sola forma. */
-      pronto = caidas < 2 && ev[1] !== "portico" && ev[1] !== "ronin" ? null : { haz: caidas % 4 === 0 && !est.op.tranquilo ? "calma" : consejo(T, por, est.x, est.z) }; }
-    else if (q === "revive") { if (pronto) { dada = pronto; hasta = est.t + (pronto.haz === "calma" ? 4.5 : 3.2); guia.textContent = ayuda(pronto.haz, manos(), T.arma); pronto = null; } }
+      pronto = caidas < 2 && !ctx.zona?.consejos?.[por] && ev[1] !== "portico" && ev[1] !== "ronin" ? null : { haz: caidas % 4 === 0 && !est.op.tranquilo ? "calma" : consejo(T, por, est.x, est.z) }; }
+    else if (q === "revive") { if (pronto) { dada = pronto; hasta = est.t + (pronto.haz === "calma" ? 4.5 : 3.2); guia.textContent = deZona(pronto.haz) || ayuda(pronto.haz, manos(), T.arma); pronto = null; } }
     else if (q === "punto") {
       caidas = 0;
       const ms = ctx.motor.tiempo(est), i = turno++, antes = mejor[i];

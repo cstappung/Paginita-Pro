@@ -9,13 +9,13 @@ import { montarGuia } from "./reglas-guia.js";
    del vestíbulo, antes de abrir la sala.
 
    El texto describe **lo que hace el motor**, no lo que dice la caja:
-   donde esta versión se aparta de la de mesa (el UNO no reparte de un
+   donde esta versión se aparta de la de mesa (el ONO no reparte de un
    mazo común, el cacho no tiene «ronda de salida», el Flip 7 no
    baraja) el manual cuenta lo que pasa aquí. Si cambia una regla en
    `motor.js`, cambia también aquí — un manual que miente es peor que
    ninguno.
 
-   Los juegos con variantes (UNO, Flip 7, cacho, Catan) llevan una pestaña por
+   Los juegos con variantes (ONO, Flip 7, cacho, Catan) llevan una pestaña por
    variante, y se abre en la de la sala: quien está jugando al No Mercy
    no tiene por qué leerse antes el clásico entero.
    ============================================================ */
@@ -33,11 +33,13 @@ const UNO_COMUN = [
   ["El objetivo", "Quedarte sin cartas antes que nadie. Se juega una sola mano: quien suelta su última carta gana la partida."],
   ["Tu turno", lista([
     "Juega una carta que coincida con la de arriba del descarte en <b>color</b>, en <b>número</b> o en <b>símbolo</b>. Los comodines (negros) valen siempre, y al jugarlos eliges el color que sigue.",
-    "Haz clic en la carta de tu mano; si hace falta elegir color o a quién, el panel de abajo te lo pregunta y la carta sale sola al completarlo."
+    "Toca una carta para jugarla, o arrástrala hacia la mesa y suéltala. En el celular también puedes deslizar el dedo por tu mano para verlas de cerca antes de elegir.",
+    "Si hay que elegir color o a quién, la mesa te lo pregunta y la carta sale sola al completarlo. Las que ahora no sirven se ven apagadas.",
+    "La mesa se tiñe del color que manda, y cada color lleva además su figura: ● rojo, ▲ amarillo, ■ verde y ◆ azul."
   ])],
-  ["¡UNO!", lista([
-    "Cuando vayas a quedarte con <b>una sola carta</b>, activa <b>«¿Decir ¡UNO!?»</b> antes de jugar la penúltima.",
-    "Si se te olvida, todavía puedes pulsar <b>¡UNO!</b> para arreglarlo… mientras nadie te pille.",
+  ["¡ONO!", lista([
+    "Cuando vayas a quedarte con <b>una sola carta</b>, pulsa el botón <b>ONO «¿Decirlo?»</b> antes de jugar la penúltima.",
+    "Si se te olvida, todavía puedes pulsar <b>ONO</b> para arreglarlo… mientras nadie te pille.",
     "Cualquiera puede pulsar <b>¡Pillado!</b> sobre quien se olvidó, hasta que el siguiente jugador actúe: el despistado roba <b>2</b>."
   ])],
   ["Las cartas son secretas de verdad", "Cada uno roba de su propio mazo barajado con una semilla que solo conoce su navegador, así que nadie —ni la página— puede ver tu mano. Al terminar todos revelan la semilla y se comprueba la partida entera: quien haya hecho trampa aparece en rojo en todas las pantallas."]
@@ -112,8 +114,8 @@ const REGLAS = {
   trastienda: {
     lema: "Terror en los Backrooms: apaga la luz para poder salir.",
     secciones: [
-      ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo. Más abajo hay túneles, y debajo de los túneles, piscinas."],
-      ["Los tres niveles", "Puedes empezar por cualquiera. A solas o con Tomás lo eliges en la portada; en una sala, lo elige quien la abre. En todos hay <b>tres cosas que accionar</b>, a dos les falta una pieza, y al final se abre la salida con luz verde. Lo que cambia es el monstruo, y con él todo lo demás."],
+      ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo. Más abajo hay túneles, y debajo de los túneles, piscinas. De ahí sube una escalera a un hotel, y en el hotel hay un ascensor que llega a una fiesta. Detrás de la fiesta hay un hospital. Sus puertas de urgencias dan a un cerro nevado, y arriba del cerro hay otra puerta: la de un supermercado abierto toda la noche."],
+      ["Los ocho niveles", "Se parte en el primero, y <b>al salir de uno se abre el siguiente</b>. Desde que sales de las oficinas, el juego empieza en una sala tranquila con <b>ocho puertas</b>: camina hasta la del nivel que quieras y mantenla para bajar; las cerradas tienen el letrero en rojo. En una sala con amigos <b>cuentan los niveles de quien la abrió</b>, y es quien elige la puerta: los demás no necesitan haber pasado ninguno. Cada nivel tiene su monstruo y <b>su propia manera de abrir la salida</b>: en unos hay que ayudar al lugar, en otros esconderse, correr o poner una trampa. La salida es siempre la de luz verde."],
       ["Nivel 1, las oficinas", "Baja la palanca de los <b>tres tableros eléctricos</b> y vuelve a la <b>puerta verde</b>. Los tubos de acero del cielo unen la puerta con cada tablero: síguelos. Cada tablero que bajas deja una parte del lugar a oscuras. A dos les falta el <b>fusible</b>: hay en los archivadores cerrados."],
       ["El Inquilino", lista([
         "<b>Camina cuando tú caminas</b> y da un paso de más. Si te detienes a escuchar, ese paso lo delata.",
@@ -122,38 +124,120 @@ const REGLAS = {
         "De cerca, la <b>linterna en la cara</b> lo encandila un momento. Gasta pila, y no vuelve a servir enseguida."
       ])],
       ["Nivel 2, los túneles", lista([
-        "Cierra <b>tres llaves de vapor</b>. A dos les falta el <b>volante</b>: está en las cajas de herramientas. Las cañerías llevan a cada llave.",
-        "<b>El Farolero</b> tiene una lámpara por cabeza y busca luces. Si <b>su lámpara se apaga, te vio</b>: apaga la tuya y muévete, porque viene a oscuras hacia donde estabas.",
-        "Las <b>nubes de vapor</b> tapan la vista: detrás de una no te ve. Cada llave que cierras apaga las de su lado.",
+        "La compuerta sube con vapor y su caldera está fría. Queda <b>una sola llama</b>: el farol que cuelga del fogón viejo, al otro lado. Tráela, enciende la caldera, aguanta veinte segundos y sal. Las cañerías guían: cinta <b>azul</b> a la caldera, <b>roja</b> al fogón, <b>blanca</b> al rincón de él.",
+        "La tecla de la linterna <b>tapa el farol</b>. Tapado no se ve, pero la llama <b>se ahoga</b> en unos veinte segundos. Destapado, <b>correr o cruzar vapor lo apaga</b>.",
+        "Si se apaga, enciéndelo de nuevo en el fogón, en una bengala o en un <b>mechero</b> de los muros que hayas prendido al pasar.",
+        "Si te atrapa con el farol, <b>se lo lleva a su rincón</b> y hay que quitárselo. También puedes dejarlo en el piso, mirando hacia abajo: es el mejor señuelo, pero se lo lleva.",
+        "<b>El Farolero</b> tiene una lámpara por cabeza y busca luces. Si <b>su lámpara se apaga, te vio</b>: apaga o tapa la tuya y muévete, porque viene a oscuras hacia donde estabas.",
+        "Las <b>nubes de vapor</b> tapan la vista: detrás de una no te ve.",
         "En vez de latas hay <b>bengalas</b>: se queda mirándolas hasta que se consumen.",
         "Dentro del casillero <b>cierra los ojos</b> cuando te alumbre (Espacio, mantenido): brillan con la luz."
       ])],
       ["Nivel 3, las piscinas", lista([
-        "Enciende <b>tres bombas</b>. Cada una hace <b>subir el agua</b>, y con la tercera se abre la salida.",
-        "A dos les falta la <b>llave</b>: está en los desagües del fondo, así que hay que sumergirse un momento.",
+        "La salida es una <b>escalera cortada</b> sobre una piscina honda y vacía. Bucea y saca los <b>tapones</b> de las demás: su agua se junta ahí, y con la honda llena <b>nadas hasta la escalera</b>. Tú eliges cuáles; las grandes suben más.",
+        "Las <b>rejas</b> flotan en el agua de la piscina que lleva su número: vacíala y se hunden.",
+        "Con cada tapón los caños <b>rebalsan</b> y el agua tapa los bordes un rato. Mientras dura, el monstruo llega a cualquier parte y no puedes sacar otro.",
         "<b>El Bañista</b> no se ve de pie: solo en el <b>reflejo del agua</b>, cabeza abajo. No oye ni mira: <b>siente las olas</b>. Correr en el agua lo trae; agachado, casi nada.",
-        "Si lo tienes cerca, <b>no te muevas</b>. Se va a parar justo debajo de ti, y si no haces olas, se va. Por el borde seco no te siente.",
+        "Si lo tienes cerca, <b>no te muevas</b>. Se va a parar justo debajo de ti, y si no haces olas, se va. Por el borde seco no te siente, y <b>donde no hay agua no puede estar</b>: una piscina vacía es terreno tuyo.",
         "El refugio son las <b>sillas altas</b>. Si la sacude, agárrate (Espacio, mantenido). Las <b>boyas</b> hacen olas donde caen y lo llevan para allá."
+      ])],
+      ["Nivel 4, el hotel", lista([
+        "Aquí hay que <b>averiguar quién era el Botones</b>. Fue uno de los ocho huéspedes de los retratos. Empieza por el <b>libro de registro</b> del mostrador: dice cuál era su pieza. En su <b>ropero</b> y en dos <b>maletas con un botón negro</b> hay más pistas, y la última la lleva puesta él.",
+        "Las pistas quedan en tu <b>libreta</b> (Tab, o el botón de notas): tacha a los que no calzan. Con cuatro queda uno solo.",
+        "<b>Descuelga su retrato y muéstraselo</b> de frente. Si acertaste, te guía hasta el ascensor; si no, se ofende y viene por ti. El <b>timbre</b> del mostrador lo llama.",
+        "<b>El Botones</b> solo camina <b>cuando nadie lo mira</b>. Mientras lo tengas a la vista y con luz, es un muñeco. Si lo miras un buen rato se cansa, y se va en cuanto le das la espalda.",
+        "Llega por detrás y, antes de tomarte, <b>toca su campanilla</b>: date vuelta de inmediato.",
+        "Mientras más averiguas, más despierta el hotel: los relojes echan a andar solos, <b>dan la hora y cortan la luz</b> un momento, y a oscuras avanza. Suenan dos segundos antes.",
+        "Un <b>espejo</b> en el piso lo deja quieto mirándose. Dentro de un <b>ropero</b> hay que seguir vigilándolo por la persiana (Espacio, mantenido). En grupo, basta con que lo mire uno."
+      ])],
+      ["Nivel 5, la fiesta", lista([
+        "Aquí no hay nada que activar: hay que <b>irse escondido entre los invitados</b>. Busca una <b>careta</b> en los regalos (una sirve para todo el grupo), sigue la música hasta la <b>fila</b> y métete en el <b>hueco</b>.",
+        "La fila pasa por las tres tortas, las sopla y sale por la puerta verde. <b>Haz lo mismo que ellos</b>: camina cuando caminan, quédate quieto cuando se quedan quietos y agáchate cuando se agachan. La música a veces engaña: fíjate en ellos.",
+        "<b>El Animador</b> va detrás y los revisa en cada parada. Moverte, correr, prender la linterna, salirte de la fila o <b>mirarlo</b> le infla el globo; cuando no le cabe más aire, te corre a ti. Escapa <b>sin darte vuelta</b> y vuelve a buscar la fila: lo que ya soplaron no se pierde.",
+        "Puedes <b>cerrar los ojos</b> en cualquier parte (Espacio, mantenido): su <b>tarareo</b> dice dónde está. Sin careta, no te acerques a los invitados: lo llaman.",
+        "Una <b>caja de aplausos</b> lo entretiene hasta que se le acaba la cuerda. Bajo las <b>mesas largas</b> cabe una persona: cuando se agache a mirar, ten los ojos cerrados."
+      ])],
+      ["Nivel 6, el hospital", lista([
+        "Aquí no se busca nada: <b>suena la alarma y hay que correr</b> hasta urgencias. <b>El Camillero</b> viene detrás con una camilla y no se rinde.",
+        "Sigue los <b>letreros verdes</b>. Los que cuelgan derechos dicen la verdad; <b>los chuecos mienten</b> y llevan a piezas sin salida.",
+        "El <b>aire</b> se acaba: corre en las rectas y camina un momento cuando lo tengas lejos.",
+        "<b>Bota percheros, estantes y biombos</b> a tu espalda: choca con ellos y pierde tiempo.",
+        "Hay <b>tres puertas cortafuego</b>. Ciérralas desde el otro lado (mantén la barra) y lo demoras. Si te alcanza, despiertas en la última que cruzaste."
+      ])],
+      ["Nivel 7, la cumbre", lista([
+        "Nadie te persigue. <b>Sube por la huella</b> hasta la puerta que está arriba, parada en la nieve.",
+        "Cada tanto se viene el <b>viento blanco</b>. Se oye venir unos segundos antes. No se ve nada y afuera te congelas: <b>métete debajo de un pájaro</b> y espera a que pase.",
+        "Entra solo donde <b>canten</b>. El canto te guía cuando no se ve. Los que no cantan tienen los ojos negros, y de debajo de ellos no se sale.",
+        "Debajo, el pájaro baja la cara a mirarte. <b>No lo mires a los ojos</b>: mira el suelo o las plumas.",
+        "Cerca de ellos <b>no corras ni uses la linterna</b>. Los que dejas atrás te siguen, pero solo cuando no se ve."
+      ])],
+      ["Nivel 8, el supermercado", lista([
+        "Las puertas no se abren mientras <b>la Rastrera</b> ande suelta: hay que <b>encerrarla y congelarla</b>.",
+        "No ve. <b>Sigue tus pisadas</b>, una por una, por el mismo camino que hiciste. Si te acercas a menos de cinco pasos te huele y corre, aunque se cansa pronto.",
+        "Cruza una <b>cámara de frío</b>, sal por el otro lado y espera junto a la palanca. Cuando la luz se ponga <b>roja</b>, está adentro: bájala. Después <b>mantenla</b> hasta que deje de golpear, o rompe la cortina.",
+        "El <b>piso mojado</b> borra tu rastro por unos pasos. En los congeladores hay <b>carne</b>: tírasela y se queda comiendo, también dentro de una cámara.",
+        "Con la primera congelada llega <b>la madre</b>: más grande, más rápida y más desconfiada."
       ])],
       ["Lo que llevas", lista([
         "<b>Linterna</b>: gasta pila y se ve de lejos. Las pilas están repartidas por el lugar.",
-        "<b>Latas</b> (bengalas o boyas más abajo): hasta tres. Tira una lejos y él va a ver qué sonó.",
-        "<b>Fusibles</b>, volantes y llaves: los que encuentra uno sirven para todos.",
+        "<b>Latas</b> (bengalas, boyas, espejos, cajas de aplausos o carne, según el nivel): hasta tres. Tira una lejos y él va para allá.",
+        "<b>Fusibles</b> y caretas: los que encuentra uno sirven para todos.",
         "<b>Cinta</b>: tres marcas para el muro. Sirven para saber por dónde ya pasaste.",
         "<b>Notas</b>: las dejó Nora, que estuvo antes. Dicen cosas útiles, y dos son planos dibujados a mano."
       ])],
       ["En grupo", lista([
-        "Juegan de <b>2 a 4 personas</b> en el mismo lugar. Un tablero, una llave o una bomba que acciona uno vale para todos.",
-        "Si te atrapa, <b>te encierra en un casillero</b> (en las piscinas te deja en una silla alta). Golpea para que te encuentren; los golpes también los oye él.",
+        "Juegan de <b>2 a 4 personas</b> en el mismo lugar. Lo que acciona uno (un tablero, un tapón, una pista) vale para todos.",
+        "Si te atrapa, <b>te encierra en un casillero</b> (o en un ropero, bajo una mesa o en una silla alta). Golpea para que te encuentren; los golpes también los oye él.",
         "Para sacar a alguien, mantén el botón de usar frente a donde está.",
         "Quedas fuera a la <b>tercera</b> vez que te atrapa, o si nadie te saca en dos minutos y medio. Después miras por los ojos de los demás.",
         "Cada uno sale por su cuenta: <b>ganan los que cruzan la puerta verde</b>."
       ])],
+      ["La radio", lista([
+        "En una sala pueden <b>hablarse de verdad</b>: toca «Activar el chat de voz» en la portada o en la pausa y dale permiso al micrófono.",
+        "<b>Solo se oye a quien está cerca</b>, y viene de donde está. Mientras más lejos, más baja y con más estática; pasados unos 25 metros se pierde. A quien está encerrado se le oye desde su casillero.",
+        "Con la <b>V</b> (o el botón del micrófono) lo cierras y lo abres. En Opciones puedes dejarlo para hablar solo mientras la mantienes, y subir o bajar las voces.",
+        "Quien ya salió o quedó fuera oye a los demás, pero los de adentro no lo oyen a él."
+      ])],
       ["Controles", lista([
-        "<b>Computador</b>: WASD para caminar, ratón para mirar, Shift para correr, C para agacharte, E o clic para usar, F linterna, G tirar una lata, Q cinta, Espacio para contener la respiración (o cerrar los ojos, o agarrarte) y Tab para las notas.",
+        "<b>Computador</b>: WASD para caminar, ratón para mirar, Shift para correr, C para agacharte, E o clic para usar, F linterna, G tirar una lata, Q cinta, Espacio para contener la respiración (o cerrar los ojos, agarrarte o vigilar, según el nivel) y Tab para las notas.",
         "<b>Celular</b>: palanca a la izquierda, arrastra a la derecha para mirar y usa los botones. Mejor en horizontal."
       ])],
       ["Si te da mucho miedo", "En Opciones puedes quitar los sustos de golpe, las luces que parpadean y el movimiento de cámara, o poner subtítulos que dicen qué suena y hacia dónde. El modo tranquilo es solo para una persona."]
+    ]
+  },
+  tapitas: {
+    lema: "Fútbol de mesa: apunta, pásala y métela en el arco del otro.",
+    secciones: [
+      ["El objetivo", "Cada uno tiene seis tapitas (el arquero es la más grande) y hay una pelota. Gana quien llega primero a los goles que pide la sala: 2, 3 o 5."],
+      ["Dos contra dos", "Con cuatro personas se juega en <b>parejas</b>: quien abrió la sala forma equipo con el compañero que eligió. Cada pareja maneja las mismas seis tapitas y sus dos jugadores se van <b>turnando los tiros</b>. El primero de cada pareja elige el país y su compañero la formación; durante el partido la puede cambiar cualquiera de los dos."],
+      ["Antes de empezar", "Elige tu <b>país</b> (hay más de 200, por continente o con el buscador) y tu <b>formación</b>. Si las dos latas se parecen, el segundo en entrar usa su color de repuesto. La formación se puede cambiar cuando quieras con el botón de abajo, y vale desde el próximo saque."],
+      ["La cancha", "Se acomoda sola a tu pantalla. Con el botón de abajo la pones <b>vertical</b> u <b>horizontal</b>: solo cambia cómo la ves tú, y se recuerda."],
+      ["Cómo se tira", lista([
+        "Toca una tapita tuya, <b>arrastra hacia atrás</b> como una honda y suelta: sale hacia el lado contrario, para donde apunta la <b>flecha</b>. Mientras más estiras, más fuerte: lo dice el <b>anillo</b> alrededor de la tapita.",
+        "Si la tapita ya está elegida, puedes arrastrar desde <b>cualquier parte</b> de la cancha: sirve cuando está pegada al borde.",
+        "Para arrepentirte, vuelve al punto donde empezaste y suelta.",
+        "Con teclado: <b>1 a 6</b> eligen la tapita, ← → giran (con Shift, más fino), ↑ ↓ cambian la fuerza y <b>Espacio</b> tira."
+      ])],
+      ["La fuerza", "<b>Suave</b>, para acomodar la pelota. <b>Media</b>, para pasar: llega sin tanta velocidad y se controla. <b>Fuerte</b>, para rematar de lejos o despejar. Pasada la rayita del anillo <b>tiembla el pulso</b>: la flecha se mueve y sale hacia donde esté cuando sueltas, así que un tiro a fondo es más difícil de dirigir."],
+      ["Los turnos", "Un tiro cada uno. Cuando todo queda quieto le toca al otro, salvo que hayas dado un pase. No hay faltas: puedes empujar las tapitas del rival."],
+      ["Los pases", lista([
+        "Si la pelota sale de una tapita tuya y llega a <b>otra tuya</b> sin que la toque el rival, es pase: se le queda <b>pegada</b> y <b>tiras de nuevo</b>. Tiene que viajar un poco: entre dos tapitas pegadas no cuenta.",
+        "La pelota <b>se queda donde llegó</b> y la tapita que la recibió la rodea hasta ponerse detrás, mirando al arco. El siguiente tiro es de esa tapita.",
+        "Si la pelota <b>le llega demasiado rápido</b>, no la controla: rebota y pierdes el turno. Cuenta la velocidad con que llega, no cuánto estiraste: la pelota se va frenando, así que a una tapita lejana puedes darle más fuerte que a una cercana.",
+        "Puedes dar hasta <b>dos pases seguidos</b>; el tercer tiro es el último y después le toca al rival.",
+        "En dos contra dos, después del pase tira <b>tu compañero</b>.",
+        "El saque no da pase."
+      ])],
+      ["El gol", lista([
+        "Vale cuando la pelota cruza <b>entera</b> la línea.",
+        "Si la metes en tu propio arco, el gol es del rival.",
+        "Después de un gol todos vuelven a su formación y <b>saca quien lo recibió</b>.",
+        "<b>Del saque no vale el gol</b>: en ese tiro los arcos están cerrados y la pelota rebota. Puedes sacar con toda la fuerza.",
+        "<b>Las tapas también pueden meterse en el arco</b>, y desde ahí se pueden tirar. El gol vale cuando la pelota <b>pasa entera</b> la línea."
+      ])],
+      ["El reloj", "La sala puede dar 15, 25 o 40 segundos por tiro. Si se acaban, pierdes el turno; con <b>tres turnos seguidos</b> sin tirar pierdes el partido."],
+      ["Si se alarga", "Hay un máximo de tiros: 70 si juegan a 2 goles, 90 a 3 y 120 a 5. Ahí gana quien vaya arriba. Si van empatados sigue con <b>gol de oro</b>, y 40 tiros después es empate."],
+      ["Practicar", "Desde el salón puedes jugar contra el robot en cuatro niveles, ganar la <b>Copa</b>, resolver los cinco <b>retos del día</b> o jugar de a dos o de a cuatro en el mismo equipo, sin cuenta."]
     ]
   },
   pool: {
@@ -404,7 +488,7 @@ const REGLAS = {
     ]
   },
   uno: {
-    lema: "Cinco versiones del clásico, de 2 a 10 jugadores.",
+    lema: "Suelta tus cartas antes que nadie. Cinco versiones, de 2 a 10 jugadores.",
     secciones: UNO_COMUN,
     modos: {
       clasico: {
@@ -424,7 +508,7 @@ const REGLAS = {
         ]
       },
       nomercy: {
-        nombre: "No Mercy",
+        nombre: "Sin piedad",
         secciones: [
           ["Nada de piedad", lista([
             "Si no puedes jugar, <b>robas hasta que salga una carta jugable</b>, y tienes que jugarla.",
@@ -447,9 +531,9 @@ const REGLAS = {
         ]
       },
       nomercyx: {
-        nombre: "No Mercy + expansión",
+        nombre: "Sin piedad + expansión",
         secciones: [
-          ["Todo lo del No Mercy, y además", lista([
+          ["Todo lo de Sin piedad, y además", lista([
             "<b>10</b> de cada color (un número más).",
             "<b>✕ Descarte total</b> (comodín): eliges color y tiras todas las cartas de ese color que quieras.",
             "<b>⇄+8 Invierte +8</b>: como el Invierte +4, pero ocho.",
@@ -464,7 +548,7 @@ const REGLAS = {
         ]
       },
       allwild: {
-        nombre: "All Wild",
+        nombre: "Todo comodín",
         secciones: [
           ["Todo es comodín", "No hay colores ni números: cualquier carta se puede jugar sobre cualquier otra. Como siempre puedes jugar, nunca se roba por gusto."],
           ["Las cartas", lista([
@@ -478,7 +562,7 @@ const REGLAS = {
         ]
       },
       liar: {
-        nombre: "Liar's",
+        nombre: "Mentiroso",
         secciones: [
           ["Dos clases de cartas", lista([
             "Las cartas normales se juegan boca arriba, como en el clásico.",
@@ -1154,6 +1238,154 @@ const REGLAS = {
       ])]] }
     }
   },
+  yemas2: {
+    lema: "Zombis en dos mapas, una granja abandonada y un balneario en plena tormenta, de 1 a 4 jugadores.",
+    secciones: [
+      ["De qué se trata", "Están encerrados donde los huevos ya no duermen: en <b>El Nidal</b>, una planta de incubación, o en el <b>Balneario Cáscara Brava</b>, un pueblo de playa en plena tormenta. El mapa se elige al crear la sala, o en el menú si juegas a solas. Llegan por <b>rondas</b>, cada vez más y más duros. No hay salida: se trata de aguantar. Si llegan a la <b>ronda 10</b>, o cumplen la misión secreta, cuenta como victoria para todo el equipo."],
+      ["Controles", lista([
+        "<b>WASD</b> para moverte, el mouse para mirar, <b>click</b> dispara y <b>click derecho</b> apunta. <b>Shift</b> o dos toques de <b>W</b> corren; <b>C</b> te agacha, y corriendo te deslizas (si saltas al deslizarte llegas más lejos). <b>Espacio</b> salta, y frente a sacos, cajas o un tractor te subes. Ojo: los zombis te alcanzan igual ahí arriba.",
+        "<b>E</b> usa, compra o repara (algunas cosas piden mantenerla). <b>R</b> recarga, <b>1 2 3</b>, <b>Q</b> o la rueda cambian de arma, <b>F</b> pega con el sartén.",
+        "<b>G</b> tira un huevo duro (explota) y <b>T</b> una gallina de cuerda, que se lleva a la horda un rato. <b>Tab</b> muestra la tabla.",
+        "En el celular hay palanca y botones en pantalla: gíralo para jugar acostado. También sirve un mando."
+      ])],
+      ["Los puntos", lista([
+        "Partes con <b>500</b>. Cada bala que acierta da <b>10</b>, y acabar con un zombi <b>60</b>; <b>100</b> si fue a la cabeza y <b>130</b> con el sartén.",
+        "Son tuyos, no del grupo. Compran <b>puertas</b> (750 a 1.500), <b>armas</b> dibujadas en las paredes, <b>munición</b> de las que ya tienes y todo lo demás.",
+        "Reponer las <b>tablas</b> de una ventana da 10 por tabla, hasta un tope en cada ronda."
+      ])],
+      ["La luz y las bebidas", lista([
+        "La <b>palanca general</b> está al fondo de la sala de máquinas. Sin luz no funcionan las bebidas (salvo Segundo Hervor y Cáscara Dura), los cercos ni la Prensa.",
+        "<b>Segundo Hervor</b> levanta más rápido a los caídos, y si juegas a solas te levanta a ti (hasta tres veces), botando a los que tengas encima. <b>Cáscara Dura</b> te hace aguantar mucho más. <b>Mano Batida</b> recarga en la mitad del tiempo.",
+        "<b>Doble Yema</b> dispara más rápido y más fuerte, <b>Patas Ligeras</b> corre sin cansarse y <b>Tres Canastas</b> te deja llevar una tercera arma. Caben <b>cuatro</b>, y se pierden al caer."
+      ])],
+      ["La caja, los cercos y la Prensa", lista([
+        "La <b>caja sorpresa</b> cuesta 950 y saca un arma al azar. Si sale una pluma, la caja se va volando a otro lugar.",
+        "Los <b>cercos eléctricos</b> (1.000) fríen todo lo que pase por la parrilla durante un rato. A ti también te duelen.",
+        "La <b>Prensa</b> mejora el arma que llevas en la mano por 5.000. En El Nidal está dentro del silo, que hay que averiguar cómo abrir; en el balneario se usa desde el principio y mejora cada arma hasta tres veces."
+      ])],
+      ["El Balneario Cáscara Brava", lista([
+        "Es el doble de grande: terminal, mercado, hotel, costanera, sala de juegos, termas, playa, muelle, casa del terror, rueda, faro y astillero. La <b>palanca de la luz</b> está en el astillero.",
+        "Los enemigos son otros: <b>ahogados</b>, <b>cangrejos ermitaños</b> que corren por el suelo, <b>erizos de mar</b> que se inflan, <b>pulpos</b> que te tiran tinta a los ojos y un <b>Buzo</b> que embiste. Se comportan parecido a los de la granja.",
+        "Hay un <b>hombre bala</b> que te cruza el mapa, sillas voladoras que barren la costanera y una <b>garra</b> que por unos puntos saca una mejora por ronda.",
+        "En la caja puede salir <b>La Burbujera</b>: encierra hasta tres enemigos en burbujas que flotan y revientan. Dicen que hay otra arma que la caja nunca da."
+      ])],
+      ["La Ofrenda", lista([
+        "Es la gran misión del balneario, en cuatro actos, y <b>la partida termina cuando la cumplen</b>. Don Anselmo los guía por los altavoces y arriba a la derecha siempre dice qué falta. Los papeles del suelo traen pistas, y no siempre están de acuerdo con él.",
+        "Unas etapas piden haber hecho otras: sin el arma que la caja nunca da, por ejemplo, no hay cómo empezar la segunda mitad.",
+        "En una de las etapas hay que llevar un huevo en <b>un carrito</b>: avanza solo si hay alguien al lado, y más rápido entre más sean. Si se le trepan se traba, y si lo rompen se devuelve a la última parada. Desde que tocan la sirena del faro no hay vuelta atrás: compren y carguen antes.",
+        "Si alguien queda afuera, vuelve en la etapa siguiente.",
+        "Cumplirla <b>en una sala</b> paga <b>10.000 monedas</b> la primera vez y <b>1.000</b> las siguientes, a lo más una vez al día. Cobran todos los que estén en la partida; a solas, desde el menú, no paga."
+      ])],
+      ["Quiénes vienen", lista([
+        "El <b>podrido</b> de siempre, que en las rondas altas corre. Si le rompes las piernas, se arrastra. Desde la ronda 4, el casco de los que lo llevan aguanta el primer tiro a la cabeza.",
+        "El <b>hinchado</b> se infla cuando te alcanza y revienta. Aléjate, o reviéntalo entre los demás: les duele a ellos también.",
+        "El <b>avestruz</b> llega desde la ronda 8 y es el grande: baja la cabeza y embiste derecho. Córrete a un lado; si se estrella queda atontado y ahí le duele el doble. Siempre suelta una mejora.",
+        "El <b>escupidor</b> aparece desde la ronda 7 y ataca de lejos. Se le hincha el buche antes de escupir: eso te da tiempo de esquivar.",
+        "Cada cierto número de rondas hay <b>plaga de polluelos</b>: chicos, rápidos y muchos. Al terminarla queda munición para todos."
+      ])],
+      ["El reto de la ronda", "Desde la ronda 2 hay un encargo arriba a la derecha: a la cabeza, con el sartén, de lejos, sin que te toquen. Es tuyo, no del grupo. Cumplirlo <b>paga puntos</b> y cada <b>tres</b> te regala una bebida."],
+      ["Lo que sueltan", "A veces un zombi deja una mejora verde que sirve para todo el grupo: <b>munición llena</b>, <b>un solo golpe</b>, <b>puntos dobles</b>, una <b>bomba</b>, las <b>ventanas reparadas</b> o la <b>caja en liquidación</b>. Duran unos segundos en el suelo."],
+      ["Caer y volver", lista([
+        "Sin vida quedas <b>en el suelo</b> 30 segundos y puedes seguir disparando. Un compañero te levanta manteniendo E a tu lado.",
+        "Si nadie llega, quedas afuera hasta la <b>ronda siguiente</b>, y vuelves con tus puntos y la pistola.",
+        "La partida termina cuando están todos afuera a la vez."
+      ])],
+      ["Los secretos", "Hay <b>seis notas</b> repartidas, tres gallinitas de loza, un arma que no sale en la caja y una misión que termina con el amanecer. No lo contamos aquí: léelas."],
+      ["En línea", "La partida va directo de navegador a navegador. Uno de los jugadores mueve la horda; si se va, sigue otro sin que se corte. Si dos redes no se dejan conectar y no hay un tercero en común, la sala lo avisa."],
+      ["Para jugar solo", "Desde la ficha se entra directo contra la horda, sin sala ni cuenta; esa partida no va a la tabla. Una sala para uno sí cuenta: ábrela y aprieta Empezar."]
+    ]
+  },
+  minigolf: {
+    lema: "Minigolf: mete la bola con menos golpes que nadie, en 54 mapas de seis mundos.",
+    secciones: [
+      ["El objetivo", "Lleva la bola de la salida al hoyo con la <b>menor cantidad de golpes</b>. Se juega por turnos: un golpe cada uno. Al final del recorrido gana quien suma menos. El <b>par</b> es lo que se espera de cada hoyo."],
+      ["Cómo se pega", lista([
+        "<b>Arrastra hacia atrás y suelta</b>, como una honda, desde cualquier parte de la pantalla. Mientras más lejos, más fuerte. Si vuelves al punto de partida, cancelas. En ☰ se puede invertir.",
+        "Con teclado: <b>← →</b> giran, <b>↑ ↓</b> cambian la fuerza y <b>Espacio</b> pega. También sirve un mando.",
+        "La línea de puntos muestra lo que hará la bola si pegas en ese instante.",
+        "Con dos dedos, la rueda o el botón derecho mueves la cámara. ⤢ muestra la pista entera."
+      ])],
+      ["Modalidades", lista([
+        "<b>Individual</b>: de 2 a 8, cada uno con su bola. Las bolas chocan entre sí.",
+        "<b>Mejor bola</b>: rojo contra azul. Todos juegan su bola y en cada hoyo cuenta la mejor del equipo.",
+        "<b>Una bola</b>: cada equipo tiene una sola bola y sus jugadores se turnan para pegarle."
+      ])],
+      ["Dificultad", "Elige <b>qué mapas salen</b>; la bola se comporta siempre igual." + lista([
+        "<b>Fácil</b>: caminos anchos y pocos obstáculos a la vez.",
+        "<b>Normal</b>: recorridos por tramos, con atajos arriesgados y piezas que se combinan (viento sobre hielo, rampas que caen en barro).",
+        "<b>Experto</b>: los mapas más largos, con varios pisos, bifurcaciones, bordes sin baranda y trampas en cadena.",
+        "<b>En subida</b>: parte con mapas fáciles y termina con los expertos."
+      ])],
+      ["Los escenarios", "La <b>gira mundial</b> sortea hoyos de los seis mundos: Jardín del Molino, Isla Pirata, Volcán Perdido, Cumbre Nevada, Feria Nocturna y Estación Orbital. También se puede jugar uno solo: 3 hoyos de una dificultad, o hasta 9 en subida. Hay molinos, tubos, cañones, géiseres, viento, hielo, barro, cintas, topes de pinball, imanes y portales."],
+      ["Castigos y límites", lista([
+        "Agua, lava o caerse de la pista: <b>un golpe más</b> y la bola vuelve a donde estaba.",
+        "El máximo por hoyo es el <b>par más 5</b> golpes (y nunca menos de 8).",
+        "En línea hay <b>45 segundos</b> por golpe. Si se acaban, suma un golpe y pasa el turno.",
+        "Si la bola va muy rápido, se salta el hoyo o da la vuelta en el borde."
+      ])],
+      ["La estrella", "Cada hoyo tiene una ⭐. Se la lleva la primera bola que la toque. No resta golpes, pero <b>decide los empates</b>."],
+      ["Los poderes", "Por la pista hay fichas redondas de colores. Pasa por encima para guardarlas (<b>caben 3</b>) y, en tu turno, <b>toca una abajo antes de pegar</b>. Cada una sirve para un solo golpe y puedes guardarla para otro hoyo. Cada bola tiene las suyas: nadie te las quita." + lista([
+        "🧲 <b>Imán</b>: el hoyo atrae tu bola cuando pasa cerca.",
+        "👻 <b>Fantasma</b>: atraviesas aspas, animales, láseres, puertas, topes y otras bolas.",
+        "🐸 <b>Súper salto</b>: la bola sale volando por encima de muros y agua.",
+        "🛟 <b>Salvavidas</b>: si caes al agua, a la lava o fuera de la pista, vuelves a la orilla y sin castigo.",
+        "⏱️ <b>Congelar</b>: todo lo que se mueve se queda quieto durante tu golpe.",
+        "🚀 <b>Cohete</b>: más velocidad, y ni la arena, ni el barro, ni el viento te frenan."
+      ])],
+      ["Las trampas", "Las fichas con forma de <b>rombo oscuro</b> son para molestar a los rivales. Se guardan aparte (<b>caben 3</b>) y las lanzas <b>cuando quieras</b>, aunque no sea tu turno: toca la ficha y elige a quién. Le cae en su <b>próximo turno</b> y dura un golpe. Cada bola puede tener solo una esperando." + lista([
+        "🎈 <b>Bola gigante</b>: choca con todo y solo entra al hoyo despacio.",
+        "🐜 <b>Bola pulga</b>: sale más lenta y el viento se la lleva.",
+        "🙈 <b>Sin mira</b>: pega sin ver la flecha ni la línea de puntos.",
+        "😵 <b>Mareo</b>: la puntería se mece sola de lado a lado.",
+        "🧼 <b>Jabón</b>: la bola resbala y casi no frena.",
+        "🌫️ <b>Niebla</b>: solo se ve lo que está al lado de la bola."
+      ])],
+      ["Los obstáculos", "También son rombos. Toca la ficha y después <b>el lugar de la pista</b> donde lo quieres. Aparece cuando termina el golpe de ese momento y <b>dura una vuelta</b>. Ojo: a ti también te molesta." + lista([
+        "🧱 <b>Muro</b>: hay que rodearlo.",
+        "🔴 <b>Rebotín</b>: lanza lejos a la bola que lo toque.",
+        "🟤 <b>Charco pegajoso</b>: frena en seco.",
+        "No se puede poner pegado a una bola, a la salida, al hoyo ni a la boca de un tubo."
+      ])],
+      ["Para jugar solo", "El juego suelto (<code>juegos/minigolf/</code>) se juega contra bots o con más personas en el mismo aparato, sin sala ni cuenta."]
+    ]
+  },
+  cantapollo: {
+    lema: "Un interrogatorio donde todo sale mal, de 2 a 4 jugadores.",
+    secciones: [
+      ["El objetivo", "Alguien robó algo y está en la silla: es <b>el pollo</b>. Solo él sabe tres cosas: <b>qué</b> robó, <b>dónde</b> lo escondió y <b>quién</b> lo ayudó. Los demás son detectives y se lo tienen que sacar. Todos pasan una vez por la silla y gana quien junte más puntos."],
+      ["Preguntar", lista([
+        "Los detectives se turnan. Quien tiene el turno abre la <b>libreta</b> y elige una pregunta de <b>sí o no</b> de cualquiera de las tres hojas. En el celular, la libreta se sube y se baja con el dedo.",
+        "La libreta tacha sola lo que ya no calza con las respuestas. Lo que está con 🔒 es seguro; lo demás es lo que él dijo.",
+        "Hay 11 preguntas por ronda con un detective, 10 con dos y 9 con tres."
+      ])],
+      ["Pegarle", lista([
+        "Cada detective recibe <b>herramientas</b> al azar de un cajón de catorce: la merluza, la chancla de la mamá, el piano, la micro, los porotos… Se arrastran o se lanzan desde la mesa hasta el pollo (o se tocan dos veces). Se usan cuando toca preguntar, aunque no sea tu turno, y una sola vez.",
+        "Cada una <b>ablanda</b> al pollo. Al llegar a cien se le sale una <b>pista segura</b>.",
+        "También acercan al <b>abogado</b>. Si su barra se llena, irrumpe y prohíbe pegar por un turno.",
+        "Algunas dejan secuelas: la chancla lo obliga a decir la verdad en la próxima; las cosquillas no lo dejan hacerse el loco; el temblor, la tía y la cinta le quitan pulso.",
+        "Los <b>charchazos</b> son gratis: toca al pollo. Tres por detective en cada turno."
+      ])],
+      ["Responder con cara de palo", lista([
+        "El pollo puede decir la <b>verdad</b>, mentir (<b>chamullar</b>) o <b>hacerse el loco</b>, tres veces por ronda.",
+        "Después aguanta la cara: hay que mantener la burbuja al centro. Mintiendo cuesta más, y todos ven qué tan mal le fue. Ojo: con mala suerte, hasta la verdad se ve sospechosa.",
+        "Sus mañas, una vez cada una: <b>llorar a mares</b> para endurecerse, <b>el silencioso</b> para que nadie se acerque a pegar, y <b>hacerse el muerto</b> para llamar al abogado."
+      ])],
+      ["¡Chamullo!", lista([
+        "Empuja la tarjeta hacia un lado para creerle, o hacia el otro para gritar <b>«¡Chamullo!»</b>. Hay tres gritos por ronda entre todos.",
+        "Si mentía, la respuesta se corrige, queda segura y él se ablanda. Si decía la verdad, el abogado se acerca y pierdes un punto.",
+        "Si sus respuestas se contradicen, se pone nervioso solo y suelta cuál era mentira."
+      ])],
+      ["Acusar", "Toca las fotos de la libreta para marcar a tus sospechosos: qué, dónde y quién. Con las tres marcadas, en tu turno puedes acusar en vez de preguntar. Hay <b>dos intentos</b> por ronda. Si fallas, te dicen cuántas de las tres estaban bien, pero no cuáles."],
+      ["Los puntos", lista([
+        "<b>Si canta:</b> cada detective gana de 5 a 8 (más mientras antes) y quien acusó, 2 extra. El pollo gana hasta 9 según cuánto aguantó.",
+        "<b>Si se libra:</b> el pollo gana 12 y los detectives, lo que acertó su mejor acusación.",
+        "Cada chamullo pillado vale 1 punto; gritarlo en falso resta 1.",
+        "En empate manda quien pilló más chamullos."
+      ])],
+      ["Sin trampas", "Lo que el pollo sabe no lo conoce nadie más, ni quien abrió la sala. Al terminar, cada pantalla revisa la partida entera: si alguien contestó lo que no era donde no se podía mentir, sale su nombre."],
+      ["Para practicar", "El juego suelto (<code>juegos/cantapollo/</code>) se juega contra bots, de detective o de pollo, sin sala."]
+    ]
+  },
   clue: {
     lema: "Un crimen en el edificio, de 2 a 6 detectives.",
     secciones: [
@@ -1671,6 +1903,23 @@ const REGLAS = {
   /* PRO PACMAN (juegos/club/propac/): lo que dice aquí tiene que coincidir
      con motor.js (puntos, racha, turbo, pulso, compuertas, Glitch, vidas) y
      juego.js (controles). */
+  eclipse: {
+    lema: "Sobrevive a hordas infinitas y bate tu récord de bajas.",
+    secciones: [
+      ["Movimiento", "Muévete con WASD o las flechas y apunta con el ratón. En móvil, usa la palanca izquierda. La mira automática apunta al rival más cercano. Toca para dirigir un disparo o arrastra para apuntar mientras mantienes el dedo en pantalla. Si desactivas la mira automática en el menú o en pausa, al soltar conservas la dirección. El arma principal repite el ataque a su propio ritmo. Usa Shift, clic derecho o el botón de tu héroe para activar su secundaria. Toca Poder o pulsa Espacio cuando se recargue."],
+      ["Mejoras", "Recoge cristales y elige una de tres mejoras distintas al subir de nivel. Las 16 mejoras vuelven al sorteo y se pueden repetir indefinidamente. Cada 100% de crítico añade otro grado de daño. Los disparos que se agrupan conservan su potencia. Combina dos mejoras de nivel 2 para activar una fusión. Puedes automatizar las mejoras de nivel desde el menú o al pausar. Evita las líneas y círculos rojos."],
+      ["Exploración", "Rompe cajas, busca cofres y reúne dos o tres reliquias de una familia. Los altares piden vida. Defiende la forja tres segundos para elegir un arma o un atributo. También puedes duplicar una reliquia con oro y otra pieza al azar de la misma rareza. Muévete por el círculo y aprovecha sus tres pulsos de hielo para esquivar. Los jefes y minijefes resisten estos pulsos. Abre el Atlas en la selección y la Mochila en pausa. Amplía el minimapa con Tab o un toque. Filtra los objetivos y marca un destino para ver la ruta."],
+      ["Botín", "Cada cofre ofrece tres reliquias. Las llaves de las cajas abren cofres y arcas gratis. Usa dados para cambiar la oferta o veta hasta dos piezas por partida. Puedes acumular tantas reliquias como quieras. Cada copia añade un atributo. Los mercaderes rotan el surtido cada ronda. Los ídolos ofrecen una reliquia con un extra o 35 de oro a cambio de un nivel de Riesgo."],
+      ["Islas", "Usa los puentes para cruzar el agua y la lava. Los enemigos terrestres también los necesitan. Esquiva junto a las campanas del santuario, busca los lotos del jardín y sella los cráteres del Mar de Ceniza."],
+      ["Runas y sellos", "Las primeras doce reliquias llevan un sello distinto cada una. A los 30 segundos puedes grabar tu primera runa y luego una cada 45 segundos. Con cuatro equipadas, decide si sustituyes la más antigua o cobras oro."],
+      ["Esquiva perfecta", "Esquiva justo antes de recibir un proyectil, un corte o una explosión para duplicar la cadencia de ataque durante un segundo y medio. La bonificación requiere que seas vulnerable."],
+      ["Racha", "Al encadenar 25, 75, 150 bajas y cada 150 más, aparece un aro dorado. Esquiva en los siguientes cuatro segundos para atraer cristales y ganar 15 de poder."],
+      ["Asedio", "Usa los primeros segundos para buscar un cofre o defender una forja. El primer evento siempre trae oro o cajas. Desde el segundo 20, sal del cerco rojo si te quedas quieto. Cada ronda dura 30 segundos. En la segunda ronda empiezan las salvas. Sigue el pasillo verde o esquiva a través de la fila. Las oleadas se intensifican y los enemigos ganan velocidad durante las tres primeras rondas. La vida y el daño de los enemigos siguen aumentando sin límite. Los ciclos conservan el progreso de ambos bandos. Desde el primer minuto llegan refuerzos en pinza, espiral o cerco. Usa la retirada para explorar. Cada ciclo dura diez minutos. Resiste el asedio del último minuto para recuperar vida y encontrar un tesoro. Después comienza otro ciclo con enemigos más fuertes."],
+      ["Bestiario", "Cada isla tiene 50 especies además de dos minijefes y un guardián. Los rombos sobre el enemigo indican su rareza. Uno azul es raro, dos violetas son épicos, tres rojos son míticos y cuatro dorados son legendarios. Los comunes no tienen rombos. Los legendarios dejan ocho monedas extra y un dado. En el Atlas puedes filtrar por isla y rareza."],
+      ["Guardianes", "En cada ronda aparece un minijefe en el segundo 10 y un guardián en el 22, fuera de tu campo de visión. Las puertas de duelo permiten invocar uno o dos más. Cada victoria deja un cofre gratis y atrae cristales."],
+      ["Clasificación", "Compite por bajas en cada mapa. Sobrevivir cinco minutos otorga una medalla al terminar la partida. Las rachas largas atraen más enemigos. Si abandonas desde la pausa pierdes la marca."]
+    ]
+  },
   propac: {
     lema: "PRO PACMAN: come todos los puntos del laberinto de neón sin que te atrapen los fantasmas.",
     secciones: [
@@ -1792,6 +2041,14 @@ const REGLAS = {
         "Partes con <b>tres vidas</b> y puedes juntar hasta cinco. Un tramo <b>limpio</b> es el que terminas con todos los rivales abajo y sin caer: cuatro seguidos son una vida, y cada vida pide un tramo más que la anterior. Si caes, la cuenta vuelve a cero.",
         "Cada tres tramos <b>cambia el arma</b>: katana, mazo, pistola, y después al azar. Con la pistola hay que abrir a tiros los portones y las salidas.",
         "El <b>Apagón</b> te sigue por detrás: si te alcanza, pierdes una vida."
+      ])],
+      ["Las zonas de «Sin fin»", lista([
+        "Cada <b>5.000 metros</b> se cruza una compuerta y cambian el mapa, los rivales y lo que hay que aprender. Llegar a una zona nueva regala una vida, y desde entonces la puedes <b>practicar</b> desde la portada (la práctica no cuenta para la tabla).",
+        "<b>Los Canales</b> (5.000 m): en el aire, salta otra vez mirando una argolla y te cuelgas de ella. Las barcas se hunden al pisarlas y el agua no perdona. Corta la cuerda del buzo, engánchate a la libélula y salta la onda de la raya.",
+        "<b>La Fundición</b> (10.000 m): todo va al mismo compás. Las planchas celestes y las ámbar se turnan: si tiemblan en rojo, ya se van. El Fogonero cae solo con la caldera abierta; al Yunque se le pega desde el aire.",
+        "<b>La Penumbra</b> (15.000 m): un barrio sin luz. Tu impulso alumbra: las sombras son humo hasta que las encandilas. El búho solo ve lo que está alumbrado, y de los farsantes el verdadero es el que hace sombra en el piso.",
+        "<b>La Corona</b> (20.000 m): salta y, en el aire, salta otra vez: caes hacia el techo y corres por ahí. A quien cuelga de cabeza hay que ir a pelearle a su lado.",
+        "La dificultad sube hasta los <b>30.000 metros</b>; de ahí en adelante se queda igual y la carrera sigue mientras te queden vidas."
       ])],
       ["El reloj y las medallas", "El reloj parte con tu primera tecla: puedes mirar el nivel con calma antes de salir. Cada nivel tiene un tiempo de bronce, uno de plata y uno de oro. Terminar un nivel abre el siguiente. Desde tu segunda carrera te acompaña una <b>silueta</b> celeste, que repite tu mejor carrera tal como fue (se apaga en Ajustes)."],
       ["Modo tranquilo", "El tiempo va más lento y el juego perdona más. Sirve para aprender y también abre el nivel siguiente, pero sus tiempos no entran en la clasificación ni dan medallas."],
@@ -2063,7 +2320,7 @@ const REGLAS = {
   }
 };
 
-const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
+const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", eclipse: "PRO HordaBonk", propac: "PRO PACMAN" };
 
 export const tieneReglas = juego => Object.prototype.hasOwnProperty.call(REGLAS, juego);
 
@@ -2097,7 +2354,7 @@ export function abreReglas(juego, { modo, nombre } = {}) {
   const seccion = ([t, h]) => `<section><h3>${esc(t)}</h3>${h.startsWith("<") ? h : "<p>" + h + "</p>"}</section>`;
   const pinta = () => {
     /* La variante va primero: es lo que distingue esta sala; lo común
-       (el objetivo, el ¡UNO!) viene detrás. */
+       (el objetivo, el ¡ONO!) viene detrás. */
     const propio = actual ? r.modos[actual].secciones : [];
     guia?.destruir();
     cuerpo.innerHTML = '<div class="jg-reglas-visual"></div><h3 class="jg-reglas-lectura">Las reglas, en detalle</h3>' + propio.map(seccion).join("") + r.secciones.map(seccion).join("");

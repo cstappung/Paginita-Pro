@@ -327,6 +327,10 @@ these sections; today their rows scroll and their covers clip, so nothing
 shows. A full-page screenshot shows these sections empty, but scrolling to
 them paints them.
 
+**One write by anyone must not freeze the lobby**: arrivals are prepared in
+slices (`preparaDatosP`), profiles repaint in batches, and no changing custom
+property goes on `<html>` (see that section in `salon-detalle.md`).
+
 **No `backdrop-filter` on what stays on screen while scrolling or under an
 animation**: the sticky mode bar, the phone tab bar and the banner's fact
 pills used to blur what moved beneath them on every frame, which is heavy on
@@ -350,4 +354,4 @@ Before touching `OPCIONES`, `RAPIDAS` or how the ficha paints them, read «Room 
 
 These parts were moved to `salon-detalle.md` next to this file so this doc stays short to read. Never Read it whole: `grep -n` a word from the list, then Read just that part with `offset`/`limit` (`grep -n "^#" salon-detalle.md` lists every section). New delivery notes and long explanations go there; this file keeps only what every edit needs.
 
-Sections: Room options in the ficha · Avatar frames are still in the salón · Count the GPU layers too · The banner · Últimos drops legendarios · Mascotas · Últimos drops legendarios · Batalla de Rock · Últimos tops · The «Celular · PC» tags · The club covers keep clear of what the card puts… · Two class names were already taken · The mobile welcome · What a newcomer sees first can be played right t… · «Lo que te estás perdiendo» · «Reta a un amigo» · Install as an app · The guest name can become the nickname · Login in the iPhone home-screen app · A destacado's score is saved if the guest signs… · The half-played game follows too · The guest funnel is measured · The pool and the daily lineup · A replay is the anti-cheat proof, not a video · Each scene is drawn like its game · BBTAN is the one replay that is not fully real t… · `repeticiones/<cat>/<uid>` · What is replayed is verified first · Super chats · Cacerías de récords · Halloween mode · Christmas mode · Estrenos: the «look what is new» window · The Halloween shop strip
+Sections: Room options in the ficha · Avatar frames are still in the salón · Count the GPU layers too · One write by anyone must not freeze the lobby · The banner · Últimos drops legendarios · Mascotas · Últimos drops legendarios · Batalla de Rock · Últimos tops · The «Celular · PC» tags · The club covers keep clear of what the card puts… · Two class names were already taken · The mobile welcome · What a newcomer sees first can be played right t… · «Lo que te estás perdiendo» · «Reta a un amigo» · Install as an app · The guest name can become the nickname · Login in the iPhone home-screen app · A destacado's score is saved if the guest signs… · The half-played game follows too · The guest funnel is measured · The pool and the daily lineup · A replay is the anti-cheat proof, not a video · Each scene is drawn like its game · BBTAN is the one replay that is not fully real t… · `repeticiones/<cat>/<uid>` · What is replayed is verified first · Super chats · Cacerías de récords · Halloween mode · Christmas mode · Estrenos: the «look what is new» window · The Halloween shop strip

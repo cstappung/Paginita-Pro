@@ -558,8 +558,17 @@ export function crearRieles(ctx) {
   document.addEventListener("visibilitychange", alVer);
   /* La cabecera del sitio no es fija: mientras se ve, los rieles empiezan
      debajo de ella, y al bajar suben hasta el borde (`--jg-scroll`). */
-  let scrollPend = false;
-  const ponScroll = () => { scrollPend = false; document.documentElement.style.setProperty("--jg-scroll", Math.min(80, Math.max(0, Math.round(window.scrollY))) + "px"); };
+  /* La variable va en los dos rieles y no en <html>: puesta en la raíz se
+     hereda, y cada paso del scroll recalculaba el estilo de la página entera
+     (3.500 elementos, 40 ms). Solo se escribe cuando cambia. */
+  let scrollPend = false, scrollPuesto = -1;
+  const ponScroll = () => {
+    scrollPend = false;
+    const y = Math.min(80, Math.max(0, Math.round(window.scrollY)));
+    if (y === scrollPuesto) return;
+    scrollPuesto = y;
+    for (const r of [izq, chat]) r.style.setProperty("--jg-scroll", y + "px");
+  };
   const alScroll = () => { if (activo && !scrollPend) { scrollPend = true; requestAnimationFrame(ponScroll); } };
   window.addEventListener("scroll", alScroll, { passive: true });
 

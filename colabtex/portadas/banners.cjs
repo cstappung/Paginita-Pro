@@ -12,10 +12,12 @@ const BANNERS = {
   anio: ancha([1200, 420], { css: ".jg-an-cab,.jg-an-barras,.jg-an-zona,.jg-an-esc{visibility:hidden!important}" }),
   basta: { prop: 1.6, fondo: "0xd9ccb6", corte: [22, 76, 780, 488] },
   boxhead: ancha([1000, 588], { prop: 1.7, fondo: "0x8f9a72" }),
+  cantapollo: ancha([1000, 588], { prop: 1.7, fondo: "0x17363c", dur: 6, foto: 5.5, cuadro: (s, t, i) => i === 6 ? s.ev(() => gag("micro", "a")) : 0 }),
   desafios: { prop: 1.7, fondo: "0x14672f", corte: [112, 192, 620, 365] },
   electro: { prop: 1.4, fondo: "0x0c1a20" },
   fanal: { prop: 1.45, fondo: "0x0f0a1c", corte: async s => { const b = await s.p.locator("canvas").first().boundingBox(); return [b.x, b.y + b.height * .99 - b.width / 1.45, b.width, b.width / 1.45]; } },
   filo: ancha([1200, 706], { prop: 1.7, fondo: "0x120812" }),
+  filozonas: ancha([1200, 706], { prop: 1.7, fondo: "0x140805" }),
   garabato: { prop: 1.5, fondo: "0x1f7a80", corte: [8, 84, 700, 467] },
   haxball: { prop: 1.9, fondo: "0x5b7f4a", corte: [50, 60, 1000, 526] },
   hero: ancha([1200, 706], { prop: 1.7, fondo: "0x160a24" }),
@@ -29,6 +31,11 @@ const BANNERS = {
   topo: { prop: 1.9, fondo: "0x2a1a45", vista: [1100, 760], corte: el(".jg-tp2-escena") },
   trastienda: ancha([1200, 706], { prop: 1.7, fondo: "0x0c0b07" }),
   trastiendahondo: ancha([1200, 706], { prop: 1.7, fondo: "0x0c0805" }),
+  trastiendaurgencias: ancha([1200, 706], { prop: 1.7, fondo: "0x0a0f0e" }),
+  trastiendacumbre: ancha([1200, 706], { prop: 1.7, fondo: "0x39444f" }),
+  trastiendafiesta: ancha([1200, 706], { prop: 1.7, fondo: "0x120b0a" }),
+  uno: ancha([1200, 706], { prop: 1.7, fondo: "0x0d0818", css: ".on-hist,.on-alto,.on-pie,.on-grito.turno{display:none!important}.jg-ono{border-radius:0!important}.on-escena{height:700px!important}", corte: { sel: ".on-escena", cubre: 1 } }),
+  yemas2: ancha([1200, 706], { prop: 1.7, fondo: "0x140c06" }),
   trigon: { prop: 1.15, fondo: "0x352f45" }
 };
 /* Los que se anuncian con otro nombre que su tarjeta, o no tienen tarjeta. */

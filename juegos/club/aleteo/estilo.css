@@ -168,3 +168,29 @@ html.club-inm .dato strong{font-size:14px}
 html.club-inm .pausa-m{display:grid;place-items:center;margin-left:auto;width:34px;height:34px;padding:0;border-radius:9px;border:2px solid #fff6;background:#0006;color:#fff;font:800 13px/1 system-ui,sans-serif;cursor:pointer}
 html.club-inm #sound-button{width:34px;height:34px;background:#0006;color:#fff;border-color:#fff6}
 html.club-inm .scorebar .vj-ctl input,html.club-inm .scorebar .vj-ctl output{display:none}
+
+/* --- En el teléfono (html.club-cel, conexion.js): también el «¿Listo?», la pausa
+   y el final llenan el marco; sin cabecera ni nota, y la clasificación asoma
+   debajo. Acostado, el cielo a todo el alto y el marcador al lado. --- */
+html.club-cel :is(.cab,.nota){display:none}
+html.club-cel .dato small{font-size:10px;letter-spacing:.04em}
+html.club-cel .dato strong{font-size:17px}
+html.club-cel .pausa-m{width:40px!important;height:40px!important}
+html.club-cel:not(.club-inm) .scorebar{width:auto;max-width:none;flex-wrap:nowrap;margin:0 -8px 6px;padding:4px 14px;border-width:0 0 2px;border-radius:0;box-shadow:none}
+html.club-cel .fin-medalla small,html.club-cel .fin-cifras small{font-size:11px}
+@media (orientation:portrait){
+  html.club-cel:not(.club-inm) .escenario{width:min(100%,(100dvh - 82px) * .5625);min-width:0}
+}
+@media (orientation:landscape){
+  html.club-cel .shell main{display:contents}
+  html.club-cel:not(.club-inm) .shell .layout{display:block}
+  html.club-cel .escenario{container-type:normal;width:calc((100dvh - 6px) * .5625);min-width:0;margin:0 auto;border-width:2px}
+  html.club-cel .capa:not(.listo){position:fixed;inset:0;z-index:8;padding:8px;gap:8px}
+  html.club-cel .tit{font-size:34px}
+  html.club-cel .listo-tit{font-size:32px}
+  html.club-cel .listo-tecla{font-size:13px}
+  html.club-cel .piensa{font-size:12px}
+  html.club-cel:not(.club-inm) .scorebar,html.club-inm.club-cel.club-integrado .scorebar{position:fixed;left:env(safe-area-inset-left);top:0;z-index:6;width:calc((100vw - 100dvh * .5625) / 2 - 8px);flex-wrap:wrap;justify-content:flex-start;gap:8px 14px;margin:0;padding:10px 12px;border:0;background:none;box-shadow:none;backdrop-filter:none}
+  html.club-inm.club-cel .escenario{width:calc(100dvh * .5625);border:0}
+  html.club-inm.club-cel .pausa-m{margin-left:0}
+}

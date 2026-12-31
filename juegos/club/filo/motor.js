@@ -11,9 +11,10 @@
 })(typeof self !== 'undefined' ? self : this, function (mov, comb, inf) {
   'use strict';
   /* Sube cuando cambia el resultado de una carrera ya grabada. */
-  const VERSION = 1;
+  const VERSION = 4;
   const PASOS_S = 120, DT = 1 / PASOS_S;
   const MUERTE = 38;        // pasos entre morir y volver a correr (0,32 s)
+  const PASO = 3.6;         // al otro lado de una compuerta hay piso hasta 5 m a cada lado
   const FRENO = 0.08;       // cuánto corre el mundo durante est.congela
 
   // ---------- entrada ----------
@@ -33,7 +34,7 @@
     if (trazado.tramos) trazado = inf.trazado(trazado);
     const est = { trazado, cajas: trazado.cajas, op: opciones || {}, ev: [],
       pasos: 0, reloj: 0, t: 0, partio: false, fin: 0, punto: -1, muertes: 0, muerto: 0, herida: '', congela: 0 };
-    nace(est); comb.inicia(est, trazado); if (trazado.tramos) inf.inicia(est);
+    nace(est); comb.inicia(est, trazado); if (trazado.tramos) { inf.inicia(est); if (est.op.desde) nace(est); }
     return est;
   }
   function nace(est) {
@@ -43,8 +44,20 @@
     est.muerto = 0; est.herida = ''; est.congela = 0;
     mov.inicia(est);
   }
+  /* Cruzó la compuerta de una zona de «Sin fin»: el mundo vuelve a z = 0, pero
+     quien corre sigue de largo, con la misma velocidad, postura y mirada. */
+  function pasa(est) {
+    const s = inf.salida(est), x = est.x - s.x, y = est.y - s.y; inf.cambia(est);
+    const p = est.trazado.puntos[0]; est.x = est.xa = p.x + (x > PASO ? PASO : x < -PASO ? -PASO : x);
+    if (y > 0) est.y = p.y + y; else { est.y = p.y; if (est.vy < 0) est.vy = 0; }
+    est.ya = est.y; est.z = est.za = p.z; est.herida = ''; est.congela = 0;
+    mov.pasa(est); comb.revive(est);
+  }
   /* Vuelve al último punto de control. */
-  function revive(est) { nace(est); comb.revive(est); if (est.inf) inf.revive(est); est.ev.push(['revive']); }
+  function revive(est) {
+    const Z = est.reglas; if (Z && Z.antesRevive) Z.antesRevive(est);
+    nace(est); comb.revive(est); if (est.inf) inf.revive(est); if (Z && Z.revive) Z.revive(est); est.ev.push(['revive']);
+  }
 
   function paso(est, entrada) {
     est.ev.length = 0;
@@ -58,10 +71,13 @@
     est.giro = e.giro; est.alza = e.alza;
     let dt = mov.escala(est, e);
     if (est.congela > 0) { est.congela--; dt *= FRENO; }
-    mov.mueve(est, e, dt);
+    const Z = est.reglas;                      // las reglas de la zona de «Sin fin» (zonas/<id>.motor.js)
+    if (Z && Z.antes) Z.antes(est, e, dt);
+    if (!Z || !Z.mueve || !Z.mueve(est, e, dt)) mov.mueve(est, e, dt);
     comb.combate(est, e, dt);
-    if (est.inf) inf.paso(est, dt);
-    if (est.y < fondo(est) || afuera(est)) est.herida = 'caida';
+    if (Z && Z.despues) Z.despues(est, e, dt);
+    if (est.inf) { inf.paso(est, dt); if (est.inf.cruza) { pasa(est); return est; } }
+    if (est.y < fondo(est) || est.fuera || afuera(est)) est.herida = 'caida';
     if (est.herida) {
       const c = est.herida; est.herida = '';
       if (!est.op.inmune || c === 'caida') { est.muerto = MUERTE; est.muertes++; if (est.inf && !est.op.inmune) inf.muere(est); est.ev.push(['muere', c]); return est; }

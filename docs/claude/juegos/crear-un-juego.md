@@ -20,7 +20,7 @@ places.
 
 | Kind | Where it lives | Example to copy |
 |---|---|---|
-| **Room game, painted by the page** (turn-based, multiplayer) | `colabtex/src/juegos/<id>.js` + reducer in `motor.js` | Reversi, Cuadritos (simple); UNO, Flip 7 (secret hands) |
+| **Room game, painted by the page** (turn-based, multiplayer) | `colabtex/src/juegos/<id>.js` + reducer in `motor.js` | Reversi, Cuadritos (simple); ONO, Flip 7 (secret hands) |
 | **Room game in an iframe** (real time, canvas/3D) | `juegos/<id>/` + postman `colabtex/src/juegos/<id>.js` | Boxhead, Yemas, Clue |
 | **Solo Club game** (single player, ranking) | `juegos/club/<id>/`, plain files, no build | Trigon, 2048 (simple); Metro Rush, FANAL (big) |
 | **Tab game in an iframe** (its own tab, no ranking, paid with coins) | `juegos/<id>/` + postman `colabtex/src/juegos/<id>.js` | PRODROP (plain files), Mascotas (TSX built with esbuild) |
@@ -125,7 +125,7 @@ places.
   - optionally a case in `minimoDe()`.
   The reducer is pure. Moves are append-only entries, and the reducer only
   accepts legal ones. Secrets go through `compromiso`/private seeds; see how
-  cartas, UNO or Flip 7 do it.
+  cartas, ONO or Flip 7 do it.
 - `colabtex/src/juegos/<id>.js`: the screen, `crear<Id>(ctx)` →
   `{montar, actualizar, destruir}`.
   - Repaint by signature.

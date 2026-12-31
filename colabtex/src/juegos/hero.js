@@ -92,6 +92,15 @@ export function atiendeHero(tipo, d, responde) {
   return false;
 }
 
+/* Un administrador ve además «Crear video» (juegos/hero/js/ui/video.js). Solo esconde el botón: lo que hace no
+   escribe nada ni baja nada que no baje jugar. */
+function mandaAdmin(responde) {
+  const u = deps?.usuario();
+  if (!u) return;
+  const manda = si => { if (si) responde("admin", { si: true }); };
+  if (deps.esAdmin?.()) manda(true); else deps.fb.esAdminJuegos(u.uid).then(manda, () => {});
+}
+
 /* Las estrellas de la cuenta, para pintar la lista de canciones. */
 export function mandaCuenta(responde) {
   const u = deps?.usuario();
@@ -283,7 +292,7 @@ export function crearHero({ volver, enLinea }) {
   function mensaje(e) {
     if (muerto || e.source !== frame?.contentWindow || e.origin !== location.origin || e.data?.canal !== HIJO) return;
     const d = e.data;
-    if (d.tipo === "listo") { tema(); mandaCuenta(enviar); rock.inicia(); return; }
+    if (d.tipo === "listo") { tema(); mandaCuenta(enviar); mandaAdmin(enviar); rock.inicia(); return; }
     if (d.tipo === "rock-pide") { rock.atiende(d); return; }
     if (d.tipo === "volver") { volver(); return; }
     if (d.tipo === "en-linea") { enLinea(); return; }
@@ -300,7 +309,7 @@ export function crearHero({ volver, enLinea }) {
     window.addEventListener("message", mensaje);
     temaObs = new MutationObserver(tema);
     temaObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-tema"] });
-    frame.src = "juegos/hero/index.html?v=hero-35";
+    frame.src = "juegos/hero/index.html?v=hero-37";
     host.appendChild(frame);
     frame.addEventListener("load", () => frame.contentWindow?.focus());
   }

@@ -14,6 +14,8 @@
      que usan las monedas y los logros); después, a pedido, las pruebas que
      nadie auditó todavía. Cada veredicto se guarda en `auditados`, así que
      ningún administrador vuelve a bajar la misma prueba.
+   - **Videos**: las repeticiones de los récords en vertical, para bajarlas
+     como .mp4 y subirlas a las redes (shorts.js).
    - **Monedas**: sumar o restar a una cuenta (`ajustesMonedas`). Antes de
      escribir se comprueba que restar no deje la cuenta «parada» (una
      compra suya quedaría sin fondos y se anularía).
@@ -45,6 +47,7 @@ import {
 } from "./admin-datos.js";
 import { verificaClub, juegoDeCategoria, sospechaFila, VERIFICADORES } from "./solo/verifica.js";
 import { crearRepro } from "./repeticion.js";
+import { crearShorts } from "./shorts.js";
 import { repDe } from "./rieles-datos.js";
 import { nombreCategoria } from "./perfil-tarjeta.js";
 import { monedasDe, formatoMonedas, copiasDe, economia } from "./monedas.js";
@@ -73,6 +76,7 @@ export function crearAdmin(ctx) {
   let verSinPrueba = false;
   let cuenta = "";                       // la cuenta elegida en Monedas / Suspensiones
   let detalle = null;                    // {categoria, uid, partida, nombre, puntos, tiempo, lugar, origen}
+  let videos = null;                     // la pestaña «Videos» (shorts.js), viva mientras está abierta
   let player = null;                     // el reproductor abierto (se destruye al cerrar)
   const pruebas = new Map();             // "cat|uid|partida" → {prueba, at, bytes, motivo} ya bajadas en esta visita
   let offDatos = null, offAdm = null, offSerie1 = null, aviso = "";
@@ -92,7 +96,9 @@ export function crearAdmin(ctx) {
   /* ---------- la cáscara ---------- */
   function montar(h) {
     host = h;
-    offDatos = ctx.datos(d => { datos = d; pinta(); });
+    /* Con «Videos» abierta, una partida nueva solo le cambia la lista: un
+       repintado cerraría el menú que se esté usando. */
+    offDatos = ctx.datos(d => { datos = d; if (videos && host.contains(videos.el)) videos.datos(d); else pinta(); });
     offAdm = fb.watchAdmin((d, err) => { adm = d; errAdm = err; pinta(); });
     offSerie1 = fb.watchSerie1(l => { serie1 = l; pinta(); });
     offBetas = fb.watchBetaTesters((l, err) => { betas = l; errBetas = err; pinta(); });
@@ -110,6 +116,7 @@ export function crearAdmin(ctx) {
     if (offBetas) offBetas();
     if (offVer) offVer();
     cierraPlayer();
+    if (videos) { videos.destruir(); videos = null; }
     if (host) { host.removeEventListener("click", alClic); host.removeEventListener("submit", alEnviar); host.removeEventListener("input", alEscribir); host.innerHTML = ""; }
   }
 
@@ -119,6 +126,7 @@ export function crearAdmin(ctx) {
     /* El repintado no toca el reproductor: vive en su propio nodo y se
        mueve tal cual al HTML nuevo. */
     const pl = host.querySelector(".jg-adm-player");
+    if (videos && pestaña !== "videos") { videos.destruir(); videos = null; }
     const foco = document.activeElement && host.contains(document.activeElement) ? document.activeElement.id : "";
     /* Lo escrito en los formularios sobrevive al repintado: las tablas
        cambian cada vez que alguien juega, y cada cambio repinta. */
@@ -133,13 +141,17 @@ export function crearAdmin(ctx) {
       ${sinReglas ? `<p class="jg-adm-aviso">Faltan publicar las reglas nuevas en la consola de Firebase (revisiones, suspensiones, auditados, ajustesMonedas). Hasta entonces el panel no puede leer ni escribir.</p>` : ""}
       ${aviso ? `<p class="jg-adm-aviso" role="status">${esc(aviso)}</p>` : ""}
       <nav class="jg-adm-tabs" role="tablist">
-        ${[["records", `Récords${nRev ? ` <b>${nRev}</b>` : ""}`], ["auditoria", "Auditoría"], ["monedas", "Monedas"], ["suspensiones", `Suspensiones${nSus ? ` <b>${nSus}</b>` : ""}`], ["serie1", "Serie 01"], ["beta", `Beta testers${Object.keys(betas).length ? ` <b>${Object.keys(betas).length}</b>` : ""}`], ["privados", "Juegos privados"], ["economia", "Economía"]]
+        ${[["records", `Récords${nRev ? ` <b>${nRev}</b>` : ""}`], ["auditoria", "Auditoría"], ["videos", "Videos"], ["monedas", "Monedas"], ["suspensiones", `Suspensiones${nSus ? ` <b>${nSus}</b>` : ""}`], ["serie1", "Serie 01"], ["beta", `Beta testers${Object.keys(betas).length ? ` <b>${Object.keys(betas).length}</b>` : ""}`], ["privados", "Juegos privados"], ["economia", "Economía"]]
           .map(([k, t]) => `<button type="button" role="tab" class="btn2${pestaña === k ? " on" : ""}" data-tab="${k}" aria-selected="${pestaña === k}">${t}</button>`).join("")}
       </nav>
       ${detalle ? detalleHtml() : ""}
-      <div class="jg-adm-cuerpo">${pestaña === "records" ? recordsHtml() : pestaña === "auditoria" ? auditoriaHtml() : pestaña === "monedas" ? monedasHtml() : pestaña === "serie1" ? serie1Html() : pestaña === "beta" ? betaHtml() : pestaña === "privados" ? privadosHtml() : pestaña === "economia" ? economiaHtml() : suspensionesHtml()}</div>
+      <div class="jg-adm-cuerpo">${pestaña === "records" ? recordsHtml() : pestaña === "auditoria" ? auditoriaHtml() : pestaña === "videos" ? `<div class="jg-sh-sitio"></div>` : pestaña === "monedas" ? monedasHtml() : pestaña === "serie1" ? serie1Html() : pestaña === "beta" ? betaHtml() : pestaña === "privados" ? privadosHtml() : pestaña === "economia" ? economiaHtml() : suspensionesHtml()}</div>
     </section>`;
     if (pl) { const sitio = host.querySelector(".jg-adm-player-sitio"); if (sitio) sitio.replaceWith(pl); else cierraPlayer(); }
+    if (pestaña === "videos") {
+      if (!videos) { videos = crearShorts({ fb, nombre: u => ctx.nombre(u), vetados: () => adm.vetados }); if (datos) videos.datos(datos); }
+      host.querySelector(".jg-sh-sitio").replaceWith(videos.el);
+    }
     for (const [id, v] of Object.entries(escrito)) { const i = host.querySelector("#" + id); if (i && id !== "admBusca") i.value = v; }
     if (foco) { const f = host.querySelector("#" + foco); if (f) { f.focus(); if (f.setSelectionRange && typeof f.value === "string") f.setSelectionRange(f.value.length, f.value.length); } }
   }

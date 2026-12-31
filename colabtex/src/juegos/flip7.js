@@ -609,7 +609,7 @@ export function crearFlip7(ctx) {
           <span class="jg-f7-total${pts < 0 ? " jg-f7-total-neg" : ""}" title="Puntos de la partida"><b>${signo(pts)}</b>/${est.meta}</span>
         </div>
         <div class="jg-f7-barra"><i style="width:${Math.max(0, Math.min(100, pts / est.meta * 100))}%"></i></div>
-        <div class="jg-f7-mano">${nums || (fuera ? "" : `<span class="jg-f7-vacia" title="Sin cartas"></span>`)}</div>
+        <div class="jg-f7-mano" style="--n:${n}">${nums || (fuera ? "" : `<span class="jg-f7-vacia" title="Sin cartas"></span>`)}</div>
         ${minis ? `<div class="jg-f7-extras">${minis}</div>` : ""}
         <div class="jg-f7-pie-j">
           <span class="jg-f7-siete-p" title="Números distintos: ${n} de ${F7_SIETE}">${Array.from({ length: F7_SIETE }, (_, k) => `<i class="${k < n ? "on" : ""}"></i>`).join("")}</span>

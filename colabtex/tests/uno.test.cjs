@@ -264,3 +264,27 @@ test('la auditoría pilla una ruleta que paró antes de tiempo',async()=>{
  const quien=f.find(x=>x.que==='ruleta');
  assert.ok(quien,JSON.stringify(f));
 });
+
+/* ---------- lo que se ve: el nombre y el dibujo de las cartas ---------- */
+const cartas=vm.createContext({...Object.fromEntries(['UNO_NOMBRE_COLOR','sinTilde','colorUno','valorUno','esComodinUno','esMentiraUno'].map(k=>[k,vm.runInContext(k,context)]))});
+vm.runInContext(fs.readFileSync('src/juegos/ono-cartas.js','utf8').replace(/^import .*$/m,'').replace(/\bexport\s+/g,'')+';Object.assign(this,{NOMBRE_ONO,TONO,FIGURA,nombreCarta,carta,dorso,logo,naipe3d});',cartas);
+
+test('cada carta de cada modo tiene nombre propio y dibujo',()=>{
+ for(const m of MODOS)for(const c of new Set(mazoUno(m))){
+  const nombre=cartas.nombreCarta(c),html=cartas.carta(c);
+  assert.ok(nombre&&!/undefined/.test(nombre),m+' '+c+': '+nombre);
+  assert.ok(!/undefined|NaN/.test(html),m+' '+c);
+  if(esComodinUno(c)&&sinTilde(c)!=='N')assert.notEqual(nombre,'Comodín',c+' cayó en el nombre de relleno');
+  assert.ok((html.match(/<(path|text|use|circle|rect|g)\b/g)||[]).length>=2,m+' '+c+' sale sin dibujo');
+ }
+ assert.ok(!/undefined/.test(cartas.dorso()+cartas.logo()));
+});
+
+test('se llama ONO a la vista y `uno` por dentro',()=>{
+ assert.equal(cartas.NOMBRE_ONO,'ONO');
+ assert.equal(vm.runInContext('JUEGOS.uno.nombre',context),'ONO');
+ /* Los nombres de marca no vuelven a la pantalla; en comentarios sí caben. */
+ const visto=f=>fs.readFileSync(f,'utf8').replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$/gm,'');
+ for(const f of ['ono','ono-cartas','ono-mesa','reglas','reglas-ejemplos','logros','sonido'].map(x=>'src/juegos/'+x+'.js').concat('src/juegos-main.js'))
+  assert.doesNotMatch(visto(f),/\bUNO\b|No Mercy|All Wild|Liar's/,f);
+});

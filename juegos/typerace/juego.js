@@ -202,7 +202,7 @@
     $("inicio").hidden = true; $("carrera").hidden = false;
     if (escena) escena.para();
     raiz.classList.add("tr-corriendo"); raiz.classList.toggle("tr-con-tabla", !!rank);
-    if (Club) { if (rank) Club.category(rank); if (Club.inmersivo) Club.inmersivo(true); }
+    if (Club) { if (rank) Club.category(rank); if (Club.inmersivo) Club.inmersivo(true, { apaisado: true }); }
     const tab = run.tab = T.crear($("carrera"), { tu: "Tú", alSalir: sale, salir: viajeM ? "‹ Mapa" : "‹ Volver" });
     const mudo = document.createElement("button"); mudo.type = "button"; mudo.className = "trc-salir tr-mudo";
     const pintaMudo = () => { const m = window.VolumenJuego && VolumenJuego.silenciado(); mudo.textContent = m ? "🔇" : "🔊"; mudo.setAttribute("aria-label", m ? "Activar el sonido" : "Silenciar"); };
@@ -460,6 +460,11 @@
     if (k && e.detail.puntos > lee(k, 0)) { guarda(k, e.detail.puntos); if (!run && pref.modo === "clasif" && +m[1] === pref.clasif) $("cRec").textContent = e.detail.puntos + " ppm"; }
   });
 
+  // `?repite=1`: la página la abrió la pestaña «Videos» del panel; aquí no se corre (repite.js).
+  if (/[?&]repite=1(&|$)/.test(location.search)) {
+    const q = document.createElement("script"); q.src = "../../typerace/repite.js?v=typerace-5"; document.head.append(q);
+    return;
+  }
   pintaInicio();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!run) { pintaInicio(); paisajes(); } });
 })();

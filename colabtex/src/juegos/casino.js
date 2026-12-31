@@ -35,6 +35,7 @@ import { nombreHtml } from "./tintas.js";
 import { escribe, pintaLista, lee, guarda, espera } from "./casino-comun.js";
 import { montarSalon } from "./casino-salon.js";
 import { crearFiesta } from "./casino-fiesta.js";
+import { alternaPantalla } from "./celular.js";
 
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const formatoMult = m => "×" + numeroEs(Math.floor(m * 100 + 1e-9) / 100, 2, 2);
@@ -66,8 +67,9 @@ const hayWebGL = (() => { let r = null; return () => { if (r === null) { try { r
 /* «Auto» en un equipo que ya demostró que no da: simple hasta recargar. */
 let noDa = false, fallos = 0;
 
-export function crearCasino({ uid, fb, datos, ahora, nombreDe, ir }) {
-  let raiz = null, cuerpo = null, off = null, d = null, juego = null, actual = null;
+export function crearCasino({ uid, fb, datos, ahora, nombreDe, ir, salir }) {
+  const enCel = () => document.documentElement.classList.contains("jg-cel");
+  let raiz = null, cuerpo = null, obsPanel = null, off = null, d = null, juego = null, actual = null;
   let mundo = null, fiesta = null, turno = 0, cambiando = false, graficos = lee("jg.casino.graficos", "auto");
   if (!["auto", "alta", "simple"].includes(graficos)) graficos = "auto";
   const reduce = !!(window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches);
@@ -131,6 +133,7 @@ export function crearCasino({ uid, fb, datos, ahora, nombreDe, ir }) {
       <div class="jg-cs-marca"><i aria-hidden="true">♠</i><b data-cs-titulo></b></div>
       <div class="jg-cs-der">
         <span class="jg-cs-saldo" title="Tu saldo">${MONEDA} <b data-cs-saldo translate="no">…</b></span>
+        <button type="button" class="jg-cs-ajustes" data-cs-ajustes aria-expanded="false" title="Sonido y gráficos" aria-label="Sonido y gráficos"></button>
         <span class="jg-cs-son">
           <button type="button" data-cs-mudo title="Silenciar efectos"></button>
           <input type="range" min="0" max="100" step="1" data-cs-vol aria-label="Volumen de los efectos">
@@ -144,6 +147,7 @@ export function crearCasino({ uid, fb, datos, ahora, nombreDe, ir }) {
     const b = raiz.querySelector("[data-cs-mudo]"), v = raiz.querySelector("[data-cs-vol]");
     b.textContent = silenciado() ? "🔇" : volumenEfectos() < 0.4 ? "🔉" : "🔊";
     b.classList.toggle("off", silenciado());
+    raiz.querySelector("[data-cs-ajustes]").textContent = b.textContent;
     v.value = String(Math.round(volumenEfectos() * 100));
   }
 
@@ -245,7 +249,10 @@ export function crearCasino({ uid, fb, datos, ahora, nombreDe, ir }) {
     if (juego) { juego.destruir(); juego = null; }
     // lo que una animación escondía ya no lo cuenta nadie
     ocultos.clear(); pintaSaldo();
-    raiz.querySelector("[data-cs-volver]").hidden = !j;
+    // en el celular el salón tampoco tiene la cabecera del sitio: ‹ sale siempre (celular.css)
+    const v = raiz.querySelector("[data-cs-volver]");
+    v.hidden = !j; v.setAttribute("aria-label", j ? "Volver al salón" : "Volver a Juegos");
+    raiz.classList.remove("ajustando");
     raiz.querySelector("[data-cs-titulo]").textContent = j ? JUEGOS[j].nombre : "Casino";
     raiz.classList.toggle("en-juego", !!j);
     raiz.dataset.juego = j;
@@ -260,6 +267,7 @@ export function crearCasino({ uid, fb, datos, ahora, nombreDe, ir }) {
       if (!tres) throw e;
       console.error("[casino] la escena falló", e); noDa = true; fallos = 2; sueltaMundo(); cuerpo.innerHTML = ""; irA(j, true); return;
     }
+    if (obsPanel) { obsPanel.disconnect(); const p = cuerpo.querySelector(".jg-cs-panel"); if (p) obsPanel.observe(p); }
     if (d) { if (juego.datos) juego.datos(d); else menu(); }
     requestAnimationFrame(() => requestAnimationFrame(() => { if (yo === turno && raiz) telon.classList.remove("cerrado"); }));
   }
@@ -290,13 +298,21 @@ export function crearCasino({ uid, fb, datos, ahora, nombreDe, ir }) {
       cuerpo = raiz.querySelector(".jg-cs-cuerpo");
       ambientar("casino");
       pintaSonido();
-      raiz.querySelector("[data-cs-volver]").onclick = () => { suena("clic"); ir(""); };
+      raiz.querySelector("[data-cs-volver]").onclick = () => { suena("clic"); if (actual) ir(""); else salir(); };
       raiz.querySelector("[data-cs-mudo]").onclick = () => { silenciar(!silenciado()); pintaSonido(); if (juego && juego.sonido) juego.sonido(); suena("clic"); };
       raiz.querySelector("[data-cs-vol]").oninput = e => { configurarEfectos(e.target.value / 100); if (silenciado() && +e.target.value > 0) silenciar(false); pintaSonido(); if (juego && juego.sonido) juego.sonido(); };
       const graf = raiz.querySelector("[data-cs-graf]");
       graf.value = graficos;
       graf.onchange = () => { graficos = graf.value; guarda("jg.casino.graficos", graficos); noDa = false; fallos = 0; graf.blur(); sueltaMundo(); irA(actual, true); };
-      raiz.querySelector("[data-cs-plena]").onclick = () => { suena("clic"); plena(!enPlena()); };
+      raiz.querySelector("[data-cs-plena]").onclick = () => { suena("clic"); if (enCel()) alternaPantalla(); else plena(!enPlena()); };
+      const aj = raiz.querySelector("[data-cs-ajustes]");
+      aj.onclick = () => { aj.setAttribute("aria-expanded", String(raiz.classList.toggle("ajustando"))); };
+      cuerpo.addEventListener("pointerdown", () => { raiz.classList.remove("ajustando"); aj.setAttribute("aria-expanded", "false"); });
+      /* En el celular la escena llena lo que dejan los mandos: cuánto miden
+         lo dice --cs-panel (celular.css). */
+      if (typeof ResizeObserver === "function") {
+        obsPanel = new ResizeObserver(() => { const p = raiz && cuerpo.querySelector(".jg-cs-panel"); if (p && p.offsetHeight) raiz.style.setProperty("--cs-panel", p.offsetHeight + "px"); });
+      }
       document.addEventListener("fullscreenchange", alPleno); document.addEventListener("webkitfullscreenchange", alPleno); document.addEventListener("keydown", alEscape);
       irA(cual);
       off = datos(x => {
@@ -308,6 +324,7 @@ export function crearCasino({ uid, fb, datos, ahora, nombreDe, ir }) {
     ir: cual => { if (raiz) irA(cual); },
     destruir() {
       if (off) off();
+      if (obsPanel) obsPanel.disconnect();
       turno++;
       if (raiz && enPlena()) plena(false);
       document.removeEventListener("fullscreenchange", alPleno); document.removeEventListener("webkitfullscreenchange", alPleno); document.removeEventListener("keydown", alEscape);

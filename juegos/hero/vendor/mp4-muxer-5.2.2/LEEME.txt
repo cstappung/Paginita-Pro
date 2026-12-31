@@ -1,0 +1,2 @@
+mp4-muxer 5.2.2 (npm, MIT: LICENSE), el mismo de la pestaña «Videos» del panel. Es build/mp4-muxer.mjs minificado con
+esbuild. Lo usa solo js/video/grabador.js, que lo baja recién al crear un video.

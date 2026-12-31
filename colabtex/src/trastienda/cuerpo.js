@@ -1,6 +1,7 @@
 /* Tu cuerpo: miedo, cansancio, respiración y pulso. Se calcula una vez por
    cuadro y de aquí leen la vista, el sonido y la salida: por eso el aire que
    oyes es el mismo que mueve la cámara. No decide nada de la partida. */
+import { miedo as enLaCumbre } from "./nieve/partida.js";
 const lim = (v, a, b) => (v < a ? a : v > b ? b : v), mz = (a, b, t) => a + (b - a) * t;
 
 export function crea() {
@@ -13,7 +14,9 @@ export function crea() {
         const recto = Math.hypot(q.x - j.x, q.z - j.z), d = Math.min(q.cerca === undefined ? 99 : q.cerca, recto * 1.6 + 1); m = Math.pow(lim((13.5 - d) / 11, 0, 1), 1.25);
         if (recto < 16 && j.dentro < 0) { const g = ((q.x - j.x) * -Math.sin(j.giro) + (q.z - j.z) * -Math.cos(j.giro)) / (recto || 1); if (g > 0.6 && seVen(est, j.x, j.z, q.x, q.z)) m = Math.max(m, 0.45) + 0.18; }
         if (q.est === "acecha") m *= 0.82; if (caza) m = Math.max(m, 0.72); if (j.dentro >= 0 && recto < 3) m = 1;
+        if (q.est === "desfila" || q.est === "revista") m = m * 0.42 + (q.ve || 0) * 0.5; // en la fila lo tienes al lado todo el rato: el miedo lo pone el globo
       }
+      if (est.nie && vivo) m = enLaCumbre(est, j);
       if (j.caido > 0) m = 1;
       m = lim(m, 0, 1) * (tranquilo ? 0.65 : 1); c.sube = m > c.miedo + 0.02;
       c.miedo += (m - c.miedo) * (1 - Math.exp(-dt / (m > c.miedo ? 0.45 : 2.6)));

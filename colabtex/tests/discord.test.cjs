@@ -5,16 +5,16 @@ const sin=f=>fs.readFileSync(f,'utf8').replace(/^import .*$/mg,'').replace(/\bex
 const context={};vm.createContext(context);
 vm.runInContext(sin('src/juegos/discord.js')+'\n;globalThis.__D={mensajeSala,WEBHOOK_OK,mensajePodio,puestoSolo,conRecord,marcaSolo,categoriaLegible};',context);
 const {mensajeSala,WEBHOOK_OK,mensajePodio,puestoSolo,conRecord,marcaSolo,categoriaLegible}=context.__D;
-const base={pid:'-Nabc',juego:'uno',nombre:'UNO',lema:'Quédate sin cartas',color:'#e03a2f',icono:'🟥',
+const base={pid:'-Nabc',juego:'uno',nombre:'ONO',lema:'Quédate sin cartas',color:'#e03a2f',icono:'🟥',
  anfitrion:'Carlos Stappung',foto:'https://lh3.googleusercontent.com/a/x',cupo:4,
- opciones:[['Versión','No Mercy']],enlace:'https://x.github.io/juegos.html#p/-Nabc',vestibulo:'https://x.github.io/juegos.html'};
+ opciones:[['Versión','Sin piedad']],enlace:'https://x.github.io/juegos.html#p/-Nabc',vestibulo:'https://x.github.io/juegos.html'};
 
 test('el mensaje lleva juego, anfitrión, opciones y el botón a la sala',()=>{
  const m=JSON.parse(JSON.stringify(mensajeSala(base)));
  const e=m.embeds[0];
- assert.equal(e.title,'🟥 UNO');assert.equal(e.url,base.enlace);assert.equal(e.color,0xe03a2f);
- assert.ok(m.content.includes('Carlos Stappung')&&m.content.includes('UNO'));
- assert.deepEqual(e.fields.map(f=>f.value),['Carlos Stappung','**1** / 4','No Mercy']);
+ assert.equal(e.title,'🟥 ONO');assert.equal(e.url,base.enlace);assert.equal(e.color,0xe03a2f);
+ assert.ok(m.content.includes('Carlos Stappung')&&m.content.includes('ONO'));
+ assert.deepEqual(e.fields.map(f=>f.value),['Carlos Stappung','**1** / 4','Sin piedad']);
  const b=m.components[0].components;
  assert.equal(b[0].style,5);assert.equal(b[0].url,base.enlace);assert.equal(b[1].url,base.vestibulo);
  assert.deepEqual(m.allowed_mentions.parse,[]);

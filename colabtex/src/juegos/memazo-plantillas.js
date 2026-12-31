@@ -322,7 +322,7 @@ export function memeHtml(id, textos = [], { vacias = false, clase = "" } = {}) {
       style="left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%;--t:${c.t || 9}"><span translate="no">${esc(t)}</span></div>`;
   }).join("");
   // Los ids de degradado se repiten si hay dos memes iguales en pantalla; dan el mismo color, así que no importa.
-  return `<div class="jg-mz-meme ${clase}" data-p="${id}" style="aspect-ratio:${pl.w}/${pl.h}">
+  return `<div class="jg-mz-meme ${clase}" data-p="${id}" style="aspect-ratio:${pl.w}/${pl.h};--ar:${pl.w}/${pl.h}">
     <svg viewBox="0 0 ${pl.w} ${pl.h}" preserveAspectRatio="none" aria-hidden="true">${pl.arte}</svg>${cajas}</div>`;
 }
 
@@ -345,7 +345,7 @@ export function memeDe(mm, textos = mm.x || [], { vacias = false, clase = "", mi
     return `<div class="jg-mz-caja jg-mz-c-imp${!t && vacias ? " vacia" : ""}" data-k="${i}" data-n="Texto ${i + 1}"
       style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;--t:8"><span translate="no">${esc(t)}</span>${editable ? `<b class="jg-mz-asa" data-asa="${i}"></b>` : ""}</div>`;
   }).join("");
-  return `<div class="jg-mz-meme jg-mz-ext ${clase}" data-p="${mm.p}" style="aspect-ratio:${mm.w}/${mm.h}">
+  return `<div class="jg-mz-meme jg-mz-ext ${clase}" data-p="${mm.p}" style="aspect-ratio:${mm.w}/${mm.h};--ar:${mm.w}/${mm.h}">
     <img src="${esc(url)}" alt="${esc(mm.n || "")}" loading="lazy" referrerpolicy="no-referrer" draggable="false">${cajas}</div>`;
 }
 

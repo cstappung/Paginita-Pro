@@ -162,7 +162,7 @@ test('una novedad lleva las etiquetas del juego al que lleva',()=>{
 test('las novedades: las elegidas , en su orden, con su botón',()=>{
  const nov=main.slice(main.indexOf('const NOVEDADES'),main.indexOf('];',main.indexOf('const NOVEDADES')));
  const ids=[...nov.matchAll(/^  \{ id: "(\w+)"/mg)].map(m=>m[1]);
- assert.deepEqual(ids,['anio','casino','trastiendahondo','filo','snaketd','mundosvivos','typerace','prokingdoms','electro','tetris','protiles','garabato','lienzo','topo','basta','futbol','boxhead','memazo','hero','mascotas','haxball','tulones','trigon','prodrop','fanal']);
+ assert.deepEqual(ids,['eclipse','minigolf','filozonas','balneario','cantapollo','yemas2','anio','casino','uno','trastiendacumbre','filo','snaketd','mundosvivos','typerace','prokingdoms','electro','tetris','protiles','garabato','lienzo','topo','basta','futbol','boxhead','memazo','hero','mascotas','haxball','tulones','trigon','prodrop','fanal']);
  for(const m of nov.split(/^  \{ id: /m).slice(1)) assert.match(m,/ruta: "#|ficha: "\w+"/,'sin adónde ir: '+m.slice(0,20));
  assert.ok(!nov.includes('sala: {'),'el banner no abre salas de un toque');
 });
@@ -247,4 +247,33 @@ test('la tarjeta ya no repite «1 jugador», «Celular · PC» ni «🏆 Ranking
  assert.match(t,/e\.modo === "solo"\s*\? \(e\.diario \?/,'en los de un jugador solo «Reto diario»');
  assert.match(sal,/Solo PC/);
  assert.match(main,/ancha: anchas\.has\(e\.id\)/);
+});
+
+test('miniaturas del salón y capturas de cada ficha, incluidas las variantes del Club',()=>{
+ const c={}; vm.createContext(c);
+ vm.runInContext(['capturas','portadas-datos','portadas-foto'].map(n=>sin('src/juegos/'+n+'.js')).join('\n')+'\n;globalThis.__gal={capturasHtml,fotoPortada,serieDe};',c);
+ const {capturasHtml,fotoPortada}=c.__gal;
+ const ids=new Set([...S.SOLOS.map(e=>e.tipo==='bots'?e.juego:e.id),...Object.keys(J)]);
+ const series=new Set();
+ for(const id of ids){
+  if(['bt3','mkw'].includes(id)){assert.equal(capturasHtml(id),'');continue;}
+  const serie=c.__gal.serieDe(id);
+  assert.ok(serie,id+' sin serie');
+  assert.ok(fotoPortada(id,{miniatura:true}).includes('juegos/miniaturas/'+serie+'.webp'),id);
+  assert.equal(capturasHtml(id),capturasHtml(serie));
+  series.add(serie);
+ }
+ for(const id of series){
+  const ruta='juegos/miniaturas/'+id+'.webp';
+  assert.ok(fs.existsSync('../'+ruta));
+  assert.ok(fotoPortada(id,{miniatura:true}).includes(ruta));
+  assert.ok(fotoPortada(id).includes('juegos/portadas/'));
+  const fotos=[...capturasHtml(id).matchAll(/<img src="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(fotos).size,id==='minigolf'?6:id==='trastienda'?5:3);
+  for(const f of fotos) assert.ok(fs.existsSync('../'+f),f);
+ }
+ assert.equal(capturasHtml('boxheadclub'),capturasHtml('boxhead'));
+ assert.equal(capturasHtml('tetris'),capturasHtml('tetrisclub'));
+ assert.equal(capturasHtml('no-existe'),'');
+ assert.equal(fotoPortada('no-existe',{miniatura:true}),fotoPortada('no-existe'));
 });

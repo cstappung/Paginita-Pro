@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-<script src="../../../i18n.js?v=202612241206"></script>
+<script src="../../../i18n.js?v=202612311158"></script>
 <script src="../../audio/mando.js?v=mando-2"></script>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Integrodle</title>
@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="../../../vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="../conexion.css?v=club-30">
-  <script src="../conexion.js?v=club-32"></script>
+  <link rel="stylesheet" href="../conexion.css?v=club-31">
+  <script src="../conexion.js?v=club-33"></script>
   <style>
     /* Integrodle tiene su propio mundo, como Electrodle: un cuaderno de
        hoja cuadriculada sobre la mesa, sea cual sea el tema del sitio. La
@@ -225,6 +225,57 @@
     .club-ranking h2,.club-integrado .club-ranking h2{font:700 24px/1 var(--mano);color:var(--tinta)}
     .club-ranking button{background:#fff;border-color:#c3cfe0;color:var(--tinta)}
     @media (prefers-reduced-motion:reduce){.intento.nuevo .marca path{animation:none;stroke-dashoffset:0}.timbre.nuevo,.postit.nuevo,.temblor{animation:none}}
+    /* ===== En el teléfono (html.club-cel) =====
+       La hoja ocupa lo que se ve y se desliza por dentro: la integral queda
+       pegada arriba y la línea con su teclado, abajo; intentos (el último
+       primero) y pistas pasan entre las dos. */
+    html.club-cel .shell{max-width:none;padding:0 0 max(8px,env(safe-area-inset-bottom))!important}
+    html.club-cel .cab,html.club-cel .hoja::before,html.club-cel .hoja::after{display:none}
+    html.club-cel .barra{flex-wrap:nowrap;height:46px;margin:0;padding:0 6px;gap:5px}
+    html.club-cel .interruptor button{min-height:38px;padding:0 12px;font-size:14px}
+    html.club-cel .chip{padding:5px 9px}html.club-cel .chip small{font-size:12px}
+    html.club-cel .icono{width:38px;height:38px;flex:none}
+    html.club-cel .hoja{height:calc(100dvh - 46px);margin:0;padding:0 8px;border-radius:0;overflow:hidden auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+    html.club-cel .hoja>*{flex:none}
+    html.club-cel .tecnicas{flex-wrap:nowrap;overflow-x:auto;margin:0 -8px;padding:5px 8px;scrollbar-width:none}
+    html.club-cel .tecnicas button{flex:none;min-height:38px;padding:0 12px;font-size:13px}
+    html.club-cel .enunciado{position:sticky;top:0;z-index:3;margin:0 -8px;padding:6px 10px 2px;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center;background:var(--papel);box-shadow:0 6px 8px -8px #4a3c2466}
+    html.club-cel .rotulo{font-size:22px;gap:6px;flex-wrap:nowrap;white-space:nowrap}
+    html.club-cel .integral{grid-area:2/1/3/3;min-height:64px;padding:4px;font-size:1.25em}
+    html.club-cel .integral .katex-display{margin:0}
+    html.club-cel .casillas{font-size:0;gap:4px}
+    html.club-cel .pistas{order:3;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+    html.club-cel .pistas:has(.postit:not(.cerrado)){grid-template-columns:minmax(0,1fr)}
+    html.club-cel .postit{padding:8px 10px;min-height:0;transform:none}html.club-cel .postit::before{display:none}
+    html.club-cel .postit.cerrado p{font-size:12px;line-height:1.3}
+    /* El último intento va primero, luego las pistas y al final los de antes. */
+    html.club-cel .intentos{display:contents}html.club-cel .intento{order:4;flex:none}html.club-cel .intento:last-child{order:2}
+    html.club-cel .escribir{order:5;position:sticky;bottom:0;z-index:4;margin:auto -8px 0;padding:6px 6px max(6px,env(safe-area-inset-bottom));border-radius:14px 14px 0 0;border-width:1px 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;box-shadow:0 -8px 20px -14px #1f3f7a88}
+    html.club-cel .previa{grid-area:1/1/2/3;min-height:44px;padding:2px 8px 14px}
+    html.club-cel .aviso{grid-area:1/1/2/3;align-self:end;margin:0 8px;min-height:0;font-size:12px;line-height:15px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    html.club-cel .linea{margin:0}html.club-cel .linea input{height:42px;padding:0 10px}html.club-cel .enviar{display:none}
+    html.club-cel .pestanas{display:flex;margin:0;gap:4px}html.club-cel .pestanas button{padding:0 9px;font-size:13px;white-space:nowrap}
+    html.club-cel .teclado{grid-area:3/1/4/3;margin:0;--t:clamp(36px,(100dvh - 385px)/5,46px)}
+    html.club-cel .grupo{gap:4px;height:calc(var(--t)*5 + 16px);align-content:stretch}
+    html.club-cel .tecla,html.club-cel .tecla:active{height:auto;min-height:0;margin:0;font-size:18px}
+    html.club-cel .cierre{order:2;margin:26px 0 12px;padding:14px}html.club-cel .cierre .sub{padding-right:92px}
+    html.club-cel .boton{min-height:46px}
+    html.club-cel .nota{margin:8px 10px}
+    html.club-cel .club-ranking{margin:12px 8px}
+    @media (orientation:landscape){
+      html.club-cel .barra{height:40px}html.club-cel .icono,html.club-cel .interruptor button{height:34px;min-height:34px}
+      html.club-cel .hoja{height:calc(100dvh - 40px)}
+      html.club-cel .hoja:has(.escribir){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-auto-rows:max-content;column-gap:12px;align-content:start}
+      html.club-cel .hoja:has(.escribir)>:is(.tecnicas,.enunciado,.pistas),html.club-cel .hoja:has(.escribir) .intento{grid-column:1;margin-right:0}
+      html.club-cel .escribir{grid-column:2;grid-row:1/12;top:0;bottom:auto;align-self:start;border-radius:0;margin:0 -8px 0 0;height:calc(100dvh - 40px);grid-template-rows:auto auto 1fr}
+      html.club-cel .teclado{--t:calc((100dvh - 40px - 132px)/5);grid-template-columns:minmax(0,1fr)}
+      html.club-cel .teclado:not(.ver-f) .grupo.fun,html.club-cel .teclado.ver-f .grupo.num{display:none}
+      html.club-cel .previa{min-height:38px}
+      html.club-cel .tecla{font-size:16px}
+    }
+    @media (max-width:380px){html.club-cel #puntos small{display:none}html.club-cel .rotulo{font-size:19px}html.club-cel .rotulo .estrellas{font-size:12px;letter-spacing:0}html.club-cel .casillas{gap:3px}html.club-cel .casillas span{width:16px;height:16px}html.club-cel .interruptor button{padding:0 9px}}
+    html.club-cel .dialogo .cuerpo{padding:16px 14px;max-height:calc(100dvh - 24px)}
+    html.club-cel .numeros span{font-size:12px;letter-spacing:0;text-transform:none}
   </style>
 </head>
 <body>

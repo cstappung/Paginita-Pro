@@ -75,7 +75,7 @@ export function montarPlinko(h, api) {
     const rango = $("[data-rango]"), tr = `(${APUESTA_MIN}–${formatoMonedas(PLINKO.riesgos[d].max)})`;
     if (rango.textContent !== tr) rango.textContent = tr;
     bSoltar.disabled = cayendo() >= EN_VUELO;
-    escribe(bSoltar, `Soltar bola · <b>${formatoMonedas(ap.valor())}</b> ${MONEDA} <small>Espacio</small>`);
+    escribe(bSoltar, `Soltar bola · <b>${formatoMonedas(ap.valor())}</b> ${MONEDA} <small data-tecla>Espacio</small>`);
   }
   $("[data-riesgos]").onclick = e => {
     const b = e.target.closest("[data-d]");

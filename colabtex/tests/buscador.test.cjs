@@ -29,7 +29,7 @@ test('la distancia cuenta una transposición como un error',()=>{
 });
 
 test('el nombre exacto va primero',()=>{
- for(const [q,id] of [['tetris','tetris'],['uno','uno'],['gato','gato'],['2048','dosmil'],['pro tiles','protiles'],['protiles','protiles'],['flip 7','flip7'],['Órbita','orbita']])
+ for(const [q,id] of [['tetris','tetris'],['ono','uno'],['uno','uno'],['gato','gato'],['2048','dosmil'],['pro tiles','protiles'],['protiles','protiles'],['flip 7','flip7'],['Órbita','orbita']])
   assert.equal(ids(q)[0],id,q);
 });
 
@@ -39,7 +39,7 @@ test('busca por apodo, género y de qué va, no solo por el nombre',()=>{
  assert.equal(ids('flappy bird')[0],'aleteo');
  assert.equal(ids('tres en raya')[0],'gato');
  assert.equal(ids('dragon ball')[0].replace('bots-',''),'bt3');
- assert.deepEqual(new Set(ids('zombis').map(x=>x.replace('bots-',''))),new Set(['yemas','boxhead','boxheadclub']));
+ assert.deepEqual(new Set(ids('zombis').map(x=>x.replace('bots-',''))),new Set(['yemas','yemas2','boxhead','boxheadclub']));
  const cartas=ids('cartas');
  for(const k of ['cartas','flip7','uno','presidente']) assert.ok(cartas.includes(k),'cartas sin '+k);
 });
@@ -60,7 +60,7 @@ test('lo difuso no trae ruido de palabras cortas',()=>{
  assert.equal(ids('xqzw').length,0);
  assert.equal(ids('   ').length,0);
  assert.equal(ids('el de los').length,0,'solo palabras vacías: nada');
- assert.equal(ids('u')[0],'uno','una letra es el principio de un nombre');
+ assert.equal(ids('y')[0],'yemas','una letra es el principio de un nombre');
 });
 
 test('las etiquetas salen de la entrada: modo, celular, duelo',()=>{

@@ -107,8 +107,8 @@ export const JUEGOS = {
     alta: "2026-09-25"
   },
   uno: {
-    nombre: "UNO",
-    lema: "Clásico, No Mercy, All Wild o Liar's: quédate sin cartas antes que nadie",
+    nombre: "ONO",
+    lema: "Suelta tus cartas antes que nadie: clásico, sin piedad, todo comodín o mentiroso",
     color: "#e03a2f",
     minimo: 2,
     cupo: 10,
@@ -161,6 +161,22 @@ export const JUEGOS = {
     minimo: 2,
     cupo: 6,
     alta: "2026-09-29"
+  },
+  cantapollo: {
+    nombre: "¡Canta, Pollo!",
+    lema: "Un interrogatorio en 3D: uno sabe qué se robó y los demás se lo sacan a merluzazos",
+    color: "#e2592b",
+    minimo: 2,
+    cupo: 4,
+    alta: "2026-12-25"
+  },
+  minigolf: {
+    nombre: "PRO GOLFITO",
+    lema: "Minigolf en 54 mapas y seis mundos: molinos, cañones, viento, hielo y portales, solos o en equipos",
+    color: "#2fae66",
+    minimo: 2,
+    cupo: 8,
+    alta: "2026-12-29"
   },
   ajedrez: {
     nombre: "Ajedrez",
@@ -298,6 +314,22 @@ export const JUEGOS = {
     minimo: 2,
     cupo: 4,
     alta: "2026-12-23"
+  },
+  yemas2: {
+    nombre: "Yemas 2",
+    lema: "Zombis en una granja de huevos abandonada, o en un balneario en plena tormenta: aguanten las rondas y descubran qué esconde cada mapa",
+    color: "#e0862a",
+    minimo: 1,
+    cupo: 4,
+    alta: "2026-12-25"
+  },
+  tapitas: {
+    nombre: "PRO TAPAGOL",
+    lema: "Fútbol de mesa por turnos: arrastra una tapita, suelta y mete la pelota en el arco del otro. Uno contra uno o dos contra dos",
+    color: "#2f9e4f",
+    minimo: 2,   // con cupo 4 (2 contra 2) hacen falta los cuatro: minimoDe
+    cupo: 4,
+    alta: "2026-12-29"
   }
 };
 
@@ -319,6 +351,8 @@ export function minimoDe(p) {
   if (p && p.juego === "yemas" && varianteYemas(p) !== "zombis") return 2;
   if (p && p.juego === "boxhead" && ["versus", "equipos", "infectado"].includes(varianteBoxhead(p))) return 2;
   if (p && p.juego === "bt3" && cupoDe(p) <= 2) return 2;   // el duelo de BT3 es de dos; el torneo, desde uno (con CPU)
+  if (p && p.juego === "tapitas") return Number(p.cupo) >= 3 ? 4 : 2;
+  if (p && p.juego === "minigolf") return ["mejor", "alterno"].includes(p.variante) ? 4 : 2;   // en equipos, dos por lado como mínimo
   if (p && p.juego === "pool") return plCupo(p) === 4 ? 4 : 2;   // 2 contra 2 no empieza hasta que están los cuatro
   return j.minimo || 2;
 }
@@ -346,10 +380,12 @@ export function salaInactiva(p, ahora) {
 }
 
 export function cupoDe(p) {
+  if (p && p.juego === "tapitas") return Number(p.cupo) >= 3 ? 4 : 2;
   if (p && p.juego === "pool") return plCupo(p);   // solo hay dos formatos: 1 contra 1 (2) y 2 contra 2 (4)
   const j = JUEGOS[p && p.juego] || {};
   const tope = j.cupo || 2, min = Math.max(2, j.minimo || 2);
   const n = Math.floor(Number(p && p.cupo)) || min;
+  if (p && p.juego === "minigolf" && ["mejor", "alterno"].includes(p.variante)) return Math.max(4, Math.min(tope, n + n % 2));   // equipos parejos
   return Math.max(min, Math.min(tope, n));
 }
 
@@ -1098,6 +1134,8 @@ export function reducir(p) {
   if (p.juego === "tetris") return { ...base, ...redTetris(p, js, listos) };
   if (p.juego === "yemas") return { ...base, ...redYemas(p, js, listos) };
   if (p.juego === "clue") return { ...base, ...redClue(p, js, listos) };
+  if (p.juego === "cantapollo") return { ...base, ...redCantapollo(p, js, listos) };
+  if (p.juego === "minigolf") return { ...base, ...redMinigolf(p, js, listos) };
   if (p.juego === "ajedrez") return { ...base, ...redAjedrez(p, js) };
   if (p.juego === "pokemon") return { ...base, ...redPokemon(p, js, listos) };
   if (p.juego === "boxhead") return { ...base, ...redBoxhead(p, js, listos) };
@@ -1115,6 +1153,8 @@ export function reducir(p) {
   if (p.juego === "topo") return { ...base, ...redTopo(p, js, listos) };
   if (p.juego === "garabato") return { ...base, ...redGarabato(p, js, listos) };
   if (p.juego === "trastienda") return { ...base, ...redTrastienda(p, js, listos) };
+  if (p.juego === "yemas2") return { ...base, ...redYemas2(p, js, listos) };
+  if (p.juego === "tapitas") return { ...base, ...redTapitas(p, js, listos) };
   return base;
 }
 
@@ -1197,7 +1237,10 @@ export function progreso(est, juego) {
   if (juego === "tetris" && est.caidos) return c(est.caidos.length / Math.max(1, (est.jugadores || []).length - 1));
   /* En Yemas, lo cerca de la meta que está quien más bajas lleva. */
   if (juego === "clue" && est.sugerencias && globalThis.ClueMotor) return c(globalThis.ClueMotor.progreso(est));
+  if (juego === "cantapollo" && est.rondasTotal && globalThis.CantaPolloMotor) return c(globalThis.CantaPolloMotor.progreso(est));
+  if (juego === "minigolf" && est.pista && globalThis.MinigolfMotor) return c(globalThis.MinigolfMotor.progreso(est));
   /* En zombis, cuántos están caídos: el apuro sube cuando quedan pocos. */
+  if (juego === "yemas2" && est.caidos) return c(est.caidos.length / Math.max(1, (est.vivos || []).length));
   if (juego === "yemas" && est.variante === "zombis") return c((est.caidos || []).length / Math.max(1, (est.vivos || []).length));
   if (juego === "yemas" && est.bajas) {
     const lider = est.puntosEq ? Math.max(0, ...Object.values(est.puntosEq)) : Math.max(0, ...Object.values(est.bajas));
@@ -1232,6 +1275,7 @@ export function progreso(est, juego) {
   if (juego === "cartas" && est.ganadas) return c(Math.max(0, ...Object.values(est.ganadas).map(g => g.length)) / 5);
   /* En el pool, cuántas de las quince bolas ya cayeron. */
   if (juego === "pool" && est.mesa) return c(1 - est.en / 15);
+  if (juego === "tapitas" && est.goles) return c(Math.max(...est.goles) / est.meta);
   return 0;
 }
 
@@ -1409,7 +1453,7 @@ export function ganoEn(p, ganador, uid) {
   if (!ganador || !uid) return false;
   if (ganador === uid) return true;
   if (!String(ganador).startsWith("eq:") || !p) return false;
-  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "boxhead" ? equiposBoxhead(p) : p.juego === "topo" ? equiposTopo(p) : p.juego === "trastienda" ? redTrastienda(p).equipos : null;
+  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "tapitas" ? equiposTapitas(p) : p.juego === "boxhead" ? equiposBoxhead(p) : p.juego === "topo" ? equiposTopo(p) : p.juego === "trastienda" ? redTrastienda(p).equipos : p.juego === "yemas2" ? equiposYemas2(p) : p.juego === "minigolf" ? equiposMinigolf(p) : null;
   return !!eq && eq[uid] === ganador.slice(3);
 }
 
@@ -1563,6 +1607,31 @@ export function redClue(p, js = jugadoresDe(p), listos = true) {
     js.map(j => ({ uid: j.uid, nombre: j.nombre, hmazo: j.hmazo || "" })),
     { semilla: p.semilla, cripto: true });
   return est;
+}
+
+/* ---------- ¡Canta, Pollo! ----------
+   Como Clue: el motor vive en `juegos/cantapollo/js/motor.js` y llega por
+   `globalThis.CantaPolloMotor`, que deja puesto `cantapollo.js`. */
+export function redCantapollo(p, js = jugadoresDe(p), listos = true) {
+  const CP = globalThis.CantaPolloMotor;
+  if (!listos || !CP) return { fase: "espera", turno: "", debe: [], ganador: null, motivo: "" };
+  return CP.reducir(jugadasDe(p), js.map(j => ({ uid: j.uid })), { semilla: p.semilla, ritmo: p.ritmo });
+}
+
+/* ---------- PRO GOLFITO ----------
+   El motor vive en `juegos/minigolf/js/motor.js` y llega por
+   `globalThis.MinigolfMotor`, que deja puesto `minigolf.js`. Cada golpe se
+   vuelve a simular aquí (con memoria), así que nadie puede inventar dónde
+   quedó su bola. */
+export function redMinigolf(p, js = jugadoresDe(p), listos = true) {
+  const MG = globalThis.MinigolfMotor;
+  if (!listos || !MG) return { fase: "espera", turno: "", ganador: null, motivo: "" };
+  const { semilla, campo, hoyos, variante, dificultad } = p;   // solo lo suyo: `pista` a mano es para las pruebas
+  return MG.reducir(jugadasDe(p), js.map(j => ({ uid: j.uid })), { semilla, campo, hoyos, variante, dificultad, enLinea: true });
+}
+/* Para `ganoEn`: rojo los asientos pares, azul los impares. */
+export function equiposMinigolf(p) {
+  return ["mejor", "alterno"].includes(p.variante) ? Object.fromEntries(jugadoresDe(p).map((j, i) => [j.uid, i % 2 ? "azul" : "rojo"])) : null;
 }
 
 /* ---------- escondite ---------- */
@@ -3478,7 +3547,11 @@ function redCacho(p, js, listos) {
 }
 
 /* ============================================================
-   UNO — cinco versiones sobre el mismo reductor
+   ONO (id `uno`) — cinco versiones sobre el mismo reductor
+
+   Hasta diciembre de 2026 se llamaba UNO, que es una marca. Por dentro
+   todo sigue diciendo `uno`: el id está en las salas, el ranking, los
+   logros y las reglas de Firebase. A la vista, nunca.
 
    El problema es el de siempre aquí, sin servidor: cada mano es
    secreta, nadie puede elegir qué roba y nadie puede saber lo que
@@ -3519,8 +3592,8 @@ function redCacho(p, js, listos) {
    ============================================================ */
 
 export const MODOS_UNO = {
-  clasico: "Clásico", nomercy: "No Mercy", nomercyx: "No Mercy + expansión",
-  allwild: "All Wild", liar: "Liar's"
+  clasico: "Clásico", nomercy: "Sin piedad", nomercyx: "Sin piedad + expansión",
+  allwild: "Todo comodín", liar: "Mentiroso"
 };
 export const modoUno = p => (p && Object.prototype.hasOwnProperty.call(MODOS_UNO, p.modo)) ? p.modo : "clasico";
 export const esNoMercy = modo => modo === "nomercy" || modo === "nomercyx";
@@ -4417,7 +4490,7 @@ export async function auditaUno(partida, estado) {
       tirada, no elegirla, y con dos en la mesa no hay suplente: la
       votación es el remedio, como con cualquier pestaña dormida.
    2. **Las cartas de desarrollo.** Cada uno roba de su propio mazo,
-      como en el UNO: la carta k que compra `u` sale de su semilla
+      como en el ONO: la carta k que compra `u` sale de su semilla
       privada y de la `mezcla` del arranque (`cartaCatan`), así que
       nadie más sabe qué tiene. Es un muestreo con reposición de las
       proporciones de la caja: lo que se pierde es que el mazo se
@@ -6139,7 +6212,7 @@ export async function auditaPresidente(est, hechas = {}) {
    el Fin del Mundo al robar, se cuenta: cartas ganadas + 10 por trofeo −
    cartas en la mano.
 
-   El reparto es el del UNO: cada uno roba de un mazo propio que sale de
+   El reparto es el del ONO: cada uno roba de un mazo propio que sale de
    su semilla privada (`cartaSp`, con reposición, con las proporciones
    de la caja de 100) y de una mezcla que nadie conoce hasta que todos
    han revelado su `arr` (`{t:"k"}`, prometido como `hcad` en la ficha).
@@ -7089,18 +7162,25 @@ export function redBoxhead(p, js = jugadoresDe(p), listos = true) {
    compañeros que sacó, `v` veces que lo atraparon). Termina cuando todos
    contaron la suya, o con el `cierra` de alguien que ya contó: cubre al que
    cerró la pestaña sin abandonar. Ganan juntos los que salieron. */
-export const TS_NIVELES = { oficinas: "Las oficinas", tuneles: "Los túneles", piscinas: "Las piscinas" };
-/* El nivel que eligió quien abrió la sala, 1 a 3. Una sala de antes no lo trae: son las oficinas. */
-export const nivelTrastienda = p => Math.max(0, Object.keys(TS_NIVELES).indexOf(p && p.variante)) + 1;
+export const TS_NIVELES = { oficinas: "Las oficinas", tuneles: "Los túneles", piscinas: "Las piscinas", hotel: "El hotel", fiesta: "La fiesta", hospital: "El hospital", cumbre: "La cumbre", supermercado: "El supermercado" };
+/* Dónde parte la sala: 1 a 8 un nivel, 0 la antesala («puertas»), donde el
+   anfitrión camina hasta la puerta que quiere y la jugada `nivel` dice cuál
+   abrió. Quien nunca salió de las oficinas abre la sala directo en ellas.
+   Una sala de antes no trae nada: son las oficinas. */
+export const nivelTrastienda = p => p && p.variante === "puertas" ? 0 : Math.max(0, Object.keys(TS_NIVELES).indexOf(p && p.variante)) + 1;
+export const varianteTrastienda = nivel => ["puertas", ...Object.keys(TS_NIVELES)][nivel] || "oficinas";
 export function redTrastienda(p, js = jugadoresDe(p), listos = true) {
   const ids = new Set(js.map(j => j.uid)), hechos = {}, fuera = {}, hist = [];
   const ent = (x, max) => Number.isInteger(x) && x >= 0 && x <= max ? x : 0;
-  let fin = false, porCierre = false;
+  let fin = false, porCierre = false, nivel = nivelTrastienda(p);
   const completo = () => js.length > 0 && js.every(j => fuera[j.uid] || hechos[j.uid]);
   for (const j of jugadasDe(p)) {
     if (fin || !ids.has(j.uid) || fuera[j.uid]) continue;
     if (j.t === "abandona") { if (!hechos[j.uid]) { fuera[j.uid] = true; hist.push({ e: "abandona", uid: j.uid }); } }
     else if (!listos) continue;
+    /* La primera puerta que se abre vale. No se exige que sea el anfitrión: si
+       se le cae la conexión, abre otro, y quién puede lo decide el juego. */
+    else if (!nivel) { if (j.t !== "nivel" || ![1, 2, 3, 4, 5, 6, 7, 8].includes(j.n)) continue; nivel = j.n; hist.push({ e: "nivel", uid: j.uid, n: j.n }); }
     else if (j.t === "hecho" && !hechos[j.uid] && (j.q === "sale" || j.q === "muere")) {
       hechos[j.uid] = { q: j.q, s: ent(j.s, 86400), n: ent(j.n, 7), b: ent(j.b, 3), r: ent(j.r, 99), v: ent(j.v, 99) };
       hist.push({ e: j.q, uid: j.uid });
@@ -7111,10 +7191,59 @@ export function redTrastienda(p, js = jugadoresDe(p), listos = true) {
   const equipos = {}, salieron = js.filter(j => hechos[j.uid]?.q === "sale").map(j => j.uid);
   for (const j of js) equipos[j.uid] = salieron.includes(j.uid) ? "afuera" : "adentro";
   return {
-    fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "", nivel: nivelTrastienda(p), hechos, fuera, equipos, salieron, hist,
+    fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "", nivel, hechos, fuera, equipos, salieron, hist,
     nombresEq: { afuera: "que encontró la salida", adentro: "que se quedó adentro" },
     ganador: !fin ? null : salieron.length ? "eq:afuera" : "",
     motivo: !fin ? "" : salieron.length ? (salieron.length === js.length ? "todosafuera" : "salida") : Object.keys(hechos).length ? "adentro" : "abandono"
+  };
+}
+
+/* ---------- Yemas 2 ----------
+   Zombis en grupo, de uno a cuatro. La partida corre en el iframe
+   (`juegos/yemas2/`), de navegador a navegador; aquí llega lo que decide el
+   final: `ronda` (la escribe quien dirige la horda, y solo vale la que
+   sigue), `muere` (cada uno la suya, con sus puntos `pts`, sus zombis `zk`
+   y la ronda) y `alba` (la misión secreta cumplida). Termina cuando todos
+   están afuera a la vez. Es una victoria de todos si llegaron a la ronda
+   `Y2_META` o vieron amanecer: gana el equipo entero, también quien estaba
+   caído al final, pero no quien abandonó. */
+export const Y2_META = 10;
+export const Y2_MAPAS = { nidal: "El Nidal", balneario: "Balneario Cáscara Brava" };
+export const mapaYemas2 = p => Object.prototype.hasOwnProperty.call(Y2_MAPAS, p && p.mapa) ? p.mapa : "nidal";
+/** ¿Es la tabla de rondas de un mapa de Yemas 2? */
+export const esTablaYemas2 = c => Object.keys(Y2_MAPAS).some(m => c === "yemas-zombis-" + m);
+export const nombreZombis = c => esTablaYemas2(c) ? "Yemas 2 · " + Y2_MAPAS[String(c).slice(13)] : `Yemas zombis · ${YM_MAPAS[String(c).slice(13)] || String(c).slice(13)}`;
+const equiposYemas2 = p => { const e = {}, f = redYemas2(p).fuera; for (const j of jugadoresDe(p)) e[j.uid] = f[j.uid] ? "fuera" : "granja"; return e; };
+export function redYemas2(p, js = jugadoresDe(p), listos = true) {
+  const ids = new Set(js.map(j => j.uid)), fuera = {}, caidos = {}, muertes = {}, puntos = {}, zombis = {}, hist = [];
+  for (const u of ids) { muertes[u] = 0; puntos[u] = 0; zombis[u] = 0; }
+  const ent = (x, max) => Number.isInteger(x) && x >= 0 && x <= max ? x : 0;
+  let ronda = 1, alba = 0, marea = false, fin = false;
+  for (const j of jugadasDe(p)) {
+    if (fin || !ids.has(j.uid) || fuera[j.uid]) continue;
+    const u = j.uid;
+    if (j.t === "abandona") { fuera[u] = true; hist.push({ e: "sale", uid: u }); }
+    else if (!listos) continue;
+    else if (j.t === "ronda" && j.r === ronda + 1) { ronda = j.r; for (const k of Object.keys(caidos)) delete caidos[k]; hist.push({ e: "ronda", r: ronda }); }
+    else if (j.t === "alba" && !alba) { alba = ronda; hist.push({ e: "alba", r: ronda }); }
+    /* La misión del Balneario: ahí no hay rondas, así que quien vuelve en una etapa lo dice (`vuelve`); se anota lo
+       de cada uno cuando entregan el huevo (`cuenta`), y `marea` termina la partida. */
+    else if (j.t === "vuelve") { if (!caidos[u] || mapaYemas2(p) !== "balneario") continue; delete caidos[u]; hist.push({ e: "vuelve", uid: u }); }
+    else if (j.t === "cuenta") { puntos[u] = Math.max(puntos[u], ent(j.pts, 1e8)); zombis[u] = Math.max(zombis[u], ent(j.zk, 1e6)); }
+    else if (j.t === "marea" && mapaYemas2(p) === "balneario") { alba = alba || ronda; marea = fin = true; hist.push({ e: "marea", uid: "", r: ronda }); }
+    else if (j.t === "muere" && !caidos[u]) {
+      caidos[u] = true; muertes[u]++;
+      puntos[u] = Math.max(puntos[u], ent(j.pts, 1e8)); zombis[u] = Math.max(zombis[u], ent(j.zk, 1e6));
+      hist.push({ e: "baja", uid: "", v: u });
+    } else continue;
+    if (listos && js.every(x => fuera[x.uid] || caidos[x.uid])) fin = true;
+  }
+  const vivos = js.filter(x => !fuera[x.uid]).map(x => x.uid), logro = vivos.length > 0 && (alba > 0 || ronda >= Y2_META);
+  return {
+    fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "", ronda, alba, caidos: Object.keys(caidos).filter(u => !fuera[u]),
+    fuera, vivos, muertes, puntos, zombis, hist: hist.slice(-40), nombresEq: { granja: "de la granja" },
+    ganador: !fin ? null : logro ? "eq:granja" : "",
+    motivo: !fin ? "" : !vivos.length ? "abandono" : marea ? "marea" : alba ? "amanecio" : logro ? "aguante" : "cocinados"
   };
 }
 
@@ -7134,6 +7263,23 @@ export function redTulones(p, js = jugadoresDe(p), listos = true) {
   if (!TM) return { fase: "espera", turno: "", ganador: null, motivo: "" };
   return TM.reducirSala(jugadasDe(p), js.map(j => ({ uid: j.uid, nombre: j.nombre || "" })),
     { tiempo: p.tiempo, rondas: p.rondas, acumula: p.acumula, listos });
+}
+
+/* ---------- PRO TAPAGOL ----------
+   Su motor (física y reductor) es `tapitas-motor.js`, aparte para que la
+   práctica suelta no cargue este archivo. Llega por `globalThis`, como el
+   de Tulones: los tests cargan este archivo en un `vm`, sin `import`. */
+export function redTapitas(p, js = jugadoresDe(p), listos = true) {
+  const M = globalThis.TapitasMotor;
+  if (!M) return { fase: "espera", turno: "", ganador: null, motivo: "" };
+  return M.reduce(p, jugadasDe(p), js.map(j => j.uid), listos);
+}
+
+/* Para `ganoEn`: el bando de cada uno en dos contra dos. */
+export function equiposTapitas(p) {
+  const M = globalThis.TapitasMotor, de = {};
+  if (M) M.bandos(p, jugadoresDe(p).map(j => j.uid)).forEach((l, k) => l.forEach(u => { de[u] = k ? "b" : "a"; }));
+  return de;
 }
 
 /* ---------- gato (tres en raya) y super gato ----------

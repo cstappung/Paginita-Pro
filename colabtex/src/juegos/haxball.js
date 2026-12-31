@@ -22,7 +22,7 @@ import { HB_CANCHAS, HB_MAX_NOMBRE, HB_METAS, HB_TIEMPOS } from "./motor.js";
      La configuración espera a que el anfitrión arranque, porque antes el
      marco no sabe quién juega en cada equipo; quien queda sin equipo mira. */
 const PADRE = "haxball-padre", HIJO = "haxball-hijo";
-const SRC = "juegos/haxball/index.html?modo=online&v=haxball-8";
+const SRC = "juegos/haxball/index.html?modo=online&v=haxball-9";
 
 export function crearHaxball({ uid, pid, jugar, terminar, mirando }) {
   let host, frame, vest, redEl, vestFirma = "", editando = "", ocupado = false, muerto = false, listo = false, configurado = false;

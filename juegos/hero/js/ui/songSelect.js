@@ -80,9 +80,10 @@ export function difficultyDots(n) {
 }
 
 export class SongSelectScreen extends Screen {
-  constructor(app, { mode = 'play', onPick = null, onBrowse = null, selectId = null } = {}) {
+  constructor(app, { mode = 'play', video = false, onPick = null, onBrowse = null, selectId = null } = {}) {
     super(app);
     this.mode = mode;
+    this.video = video;   // se elige para un video (ui/video.js), no para una sala
     this.onPick = onPick;
     this.onBrowse = onBrowse;
     this.state = { ...lastState };
@@ -106,7 +107,7 @@ export class SongSelectScreen extends Screen {
     return h('div', { class: 'screen song-select' },
       h('div', { class: 'ss-head' },
         h('button', { class: 'back-btn', onclick: () => this.back() }, '‹'),
-        h('h1', {}, this.mode === 'pick' ? 'Elegir canción para la sala' : 'Elegir canción'),
+        h('h1', {}, this.video ? 'Elegir canción para el video' : this.mode === 'pick' ? 'Elegir canción para la sala' : 'Elegir canción'),
         this.count),
       h('div', { class: 'ss-tools' }, this.search, this.sortSel, this.instSel),
       h('div', { class: 'ss-body' }, this.list, this.detail),

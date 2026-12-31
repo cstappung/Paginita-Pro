@@ -70,7 +70,8 @@ export class HighwayRenderer {
   draw(ctx, view, p, now, song, opts) {
     // modo alto rendimiento: los mismos elementos, con efectos más sencillos
     this.alto = !!opts.alto;
-    const perf = performance.now();
+    // el reloj de los efectos: el de verdad o, en un video, el de sus cuadros (js/video/)
+    const perf = this.perf = opts.perf ?? performance.now();
     const dt = Math.min(0.05, Math.max(0, (perf - (p._lastPerf ?? perf)) / 1000));
     p._lastPerf = perf;
     const fx = (p.fx ??= {
@@ -83,11 +84,13 @@ export class HighwayRenderer {
     const cel = !!opts.celular;
     // modo batalla (game/batalla.js): lo que le pasa a este jugador (vida, poderes, ataques recibidos)
     const B = p.batalla || null;
-    const strikeY = view.y + view.h * (cel ? CEL_STRIKE : 0.8);
-    const topY = view.y + view.h * (cel ? 0.05 : 0.08);
-    const hw = cel ? anchoCelular(view.w, view.h, strikeY - view.y, topY - view.y) : Math.min(view.w * 0.4, view.h * 0.3);
+    // en un video vertical la autopista va donde dice su encuadre (js/video/escena.js)
+    const vid = opts.video || null;
+    const strikeY = vid ? vid.barra : view.y + view.h * (cel ? CEL_STRIKE : 0.8);
+    const topY = vid ? vid.fondo : view.y + view.h * (cel ? 0.05 : 0.08);
+    const hw = vid ? vid.medio : cel ? anchoCelular(view.w, view.h, strikeY - view.y, topY - view.y) : Math.min(view.w * 0.4, view.h * 0.3);
     const G = {
-      view, drums, lanes, strikeY, topY, hw, cx: view.x + view.w / 2, celular: cel,
+      view, drums, lanes, strikeY, topY, hw, cx: view.x + view.w / 2, celular: cel, video: vid,
       laneW: (2 * hw) / lanes,
       vis: 1.45 / Math.max(0.3, opts.noteSpeed),
       lefty: !!opts.lefty,
@@ -265,7 +268,7 @@ export class HighwayRenderer {
         }
       } else if (ev.type === 'break') {
         fx.missFlash = now;
-        if (opts.shake) fx.wobble = { t: performance.now(), a: ev.had >= 50 ? 1 : ev.had >= 10 ? 0.75 : 0.4 };
+        if (opts.shake) fx.wobble = { t: this.perf, a: ev.had >= 50 ? 1 : ev.had >= 10 ? 0.75 : 0.4 };
       } else if (ev.type === 'overstrum') {
         fx.missFlash = now;
       } else if (ev.type === 'spActivate') {
@@ -1103,7 +1106,7 @@ export class HighwayRenderer {
   // ---------- HUD ----------
   // Multiplicador como velocímetro: la aguja sube con la racha y se satura (tiembla) en el máximo
   _multGauge(ctx, e, now, fx, mult, multColor, x, y, R) {
-    const perf = performance.now();
+    const perf = this.perf;
     const dt = Math.min(0.05, Math.max(0, (perf - (fx.gLast ?? perf)) / 1000));
     fx.gLast = perf;
     const maxM = e.maxMult || 4;
@@ -1330,7 +1333,7 @@ export class HighwayRenderer {
   /* La vida (barra que sube y baja, en vez de la celda de Star Power), los poderes guardados, el aviso de lo
      que te lanzaron o ganaste, los ataques que tienes encima y el cartel del final */
   _hudBatalla(ctx, view, G, B, now, scale, x, y, w, h, horiz) {
-    const perf = performance.now(), v = Math.max(0, Math.min(1, B.vida));
+    const perf = this.perf, v = Math.max(0, Math.min(1, B.vida));
     const col = v > 0.5 ? '#3ee36b' : v > 0.25 ? '#ffb21e' : '#ff4d5e';
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
@@ -1403,7 +1406,7 @@ export class HighwayRenderer {
   }
 
   _spCell(ctx, e, now, fx, x, y, w, h, horizontal) {
-    const perf = performance.now();
+    const perf = this.perf;
     const dt = Math.min(0.05, Math.max(0, (perf - (fx.spLast ?? perf)) / 1000));
     fx.spLast = perf;
     fx.spShown ??= e.sp;
@@ -1607,6 +1610,7 @@ export class HighwayRenderer {
   _hud(ctx, view, p, now, G, fx, mult) {
     const e = p.engine;
     const { cx, hw, strikeY, topY } = G;
+    if (G.video) return this._hudVideo(ctx, view, p, now, G, fx, mult);
     if (G.celular) return this._hudCelular(ctx, view, p, now, G, fx, mult);
     const right = cx + hw * 1.12;
     const compact = view.x + view.w - right < 120;
@@ -1699,6 +1703,29 @@ export class HighwayRenderer {
     this._soloYPopups(ctx, view, p, now, G, scale, font);
   }
 
+  // Video vertical (js/video/): el marcador va arriba a la izquierda de la autopista, donde ella es angosta y las
+  // redes no ponen nada encima (abajo va el texto de la publicación; a la derecha, sus botones).
+  _hudVideo(ctx, view, p, now, G, fx, mult) {
+    const e = p.engine, { x, y, escala: scale } = G.video.marcador;
+    const multColor = e.spActive ? SP_COLOR : MULT_COLORS[Math.min(4, mult)] || '#fff';
+    const font = (wgt, px) => `${wgt} ${Math.round(px * scale)}px Rajdhani, "Segoe UI", sans-serif`;
+    const R = 36 * scale;
+    this._multGauge(ctx, e, now, fx, mult, multColor, x + R + 6, y + R, R);
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+    ctx.shadowBlur = 6;
+    ctx.font = font(700, 30);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(Math.floor(e.score).toLocaleString('es'), x, y + 2 * R + 28 * scale);
+    ctx.font = font(700, 17);
+    ctx.fillStyle = '#ffd34d';
+    if (e.combo > 0) ctx.fillText(`Racha ${e.combo}`, x, y + 2 * R + 47 * scale);
+    ctx.shadowBlur = 0;
+    this._spCell(ctx, e, now, fx, x, y + 2 * R + 56 * scale, 88 * scale, 12 * scale, true);
+    this._soloYPopups(ctx, view, p, now, G, scale, font);
+  }
+
   _popup(ctx, pp, font) {
     const dpr = ctx.getTransform().a || 1;
     return popupSprite(pp.text, pp.color || '#fff', font, dpr, this.alto);
@@ -1711,8 +1738,9 @@ export class HighwayRenderer {
     const solo = e.currentSolo?.(now);
     if (solo && solo.total) {
       const pct = Math.round((solo.hits / solo.total) * 100);
-      const y = topY + view.h * 0.12;
-      const w = 150 * scale, h = 54 * scale;
+      // en un video va a la derecha de la pista (al frente del marcador): dura todo el solo y tapaba notas
+      const vid = G.video, cx = vid ? view.x + view.w - 72 : G.cx, y = vid ? topY + 44 : topY + view.h * 0.12;
+      const w = (vid ? 100 : 150) * scale, h = 54 * scale;
       ctx.fillStyle = 'rgba(10,10,20,0.78)';
       ctx.fillRect(cx - w / 2, y - h / 2, w, h);
       ctx.strokeStyle = '#ffd34d';

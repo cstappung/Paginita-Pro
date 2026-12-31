@@ -15,15 +15,33 @@
    con un mínimo de 520-560 px, se estira o encoge hasta el borde de abajo
    de la ventana; con el celular apaisado ese mínimo dejaba medio juego fuera. */
 import AjustePantalla from "../../../juegos/club/ajuste.js";
+import { LLENO } from "./celular.js";
 
-export const MARCOS = new Set(["yemas", "boxhead", "trastienda", "tulones", "hero", "haxball", "pinta", "worms", "clue"]);
-export const SIN_AJUSTE = new Set(["tetris", "basta", "topo", "garabato", "typerace", "mkw", "bt3", ...MARCOS]);
+export const MARCOS = new Set(["yemas", "yemas2", "boxhead", "trastienda", "tulones", "hero", "haxball", "pinta", "worms", "clue", "cantapollo", "minigolf"]);
+export const SIN_AJUSTE = new Set(["tetris", "basta", "topo", "garabato", "typerace", "uno", "mkw", "bt3", "tapitas", ...MARCOS]);
+/* Cartas y dados: en el celular reparten ellos mismos el alto (juegos/celular.css, «Mesas de cartas y dados»). */
+export const MESA_LLENA = new Set(["flip7", "cacho", "presidente", "spicy", "memazo"]);
 /* El alto del marco: lo que queda desde su borde de arriba hasta el de abajo de la ventana. */
 export const altoMarco = (altoVentana, arribaDelMarco) => Math.max(240, Math.round(altoVentana - arribaDelMarco - 8));
 
+/* En el celular (html.jg-cel, celular.js) encoger todo hasta que cupiera hasta
+   el historial dejaba Catan, Ajedrez o Flip 7 al 50 %, ilegibles. Ahí solo
+   tiene que caber lo que se usa para jugar: lo secundario (historial, ayudas,
+   lo marcado con data-cel-abajo) queda debajo, a un deslizamiento, y nunca se
+   achica a menos de ZOOM_CEL. */
+export const ZOOM_CEL = 0.82;
+export const SECUNDARIO = "[data-cel-abajo]";
+const enCel = () => document.documentElement.classList.contains("jg-cel");
+/* Lo que ocupa lo secundario: solo cuenta lo que está al final, uno debajo de otro. */
+function altoSecundario(host) {
+  let alto = 0;
+  for (const e of host.querySelectorAll(SECUNDARIO)) if (e.offsetParent && !e.parentElement.closest(SECUNDARIO)) alto += e.getBoundingClientRect().height;
+  return alto;
+}
+
 export function crearAjuste({ host, pantalla, activo, juego }) {
   let propio = false, observador = null, espera = 0, anchoLleno = 0;
-  const fuera = () => !activo() || SIN_AJUSTE.has(juego());
+  const fuera = () => !activo() || SIN_AJUSTE.has(juego()) || (enCel() && (LLENO.has(juego()) || MESA_LLENA.has(juego())));
   /* Lo que sobra (o falta, negativo) bajo el juego. No vale `scrollHeight`
      solo, que nunca baja del alto de la ventana: no diría cuánto hueco queda
      para crecer. Se mide el borde de abajo del contenedor del juego más el
@@ -34,7 +52,8 @@ export function crearAjuste({ host, pantalla, activo, juego }) {
     const abajo = juegoEl.getBoundingClientRect().bottom - caja.top + pantalla.scrollTop + relleno;
     let s = pantalla.clientHeight - abajo;
     if (pantalla.scrollHeight > pantalla.clientHeight) s = Math.min(s, pantalla.clientHeight - pantalla.scrollHeight);
-    return { s, h: host.getBoundingClientRect().height };
+    const bajo = enCel() ? altoSecundario(host) : 0;
+    return { s: s + bajo, h: host.getBoundingClientRect().height - bajo };
   };
   const motor = AjustePantalla.crear({
     medir,
@@ -46,7 +65,7 @@ export function crearAjuste({ host, pantalla, activo, juego }) {
     },
     limites: () => {
       const lleno = anchoLleno || pantalla.clientWidth;
-      return { zMax: AjustePantalla.zoomMaximo(pantalla.clientWidth), anchoLleno: lleno, anchoMin: Math.min(lleno, AjustePantalla.anchoMinimo(pantalla.clientWidth)) };
+      return { zMin: enCel() ? ZOOM_CEL : undefined, zMax: AjustePantalla.zoomMaximo(pantalla.clientWidth), anchoLleno: lleno, anchoMin: Math.min(lleno, AjustePantalla.anchoMinimo(pantalla.clientWidth)) };
     },
     avisa() { propio = true; window.dispatchEvent(new Event("resize")); propio = false; }
   });
@@ -69,7 +88,9 @@ export function crearAjuste({ host, pantalla, activo, juego }) {
     if (!f || !f.offsetParent) return;
     host.dataset.marco = "1";
     const arriba = f.getBoundingClientRect().top - pantalla.getBoundingClientRect().top + pantalla.scrollTop;
-    f.style.setProperty("height", altoMarco(pantalla.clientHeight, arriba) + "px", "important");
+    // En el celular, hasta el borde: solo se guarda el sitio de la barra del sistema.
+    const alto = enCel() ? pantalla.clientHeight + 8 - (parseFloat(getComputedStyle(pantalla).paddingBottom) || 0) : pantalla.clientHeight;
+    f.style.setProperty("height", altoMarco(alto, arriba) + "px", "important");
     f.style.setProperty("min-height", "0px", "important");
   }
 

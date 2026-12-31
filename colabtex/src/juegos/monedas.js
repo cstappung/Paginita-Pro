@@ -33,6 +33,9 @@
      primer, segundo o tercer puesto de una tabla del club paga 500, 250 o
      100, cada vez. Se escribe justo después del récord que lo logró, y la
      regla exige que ese récord exista y sea el suyo.
+   - **La misión del Balneario** (`mareas/<uid>`, Yemas 2): cumplir
+     «La Ofrenda» en una sala paga 10.000 la primera vez y 1.000 las
+     siguientes, a lo más una vez por día de Chile.
    - **Referidos** (`referidos/`, ver referidos.js): 5000 a quien entra
      con el código de alguien y 5000 a ese alguien, si jugó tres juegos
      distintos.
@@ -77,8 +80,8 @@ export const TARIFA = { partida: 20, victoria: 40, empate: 20 };
    ganarla. 1 es una partida corta a dos. */
 export const PESO = {
   escondite: 1, gato: 1, cartas: 1, cuadritos: 1, cadena: 1, tetris: 1, reversi: 1.2, orbita: 1.2,
-  yemas: 1.3, spicy: 1.4, flip7: 1.5, cacho: 1.5, uno: 1.5, ajedrez: 1.6,
-  boxhead: 1.3, trastienda: 1.8, haxball: 1.2, pinta: 1.3, bt3: 1.5, mkw: 1.5, tulones: 1.6, hero: 1.2, memazo: 1.4, basta: 1.4, garabato: 1.4, pool: 1.6, typerace: 1, topo: 2, worms: 1.8, presidente: 1.8, pokemon: 1.8, clue: 2.5, catan: 3
+  yemas: 1.3, yemas2: 1.8, spicy: 1.4, flip7: 1.5, cacho: 1.5, uno: 1.5, ajedrez: 1.6,
+  boxhead: 1.3, trastienda: 1.8, haxball: 1.2, pinta: 1.3, bt3: 1.5, mkw: 1.5, tulones: 1.6, hero: 1.2, memazo: 1.4, basta: 1.4, garabato: 1.4, pool: 1.6, tapitas: 1.3, typerace: 1, topo: 2, worms: 1.8, presidente: 1.8, pokemon: 1.8, cantapollo: 1.8, minigolf: 1.6, clue: 2.5, catan: 3
 };
 
 /* Lo que vale un logro según su nivel: 1 fácil … 4 legendario. */
@@ -91,11 +94,11 @@ const F = "1322";
 export const NIVEL = {
   orbita: F + "212233", escondite: F + "322311", cartas: F + "222132",
   cuadritos: F + "123233", reversi: F + "331324", gato: F + "132331", ajedrez: F + "132233",
-  pokemon: F + "112323", pool: F + "232132",
+  pokemon: F + "112323", pool: F + "232132", tapitas: F + "123334",
   cadena: F + "132232", worms: F + "132323", flip7: F + "221232",
   cacho: F + "212132", uno: F + "121223", catan: F + "122213",
   presidente: F + "113322", spicy: F + "122113", tetris: F + "131332",
-  yemas: F + "133243", clue: F + "321233", boxhead: F + "232223", trastienda: F + "132243", haxball: F + "123223", pinta: F + "122333", tulones: F + "232323", memazo: F + "313222", basta: F + "122332", garabato: F + "222334", typerace: F + "322312", topo: F + "232223",
+  yemas: F + "133243", yemas2: F + "124234", clue: F + "321233", cantapollo: F + "122133", minigolf: F + "222223", boxhead: F + "232223", trastienda: F + "132243", haxball: F + "123223", pinta: F + "122333", tulones: F + "232323", memazo: F + "313222", basta: F + "122332", garabato: F + "222334", typerace: F + "322312", topo: F + "232223",
   /* BT3 no lleva los de la fila (no clasifica): primera anfitrion visita revancha maraton incansable
      equipo dp infinito relampago. */
   bt3: "1112342212",
@@ -316,6 +319,17 @@ export function registraDia(prev, dia) {
   const racha = dia === prev.dia + 1 ? prev.racha + 1 : 1;
   return { dia, racha, mejor: Math.max(prev.mejor, racha), dias: prev.dias + 1, bono: prev.bono + pagoDia(racha) };
 }
+/* ---------- la misión del Balneario (Yemas 2) ----------
+   `mareas/<uid>` = {n: veces pagadas, dia, p: la partida, at}. La regla solo
+   deja sumar de a uno, una vez por día de Chile, y pide que esa partida sea
+   de Yemas 2 en el Balneario, haya terminado con la misión cumplida y que
+   esa persona estuviera en ella. Las mismas cuentas que la regla: */
+export const PAGO_MAREA = [10000, 1000];
+export const pagoMareas = n => (Number.isInteger(n) && n > 0 ? PAGO_MAREA[0] + PAGO_MAREA[1] * (n - 1) : 0);
+export function registraMarea(prev, dia, partida) {
+  if (!prev || !Number.isInteger(prev.n)) return { n: 1, dia, p: partida };
+  return dia <= prev.dia || partida === prev.p ? null : { n: prev.n + 1, dia, p: partida };
+}
 /* ---------- partidas del club ----------
    `clubJugadas/<uid>/<juego>` = {dia, hoy, total, at}. Lo que paga es
    `total`: la regla solo deja sumar de a uno y hasta `topeClub(juego)` en
@@ -368,10 +382,10 @@ export const rachaHoy = (d, hoy) => (d && (d.dia === hoy || d.dia === hoy - 1) ?
    `datos` = {ranks, solo, logros, diario}, las cuatro lecturas enteras. */
 const num = x => (Number.isFinite(+x) ? +x : 0);
 /* `porJuego` (opcional): si viene, se llena con lo que dio cada juego,
-   {juego: {partidas, victorias, records, club, podios, logros}}. */
+   {juego: {partidas, victorias, records, club, podios, misiones, logros}}. */
 export function ganadoDe(uid, datos, porJuego) {
-  const pj = (j, k, n) => { if (!porJuego || !n) return; const x = porJuego[j] || (porJuego[j] = { partidas: 0, victorias: 0, records: 0, club: 0, podios: 0, logros: 0 }); x[k] += n; };
-  const d = datos || {}, p = { partidas: 0, victorias: 0, records: 0, club: 0, podios: 0, logros: 0, dias: 0, referidos: 0, ajustes: 0 };
+  const pj = (j, k, n) => { if (!porJuego || !n) return; const x = porJuego[j] || (porJuego[j] = { partidas: 0, victorias: 0, records: 0, club: 0, podios: 0, misiones: 0, logros: 0 }); x[k] += n; };
+  const d = datos || {}, p = { partidas: 0, victorias: 0, records: 0, club: 0, podios: 0, misiones: 0, logros: 0, dias: 0, referidos: 0, ajustes: 0 };
   const tengo = {};   // juego -> Set(id) de logros
   const pon = (j, id) => { (tengo[j] = tengo[j] || new Set()).add(id); };
   for (const [j, filas] of Object.entries(d.ranks || {})) {
@@ -398,8 +412,9 @@ export function ganadoDe(uid, datos, porJuego) {
     if (JUEGOS_CLUB.includes(j) && x) { const c = PAGO_CLUB[j] * Math.max(0, Math.floor(num(x.total))); p.club += c; pj(j, "club", c); }
   for (const x of Object.values((d.podios || {})[uid] || {})) if (podioValido(uid, x, d.solo)) {
     p.podios += PODIO[x.p];
-    pj(juegoDeCategoria(x.c) || (String(x.c).startsWith("yemas-zombis-") ? "yemas" : "otros"), "podios", PODIO[x.p]);
+    pj(juegoDeCategoria(x.c) || (/^yemas-zombis-(nidal|balneario)$/.test(x.c) ? "yemas2" : String(x.c).startsWith("yemas-zombis-") ? "yemas" : "otros"), "podios", PODIO[x.p]);
   }
+  p.misiones = pagoMareas(((d.mareas || {})[uid] || {}).n); pj("yemas2", "misiones", p.misiones);
   /* Lo que un administrador sumó o restó a mano (`ajustesMonedas/<uid>/<id>`
      = {n, m, por, at}, admin.js). La regla solo deja escribir a quien está
      en `admins` y pide un entero de ±10 millones; lo que no cumple eso no
@@ -1178,17 +1193,21 @@ export function cuentasEconomia(datos) {
   for (const filas of Object.values(d.ranks || {})) mira(filas);
   for (const filas of Object.values(d.solo || {})) mira(filas);
   for (const porUid of Object.values(d.logros || {})) for (const u of Object.keys(porUid || {})) if (!(u in nombres)) nombres[u] = "";
-  for (const nodo of [d.diario, d.clubJugadas, d.podios, (d.cartas || {}).s, d.tienda, d.pkPase, d.ajustes, (d.mascotas || {}).a, (d.mascotas || {}).r, (d.rock || {}).c, d.superChat, (d.cazas || {}).b && Object.fromEntries(Object.values(d.cazas.b).map(b => [b && b.u, 1]).filter(([u]) => typeof u === "string")), d.casino, (d.referidos || {}).m, (d.referidos || {}).u]) for (const u of Object.keys(nodo || {})) if (!(u in nombres)) nombres[u] = "";
+  for (const nodo of [d.diario, d.clubJugadas, d.podios, d.mareas, (d.cartas || {}).s, d.tienda, d.pkPase, d.ajustes, (d.mascotas || {}).a, (d.mascotas || {}).r, (d.rock || {}).c, d.superChat, (d.cazas || {}).b && Object.fromEntries(Object.values(d.cazas.b).map(b => [b && b.u, 1]).filter(([u]) => typeof u === "string")), d.casino, (d.referidos || {}).m, (d.referidos || {}).u]) for (const u of Object.keys(nodo || {})) if (!(u in nombres)) nombres[u] = "";
   /* Y quien solo sale en el cierre (todo lo suyo ya está archivado). */
   if (d.cierre) for (const u of Object.keys(economia(d).usuarios)) if (!(u in nombres)) nombres[u] = "";
   return Object.keys(nombres).map(uid => ({ uid, nombre: nombres[uid], foto: fotos[uid] || "" }));
 }
+const memoTopM = new WeakMap();   // una vez por llegada: lo piden el top del salón y el marco del n.º 1
 export function topMonedas(datos) {
   const d = datos || {};
-  return cuentasEconomia(d)
+  if (memoTopM.has(d)) return memoTopM.get(d).slice();
+  const l = cuentasEconomia(d)
     .map(x => Object.assign(x, monedasDe(x.uid, d)))
     .filter(x => x.saldo > 0)
     .sort((a, b) => b.saldo - a.saldo || b.total - a.total || a.uid.localeCompare(b.uid));
+  memoTopM.set(d, l);
+  return l.slice();
 }
 
 const enteroEs = new Intl.NumberFormat("es-CL");

@@ -27,7 +27,7 @@ Files: screen `colabtex/src/juegos/garabato.js`; drawing editor `garabato-lienzo
 
 - All colours are `--gb-*` variables on `.jg-garabato`; dark mode only changes those values. Drawings are always on white.
 - **Sizes look at the table, not the window:** `.jg-garabato` is a container (`@container gb (max-width:700px)` is the narrow layout), because on a computer the chat takes a column.
-- The workshop is one grid; `.jg-gb-sitio` and `.jg-gb-editor` are `display:contents`. The sheet width comes from `100dvh` so tools, sheet, colours and «¡Listo!» fit without scrolling. Narrow: brushes and figures open as panels above the toolbar, and the header with the clock is sticky. Landscape phone (`max-height:500px`): «¡Listo!» goes to the top row.
+- The workshop is one grid; `.jg-gb-sitio` and `.jg-gb-editor` are `display:contents`. The sheet width comes from `100dvh` so tools, sheet, colours and «¡Listo!» fit without scrolling. Narrow: brushes and figures open as panels above the toolbar, and the header with the clock is sticky. In the phone room the rules in `juegos/celular.css` win (44 px bar, colours as tall cells, side-by-side drawing and answer with the keyboard open, `html.jg-cel-teclado`). Landscape phone (`max-height:500px`): «¡Listo!» goes to the top row.
 - `grid-area` names belong only under `.jg-gb-taller`; the same `.jg-gb-consigna` / `.jg-gb-envio` are used in the writing card, where a loose area name piles everything up.
 - The strip under the reveal never shows the entry on stage: it would spoil the drawing being replayed.
 - The room option `variante` has `enRapidas: true`: no row of its own, it is chosen through the 15 quick cards. With `oculta` the lobby's `sana` would drop it.

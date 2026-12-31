@@ -9,8 +9,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Brand in `marca/`: the logo (`paginita-pro.png` is the master,
 `-128` the header copy), the favicons every main page links, and the
 Halloween version (`paginita-pro-halloween.svg` + its favicons), which
-juegos.html swaps in with its Halloween mode. There is **no application backend**: everything
-runs client-side, and persistence for the collaborative tools lives in Firebase.
+juegos.html swaps in with its Halloween mode. Everything runs client-side with
+Firebase, except Pro Kingdoms online and Multicanal, which have Cloud Functions.
 `index.html` redirects to `Inicio.dc.html`, the landing menu.
 
 - **CSV·Scope** (`CSV Oscilloscope.dc.html` + `scope-engine.js`) — offline oscilloscope for CSV captures.
@@ -20,6 +20,7 @@ runs client-side, and persistence for the collaborative tools lives in Firebase.
 - **ColabDraw** (`colabdraw.html` + `colabdraw-app.js`, source in `colabtex/src/draw/`) — Inkscape-style collaborative SVG editor.
 - **Informes** (`informes.html` + `informes-app.js`) — the shared bug tracker.
 - **Viajes** (`viajes.html` + `viajes-app.js`, source in `colabtex/src/viajes/`) — Splitwise-style trip expense splitting: currencies, invite links, simplified debts.
+- **Multicanal** (`multicanal.html`, source in `colabtex/src/multicanal/`, server in `functions-multicanal/`) — shared video channels.
 - **Radar Inmobiliario** (`radar.html` + `radar-app.js`, source in `colabtex/src/radar/`, Python engine in `radar/motor/`) — investment map of Santiago listings; data in Firebase Storage, refreshed in the background by `.github/workflows/radar-datos.yml`.
 - **Juegos** (`juegos.html` + `juegos-app.js`, source in `colabtex/src/juegos/`, iframe games in `juegos/`) — multiplayer room games, the Solo Club (single-player games with rankings), coins, logros, profiles, the Casino, PRODROP, Mascotas (3D pets, source in `colabtex/src/mascotas/`) and PRO HERO (`juegos/hero/`, Clone Hero–style, songs in Firebase Storage) and Pro Kingdoms (`juegos/prokingdoms/`).
 
@@ -34,8 +35,7 @@ This root file is deliberately short: it is loaded in every conversation. The
 detailed notes (decisions, traps, "do not break this") live next to the code,
 **one doc per app and per game**. Before editing an area, **Read its doc(s)
 with the Read tool** — do it as soon as the request names the app or game
-(«el tetris», «arregla Metro Rush», «las monedas»…), without waiting to be told
-which file. A `CLAUDE.md` inside a subfolder is also loaded automatically when
+(«el tetris», «arregla Metro Rush», «las monedas»…). A `CLAUDE.md` inside a subfolder is also loaded automatically when
 you read a file in that folder, but read it up front anyway: you need it
 before the first edit. Read only the docs the task needs.
 
@@ -48,7 +48,8 @@ before the first edit. Read only the docs the task needs.
 | ColabTeX ⇄ GitHub: repo, pull, push, commit, ramas, conflictos de mezcla | `docs/claude/colabtex-github.md` (+ `docs/claude/colabtex.md`) |
 | ColabDraw, dibujo, figuras, SVG | `colabtex/src/draw/CLAUDE.md` |
 | Informes, reportes, errores, ⚑ | `docs/claude/informes.md` |
-| Viajes, dividir gastos, Splitwise, saldos, monedas, tipo de cambio | `docs/claude/viajes.md` |
+| Viajes, dividir gastos, boletas, propina, Splitwise, saldos, monedas | `docs/claude/viajes.md` |
+| Multicanal, grupo de canales, YouTube, TikTok, Instagram, claves, Buffer, comentarios | `docs/claude/multicanal.md` |
 | Radar Inmobiliario, propiedades, avisos, portales, rentabilidad, mapa de calor | `docs/claude/radar.md` |
 | Firebase rules, Storage, security, deploy, any new RTDB node | `docs/claude/firebase.md` |
 | Idiomas, traducción, i18n | `docs/claude/i18n.md` |
@@ -81,30 +82,34 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Chain Reaction (cadena) | `docs/claude/juegos/cadena.md` |
 | Flip 7 | `docs/claude/juegos/flip7.md` |
 | Cacho | `docs/claude/juegos/cacho.md` |
-| UNO | `docs/claude/juegos/uno.md` |
+| ONO, ex UNO | `docs/claude/juegos/ono.md` |
 | Catan | `docs/claude/juegos/catan.md` |
 | Presidente | `docs/claude/juegos/presidente.md` |
 | Spicy | `docs/claude/juegos/spicy.md` |
 | Ajedrez | `docs/claude/juegos/ajedrez.md` |
-| Pool 8 (billar, 1 contra 1 y 2 contra 2, física, línea guía) | `docs/claude/juegos/pool.md` |
-| El Topo (impostor, tareas, sabotajes) | `docs/claude/juegos/topo.md` (+ `topo-rediseno.md`, the module map) |
+| Pool 8 (billar, 1v1 y 2v2, línea guía) | `docs/claude/juegos/pool.md` |
+| PRO TAPAGOL (tapitas, fútbol de mesa) | `docs/claude/juegos/tapitas.md` |
+| El Topo (impostor, tareas, sabotajes) | `docs/claude/juegos/topo.md` (+ `topo-rediseno.md`, module map) |
 | Tetris (room and Tetris Club, Batalla ELO, ex VS Bots, furia, pantalla completa, acomodar pantalla) | `juegos/club/tetris/CLAUDE.md` |
 | Circuit Breakers (worms) | `juegos/worms/CLAUDE.md` |
 | Yemas (shooter, zombis, voz) | `juegos/yemas/CLAUDE.md` |
+| Yemas 2 | `juegos/yemas2/CLAUDE.md` |
 | Clue | `juegos/clue/CLAUDE.md` |
-| Pro BoxHead (boxhead, zombis, diablos) | `juegos/boxhead/CLAUDE.md` |
+| ¡Canta, Pollo! (interrogatorio) | `juegos/cantapollo/CLAUDE.md` |
+| PRO GOLFITO (minigolf) | `juegos/minigolf/CLAUDE.md` |
+| Pro BoxHead (zombis, diablos) | `juegos/boxhead/CLAUDE.md` |
 | HaxBall | `juegos/haxball/CLAUDE.md` |
-| La Pinta (monos, tag) | `juegos/pinta/CLAUDE.md` |
+| La Pinta (monos) | `juegos/pinta/CLAUDE.md` |
 | Trastienda (Backrooms) | `juegos/trastienda/CLAUDE.md` |
 | Budokai Tenkaichi 3 (BT3, PS2 port, ISO, online rooms) | `juegos/bt3/CLAUDE.md` |
 | Mario Kart Wii (MKW, Retro Rewind, WiiCompiled port, online rooms, VR) | `juegos/mkw/CLAUDE.md` (the port) and `juegos/mkw/docs/en-linea.md` + the header of `colabtex/src/juegos/mkw.js` (the room) |
 | Pokémon (rooms, team editor) | `colabtex/src/juegos/pokemon/CLAUDE.md` |
 | Tulones en línea (room) | `juegos/club/tulones/CLAUDE.md` |
-| Memazo (memes, plantillas, estilo Make It Meme) | `docs/claude/juegos/memazo.md` |
-| Basta (Bachillerato, Stop, Tutti Frutti; temas, hot topics, chat de voz) | `docs/claude/juegos/basta.md` |
+| Memazo (memes, plantillas, Make It Meme) | `docs/claude/juegos/memazo.md` |
+| Basta (Bachillerato, Stop; temas, hot topics, voz) | `docs/claude/juegos/basta.md` |
 | Dibuja Pro (id `garabato`, ex Teléfono Garabato: dibujar y adivinar, en vivo, cuadernos) | `docs/claude/juegos/garabato.md` |
-| Type Race (mecanografía, ppm, copa, puestos, turbos, Viaje por Chile) | `juegos/typerace/CLAUDE.md` |
-| PRO HERO (guitarra, canciones, estrellas, modo batalla; club card and online room) | `juegos/hero/CLAUDE.md` |
+| Type Race (mecanografía, ppm, copa, Viaje por Chile) | `juegos/typerace/CLAUDE.md` |
+| PRO HERO (guitarra, canciones, estrellas, modo batalla, videos; club card and online room) | `juegos/hero/CLAUDE.md` |
 | Batalla de Rock (fondo 3D de PRO HERO, tu rockero, cajas de rock) | `juegos/hero/js/rock/CLAUDE.md` |
 
 Solo Club games (read `juegos/club/CLAUDE.md` too):
@@ -166,17 +171,15 @@ every place a new game must be added to. Then the docs it names.
 
 ## Commands
 
-`colabtex/` is the build workspace for **both** web apps — it is the only
-web-side folder with `node_modules` (the other is `functions/`, the Cloud
-Function behind Pro Kingdoms online, deployed on merge by
-`funciones-firebase.yml`; see `juegos/prokingdoms/CLAUDE.md`), and duplicating it for Firebase + Yjs would
-cost ~200 MB. Run everything from there:
+`colabtex/` is the build workspace for the web apps — it is the only
+web-side folder with `node_modules` (besides `functions/`, Pro Kingdoms
+online, and `functions-multicanal/`, deployed on merge). Run everything from there:
 
 ```
 cd colabtex
-npm install          # once
-npm run build        # bundle both apps + pdf worker, then stamp versions
-npm start            # static preview server at http://localhost:8123
+npm install      # once
+npm run build    # bundle both apps + pdf worker, then stamp versions
+npm start        # preview at http://localhost:8123
 ```
 
 - `npm run build` runs esbuild several times (IIFE bundles of `src/main.js` →
@@ -216,9 +219,8 @@ npm start            # static preview server at http://localhost:8123
   the security-rules test below. ColabTeX/ColabDraw have `npm run test:colab`
   (Node) and `npm run test:colab-navegador` (browser + real engine; see
   `docs/claude/colabtex.md`). For the rest there is no suite. The pure
-  modules (`reports.js`, `draw/geom.js`, and the path/format arithmetic in
-  `file-move.js` and `format.js`) are written to be exercisable from Node
-  without a browser, so ad-hoc checks are cheap — there is just no runner.
+  modules (`reports.js`, `draw/geom.js`, the arithmetic in `file-move.js` and
+  `format.js`) run in Node without a browser, so ad-hoc checks are cheap.
 
 ### Security-rules test (Firebase emulator)
 
@@ -233,12 +235,12 @@ must be bundled first): steps in `docs/claude/firebase.md`.
   `firebase.json` into `main` runs `.github/workflows/reglas-firebase.yml`:
   `test-rules.mjs` in the emulators, a `--dry-run` on the real project, then
   `firebase deploy --only database,storage` with the secret
-  `FIREBASE_SERVICE_ACCOUNT` (set, and verified working 2026-12-14). To
+  `FIREBASE_SERVICE_ACCOUNT` (set 2026-12-14). To
   republish without a change: Actions → «Publicar reglas de Firebase» → Run
   workflow on `main`. After a merge that touches rules, check that run is
   green instead of listing «publicar reglas» as a manual step; if it is red,
   the rules were NOT published. Cloud Functions publish the same way
-  (`funciones-firebase.yml`); Storage CORS stays manual.
+  (`funciones-firebase.yml`, `multicanal-firebase.yml`); Storage CORS stays manual.
   Every new node is written assuming a stranger with a console. Full model and invariants: `docs/claude/firebase.md`.
 - **i18n** (`i18n.js`, every page): anything that paints what a person wrote
   carries `translate="no"`; never compare against a UI string you wrote
@@ -258,9 +260,6 @@ project ("do not edit" — rebuild there); treat it as a vendored runtime.
 Plain `.html` files (`colabtex.html`, `index.html`) are ordinary pages.
 
 `Inicio.dc.html` (the landing): Juegos is the big card on top; its
-thumbnails are the lobby's covers, `juegos/portadas/*.webp`. The game count is «más de 50» on purpose, so it does not go
-stale. The i18n selector is moved to the header by CSS (`.i18n-flota`).
+thumbnails are the lobby's covers, `juegos/portadas/*.webp`. The game count is «más de 50» on purpose. The i18n selector is moved to the header by CSS (`.i18n-flota`).
 
-`ColabTeX.dc.html` at the root is **dead** — a landing page from the very first
-ColabTeX commit, never touched since, linked from nowhere and absent from
-`stamp-version.js`'s `PAGES`. The live editor is `colabtex.html`; edit that one.
+`ColabTeX.dc.html` at the root is **dead** (unlinked). The live editor is `colabtex.html`; edit that one.

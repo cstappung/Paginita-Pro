@@ -59,6 +59,7 @@ canvas, also playable alone as practice against bots); the postman
   size; `grande` is bigger than the screen and `camara()` follows your disc
   (ball when spectating or two-on-a-keyboard) with a dead zone, clamped at
   the edges.
+- **Phone**: landscape only (`../gira.js` while `body.jugando`); `#tPausa` replaces Esc; the 2-on-a-keyboard modes are hidden.
 - **Touch**: joystick on the left 60 % of the canvas, DOM buttons `#tPatea`
   (big) and `#tSprint` on the right.
 - **Sprint is optional** (room `sprint` 1/0, default on, `sprintHaxball`;

@@ -19,6 +19,12 @@ module.exports = {
       await s.ev(p => { S.pon({ p, uid: "u0" }, 3); S.monta(); }, JSON.parse(JSON.stringify(p))); await s.espera(600); await s.para(); await s.pasa(9000); },
     cuadro: (s, t, i) => i === 8 ? s.ev(() => S.sigue()) : 0 },
 
+  /* Un partido de robots hasta un gol de u0: se graba el tiro que termina en la red. */
+  tapitas: { ...SALA, vista: [1000, 760], dur: 6, foto: 1.2, corte: { sel: '.tp-escena canvas', cubre: 1, dx: 90 },
+    async prepara(s) { const m = ROB.de("tapitas.test.cjs", "sala,jugar,lista,reducir,rng"); let p, n; for (let k = 2; k < 60; k += 2) { p = m.sala(k); p.turno = 0; m.lista(p, 1000, [0, 1], [0, 2]); const e = m.jugar(p, m.rng(k * 13), ["dificil", "normal"], 30), h = e.hist.find(h => h.b === 0 && !h.contra && h.tiro > 4); if (h) { n = h.tiro + 1; break; } }
+      await s.ev(([p, n]) => { S.pon({ p, uid: "u0" }, n); S.monta(); }, [JSON.parse(JSON.stringify(p)), n]); await s.espera(600); await s.para(); await s.pasa(9000); },
+    cuadro: (s, t, i) => i === 8 ? s.ev(() => S.sigue()) : 0 },
+
   escondite: { ...SALA, vista: [1100, 1100], dur: 6, foto: 2, corte: { sel: '#escCanvas', cubre: 1 },
     async prepara(s) { await s.ev(() => { S.crea("escondite", 2, { semilla: 9 }); S.mete("u0", { t: "c", h: "a" }); S.mete("u1", { t: "c", h: "b" }); S.mete("u0", { t: "r", x: .3, y: .6, traje: 3 }); S.mete("u1", { t: "r", x: .62, y: .66, traje: 5 }); S.monta(); }); await s.espera(800); await s.para(); await s.pasa(3000); } },
 

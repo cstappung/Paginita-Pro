@@ -135,6 +135,7 @@ export function crea(ctx) {
       else if (q === 'cargado') late = 1; else if (q === 'impulso') { imp = 1; empuja('z', 1.1); empuja('a', 1.8); empuja('y', -.5); }
       else if (q === 'salto' || q === 'saltoMuro' || q === 'ventila') { empuja('y', -.8); empuja('a', -1.6); } else if (q === 'cae') { const g = Math.min(1, ev[1] / 13); empuja('y', -2.2 * g); empuja('a', -3.0 * g); empuja('c', .8 * g); }
       else if (q === 'muro') empuja('c', ev[1] * -2); else if (q === 'desliza') { empuja('y', .5); empuja('c', 1.0); } else if (q === 'trepa') { empuja('y', 1.0); empuja('a', 1.5); }
+      else if (q === 'zona') { IM.reinicia(); if (modo === 2 || modo === 4) { modo = 0; t = 9; } }   // la zona nueva corta la caída con la maza
       else if (q === 'muere') muerta = .001; else if (q === 'revive') { const c0 = IM; this.reinicia(); c0.reinicia(); }
     },
     cuadro(est, dt) {

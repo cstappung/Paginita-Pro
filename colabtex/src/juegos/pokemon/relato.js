@@ -122,7 +122,7 @@ export function relata(linea, yo = -1, nombres = ["", ""]) {
     case "-singleturn": case "-singlemove": return `${q(c[2])}: ${quitaPrefijo(c[3])}.`;
     case "win": return `🏆 ¡${c[2]} gana el combate!`;
     case "tie": return "El combate acaba en empate.";
-    case "-message": case "raw": return c[2] && !/RNG was reset/.test(c[2]) ? c[2] : "";
+    case "-message": case "raw": return c[2] && !/RNG was reset|^<div/.test(c[2]) ? c[2] : "";
     default: return "";
   }
 }

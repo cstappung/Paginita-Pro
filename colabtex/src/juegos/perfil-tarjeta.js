@@ -24,7 +24,7 @@
  *    una fila borrada) desaparece solo en vez de mentir.
  */
 import { tintaDe } from "./tintas.js";
-import { JUEGOS, ordenaRanks } from "./motor.js";
+import { JUEGOS, esTablaYemas2, ordenaRanks } from "./motor.js";
 import { LOGROS, SOLO_PREFIJO, reparto } from "./logros.js";
 import { nivelDeCategoriaFilo, marcaFilo } from "./solo/filo-niveles.js";
 import { TIENDA, HALLOWEEN, NAVIDAD, precioDe, tiendaHalloweenAbierta, tiendaNavidadAbierta, coleccionHalloween, coleccionNavidad, regalosHechos, edicionesDe } from "./tienda.js";
@@ -102,7 +102,7 @@ export const MARCOS = [
     ["tworms", "worms", "Artillería"], ["tyemas", "yemas", "Huevos en guerra"], ["tzombis", "zombis", "Horda"],
     ["tclue", "clue", "Pistas"], ["tajedrez", "ajedrez", "Caballo de oro"], ["tmonedas", "monedas", "Tesoro"],
     ["tprodrop", "prodrop", "Coleccionista"], ["tsudoku", "sudoku", "Cuadrícula arcade"], ["tfanal", "fanal", "Última luz"], ["tboxhead", "boxhead", "Cabeza cuadrada"], ["thaxball", "haxball", "Arco de oro"], ["tpinta", "pinta", "Mano de pintura"], ["tbt3", "bt3", "Ki desbordante"], ["ttulones", "tulones", "Torre de tulones"], ["tatasco", "atasco", "Luz verde"], ["taleteo", "aleteo", "Ala negra"], ["tdosmil", "dosmil", "Ficha dorada"],
-    ["tmetrorush", "metrorush", "Maquinista"], ["ttrigon", "trigon", "Triángulos"], ["tprotiles", "protiles", "Teclas de piano"], ["thero", "hero", "Púa dorada"], ["tmemazo", "memazo", "Marco de meme"], ["tbasta", "basta", "¡Basta!"], ["tgarabato", "garabato", "Garabato de oro"], ["tpool", "pool", "Bola ocho"], ["ttopo", "topo", "Madriguera"], ["ttrastienda", "trastienda", "Turno de noche"]
+    ["tmetrorush", "metrorush", "Maquinista"], ["ttrigon", "trigon", "Triángulos"], ["tprotiles", "protiles", "Teclas de piano"], ["thero", "hero", "Púa dorada"], ["tmemazo", "memazo", "Marco de meme"], ["tbasta", "basta", "¡Basta!"], ["tgarabato", "garabato", "Garabato de oro"], ["tpool", "pool", "Bola ocho"], ["ttapitas", "tapitas", "Tapita dorada"], ["ttopo", "topo", "Madriguera"], ["ttrastienda", "trastienda", "Turno de noche"], ["tyemas2", "yemas2", "Guardián del Nidal"], ["tcantapollo", "cantapollo", "Se busca pollo"], ["tminigolf", "minigolf", "Bandera del hoyo"]
   ].map(([id, top, n]) => ({ id, n, anim: true, req: { top } }))
 ];
 
@@ -145,7 +145,7 @@ export const FONDOS = [
   { id: "nochebuena", n: "Nochebuena", oscuro: true, anim: true, nv: true, req: { coleccion: 13, t: "nv" }, css: () => "radial-gradient(ellipse at 50% 100%, #fbbf2444, transparent 60%), linear-gradient(180deg, #06051c 0%, #1a1046 55%, #3b1a3f 100%)" }
 ];
 
-const NOMBRES_EXTRA = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
+const NOMBRES_EXTRA = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", prodefender: "PRO DEFENDER", propac: "PRO PACMAN", eclipse: "PRO HordaBonk" };
 export const nombreJuego = j => (JUEGOS[j] && JUEGOS[j].nombre) || NOMBRES_EXTRA[j] || j;
 
 /* Las partes de una categoría del club, para decirla en palabras. */
@@ -163,7 +163,16 @@ const PARTES = {
   puro: "Sin ayudas", sinmonedas: "Sin monedas", fantasma: "Fantasma", city: "City", citypuro: "City sin ayudas", cityfantasma: "City fantasma"  // Metro Rush (los otros modos)
 };
 export const juegoDeCategoria = c => Object.keys(SOLO_PREFIJO).find(k => String(c).startsWith(SOLO_PREFIJO[k])) || "";
+/* PRO HordaBonk (por dentro, `eclipse`): el nombre de cada mapa, el mismo que
+   en ranks.js. Va aparte de PARTES porque «jade» también es un reino de PRO
+   DEFENDER, y fuera de SOLO_PREFIJO porque esa lista además reparte monedas,
+   logros y marcos: aquí solo se arregla cómo se lee. */
+const MAPAS_HORDABONK = { luna: "Santuario lunar", jade: "Jardín de jade", ceniza: "Mar de ceniza" };
+const mapaHordaBonk = c => { const m = /^club-eclipse-(.+)$/.exec(String(c)); return m ? MAPAS_HORDABONK[m[1]] || m[1] : ""; };
 export function nombreCategoria(c) {
+  // Antes que nada: sin esto se veía «club-eclipse-luna» en pantalla.
+  const mapa = mapaHordaBonk(c);
+  if (mapa) return `${nombreJuego("eclipse")} · ${mapa}`;
   const j = juegoDeCategoria(c);
   if (!j) return String(c);
   if (j === "filo") { const n = nivelDeCategoriaFilo(c); return `FILO · ${n ? n.nombre : c}`; }
@@ -179,7 +188,7 @@ export function nombreTop(k) {
 }
 /* Qué top da cada categoría del club: Tetris Club comparte marco con
    las salas de Tetris, y los mapas de zombis tienen el suyo. */
-export const topDeCategoria = c => /^yemas-zombis-/.test(String(c)) ? "zombis" : ({ tetrisclub: "tetris", ajedrezclub: "ajedrez" })[juegoDeCategoria(c)] || juegoDeCategoria(c);
+export const topDeCategoria = c => esTablaYemas2(c) ? "yemas2" : /^yemas-zombis-/.test(String(c)) ? "zombis" : ({ tetrisclub: "tetris", ajedrezclub: "ajedrez" })[juegoDeCategoria(c)] || juegoDeCategoria(c);
 
 /* Cómo se dice una marca del club: las que se ganan por tiempo, en tiempo. */
 const porTiempo = c => /^club-(minas|sortem)-/.test(c) || c === "club-tetris-sprint" || /^club-tetris-bots-/.test(c) || (/^club-sopa-/.test(c) && c !== "club-sopa-racha") ||
@@ -189,6 +198,8 @@ export function valorMarca(c, f) {
   if (!f) return "";
   if (porTiempo(c)) return `${((f.tiempo || 0) / 1000).toFixed(2)} s`;
   if (String(c).startsWith("club-filo-")) return marcaFilo(String(c), f);
+  // PRO HordaBonk cuenta enemigos derrotados, no puntos.
+  if (mapaHordaBonk(c)) return `${(f.puntos || 0).toLocaleString("es-CL")} ${f.puntos === 1 ? "baja" : "bajas"}`;
   if (String(c).startsWith("club-bbtan-")) return `ronda ${f.puntos || 0}`;
   if (String(c).startsWith("club-frontera-")) return `${f.puntos || 0} ${f.puntos === 1 ? "victoria" : "victorias"}`;
   if (c === "club-fanal-jornadas") return `jornada ${f.puntos || 0}`;
@@ -219,19 +230,33 @@ export const ordenMarca = (a, b) => b.puntos - a.puntos || a.tiempo - b.tiempo |
    solo no es ganarle a nadie), y en las salas, con algún punto. Los de
    monedas y PRODROP no salen de aquí (piden la economía entera): los
    trae `datos.lideres` = {monedas: uid, prodrop: uid} ya calculados. */
-const memoTops = new WeakMap(), memoReparto = new WeakMap(), memoEst = new WeakMap();
+const memoTops = new WeakMap(), memoReparto = new WeakMap(), memoEst = new WeakMap(), memoOrden = new WeakMap();
+/* Cada tabla ordenada una sola vez por llegada: la piden los campeones y
+   cada avatar que se pinta, y ordenarla de nuevo para cada persona era casi
+   todo lo que costaba repintar el salón. Solo para leer. */
+function ordenDe(d, tipo, clave) {
+  let m = memoOrden.get(d);
+  if (!m) memoOrden.set(d, m = new Map());
+  const k = tipo + ":" + clave;
+  if (!m.has(k)) {
+    const filas = Object.entries(((tipo === "r" ? d.ranks : d.solo) || {})[clave] || {});
+    m.set(k, tipo === "r" ? ordenaRanks(filas.map(([u, f]) => Object.assign({ uid: u }, f)))
+      : filas.map(([u, f]) => Object.assign({ uid: u, puntos: 0, tiempo: 0 }, f)).sort(ordenMarca));
+  }
+  return m.get(k);
+}
 export function campeones(datos) {
   const d = datos || {};
   if (memoTops.has(d)) return memoTops.get(d);
   const m = new Map(), pon = (u, k) => { if (!m.has(u)) m.set(u, new Set()); m.get(u).add(k); };
-  for (const [j, filas] of Object.entries(d.ranks || {})) {
-    const orden = ordenaRanks(Object.entries(filas || {}).map(([u, f]) => Object.assign({ uid: u }, f)));
+  for (const j of Object.keys(d.ranks || {})) {
+    const orden = ordenDe(d, "r", j);
     if (orden.length >= 2 && (orden[0].puntos || 0) > 0) pon(orden[0].uid, j);
   }
-  for (const [c, filas] of Object.entries(d.solo || {})) {
+  for (const c of Object.keys(d.solo || {})) {
     const k = topDeCategoria(c);
     if (!k || (d.vigente && !d.vigente(c))) continue;
-    const orden = Object.entries(filas || {}).map(([u, f]) => Object.assign({ uid: u, puntos: 0, tiempo: 0 }, f)).sort(ordenMarca);
+    const orden = ordenDe(d, "s", c);
     if (orden.length >= 2) pon(orden[0].uid, k);
   }
   for (const [k, u] of Object.entries(d.lideres || {})) if (u) pon(u, k);
@@ -302,7 +327,7 @@ function calculaEstadisticas(uid, d) {
   for (const [j, filas] of Object.entries(d.ranks || {})) {
     const mia = filas && filas[uid];
     if (!mia) continue;
-    const orden = ordenaRanks(Object.entries(filas).map(([u, f]) => Object.assign({ uid: u }, f)));
+    const orden = ordenDe(d, "r", j);
     const i = orden.findIndex(f => f.uid === uid);
     tablas.push({ clave: "r:" + j, tipo: "r", j, puesto: i + 1, de: orden.length, puntos: mia.puntos || 0, ganadas: mia.ganadas || 0, jugadas: mia.jugadas || 0 });
     partidas += mia.jugadas || 0; victorias += mia.ganadas || 0;
@@ -313,7 +338,7 @@ function calculaEstadisticas(uid, d) {
     const mia = filas && filas[uid];
     const j = juegoDeCategoria(c);
     if (!mia || !j || (d.vigente && !d.vigente(c))) continue;   // las tablas de versiones viejas ya no salen
-    const orden = Object.entries(filas).map(([u, f]) => Object.assign({ uid: u, puntos: 0, tiempo: 0 }, f)).sort(ordenMarca);
+    const orden = ordenDe(d, "s", c);
     const i = orden.findIndex(f => f.uid === uid);
     tablas.push({ clave: "s:" + c, tipo: "s", j, c, puesto: i + 1, de: orden.length, valor: valorMarca(c, mia) });
     if (mia.nombre && !nombre) nombre = mia.nombre;

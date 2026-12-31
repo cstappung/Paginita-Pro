@@ -1,0 +1,24 @@
+{
+  "database": {
+    "rules": "firebase/database.rules.json"
+  },
+  "storage": {
+    "rules": "firebase/storage.rules"
+  },
+  "functions": [
+    {
+      "source": "functions-multicanal",
+      "codebase": "multicanal",
+      "runtime": "nodejs22",
+      "ignore": ["node_modules", ".git", "firebase-debug.log", "firebase-debug.*.log", "*.local", "pruebas"]
+    }
+  ],
+  "emulators": {
+    "auth": { "port": 9099 },
+    "database": { "port": 9000 },
+    "storage": { "port": 9199 },
+    "functions": { "port": 5001 },
+    "tasks": { "port": 9499 },
+    "ui": { "enabled": false }
+  }
+}

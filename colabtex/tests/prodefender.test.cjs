@@ -50,6 +50,13 @@ test('el motor es repetible: misma semilla y mismas acciones, misma partida',()=
  assert.equal((fuente.match(/Math\.random\(\)/g)||[]).length,1,'el motor solo usa Math.random para una semilla por defecto (la demo del menú)');
 });
 
+test('repite() avanza la misma partida de a un paso, con recargas y todo',()=>{
+ const {pruebas}=juega(0,'uidA',8),x=pruebas[pruebas.length-1],R=P.repite(x.p);
+ let n=0;while(R.paso())n++;
+ assert.equal(n,R.total);assert.equal(R.game.round,x.ronda);assert.equal(Math.round(n*1000/60),x.tiempo);
+ assert.throws(()=>P.repite({...x.p,ve:-1}),/otra versión/);
+});
+
 test('la Grabadora y rehace() dan la misma ronda y el mismo tiempo, con y sin caché',()=>{
  const {G,pruebas}=juega(0,'uidA',12);
  assert.ok(G.game.round>=12,'el bot llega a la ronda 12');

@@ -2,12 +2,12 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-<script src="../../../i18n.js?v=202612241206"></script>
+<script src="../../../i18n.js?v=202612311158"></script>
 <script src="../../audio/mando.js?v=mando-2"></script>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Sopa de letras</title>
-  <link rel="stylesheet" href="../conexion.css?v=club-30">
-  <script src="../conexion.js?v=club-32"></script>
+  <link rel="stylesheet" href="../conexion.css?v=club-31">
+  <script src="../conexion.js?v=club-33"></script>
   <style>
     /* Claro por omisión; oscuro si el sistema lo pide o si Juegos lo manda
        (conexion.js escribe data-tema en <html> dentro del iframe). */
@@ -67,6 +67,37 @@
     .aviso strong{display:block;font-size:18px;color:var(--ok);margin-bottom:2px}
     .aviso .boton{margin-top:8px}
     .nota{width:min(520px,100%);margin:16px auto 0;font-size:12px;color:var(--muted);text-align:center}
+    /* ===== En el teléfono (html.club-cel) =====
+       Una fila con modo, racha y marcador; la grilla a todo el ancho y las
+       palabras debajo, todo a la vista. */
+    html.club-cel .shell{max-width:none;padding:0 6px max(8px,env(safe-area-inset-bottom))!important}
+    html.club-cel main{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 8px;align-items:center;min-height:100dvh;align-content:start;padding-top:4px}
+    html.club-cel .cab{display:contents}html.club-cel .cab h1,html.club-cel .racha small{display:none}
+    html.club-cel .modos{margin:0;grid-area:1/1}
+    html.club-cel .modos button{min-height:40px;padding:0 12px;font-size:15px}
+    html.club-cel .racha{grid-area:1/2;padding:4px 9px;white-space:nowrap}
+    html.club-cel .marcador{grid-area:1/3;width:auto;margin:0;justify-content:flex-end;gap:10px;font-size:15px;white-space:nowrap;color:var(--ink)}
+    html.club-cel :is(.info,.selectores,.tablero,.lista,.aviso,.nota){grid-column:1/-1;width:100%;margin:0}
+    html.club-cel .info{font-size:14px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    html.club-cel .selectores:not([hidden])~.info,html.club-cel .info:has(+.selectores:not([hidden])){display:none}
+    html.club-cel .selectores{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:5px}
+    html.club-cel .selectores label{font-size:0;gap:0;min-width:0}
+    html.club-cel .selectores select{width:100%;height:42px;padding:0 4px;font-size:16px;text-overflow:ellipsis}
+    html.club-cel .selectores .boton{height:42px;padding:0 10px;font-size:0}html.club-cel .selectores .boton::before{content:"↻";font-size:20px}
+    html.club-cel .tablero{width:min(100%,100dvh - 150px);justify-self:center}
+    html.club-cel .lista{gap:4px 5px;padding-top:2px}
+    html.club-cel .lista li{padding:1px 7px;gap:4px;font-size:clamp(12px,3.4vw,13px);letter-spacing:0;line-height:1.55}html.club-cel .lista li i{width:7px;height:7px}
+    html.club-cel .grilla span{font-size:calc(100cqi / var(--n) * .6)}
+    /* Terminada, el resultado ocupa el lugar de las palabras. */
+    html.club-cel main:has(#aviso:not([hidden])) .lista{display:none}
+    @media (orientation:portrait){html.club-cel main:has(#aviso:not([hidden])) .tablero{width:min(100%,100dvh - 310px)}}
+    html.club-cel .aviso{margin-top:4px;padding:10px 12px}html.club-cel .aviso .boton{min-height:46px}
+    @media (orientation:landscape){
+      html.club-cel main{grid-template:auto auto auto auto 1fr/calc(100dvh - 10px) auto auto minmax(0,1fr);gap:4px 10px;padding:4px 0}
+      html.club-cel .tablero{grid-area:1/1/7/2;width:100%;align-self:start}
+      html.club-cel .modos{grid-area:1/2}html.club-cel .racha{grid-area:1/3}html.club-cel .marcador{grid-area:1/4}
+      html.club-cel :is(.info,.selectores,.lista,.aviso,.nota){grid-column:2/-1}
+    }
   </style>
 </head>
 <body>

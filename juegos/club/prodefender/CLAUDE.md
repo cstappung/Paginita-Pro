@@ -223,6 +223,10 @@ a 10-round batch was tried and reverted), but:
   (`#cv.cur-grande`, an inline SVG); the pause menu's «Cursor» select switches
   back to the system crosshair (`save.settings.cursor = 'clasico'`).
 
+- **Videos**: with `?repite=1`, `main.js` stops before the game loop and replays
+  a proof with `PD.Prueba.repite` (`juegos/club/CLAUDE.md`, «Repeticiones»). It must
+  apply moves exactly like `rehace` (tested).
+
 ## More detail: `CLAUDE-DETALLE.md` (not auto-loaded)
 
 These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the context small. Never Read it whole: `grep -n` a word from the list, then Read just that part with `offset`/`limit` (`grep -n "^#" CLAUDE-DETALLE.md` lists every section). New delivery notes and long explanations go there; this file keeps only what every edit needs.

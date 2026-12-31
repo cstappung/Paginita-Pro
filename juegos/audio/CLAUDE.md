@@ -84,7 +84,7 @@ is its own synth (Cyberpunk-anime darksynth; details in
 listed in `CANCIONES`. The chip version sounded arcade, which is what the
 user rejected.
 
-**A theme may be a recording instead** (a `CANCIONES` entry with a `url`): Flip 7, Cacho and UNO play
+**A theme may be a recording instead** (a `CANCIONES` entry with a `url`): Flip 7, Cacho and ONO play
 "Poker Night" by Zane Little (OpenGameArt, CC0) from `juegos/audio/`, looped by
 hand at `fin` (124.3 s) through `timeupdate` because the file's tail is
 silence. The chip version of a table game sounded thin, and a lounge track is

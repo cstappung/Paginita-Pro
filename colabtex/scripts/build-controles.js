@@ -45,6 +45,9 @@ const vm = require("vm");
 
 const RAIZ = path.join(__dirname, "..", "..");
 const SRC = path.join(__dirname, "..", "src", "juegos");
+/* Los juegos cuyo módulo no se llama como su id (el ONO sigue siendo `uno`
+   por dentro). */
+const MODULO = { uno: "ono" };
 const SALIDA = path.join(SRC, "controles-datos.js");
 
 /* Los módulos se cargan sin navegador, como en las pruebas: fuera los
@@ -82,7 +85,7 @@ function codigoDeCarpeta(dir) {
 function fuentesDe(e) {
   const archivos = [], trozos = [];
   const modulo = id => {
-    const f = path.join(SRC, id + ".js");
+    const f = path.join(SRC, (MODULO[id] || id) + ".js");
     if (!fs.existsSync(f)) return;
     const t = fs.readFileSync(f, "utf8");
     archivos.push(path.relative(RAIZ, f)); trozos.push(t);

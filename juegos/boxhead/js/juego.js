@@ -34,6 +34,8 @@
      una tabla por mapa con el nivel más alto al que llegaste, y cada partida
      manda su prueba para que la página la rehaga antes de guardarla. */
   const CLUB = !ONLINE && qs.get('club') === '1' && !!window.Club;
+  // Abierto para rehacer una partida guardada (ver «Repetición», al final): sin bucle propio.
+  const REPITE = !ONLINE && qs.get('repite') === '1';
   const CUENTA = qs.get('cuenta') || 'local';
   const catClub = m => 'club-boxhead-' + m;
   const PALETA = ['#e74c3c', '#3d8fe0', '#37c25b', '#f1c40f', '#a66bd6', '#e67e22', '#1abc9c', '#ecf0f1'];
@@ -162,6 +164,21 @@
     eleccion = null; pintaEleccion();
     son('mejora'); premio(v.nom + (v.max > 1 ? ' ' + n : ''), 'mejora');
   }
+  /* Un botón que se toca **mientras el otro pulgar mueve o dispara**: el
+     navegador solo hace `click` con el primer dedo, así que el segundo se
+     atiende al levantarlo (si no se movió: arrastrar es deslizar la tienda). */
+  function alTocar(b, fn) {
+    let id = null, x = 0, y = 0, ultimo = -1e9;
+    b.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { id = e.pointerId; x = e.clientX; y = e.clientY; } });
+    b.addEventListener('pointercancel', () => { id = null; });
+    b.addEventListener('pointerup', e => {
+      if (e.pointerId !== id) return;
+      id = null;
+      if (Math.hypot(e.clientX - x, e.clientY - y) > 14) return;
+      ultimo = performance.now(); fn();
+    });
+    b.addEventListener('click', () => { if (performance.now() - ultimo > 600) fn(); });
+  }
   const TECLA_EL = ['1', '2', '3'], MANDO_EL = ['←', '↑', '→'];
   function pintaEleccion() {
     const caja = $('eleccion');
@@ -176,7 +193,8 @@
       const rar = document.createElement('small'); rar.textContent = D.RAREZAS[v.rar];
       const txt = document.createElement('span'); txt.textContent = v.txt;
       b.append(k, nom, rar, txt);
-      b.onclick = () => { if (jugando && !terminado && !pausado && !quienPausa()) accion(7, i); };
+      b.tabIndex = -1;
+      alTocar(b, () => { if (jugando && !terminado && !pausado && !quienPausa()) accion(7, i); });
       cartas.append(b);
     });
     caja.hidden = false;
@@ -394,6 +412,14 @@
     document.documentElement.classList.add('tactil');
   }
   armaTactil();
+  // Tocar un arma de la barra la elige: en el celular reemplaza a ◀ Arma ▶.
+  $('armas').addEventListener('pointerdown', e => {
+    const b = e.target.closest('.slot'); if (!b || !toque.on || !enJuego()) return;
+    const a = D.ARMAS_J[[...$('armas').children].indexOf(b)];
+    if (a && yo.tiene.has(a.id)) accion(2, a.id);
+  });
+  // «Gira el celular» (../gira.js) tapa la partida: la práctica no sigue detrás.
+  addEventListener('gira', e => { if (e.detail.puesta && !ONLINE && jugando && !terminado && !pausado) ponPausa(true); });
   addEventListener('touchstart', muestraTactil, { passive: true });
   try { if (matchMedia('(pointer: coarse)').matches) muestraTactil(); } catch {}
 
@@ -2610,16 +2636,18 @@
   }
 
   let camX = 0, camY = 0, W = 0, H = 0, esc = 1, dpr = 1, leadX = 0, leadY = 0;
+  let cartel = null;              // solo en la repetición: el cartel de la ronda
+  const REPITE_W = 1080, REPITE_H = 1920;   // el cuadro entero de un video vertical
   function dibuja() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+    dpr = REPITE ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    const w = REPITE ? REPITE_W : Math.round(innerWidth * dpr), h = REPITE ? REPITE_H : Math.round(innerHeight * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     W = w; H = h;
     cx.setTransform(1, 0, 0, 1, 0, 0);
     cx.fillStyle = '#1b1916'; cx.fillRect(0, 0, W, H);
     if (!M) { fondoMenu(); return; }
     // un hito del multiplicador acerca la cámara un instante
-    esc = clamp(Math.min(innerWidth / (22 * TS), innerHeight / (14 * TS)), 0.6, 3) * dpr * (1 + 0.07 * pulso * pulso);
+    esc = (REPITE ? Math.max(REPITE_W / (12 * TS), REPITE_H / (M.alto * TS)) : clamp(Math.min(innerWidth / (22 * TS), innerHeight / (14 * TS)), 0.6, 3) * dpr) * (1 + 0.07 * pulso * pulso);
     // cámara: se adelanta un poco hacia donde mira el personaje (18/14 px;
     // con 34/26 se movía demasiado al girar)
     let tx = M.ancho * TS / 2, ty = M.alto * TS / 2;
@@ -2942,6 +2970,11 @@
     }
   }
   let caeAntes = false, quedanAntes = 0, consejoT = 0;
+  // La música sigue a la partida: enemigos cerca, multiplicador y jefes.
+  function ponMusica() {
+    const hayJefe = [...E.values()].some(e => D.esJefe(e.k));
+    SND.musica(terminado || quienPausa() ? -1 : clamp(E.size / 24, 0, 1) * 0.6 + clamp((yo.mul - 1) / 30, 0, 1) * 0.4, hayJefe);
+  }
   function hud(dt) {
     pasoPremios(dt);
     pasoConsejo(dt);
@@ -2974,9 +3007,7 @@
     $('ptsN').textContent = yo.pts;
     $('chatN').textContent = yo.chat;
     $('chatN').parentNode.classList.toggle('pulso', chatPulso > 0.3);
-    // La música sigue a la partida: enemigos cerca, multiplicador y jefes.
-    const hayJefe = [...E.values()].some(e => D.esJefe(e.k));
-    SND.musica(terminado || quienPausa() ? -1 : clamp(E.size / 24, 0, 1) * 0.6 + clamp((yo.mul - 1) / 30, 0, 1) * 0.4, hayJefe);
+    ponMusica();
     // Consejos que dependen de dónde se está.
     if (!cfg.mirando && yo.v && !yo.muerto) {
       if (tiendaCerca()) consejo('tienda');
@@ -2998,7 +3029,7 @@
       ? 'Versus · <b>' + ((marcador.bajas || {})[cfg.yo] | 0) + '</b> de ' + (cfg.meta || marcador.meta || 10)
       : (jefes() ? 'Jefe <b>' : 'Ronda <b>') + nivelObjetivo() + '</b> · quedan ' + quedan;
     const mt = versus() || jefes() ? '' : textoMetas();
-    if ($('metas').textContent !== mt) { $('metas').textContent = mt; $('metas').hidden = !mt; }
+    if ($('metas').textContent !== mt) { $('metas').textContent = mt; $('metas').hidden = !mt; $('pausaMetas').textContent = mt; }
     pintaArmas(false);
     if (cfg.mirando) $('aviso').textContent = 'Estás mirando';
     else if (yo.muerto && ONLINE) $('aviso').textContent = versus() ? 'Vuelves en ' + Math.max(0, Math.ceil(yo.respawn)) + '…' : 'Caíste: vuelves cuando tu equipo limpie el nivel';
@@ -3059,7 +3090,7 @@
       b.querySelector('.nom').textContent = t.nombre;
       b.querySelector('.det').textContent = t.txt;
       b.title = t.nombre + ': ' + t.txt;
-      b.addEventListener('click', () => accion(6, idxTienda(t.id)));
+      alTocar(b, () => accion(6, idxTienda(t.id)));
       sum.append(b);
     }
     for (const a of D.ARMAS_J) {
@@ -3068,7 +3099,7 @@
       c.width = 104; c.height = 60;
       b.innerHTML = '<span class="lleva"></span><i class="ico"></i><b class="nom"></b><span class="est"></span><span class="pre"></span>';
       b.querySelector('.ico').append(c);
-      b.addEventListener('click', () => accion(5, a.id));
+      alTocar(b, () => accion(5, a.id));
       ar.append(b);
     }
   }
@@ -3134,6 +3165,7 @@
       const sig = D.ARMAS_J.find(b => !yo.tiene.has(b.id));
       s.style.display = tiene || a.desbloquea < 60 || a === sig ? '' : 'none';
       s.classList.toggle('sel', yo.w === a.id);
+      s.classList.toggle('falta', !tiene && a !== sig);   // en el celular no ocupan sitio
       s.classList.toggle('no', !tiene || (a.id !== 0 && !(yo.ammo[a.id] > 0)));
       s.lastChild.textContent = !tiene ? 'racha ' + a.desbloquea : a.id === 0 ? '∞' : yo.ammo[a.id];
       // El nivel de tienda: estrellas en la esquina y el icono con el color del rango.
@@ -3145,6 +3177,7 @@
 
   let bannerT = null;
   function banner(t) {
+    if (REPITE) { cartel = { t, vida: 2.2 }; return; }   // la repetición lo pinta en el lienzo
     const b = $('banner');
     b.textContent = t; b.classList.add('ver');
     clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('ver'), 2200);
@@ -3192,7 +3225,7 @@
   try { vistosC = new Set(JSON.parse(lee('boxhead.consejos', '[]'))); } catch {}
   const colaC = [];
   function consejo(id) {
-    if (!consejosOn || vistosC.has(id) || !CONSEJOS[id] || (cfg && cfg.mirando)) return;
+    if (REPITE || !consejosOn || vistosC.has(id) || !CONSEJOS[id] || (cfg && cfg.mirando)) return;
     vistosC.add(id);
     guarda('boxhead.consejos', JSON.stringify([...vistosC]));
     colaC.push(id);
@@ -3353,9 +3386,22 @@
     }
     requestAnimationFrame(cuadro);
   }
-  requestAnimationFrame(cuadro);
+  if (!REPITE) requestAnimationFrame(cuadro);
   // Con la pestaña oculta requestAnimationFrame se para: el mundo sigue igual.
   setInterval(() => { if (document.hidden && ONLINE) { ultimo = performance.now(); paso(0.1); } }, 100);
+
+  // Las jugadas de la prueba que tocan en este paso, desde la `i`; devuelve por dónde va.
+  function jugadasDelPaso(p, i) {
+    for (; i < p.j.length && p.j[i][0] === pasoN; i++) {
+      const j = p.j[i];
+      if (!Array.isArray(j) || !j.every(Number.isSafeInteger)) throw new Error('Una jugada de la prueba no tiene la forma esperada.');
+      if (j[1] === 0) repite.ent = entradaDe(j);
+      else if (ACCIONES[j[1]]) ACCIONES[j[1]](j[2]);
+      else throw new Error('Una jugada de la prueba no existe.');
+    }
+    if (i < p.j.length && !(p.j[i][0] > pasoN)) throw new Error('Las jugadas de la prueba no van en orden.');
+    return i;
+  }
 
   /* Rehace una partida de práctica desde su prueba, sin dibujar ni sonar
      (en el verificador del Club, que carga este archivo en un trabajador o
@@ -3369,20 +3415,58 @@
     repite = { ent: { dx: 0, dy: 0, vel: 1, mira: -1, fija: false, disp: false } };
     try {
       let i = 0;
-      while (!terminado && pasoN <= p.k) {
-        for (; i < p.j.length && p.j[i][0] === pasoN; i++) {
-          const j = p.j[i];
-          if (!Array.isArray(j) || !j.every(Number.isSafeInteger)) throw new Error('Una jugada de la prueba no tiene la forma esperada.');
-          if (j[1] === 0) repite.ent = entradaDe(j);
-          else if (ACCIONES[j[1]]) ACCIONES[j[1]](j[2]);
-          else throw new Error('Una jugada de la prueba no existe.');
-        }
-        if (i < p.j.length && !(p.j[i][0] > pasoN)) throw new Error('Las jugadas de la prueba no van en orden.');
-        paso(PASO);
-      }
+      while (!terminado && pasoN <= p.k) { i = jugadasDelPaso(p, i); paso(PASO); }
       return { nivel: nivelLocal, pasos: finPaso, pasoNivel, terminada: terminado, pts: yo.pts, k: yo.k, mul: yo.maxMul, jefes: yo.st.jefes };
     } finally { repite = null; }
   }
+  /* ---------- Repetición ----------
+     Una partida guardada, rehecha en este mismo lienzo y al ritmo de quien la
+     pide (el panel de Videos): sin bucle propio y sin guardar; suena solo si le
+     piden `suena` (el video con sonido).
+     `repite` queda puesto: es lo que apaga las medallas, el récord y el envío. */
+  if (REPITE) window.__repite = p => {
+    const mapa = p && D.ORDEN_MAPAS[p.m];
+    if (!mapa || p.v !== 1 || p.ve !== VE || !Array.isArray(p.j)) throw new Error('La partida es de otra versión de Pro BoxHead.');
+    let i = 0;
+    const R = {
+      dur: (p.k + 1) * PASO * 1000 + 1200, ancho: REPITE_W, alto: REPITE_H,
+      reinicia() {
+        i = 0; mapaElegido = mapa; cartel = null; hs = 0;
+        practica(p.s >>> 0, false, p.u);
+        repite = { ent: { dx: 0, dy: 0, vel: 1, mira: -1, fija: false, disp: false } };
+        camX = NaN;
+      },
+      avanza(ms) {
+        acumula += ms / 1000;
+        while (acumula >= PASO) {
+          acumula -= PASO;
+          if (!terminado && pasoN <= p.k) { i = jugadasDelPaso(p, i); paso(PASO); }
+          else { T += PASO; efectos(PASO); }     // la muerte termina de verse
+          if (cartel && (cartel.vida -= PASO) <= 0) cartel = null;
+        }
+      },
+      pinta() {
+        dibuja();
+        if (cartel) {
+          cx.setTransform(1, 0, 0, 1, 0, 0);
+          cx.globalAlpha = clamp(cartel.vida / 0.35, 0, 1);
+          cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
+          let t = 112;
+          do cx.font = '900 ' + (t -= 4) + 'px system-ui,sans-serif'; while (t > 34 && cx.measureText(cartel.t).width > W * 0.88);
+          cx.lineWidth = t / 5; cx.strokeStyle = '#000'; cx.fillStyle = '#ffd34d';
+          cx.strokeText(cartel.t, W / 2, H * 0.27); cx.fillText(cartel.t, W / 2, H * 0.27);
+          cx.globalAlpha = 1;
+        }
+        return cv;
+      },
+      marcador: () => [['Ronda', nivelLocal], ['Bajas', yo.k], ['Puntos', yo.pts | 0]],
+      suena(op) { SND.ponMusica(!!op.musica, 0.6); SND.inicia(); return SND.cargando; },
+      oye: ponMusica,
+    };
+    R.reinicia();
+    return R;
+  };
+
   // La prueba de la última partida de práctica (sin el dato interno `ult`).
   const prueba = () => graba && { v: graba.v, ve: graba.ve, u: graba.u, m: graba.m, s: graba.s, j: graba.j, k: graba.k };
 

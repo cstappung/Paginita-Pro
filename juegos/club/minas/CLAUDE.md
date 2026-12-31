@@ -20,3 +20,5 @@ scroll that fought with the touch, and that was «a column you can't see». Now:
 `vertical()` reads `window.top` because the iframe's own shape says nothing.
 The **Descubrir · Bandera** selector decides what a tap does (`tocar(i, alReves)`),
 and a long press always does the other thing.
+
+**On the phone** (`html.club-cel`): `acomodarCelular()` fits the board; `#lupa` toggles 38 px cells with scroll (saved in `mina-lupa`); the level is the toolbar select `#nivel-cel`.

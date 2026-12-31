@@ -80,8 +80,51 @@
       '.vj-ctl button{all:unset;cursor:pointer;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;font-size:15px}' +
       '.vj-ctl button:hover{background:rgba(128,128,128,.2)}.vj-ctl button:focus-visible,.vj-ctl input:focus-visible{outline:2px solid currentColor;outline-offset:2px}' +
       '.vj-ctl input{width:88px;margin:0;cursor:pointer;accent-color:currentColor}.vj-ctl output{min-width:3.2ch;text-align:right;opacity:.75;font-variant-numeric:tabular-nums}' +
-      '.vj-ctl.mudo input,.vj-ctl.mudo output{opacity:.4}';
+      '.vj-ctl.mudo input,.vj-ctl.mudo output{opacity:.4}' +
+      /* Celular: solo el 🔊; al tocarlo se despliega hacia abajo el deslizador con «Silenciar». */
+      '.vj-ctl.vj-cel{position:relative;padding:0;gap:0}.vj-ctl.vj-cel>button{width:36px;height:36px;font-size:17px}.vj-ctl.vj-cel>input,.vj-ctl.vj-cel>output{display:none}' +
+      '.vj-pop{position:fixed;z-index:2147483000;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:#171a26;color:#fff;border:1px solid #ffffff33;box-shadow:0 10px 30px #0008;font:600 13px system-ui,sans-serif}' +
+      '.vj-pop[hidden]{display:none}.vj-pop button{all:unset;cursor:pointer;min-width:40px;height:40px;display:grid;place-items:center;font-size:19px;border-radius:10px;background:#ffffff1f}.vj-pop input{width:150px;height:32px;margin:0;accent-color:#ffd35c}.vj-pop output{min-width:4ch;text-align:right}';
     (document.head || document.documentElement).appendChild(s);
+  }
+  /* En un teléfono (táctil y lado corto ≤ 600 px) el control entero se comía
+     una fila del juego: queda el 🔊, que abre el deslizador encima. */
+  const celular = () => { try { return matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) <= 600; } catch (_) { return false; } };
+  function desplegable(el, b) {
+    el.classList.add('vj-cel');
+    let p = null;
+    const cierra = () => { if (p) p.hidden = true; };
+    const c = { pinta() {
+      if (!p) return;
+      const k = p.querySelector('button'), t = mudo ? 'Activar el sonido' : 'Silenciar';
+      k.textContent = mudo || !vol ? '🔇' : '🔊'; k.setAttribute('aria-label', t); k.setAttribute('aria-pressed', String(mudo));
+      const r = p.querySelector('input'); if (document.activeElement !== r) r.value = vol; p.querySelector('output').textContent = (mudo ? 0 : vol) + '%';
+    } };
+    controles.add(c);
+    return () => {
+      if (!p) {
+        p = document.createElement('div'); p.className = 'vj-pop'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Volumen del juego');
+        p.innerHTML = '<button type="button"></button><input type="range" min="0" max="100" step="1" aria-label="Volumen"><output></output>';
+        p.querySelector('button').onclick = () => VolumenJuego.silenciar(!mudo);
+        p.querySelector('input').oninput = e => VolumenJuego.fijar(e.target.value);
+        for (const t of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'click', 'keydown', 'keyup']) p.addEventListener(t, e => e.stopPropagation());
+        document.addEventListener('pointerdown', e => {
+          if (p.hidden || el.contains(e.target) || p.contains(e.target)) return;
+          cierra();
+          // El otro botón de la barra compacta está fuera del juego.
+          if (el.closest('[data-volumen="compacto"]') && el.closest('.scorebar')?.contains(e.target)) return;
+          // El toque que cierra no aprieta también lo que está debajo.
+          const traga = c => { c.preventDefault(); c.stopPropagation(); };
+          document.addEventListener('click', traga, { capture: true, once: true });
+          document.addEventListener('pointerup', () => setTimeout(() => document.removeEventListener('click', traga, true), 60), { capture: true, once: true });
+        }, true);
+      }
+      if (!p.hidden) { cierra(); return; }
+      (document.fullscreenElement || document.body).appendChild(p); p.hidden = false; c.pinta();
+      const q = b.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+      p.style.left = Math.max(8, Math.min(innerWidth - w - 8, q.right - w)) + 'px';
+      p.style.top = (q.bottom + h + 14 < innerHeight ? q.bottom + 6 : Math.max(8, q.top - h - 6)) + 'px';
+    };
   }
   function control(host) {
     if (!host || host.querySelector(':scope > .vj-ctl')) return null;
@@ -100,7 +143,8 @@
         o.textContent = vol + '%';
       }
     };
-    b.addEventListener('click', e => { e.stopPropagation(); VolumenJuego.silenciar(!mudo); });
+    const pop = celular() || host.dataset.volumen === 'compacto' ? desplegable(el, b) : null;
+    b.addEventListener('click', e => { e.stopPropagation(); if (pop) pop(); else VolumenJuego.silenciar(!mudo); });
     r.addEventListener('input', e => { e.stopPropagation(); VolumenJuego.fijar(r.value); });
     // Las teclas del deslizador no deben mover la pieza ni disparar.
     for (const t of ['keydown', 'keyup', 'pointerdown', 'mousedown', 'click']) el.addEventListener(t, e => e.stopPropagation());

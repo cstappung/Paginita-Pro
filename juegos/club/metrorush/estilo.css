@@ -716,3 +716,29 @@ html.mr-pc .pantalla, html.club-inm .pantalla { flex: 1; min-height: 0; width: 1
 .t-muestra.con-rasgos { background: #cfe3ff; }
 .t-muestra.con-rasgos svg { display: block; width: 100%; height: 100%; }
 .t-traje.secreto .t-muestra.con-rasgos { filter: grayscale(1) brightness(.55); }
+
+/* --- En el teléfono (html.club-cel, conexion.js) ---
+   La pantalla del juego llena el marco también en la portada, la pausa y el
+   resumen; la clasificación asoma debajo. La franja del marcador repetía
+   récord, monedas y pausa: solo vuelve si el ♪ del juego quedó apagado. */
+html.club-cel .pie, html.club-cel [data-accion="pantallaCompleta"], html.club-cel .scorebar:not(:has(#sound-button[aria-pressed=false])) { display: none !important; }
+html.club-cel:not(.club-inm) .pantalla { width: auto; height: calc(100dvh - 24px); max-height: none; aspect-ratio: auto; margin: 0 -8px; border-radius: 0; }
+html.club-cel .hud .pausa { width: 46px; height: 46px; }
+html.club-cel :is(.hud, .p-der) .vj-ctl { pointer-events: auto; background: rgba(8, 20, 60, .6); border: 2px solid #fff; color: #fff; }
+html.club-cel :is(.hud, .p-der) .vj-ctl > button { width: 40px; height: 40px; }
+html.club-cel .hud-der .vj-ctl { order: -1; }
+html.club-cel .p-der .redondo { width: 44px; height: 44px; padding: 8px; }
+@media (orientation: portrait) {
+  html.club-cel .p-modos { --mt: max(calc(var(--m) * 1.05), 5.4px); }
+  html.club-cel .p-modo { height: 40px; font-size: 14px; }
+  html.club-cel .p-modo-desc { font-size: 12.5px; }
+}
+@media (orientation: landscape) {
+  html.club-cel .hud { --u: 1.3cqh; }
+  html.club-cel .p-modos { bottom: calc(38 * var(--m)); gap: 5px; }
+  html.club-cel .p-modos-fila { gap: 4px; flex-wrap: nowrap; }
+  html.club-cel .p-modo { height: 36px; padding: 0 8px 0 3px; gap: 3px; font-size: 12px; border-width: 2px; }
+  html.club-cel .p-modo i { width: 24px; height: 24px; }
+  html.club-cel .p-modo-desc { font-size: 12px; }
+  html.club-cel .tocar-txt { display: none; }
+}

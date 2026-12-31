@@ -34,8 +34,8 @@ game stops working, not a round number:
   a lottery rather than a read, and the oval stops holding the cups.
 - **uno, 10.** Nothing on the table depends on the count: every player
   draws from a deck of their own (below), so the box never runs short, and
-  the seats are a grid of cards that wraps (`.jg-un-asientos`) rather than
-  places around a table.
+  the seats spread over an arc of the table that `ono-mesa.js` works out
+  from the count.
 - **catan, 6.** What the 5–6 extension admits: past that the big island has
   no coast left for everyone. Five or more players switch the board to the
   30-hex one and turn on the special building phase by themselves.
@@ -145,7 +145,7 @@ Modules in [colabtex/src/juegos/](colabtex/src/juegos/):
 - `paisaje.js` — draws the scene `motor.js` decided. Split from it because the
   only thing the two machines must share is the layout, and that is a number.
 - `escondite.js`, `cartas.js`, `cuadritos.js`, `reversi.js`, `cadena.js`,
-  `flip7.js`, `cacho.js`, `uno.js`, `catan.js`, `ajedrez.js`, `ranks.js` — one screen each.
+  `flip7.js`, `cacho.js`, `ono.js`, `catan.js`, `ajedrez.js`, `ranks.js` — one screen each.
 - `reglas.js` — the 📖 manual of every game (`abreReglas`, `tieneReglas`); see
   below.
 - `sonido.js` — the WebAudio synth and the mute flag. No DOM beyond the header
@@ -222,11 +222,21 @@ taller than a laptop or a landscape phone. `crearAjuste` (wired in
 `ponInmersivo`/`montaJuego`) scales `#jgHost` with the shared engine
 `juegos/club/ajuste.js` (`zoom`, or `max-width` for games that grow with their
 width) until it fits; it restarts on resize and only shrinks when the game
-repaints. `SIN_AJUSTE` games size themselves (tetris, basta, topo, garabato, mkw, bt3);
+repaints. `SIN_AJUSTE` games size themselves (tetris, basta, topo, garabato, typerace, uno, mkw, bt3);
 `MARCOS` (iframe games) are not scaled: their frame is stretched to the
 bottom of the window instead. A new game that sizes itself for `jg-inm`
 must join `SIN_AJUSTE`; a new iframe game, `MARCOS`. Tested by
 `tests/ajuste.test.cjs`.
+
+## Phones (`celular.js` + `juegos/celular.css`)
+
+Phone = touch and short side ≤600 px → `html.jg-cel` (+ `-solo`, `-sala`,
+`-mundo`); in a Club frame, `html.club-cel`. A 44 px bar and the game takes the
+rest, so **⛶ on a phone only calls the browser API and never changes the
+layout**. All phone CSS goes under those classes: PC must not change. The site
+header is hidden, so the bar's 🔊 (`abreSonido`) is the mute/volume. A game
+that needs landscape loads `juegos/gira.js` («Gira el celular»). Tetris, BT3
+and MKW have their own mode (`CEL_PROPIO`).
 
 ## Every game can be muted and turned down (a rule, not a nicety)
 

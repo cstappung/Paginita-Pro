@@ -59,6 +59,7 @@ input[type=range] { accent-color: var(--accent); }
 .logo-b { font-size: clamp(4rem, 14vw, 9.5rem); background: linear-gradient(180deg, #fff3b0, #ffb21e 45%, #e8312f); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: .05em; }
 .menu-list { display: flex; flex-direction: column; gap: 10px; width: min(420px, 90vw); }
 .menu-btn { display: flex; flex-direction: column; align-items: flex-start; padding: 12px 20px; text-align: left; background: var(--panel); }
+.menu-btn[hidden] { display: none; } /* sin esto, el display de arriba gana y el botón se ve igual */
 .menu-btn span { font-size: 1.5rem; font-weight: 700; text-transform: uppercase; }
 .menu-btn small { color: var(--muted); font-size: .95rem; }
 .menu-btn:focus-visible, .menu-btn:hover { transform: translateX(6px); }
@@ -464,7 +465,8 @@ html.celular, html.celular body { touch-action: manipulation; -webkit-user-selec
 html.celular.tocando .vol-sitio { bottom: auto; top: max(8px, env(safe-area-inset-top)); right: calc(max(8px, env(safe-area-inset-right)) + 54px); }
 /* el selector de idioma (solo fuera de Juegos) tapaba el botón verde */
 html.celular.tocando .i18n-flota { display: none; }
-html.celular .play-help { bottom: auto; top: 30%; font-size: 1rem; }
+/* arriba: al medio tapaba las notas que llegan y el nombre de la canción */
+html.celular .play-help { bottom: auto; top: 6px; font-size: .95rem; max-width: 52vw; padding: 6px 12px; }
 html.celular .play-help small { font-size: .85rem; }
 html.celular .song-intro { top: 46%; left: 14px; padding: 8px 14px; }
 
@@ -483,7 +485,7 @@ html.celular .song-detail > button.primary { order: -1; font-size: 1.2rem; paddi
 html.celular .slots { align-content: start; }
 html.celular .slot { min-height: 0; padding: 10px 14px; gap: 6px; }
 html.celular .slot-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-html.celular .slot-item { font-size: 1.05rem; padding: .45em .8em; }
+html.celular .slot-item { font-size: 1.05rem; padding: .45em .8em; min-height: 46px; }
 html.celular .main-menu { gap: 10px; }
 html.celular .logo-b { font-size: clamp(2.4rem, 13vh, 5rem); }
 html.celular .logo-a { font-size: clamp(1.2rem, 6vh, 2.2rem); }
@@ -492,13 +494,62 @@ html.celular .menu-btn { padding: 6px 14px; }
 html.celular .menu-btn span { font-size: 1.15rem; }
 html.celular .menu-btn small { font-size: .8rem; }
 html.celular .pm-box { max-height: calc(100dvh - 16px); overflow-y: auto; padding: 12px 20px; gap: 6px; }
-html.celular .pm-box button { font-size: 1.1rem; padding: .45em 1em; }
+html.celular .pm-box button { min-height: 44px; font-size: 1.1rem; padding: .45em 1em; }
 html.celular .loading-screen .lp-art { width: 110px; height: 110px; }
 html.celular .lp-name { font-size: 1.5rem; }
 html.celular .results .res-title { margin-top: 0; }
+/* La sala: acostado hay ancho para dos columnas (la regla de 860 px la dejaba en una, con «Elegir canción» fuera de la vista) */
+@media (orientation: landscape) {
+  html.celular .lobby-body.sin-chat { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 8px; overflow: hidden; }
+  html.celular .lobby-players, html.celular .lobby-mid { padding: 10px; gap: 6px; overflow-y: auto; min-height: 0; }
+  html.celular .lobby-players h3 { margin: 0; }
+  html.celular .ls-empty { padding: 4px 0; }
+  html.celular .ls-card img, html.celular .ls-card .album { width: 64px; height: 64px; min-height: 0; margin: 0; font-size: 2rem; flex: none; }
+  html.celular .ls-card > div:last-child { flex: 1; min-width: 0; }
+  html.celular .ls-card .d-charter { display: none; }
+  html.celular .lobby-mine .set-row { min-height: 40px; }
+  html.celular .lobby-mine .set-row:not(.check) { grid-template-columns: 90px minmax(0, 1fr); }
+  html.celular .lobby-mine .set-row:not(.check) small { display: none; }
+  html.celular .lobby-mine .set-row select { min-width: 0; width: 100%; }
+  html.celular .lobby-ajustes { flex-wrap: wrap; }
+  html.celular .lobby-ajustes button { padding: 8px 6px; min-height: 40px; font-size: 1rem; }
+  /* «Estoy listo» / «Empezar canción», siempre a la vista */
+  html.celular .lobby-mine > button.primary { position: sticky; bottom: -10px; z-index: 2; flex: none; font-size: 1.15rem; padding: .6em 1em; }
+  html.celular .lobby-mine > button.primary:disabled { opacity: 1; background: #2b2740; color: #b9b3d4; }
+}
+/* El volumen flotaba encima de los botones de abajo: al costado del título */
+html.celular .vol-sitio { bottom: auto; top: max(4px, env(safe-area-inset-top)); }
 
 /* Batalla de Rock (js/rock/, solo administradores, a prueba): el lienzo del fondo (aquí y no en la escena:
    con el worker la escena no carga su CSS en la página) y el editor «Tu rockero» */
 canvas.rock-lienzo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .screen.rockero { position: fixed; inset: 0; padding: 0; }
 .rock-cargando { position: fixed; inset: 0; display: grid; place-items: center; font-size: 2rem; font-weight: 700; color: #ffd23a; background: #05070a; }
+
+/* ---------- Crear video (administradores: js/ui/video.js) ---------- */
+.vd-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 460px) 1fr; grid-template-rows: minmax(0, 1fr); gap: 24px; }
+.vd-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.vd-nota { margin: 0; color: var(--muted); }
+.vd-campos { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.vd-campos:disabled { opacity: .55; }
+.vd-campo { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 12px; font-weight: 600; }
+.vd-campo select, .vd-campo input { width: 100%; box-sizing: border-box; }
+.vd-panel > .primary { font-size: 1.25rem; }
+.vd-barra { width: 100%; flex: none; margin: 0; }
+.vd-barra[hidden] { display: none; }
+.vd-estado:empty { display: none; }
+.vd-salida:empty { display: none; }
+.vd-salida { display: flex; flex-direction: column; gap: 10px; }
+.vd-salida b { color: var(--green); font-size: 1.15rem; }
+.vd-botones { display: flex; gap: 10px; flex-wrap: wrap; }
+.vd-baja { background: linear-gradient(180deg, #4ff07a, #18a63c); color: #04210c; font-weight: 700; border-radius: 8px; padding: .55em 1.4em; text-decoration: none; }
+.vd-baja:focus-visible { outline: 3px solid var(--accent); }
+.vd-vista { min-height: 0; min-width: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.vd-lienzo { max-width: 100%; max-height: 100%; min-height: 0; aspect-ratio: 9 / 16; height: 100%; object-fit: contain; border-radius: 16px; background: #05040c; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+.vd-vacio { height: 100%; aspect-ratio: 9 / 16; max-width: 100%; border: 2px dashed var(--line); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: var(--muted); text-align: center; padding: 20px; box-sizing: border-box; }
+.vd-vacio .album { width: 60%; border-radius: 12px; }
+@media (max-width: 760px) {
+  .vd-cuerpo { grid-template: auto / 1fr; overflow-y: auto; align-content: start; }
+  .vd-panel { overflow: visible; }
+  .vd-vista { height: 80vh; }
+}
