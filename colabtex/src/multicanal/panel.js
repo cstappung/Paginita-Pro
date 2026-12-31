@@ -1,19 +1,18 @@
 /* El panel: cuánto creció cada red, con las cifras que calcula Multicanal. */
 import { h, api, icon, ago, ribbon, num, signed, dateShort, dateTime, toast, action, who, platformLabel, segment, PLATFORM } from './ui.js';
 import { lineChart, hourMap, WEEK } from './chart.js';
-import { videoRow, METRIC, periods, inPeriod } from './videos.js';
+import { videoRow, METRIC, PERIODS, inPeriod } from './videos.js';
 import { trendCard } from './destacados.js';
 import { channelAudience } from './audiencia.js';
+import { everyText } from './cada.js';
 
-const LIVE = 5 * 60_000; const FAST = 90_000; // con el panel a la vista, las cifras se ponen al día solas
+const LIVE = 5 * 60_000; // con el panel a la vista, las cifras se ponen al día solas
 let metric = 'views';
 
 /** `sync`: lee los datos de las redes ahora mismo. `live(fn, ms)`: vuelve a llamar mientras esta pantalla siga abierta. */
 export async function panelView({ state, go, filters, sync, live }) {
   const body = h('div.stack'); const read = h('span.muted.small'); const hours = h('section.card', { hidden: true });
   const trend = trendCard({ go });
-  const fast = state.ajustes?.every > 0 && state.ajustes.every < 1;
-  if (!fast && filters.days < 1) filters.days = 1;
   let shown = ''; let people = null; let peopleOf = '';
   const load = async () => {
     const d = await api('GET', `/api/dashboard?${new URLSearchParams(filters)}`);
@@ -33,15 +32,15 @@ export async function panelView({ state, go, filters, sync, live }) {
   if (!state.marcas.some((g) => g.id === filters.marca)) filters.marca = '';
   const pick = (key, label, options) => h('select', { 'aria-label': label, onchange: (e) => { filters[key] = e.target.value; again(); } }, options.map(([v, t]) => h('option', { value: v, translate: key === 'marca' && v && 'no', selected: filters[key] === v }, t)));
   await Promise.all([load(), loadHours(), loadTrend()]);
-  live(() => (document.hidden ? null : Promise.all([load(), loadHours(), loadTrend()])), fast ? FAST : LIVE);
-  const every = state.ajustes?.every;
-  return h('div', h('div.head', h('div.stack.tight', h('h1', 'Panel'), h('p.muted.small', read, every != null && [' · ', h('a', { href: go('ajustes') }, fast ? 'Se actualiza cada 3 minutos' : every ? `Se actualiza cada ${every === 1 ? 'hora' : `${every} horas`}` : 'Se actualiza solo a mano')])),
+  live(() => (document.hidden ? null : Promise.all([load(), loadHours(), loadTrend()])), LIVE);
+  const minutes = state.ajustes?.minutes;
+  return h('div', h('div.head', h('div.stack.tight', h('h1', 'Panel'), h('p.muted.small', read, minutes != null && [' · ', h('a', { href: go('ajustes') }, minutes ? `Se actualiza ${everyText(minutes)}` : 'Se actualiza solo a mano')])),
     h('button.btn', { onclick: action(sync) }, icon('actualizar'), 'Actualizar datos')),
-  h('div.filters', segment('Período', periods(state), filters.days, (n) => { filters.days = n; again(); }), pick('marca', 'Marca', [['', 'Todas las marcas'], ...state.marcas.map((g) => [g.id, g.name])]), pick('platform', 'Plataforma', [['', 'Todas las redes'], ...Object.entries(PLATFORM)])),
+  h('div.filters', segment('Período', PERIODS, filters.days, (n) => { filters.days = n; again(); }), pick('marca', 'Marca', [['', 'Todas las marcas'], ...state.marcas.map((g) => [g.id, g.name])]), pick('platform', 'Plataforma', [['', 'Todas las redes'], ...Object.entries(PLATFORM)])),
   body);
 }
 
-const lately = (days) => (days < 1 ? 'Últimas 3 horas' : days === 1 ? 'Últimas 24 horas' : `Últimos ${days} días`);
+const lately = (days) => (days === 1 ? 'Últimas 24 horas' : `Últimos ${days} días`);
 function change(m, days) {
   if (m.value == null) return h('span.muted.small', 'Aún sin datos');
   if (days <= 1) return h('span.muted.small', lately(days));
@@ -75,7 +74,7 @@ function chartCard(d, by) {
     // Por hora solo hay datos desde que Multicanal mide: lo anterior sería un gráfico vacío.
     const first = unit === 'dia' ? 0 : Math.max(0, Math.min(d.dates.length - 12, ...series.map((s) => s.values.findIndex((v) => v != null)).filter((i) => i >= 0)));
     const cut = series.map((s) => ({ ...s, values: s.values.slice(first), est: s.est.slice(first) }));
-    card.replaceChildren(h('header', h('h2', `${METRIC[key]} ${{ hora: 'por hora', min: 'cada 5 minutos' }[unit] ?? 'por día'}`), [7, 28].includes(d.days) && segment('Detalle', [['hora', 'Por hora'], ['dia', 'Por día']], unit, by)),
+    card.replaceChildren(h('header', h('h2', `${METRIC[key]} ${unit === 'hora' ? 'por hora' : 'por día'}`), [7, 28].includes(d.days) && segment('Detalle', [['hora', 'Por hora'], ['dia', 'Por día']], unit, by)),
       ...(names.length > 1 ? [h('div.medidas', segment('Qué ver', names.map((k) => [k, METRIC[k]]), key, (k) => { metric = k; draw(); }))] : []),
       ...(series.length > 1 ? [h('div.legend', series.map((s) => h(`span.c-${s.platform}`, h('i'), PLATFORM[s.platform])))] : series[0] ? [h('div.legend', platformLabel(series[0].platform))] : []),
       series.length ? lineChart({ keys: d.dates.slice(first), unit, series: cut, what: METRIC[key] }) : h('p.muted', unit !== 'dia' ? 'Todavía no hay lecturas de este período. Se guarda una cada vez que se actualizan los datos.' : 'Todavía no hay vistas por día. Pulsa «Actualizar datos» para leerlas ahora.'),

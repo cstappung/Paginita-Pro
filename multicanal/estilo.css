@@ -84,6 +84,7 @@ textarea { min-height: 110px; resize: vertical; }
 input[type=file] { font: inherit; font-size: 14px; color: var(--ink-2); max-width: 100%; } ::file-selector-button { font: inherit; font-weight: 600; min-height: 38px; margin-right: 12px; padding: 0 15px; border-radius: 9px; border: 1px solid var(--control); background: var(--surface); color: var(--ink); cursor: pointer; } ::file-selector-button:hover { background: var(--sunken); }
 input[type=range] { width: 100%; accent-color: var(--ink); }
 input[type=checkbox], input[type=radio] { accent-color: var(--ink); width: 18px; height: 18px; margin: 0; flex: none; }
+.cada input { width: 96px; } .cada select { width: auto; } form.card > .seg { justify-self: start; }
 .check { display: flex; gap: 10px; align-items: center; cursor: pointer; } .check:has(:disabled) { opacity: .55; cursor: not-allowed; }
 .secret:not(:placeholder-shown) { -webkit-text-security: disc; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; } .filters select { width: auto; min-width: 170px; } .note + .filters { margin-top: 16px; }

@@ -5,7 +5,7 @@ import { syncGroups, syncLive } from './sync.js';
 export async function tick(now = Date.now()) {
   await runSchedule(now);
   const minute = Math.floor(now / 60_000);
-  if (minute % 3 === 0) await syncLive(now); // antes que la completa: si no, esa esperaría y la rápida saldría tarde
   if (minute % 15 === 0) await syncGroups(now);
+  if (minute % 5 === 0) await syncLive(now); // después de la completa: al canal recién leído no le hace falta
   if (minute % 1440 === 420) await cleanGroups(now); // una vez al día, de madrugada
 }

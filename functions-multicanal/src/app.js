@@ -172,7 +172,7 @@ export function createApp({ origins, returnUrl }) {
       copy: ['done', 'phone'].includes(t.status) && ['draft', 'notify'].includes(t.options?.mode) ? t.options.text || p.description || p.title : null })),
   });
 
-  const period = (query) => { const n = Number(query.get('days')); return [0.125, 1, 7, 28, 90].includes(n) ? n : 28; };
+  const period = (query) => { const n = Number(query.get('days')); return [1, 7, 28, 90].includes(n) ? n : 28; };
   const unit = (query) => (['hora', 'dia'].includes(query.get('por')) ? query.get('por') : undefined);
   const filter = (query) => ({ marca: (query.get('marca') ?? '').replace(/[^\w-]/g, ''), platform: query.get('platform') ?? '' });
   const routes = [

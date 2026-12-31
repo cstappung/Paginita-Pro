@@ -140,16 +140,8 @@ export function slices(points, edges, size) {
     est: Array.from({ length: n }, (_, i) => points.some((p, j) => j > 0 && p[0] > edges[i] && points[j - 1][0] < edges[i + 1] && p[0] - points[j - 1][0] > size * 1.6 && p.some((v, k) => k > 0 && v !== points[j - 1][k]))),
   };
 }
-const FIVE = 5 * 60_000;
-export const LIVE_DAYS = 0.125; // «3 horas»
 /** Los tramos de un período. Si no se pide otra cosa, por hora hasta una semana y por día en los más largos. */
 export function frame(days, now, unit = days <= 7 ? 'hora' : 'dia') {
-  if (days < 1) {
-    // El tramo recién empezado se deja fuera: todavía no tiene lectura y se vería como una caída a cero.
-    const last = Math.floor((now - 4 * 60_000) / FIVE) * FIVE;
-    const keys = Array.from({ length: 36 }, (_, i) => last - (35 - i) * FIVE);
-    return { unit: 'min', size: FIVE, keys, edges: [...keys, Math.min(now, last + FIVE)] };
-  }
   if (unit === 'hora') {
     const hour = Math.floor(now / HOUR) * HOUR;
     const n = days * 24;
