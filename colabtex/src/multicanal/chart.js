@@ -12,29 +12,33 @@ function ticks(min, max) {
   return Array.from({ length: Math.max(1, Math.ceil(max / step) - from) + 1 }, (_, i) => (from + i) * step);
 }
 
+const time = (ms) => new Date(ms).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
 const hour = (ms) => `${String(new Date(ms).getHours()).padStart(2, '0')}:00`;
 const dayOf = (ms) => new Date(ms).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
 /** Cómo se escribe cada tramo: una fecha si es un día, un momento si es una hora. */
 const NAMES = {
-  dia: { every: 'día', head: 'Día', now: 'Hoy', long: dateShort },
-  hora: { every: 'hora', head: 'Hora', now: 'Ahora', long: (ms) => `${new Date(ms).toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' })}, ${hour(ms)}` },
+  dia: { every: 'por día', head: 'Día', now: 'Hoy', long: dateShort },
+  min: { every: 'cada 5 minutos', head: 'Momento', now: 'Ahora', long: (ms) => time(ms) },
+  punto: { every: 'en cada momento', head: 'Momento', now: 'Final', long: (x) => x },
+  hora: { every: 'por hora', head: 'Hora', now: 'Ahora', long: (ms) => `${new Date(ms).toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' })}, ${hour(ms)}` },
 };
 /** Los textos del eje: con más de dos días por hora, solo el comienzo de cada día. */
 function axis(keys, unit, room) {
-  const all = unit === 'dia' ? keys.map((k, i) => [i, dateShort(k)])
+  const all = unit === 'punto' ? keys.map((k, i) => [i, k]) : unit === 'min' ? keys.map((k, i) => [i, time(k)]) : unit === 'dia' ? keys.map((k, i) => [i, dateShort(k)])
     : keys.length > 48 ? keys.flatMap((k, i) => (new Date(k).getHours() === 0 ? [[i, dayOf(k)]] : [])) : keys.map((k, i) => [i, hour(k)]);
   const every = Math.ceil(all.length / Math.max(2, room));
   return all.filter((_, i) => i % every === 0);
 }
 
 /** La cifra de un tramo; «≈» si es una estimación. */
-const about = (s, i) => (s.est?.[i] && s.values[i] ? '≈ ' : '') + numFull(s.values[i]);
+const about = (s, i, format = numFull) => (s.est?.[i] && s.values[i] ? '≈ ' : '') + (s.values[i] == null ? '—' : format(s.values[i]));
 
 /**
  * Una línea por red, con lectura al pasar el mouse o con las flechas.
- * `keys`: los tramos (fechas o momentos) · `what`: qué se mide · `total`: son contadores, que no parten de cero.
+ * `keys`: los tramos (fechas o momentos) · `what`: qué se mide · `total`: son contadores, que no parten de cero · `format`: cómo se escribe
+ * la cifra, si no es una cantidad.
  */
-export function lineChart({ keys, unit = 'dia', series, what = 'Vistas', total = false }) {
+export function lineChart({ keys, unit = 'dia', series, what = 'Vistas', total = false, format }) {
   const words = NAMES[unit];
   const plot = h('div.plot');
   const tip = h('div.tip', { hidden: true });
@@ -43,13 +47,13 @@ export function lineChart({ keys, unit = 'dia', series, what = 'Vistas', total =
     const width = plot.clientWidth;
     if (!width) return;
     const all = series.flatMap((s) => s.values.filter((v) => v != null));
-    const ys = ticks(total && all.length ? Math.min(...all) : 0, Math.max(0, ...all));
+    const ys = ticks(total && all.length ? Math.min(...all) : Math.min(0, ...all), Math.max(0, ...all));
     const [low, top] = [ys[0], ys.at(-1) || 1];
     const x = (i) => M.left + (i / Math.max(1, keys.length - 1)) * (width - M.left - M.right);
     const y = (v) => HEIGHT - M.bottom - ((v - low) / (top - low || 1)) * (HEIGHT - M.top - M.bottom);
-    const root = svg('svg', { viewBox: `0 0 ${width} ${HEIGHT}`, tabindex: 0, role: 'img', 'aria-label': `${what} por ${words.every}, desde ${words.long(keys[0])} hasta ${words.long(keys.at(-1))}. Usa las flechas para recorrer el gráfico.` });
+    const root = svg('svg', { viewBox: `0 0 ${width} ${HEIGHT}`, tabindex: 0, role: 'img', 'aria-label': `${what} ${words.every}, desde ${words.long(keys[0])} hasta ${words.long(keys.at(-1))}. Usa las flechas para recorrer el gráfico.` });
     ys.forEach((v, i) => {
-      const label = svg('text', { x: M.left - 10, y: y(v) + 4, 'text-anchor': 'end' }); label.textContent = num(v);
+      const label = svg('text', { x: M.left - 10, y: y(v) + 4, 'text-anchor': 'end' }); label.textContent = (format ?? num)(v);
       root.append(svg('line', { class: i ? 'grid' : 'base', x1: M.left, x2: width - M.right, y1: y(v), y2: y(v) }), label);
     });
     for (const [i, text] of axis(keys, unit, Math.floor((width - M.left) / 90))) {
@@ -81,7 +85,7 @@ export function lineChart({ keys, unit = 'dia', series, what = 'Vistas', total =
       if (i == null) return;
       focus.append(svg('line', { class: 'cross', x1: x(i), x2: x(i), y1: M.top, y2: HEIGHT - M.bottom }));
       for (const s of series) if (s.values[i] != null) focus.append(svg('circle', { class: `dot c-${s.platform}`, r: 5, cx: x(i), cy: y(s.values[i]) }));
-      tip.replaceChildren(h('span.muted', words.long(keys[i])), ...series.map((s) => h(`div.c-${s.platform}`, h('i'), h('b', about(s, i)), h('span.muted', series.length > 1 ? PLATFORM[s.platform] : what.toLowerCase()))));
+      tip.replaceChildren(h('span.muted', words.long(keys[i])), ...series.map((s) => h(`div.c-${s.platform}`, h('i'), h('b', about(s, i, format)), h('span.muted', series.length > 1 ? PLATFORM[s.platform] : what.toLowerCase()))));
       const w = tip.offsetWidth;
       tip.style.left = `${Math.max(0, x(i) + 14 + w > width ? x(i) - w - 14 : x(i) + 14)}px`;
     };
@@ -104,7 +108,7 @@ export function lineChart({ keys, unit = 'dia', series, what = 'Vistas', total =
   new ResizeObserver(() => { if (plot.clientWidth !== last) { last = plot.clientWidth; draw(); } }).observe(plot);
   return h('div.stack.tight', plot, h('details', h('summary', 'Ver como tabla'), h('div.scroll', { tabIndex: 0 }, h('table',
     h('thead', h('tr', h('th', words.head), series.map((s) => h('th.num', series.length > 1 ? PLATFORM[s.platform] : what)))),
-    h('tbody', keys.map((k, i) => h('tr', h('td', words.long(k)), series.map((s) => h('td.num', about(s, i))))).reverse())))));
+    h('tbody', keys.map((k, i) => h('tr', h('td', words.long(k)), series.map((s) => h('td.num', about(s, i, format))))).reverse())))));
 }
 
 export const WEEK = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];

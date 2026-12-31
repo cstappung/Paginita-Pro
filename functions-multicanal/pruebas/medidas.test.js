@@ -80,6 +80,11 @@ test('las lecturas se vuelven tramos por hora, y un hueco queda como estimación
   assert.deepEqual(s.total.views.slice(-3), [163, 173, 175]);
   assert.deepEqual([s.gain.views[0], s.gain.shares.at(-1)], [null, null], 'antes de medir no hay dato');
   assert.deepEqual([s.est.at(-3), s.est.at(-1)], [true, false]);
+  for (const min of [1, 3, 4, 5]) {
+    const f = m.frame(m.LIVE_DAYS, now + min * 60_000);
+    assert.equal(f.keys.length, 36);
+    assert.ok(f.edges[36] <= now + min * 60_000 && f.edges[36] - f.edges[35] >= 4 * 60_000, 'el tramo recién empezado no se muestra');
+  }
   const d = m.frame(28, now);
   assert.deepEqual([d.unit, d.keys.length, d.keys.at(-1), d.edges.length], ['dia', 29, '2027-03-10', 30]);
 });

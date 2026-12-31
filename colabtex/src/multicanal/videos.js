@@ -1,12 +1,16 @@
 /* Un video: cómo se ve en las listas y su propia página, con su historia. */
 import { h, api, icon, num, numFull, signed, ago, dateTime, dateShort, toast, platformLabel, segment, PLATFORM } from './ui.js';
 import { lineChart } from './chart.js';
+import { videoAudience } from './audiencia.js';
+import { clock, percent } from './retencion.js';
 
-export const METRIC = { views: 'Vistas', likes: 'Me gusta', comments: 'Comentarios', shares: 'Compartidos', interactions: 'Interacciones' };
+export const METRIC = { views: 'Vistas', likes: 'Me gusta', comments: 'Comentarios', shares: 'Compartidos', interactions: 'Interacciones', followersDelta: 'Seguidores' };
 export const PERIODS = [[1, '24 horas'], [7, '7 días'], [28, '28 días'], [90, '90 días']];
-export const inPeriod = (days) => (days === 1 ? 'en 24 horas' : `en ${days} días`);
+/** «3 horas» solo sirve si los datos se leen más seguido que eso. */
+export const periods = (state) => (state.ajustes?.every > 0 && state.ajustes.every < 1 ? [[0.125, '3 horas'], ...PERIODS] : PERIODS);
+export const inPeriod = (days) => (days < 1 ? 'en 3 horas' : days === 1 ? 'en 24 horas' : `en ${days} días`);
 
-function cover(v) {
+export function cover(v) {
   const plain = h(`span.thumb.c-${v.platform}`, icon(v.platform, 22));
   if (!v.thumb) return plain;
   const img = h('img.thumb', { src: v.thumb, alt: '', referrerPolicy: 'no-referrer', loading: 'lazy' });
@@ -14,8 +18,8 @@ function cover(v) {
   return img;
 }
 /** La página de un video. Si el servidor todavía no manda su canal, el enlace va a la red. */
-const target = (v, go) => (v.channel_id ? { href: go(`video/${v.channel_id}/${encodeURIComponent(v.id)}`) } : v.url ? { href: v.url, target: '_blank', rel: 'noreferrer' } : null);
-const name = (v) => v.title || 'Sin título';
+export const target = (v, go) => (v.channel_id ? { href: go(`video/${v.channel_id}/${encodeURIComponent(v.id)}`) } : v.url ? { href: v.url, target: '_blank', rel: 'noreferrer' } : null);
+export const name = (v) => v.title || 'Sin título';
 
 /** Una fila del panel: lo que ganó en el período y, debajo, el total. */
 export function videoRow(v, go) {
@@ -53,11 +57,23 @@ function readings(log, platform) {
     h('p.muted.small.aparte', `Los totales son los que entrega ${PLATFORM[platform]}. Las vistas nuevas las calcula Multicanal.`));
 }
 
+/** Lo demás que la red cuenta de este video. Solo aparece lo que entregó. */
+function details(v, x) {
+  if (!x) return [];
+  const facts = [
+    x.pct != null && ['Retención media', percent(x.pct)], x.avg != null && ['Tiempo promedio', `${clock(x.avg)}${v.duration ? ` de ${clock(v.duration)}` : ''}`], x.skip != null && ['Se van antes de 3 segundos', percent(x.skip)],
+    x.subs != null && ['Suscriptores que trajo', numFull(x.subs)], x.lost > 0 && ['Suscriptores que se fueron', numFull(x.lost)], x.minutes != null && ['Horas vistas', x.minutes < 600 ? (x.minutes / 60).toFixed(1).replace('.', ',') : num(Math.round(x.minutes / 60))],
+    x.reach != null && ['Personas alcanzadas', numFull(x.reach)], x.saved != null && ['Guardados', numFull(x.saved)], x.engaged != null && ['Vistas con interés', numFull(x.engaged)],
+  ].filter(Boolean);
+  return facts.length ? [h('section.card', h('dl.datos', facts.map(([k, n]) => h('div', h('dt', k), h('dd', n)))), v.platform === 'youtube' && h('p.muted.small.aparte', 'Desde que se publicó, según YouTube, que tarda 2 o 3 días en contarlo. «Vistas con interés» son las que pasaron del primer instante.'))] : [];
+}
+
 export async function videoView({ channel, id, state, go }) {
-  let days = 7; let metric = 'views'; let mode = 'gain'; let d;
+  let days = 7; let metric = 'views'; let mode = 'gain'; let by = ''; let d;
   const place = `/api/videos/${channel}/${encodeURIComponent(id)}`;
   const box = h('div.stack');
-  const load = async () => { d = await api('GET', `${place}?days=${days}`); };
+  const log = h('div.despues'); // la lista de lecturas va al final: es larga
+  const load = async () => { d = await api('GET', `${place}?${new URLSearchParams({ days, por: by })}`); };
   const again = async () => { box.classList.add('fade'); try { await load(); draw(); } catch (e) { toast(e.message, true); } box.classList.remove('fade'); };
   const draw = () => {
     const { video: v, others, history: x } = d;
@@ -69,17 +85,19 @@ export async function videoView({ channel, id, state, go }) {
     const first = Math.max(0, Math.min(x.keys.length - 2, x.total.views.findIndex((n, i) => ['views', 'likes', 'comments'].some((k) => x.total[k][i] != null))));
     const values = x[mode][metric].slice(first);
     const drawn = values.some((n) => n != null);
-    const each = x.unit === 'hora' ? 'hora' : 'día';
+    const each = { hora: 'por hora', min: 'cada 5 minutos' }[x.unit] ?? 'por día';
+    const choose = [7, 28].includes(days) && Date.now() - v.published_at > 7 * 86_400_000; // uno de esta semana siempre se ve por hora
     box.replaceChildren(
       h('section.tiles.justas', { 'aria-label': 'Totales' }, has.map(tile)),
-      h('section.card', h('header', h('h2', mode === 'gain' ? `${METRIC[metric]} por ${each}` : `Total de ${METRIC[metric].toLowerCase()}`),
-        h('div.row', segment('Qué ver', has.map((k) => [k, METRIC[k]]), metric, (k) => { metric = k; draw(); }), segment('Cómo contarlo', [['gain', `Por ${each}`], ['total', 'Total']], mode, (m) => { mode = m; draw(); }))),
+      ...details(v, d.detail),
+      h('section.card', h('header', h('h2', mode === 'gain' ? `${METRIC[metric]} ${each}` : `Total de ${METRIC[metric].toLowerCase()}`),
+        h('div.row', segment('Qué ver', has.map((k) => [k, METRIC[k]]), metric, (k) => { metric = k; draw(); }), segment('Cómo contarlo', [['gain', each[0].toUpperCase() + each.slice(1)], ['total', 'Total']], mode, (m) => { mode = m; draw(); }), choose && segment('Detalle', [['hora', 'Hora'], ['dia', 'Día']], x.unit, (u) => { by = u; again(); }))),
       drawn ? lineChart({ keys: x.keys.slice(first), unit: x.unit, what: METRIC[metric], total: mode === 'total', series: [{ platform: v.platform, values, est: x.est.slice(first) }] })
         : h('p.muted', x.since ? 'Todavía no hay lecturas en este período.' : 'Todavía no hay lecturas de este video. La primera se guarda al actualizar los datos.'),
       h('div.avisos', x.since && h('p.muted.small', `Multicanal lee los totales de ${PLATFORM[v.platform]} y calcula cuánto creció entre una lectura y la siguiente. Mide este canal desde el ${dateTime(x.since)}.`),
         drawn && x.est.some(Boolean) && h('p.muted.small', 'La línea punteada es una estimación: ahí pasó más tiempo entre dos lecturas.'))),
-      ...(others.length ? [siblings(v, others, go)] : []),
-      ...(x.log.length ? [readings(x.log, v.platform)] : []));
+      ...(others.length ? [siblings(v, others, go)] : []));
+    log.replaceChildren(...(x.log.length ? [readings(x.log, v.platform)] : []));
   };
   await load();
   draw();
@@ -88,5 +106,5 @@ export async function videoView({ channel, id, state, go }) {
   return h('div', h('a.volver', { href: go('publicaciones') }, 'Publicaciones'),
     h('div.titular', cover(v), h('div.stack.tight', h('h1', { translate: 'no' }, name(v)), h('div.row', platformLabel(v.platform), h('span.muted.small', { translate: 'no' }, v.channel), v.published_at && h('span.muted.small', `Publicado el ${dateTime(v.published_at)}`)),
       h('div.row', v.url && h('a.btn', { href: v.url, target: '_blank', rel: 'noreferrer' }, `Abrir en ${PLATFORM[v.platform]}`), reads && h('a.btn', { href: go(`comentarios?video=${encodeURIComponent(v.id)}`) }, 'Ver comentarios')))),
-    h('div.filters', segment('Período', PERIODS, days, (n) => { days = n; again(); }), d.history.read && h('span.muted.small', `Actualizado ${ago(d.history.read)}`)), box);
+    h('div.filters', segment('Período', periods(state), days, (n) => { days = n; again(); }), d.history.read && h('span.muted.small', `Actualizado ${ago(d.history.read)}`)), box, h('div.despues', videoAudience({ channel, video: v })), log);
 }

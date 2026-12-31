@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { openAsBlob } from 'node:fs';
 import { recordReading } from './medidas.js';
+import { saveDetail } from './detalle.js';
 import { getSettings, setSettings, getChannel, channelId, upsertChannel, recordSnapshot, saveVideos, day } from './store.js';
 import { sleep, AppError } from './http.js';
 
@@ -116,7 +117,7 @@ export async function sync(channel) {
   // Un aviso enviado al celular todavía no es un video publicado.
   const rows = posts.filter((p) => p.notificationStatus !== 'notified').map((p) => {
     const m = p.metrics?.length ? Object.fromEntries(p.metrics.map((x) => [x.type, x.value])) : {};
-    return { p, shares: (m.shares ?? 0) + (m.reposts ?? 0), views: m.views ?? m.impressions, likes: m.reactions, comments: m.comments, interactions: ['reactions', 'comments', 'shares', 'reposts', 'saves'].reduce((n, k) => n + (m[k] ?? 0), 0) };
+    return { p, more: { id: p.id, reach: m.reach || null, saved: m.saves, avg: m.averageTimeWatched, minutes: m.totalTimeWatched }, shares: (m.shares ?? 0) + (m.reposts ?? 0), views: m.views ?? m.impressions, likes: m.reactions, comments: m.comments, interactions: ['reactions', 'comments', 'shares', 'reposts', 'saves'].reduce((n, k) => n + (m[k] ?? 0), 0) };
   });
   const sum = (key) => rows.reduce((n, r) => n + (r[key] ?? 0), 0);
   if (insights && settings.insights !== false) await recordSnapshot(channel.id, day(), { views: sum('views'), interactions: sum('interactions'), followers: null },
@@ -124,6 +125,7 @@ export async function sync(channel) {
   await saveVideos(channel.id, rows.slice(0, 50).map(({ p, views, likes, comments, shares }) => ({
     id: p.id, title: p.text?.split('\n')[0] || 'Sin texto', url: p.externalLink, thumb: p.assets?.[0]?.thumbnail, publishedAt: Date.parse(p.sentAt), views, likes, comments, shares: insights ? shares : null, text: p.text,
   })));
+  if (insights) await saveDetail(channel.id, rows.map((r) => r.more));
   // Buffer actualiza sus cifras cada cierto rato, así que entre una lectura y otra pueden venir iguales.
   if (insights && settings.insights !== false) await recordReading(channel.id, { full: true, videos: rows.map(({ p, views, likes, comments, shares }) => ({ id: p.id, publishedAt: Date.parse(p.sentAt), views, likes, comments, shares })) });
 }

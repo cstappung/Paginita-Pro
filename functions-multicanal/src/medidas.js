@@ -6,7 +6,8 @@ import { day } from './store.js';
  * o por día salen de restar esas lecturas. Así el panel no espera a las plataformas, y todas las redes se miden igual.
  *
  * pulso/<canal>          { since, at, full, last: { <video>: [v, l, c, s] }, own: { <día>: { views, likes, comments, shares, est? } },
- *                          p: [[momento, v, l, c, s]] }  — `p`: lo que ganó el canal entre una lectura y la siguiente
+ *                          p: [[momento, v, l, c, s, seguidores?]] }  — `p`: lo que ganó el canal entre una lectura y la siguiente,
+ *                                                                       y cuántos seguidores tenía
  * medidas/<canal>/<día>  { t: [momento…], v: { <video>: [[momento, v, l, c, s]] } }  — contadores; un punto solo cuando algo cambió
  *
  * Un documento por día: cada lectura reescribe solo el de hoy, y mirar un video lee solo los días que se piden.
@@ -41,7 +42,7 @@ export function byDay(from, to) {
 }
 
 /** Lo que cambia en `pulso` con una lectura. Sin efectos: la base puede llamarla varias veces. */
-export function advance(row, { videos, full }, t) {
+export function advance(row, { videos, full, followers = null }, t) {
   if (row && t <= row.at) return undefined;
   const pulse = row ?? { since: t, last: {}, own: {}, p: [] };
   const last = { ...pulse.last };
@@ -72,15 +73,15 @@ export function advance(row, { videos, full }, t) {
   const known = Object.keys(last);
   if (known.length > MAX_KNOWN) { const seen = new Set(videos.map((v) => v.id)); for (const id of known) if (!seen.has(id)) delete last[id]; }
   const keep = Object.entries(own).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-KEEP_DAYS);
-  return { ...pulse, at: t, full: !!full, last, own: Object.fromEntries(keep), p: [...pulse.p.filter(([at]) => at > t - KEEP_PULSE), [t, ...sum]] };
+  return { ...pulse, at: t, full: !!full, last, own: Object.fromEntries(keep), p: [...pulse.p.filter(([at]) => at > t - KEEP_PULSE), [t, ...sum, ...(followers == null ? [] : [followers])]] };
 }
 
 /** Guarda una lectura. `full`: se leyeron todos los videos del canal, así que lo calculado aquí es el total. */
-export async function recordReading(id, { videos, full = false }, t = Date.now()) {
+export async function recordReading(id, { videos, full = false, followers = null }, t = Date.now()) {
   const connected = () => cloud.db.get(`channels/${id}`);
   if (!(await connected())) return;
   const list = videos.map((v) => ({ ...v, id: String(v.id) }));
-  const { before, after } = await cloud.db.change(`pulso/${id}`, (row) => advance(row, { videos: list, full }, t));
+  const { before, after } = await cloud.db.change(`pulso/${id}`, (row) => advance(row, { videos: list, full, followers }, t));
   if (after?.at !== t) return; // otra lectura más nueva llegó primero
   await cloud.db.change(`medidas/${id}/${dateOf(t)}`, (row) => {
     if (row?.t.at(-1) >= t) return undefined;
@@ -101,7 +102,7 @@ export async function recordReading(id, { videos, full = false }, t = Date.now()
   }
   if (!(await connected())) await forgetReadings(id); // lo desconectaron mientras se leía
 }
-export const forgetReadings = async (id) => { await cloud.db.del(`pulso/${id}`); await cloud.db.del(`medidas/${id}`); };
+export const forgetReadings = async (id) => { await cloud.db.del(`pulso/${id}`); await cloud.db.del(`medidas/${id}`); await cloud.db.del(`vivo/${id}`); };
 
 /* ---------- De lecturas a gráficos ---------- */
 /** Contadores de un video en un día, en cada momento en que se leyó. */
@@ -113,7 +114,7 @@ export function unpack(doc, video) {
 }
 
 /** Contadores en un momento cualquiera: entre dos lecturas se supone que crecieron parejo. */
-function valueAt(points, x) {
+export function valueAt(points, x) {
   if (!points.length || x < points[0][0]) return null;
   const i = points.findLastIndex((p) => p[0] <= x);
   const [a, b] = [points[i], points[i + 1]];
@@ -139,9 +140,17 @@ export function slices(points, edges, size) {
     est: Array.from({ length: n }, (_, i) => points.some((p, j) => j > 0 && p[0] > edges[i] && points[j - 1][0] < edges[i + 1] && p[0] - points[j - 1][0] > size * 1.6 && p.some((v, k) => k > 0 && v !== points[j - 1][k]))),
   };
 }
-/** Los tramos de un período: por hora hasta una semana y por día en los más largos. */
-export function frame(days, now) {
-  if (days <= 7) {
+const FIVE = 5 * 60_000;
+export const LIVE_DAYS = 0.125; // «3 horas»
+/** Los tramos de un período. Si no se pide otra cosa, por hora hasta una semana y por día en los más largos. */
+export function frame(days, now, unit = days <= 7 ? 'hora' : 'dia') {
+  if (days < 1) {
+    // El tramo recién empezado se deja fuera: todavía no tiene lectura y se vería como una caída a cero.
+    const last = Math.floor((now - 4 * 60_000) / FIVE) * FIVE;
+    const keys = Array.from({ length: 36 }, (_, i) => last - (35 - i) * FIVE);
+    return { unit: 'min', size: FIVE, keys, edges: [...keys, Math.min(now, last + FIVE)] };
+  }
+  if (unit === 'hora') {
     const hour = Math.floor(now / HOUR) * HOUR;
     const n = days * 24;
     const keys = Array.from({ length: n }, (_, i) => hour - (n - 1 - i) * HOUR);
@@ -151,29 +160,45 @@ export function frame(days, now) {
   return { unit: 'dia', size: DAY, keys, edges: [...keys.map(startOf), now] };
 }
 
-/** La historia de un video en los últimos `days` días. */
-export async function videoHistory(channelId, video, days, now = Date.now()) {
+/** Junta dos listas de lecturas del mismo video, en orden y sin repetir momentos. */
+export const merge = (a, b) => (b.length ? [...new Map([...a, ...b].map((p) => [p[0], p])).values()].sort((x, y) => x[0] - y[0]) : a);
+
+/** La historia de un video en los últimos `days` días. `live`: sus lecturas rápidas. `by`: 'hora' o 'dia', si se pide. */
+export async function videoHistory(channelId, video, days, now = Date.now(), { live = [], by } = {}) {
   const pulse = await cloud.db.get(`pulso/${channelId}`);
   // Un video de esta semana se mira por hora aunque se pida un mes: por día serían dos o tres puntos.
-  const { unit, size, keys, edges } = frame(days > 7 && now - video.published_at < 7 * DAY ? 7 : days, now);
+  const young = days > 7 && now - video.published_at < 7 * DAY;
+  const { unit, size, keys, edges } = frame(young ? 7 : days, now, young ? 'hora' : by);
   const dates = [];
   for (let d = [dateOf(edges[0]), pulse ? dateOf(pulse.since) : ''].sort()[1]; pulse && d <= dateOf(now); d = next(d)) dates.push(d);
   const docs = dates.length ? await cloud.db.getAll(dates.map((d) => `medidas/${channelId}/${d}`)) : [];
-  const read = docs.flatMap((doc) => unpack(doc, video.id));
+  const read = merge(docs.flatMap((doc) => unpack(doc, video.id)), live);
   const points = [...read];
   // Todo video parte de cero: se dibuja también el camino desde que se publicó hasta su primera lectura. Solo si la que tenemos
   // es de verdad la primera, o sea, si salió en estos días o si el canal recién se empezó a medir.
   if (read.length && video.published_at && video.published_at < read[0][0] && (video.published_at >= startOf(dates[0]) || (read[0][0] - pulse.since < DAY && read[0][0] - video.published_at < 28 * DAY))) points.unshift([video.published_at, ...read[0].slice(1).map((v) => (v == null ? null : 0))]);
   const log = read.map((p, i) => ({ at: p[0], ...Object.fromEntries(KEYS.map((k, j) => [k, p[j + 1]])), gained: i ? Math.max(0, (p[1] ?? 0) - (read[i - 1][1] ?? 0)) : null }));
-  return { unit, keys, ...slices(points, edges, size), since: pulse?.since ?? null, read: pulse?.at ?? null, log: log.slice(-200).reverse() };
+  return { unit, keys, ...slices(points, edges, size), since: pulse?.since ?? null, read: Math.max(pulse?.at ?? 0, live.at(-1)?.[0] ?? 0) || null, log: log.slice(-200).reverse() };
 }
 
+/** Seguidores ganados o perdidos en cada tramo. Sin una lectura a cada lado no se sabe. */
+function followersIn(p, edges) {
+  const points = p.filter((x) => x[5] != null).map((x) => [x[0], x[5]]);
+  const at = (x) => {
+    if (!points.length || x < points[0][0]) return null;
+    const i = points.findLastIndex((q) => q[0] <= x);
+    const [a, b] = [points[i], points[i + 1]];
+    return b ? a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]) : a[1];
+  };
+  const values = edges.map(at);
+  return edges.slice(1).map((_, i) => (values[i + 1] == null || edges[i] > points.at(-1)[0] ? null : Math.round(values[i + 1]) - Math.round(values[i] ?? points[0][1])));
+}
 /** Lo que ganó un canal por hora, sumando todos sus videos. */
 export function channelHours(pulse, days, now = Date.now()) {
-  const { keys, edges, size } = frame(days, now);
+  const { keys, edges, size } = frame(days, now, 'hora');
   let sum = zero();
   const points = (pulse?.p ?? []).map(([t, ...g]) => { sum = sum.map((v, i) => v + g[i]); return [t, ...sum]; });
-  return { keys, ...slices(points, edges, size) };
+  return { keys, ...slices(points, edges, size), followers: followersIn(pulse?.p ?? [], edges) };
 }
 
 /** Contador de cada video en un momento, con el documento de ese día. */

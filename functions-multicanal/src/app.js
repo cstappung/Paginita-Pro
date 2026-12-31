@@ -13,6 +13,8 @@ import { getAjustes, saveAjustes } from './ajustes.js';
 import { applyTags, suggestTags } from './etiquetas.js';
 import { allComments, answer, way } from './comentarios.js';
 import { forgetReadings } from './medidas.js';
+import { trending } from './tendencias.js';
+import { audience, forgetAudience } from './audiencia.js';
 import { request, remind, forget, retryTarget, releaseFiles, videoPath, musicPath } from './publisher.js';
 import { importData } from './traspaso.js';
 import * as buffer from './buffer.js';
@@ -170,13 +172,16 @@ export function createApp({ origins, returnUrl }) {
       copy: ['done', 'phone'].includes(t.status) && ['draft', 'notify'].includes(t.options?.mode) ? t.options.text || p.description || p.title : null })),
   });
 
-  const period = (query) => { const n = Number(query.get('days')); return [1, 7, 28, 90].includes(n) ? n : 28; };
+  const period = (query) => { const n = Number(query.get('days')); return [0.125, 1, 7, 28, 90].includes(n) ? n : 28; };
+  const unit = (query) => (['hora', 'dia'].includes(query.get('por')) ? query.get('por') : undefined);
   const filter = (query) => ({ marca: (query.get('marca') ?? '').replace(/[^\w-]/g, ''), platform: query.get('platform') ?? '' });
   const routes = [
     ['GET', '/api/state', state],
-    ['GET', '/api/dashboard', ({ query }) => dashboard({ days: period(query), ...filter(query) })],
+    ['GET', '/api/dashboard', ({ query }) => dashboard({ days: period(query), by: unit(query), ...filter(query) })],
+    ['GET', '/api/tendencias', ({ query }) => trending(filter(query))],
+    ['GET', '/api/audiencia/:channel', ({ params, query }) => audience(params.channel, query.get('video'))],
     ['GET', '/api/mejor-hora', ({ query }) => whenToPost(filter(query))],
-    ['GET', '/api/videos/:channel/:video', ({ params, query }) => videoPage(params.channel, params.video, period(query))],
+    ['GET', '/api/videos/:channel/:video', ({ params, query }) => videoPage(params.channel, params.video, period(query), unit(query))],
     ['GET', '/api/etiquetas', suggestTags],
     ['GET', '/api/comentarios', ({ query }) => allComments({ fresh: query.get('fresh') === '1' })],
     ['POST', '/api/comentarios/:id', async ({ req, params, me }) => answer(params.id, await body(req), String(me.name || 'Sin nombre').slice(0, 60))],
@@ -209,7 +214,9 @@ export function createApp({ origins, returnUrl }) {
       await cloud.db.del(`channels/${params.id}`);
       await cloud.db.del(`stats/${params.id}`);
       await cloud.db.del(`comentarios/${params.id}`);
+      await cloud.db.del(`detalle/${params.id}`);
       await forgetReadings(params.id);
+      await forgetAudience(params.id);
       return {};
     }],
     ['POST', '/api/sync', async (c) => { const ids = (await cloud.db.list('channels')).map((c) => c.id); return { finished: await syncWithin(ids, 45_000), state: await state(c) }; }],

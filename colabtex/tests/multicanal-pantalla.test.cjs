@@ -49,3 +49,20 @@ test('TikTok: por Buffer solo si la cuenta está ahí; si no, a borradores', () 
   assert.equal(tiktokMode('', { ...si, inBuffer: false }), 'draft');
   assert.equal(tiktokMode('', { canDirect: true, buffer: false, inBuffer: false }), 'draft');
 });
+
+test('retención: cuántos siguen en un momento y dónde se van más', () => {
+  const { stillAt, worstDrop } = carga('retencion.js');
+  const curve = Array.from({ length: 100 }, (_, i) => { const x = (i + 1) / 100; return [x, x < 0.05 ? 1.4 - x * 8 : x < 0.6 ? 0.9 : 0.6, 0.5]; });
+  assert.equal(stillAt(curve, 0.3), 0.9);
+  assert.equal(stillAt(curve, 0), curve[0][1], 'antes del primer punto vale el primero');
+  assert.equal(stillAt([[0.5, 0.8], [1, 0.4]], 0.75).toFixed(2), '0.60', 'entre dos puntos va en proporción');
+  const drop = worstDrop(curve);
+  assert.ok(drop.from >= 0.5 && drop.to <= 0.66, 'la caída del comienzo no cuenta');
+  assert.equal(worstDrop(curve.map(([x]) => [x, 0.8])), null, 'si nadie se va, no inventa un lugar');
+});
+
+test('Multicanal: minutos y porcentajes se escriben como se leen', () => {
+  const { clock, percent } = carga('retencion.js');
+  assert.deepEqual([clock(12), clock(65.4), clock(600)], ['0:12', '1:05', '10:00']);
+  assert.match(percent(57.3), /^57/);
+});

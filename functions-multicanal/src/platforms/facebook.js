@@ -42,14 +42,35 @@ export async function sync(channel) {
   await saveDaily(channel.id, [...rows.values()].map((r) => ({ ...r, followersDelta: r.won == null ? null : r.won - (r.lost ?? 0) })));
 
   const { data, paging } = await call(NAME, qs(`${API}/${id}/videos`, {
-    type: 'uploaded', fields: 'id,title,description,permalink_url,picture,created_time,views,published,likes.limit(0).summary(true),comments.limit(0).summary(true)', limit: '25', access_token,
+    type: 'uploaded', fields: 'id,title,description,permalink_url,picture,created_time,length,views,published,likes.limit(0).summary(true),comments.limit(0).summary(true)', limit: '25', access_token,
   }));
   const videos = data.filter((v) => v.published !== false).map((v) => ({
     id: v.id, title: v.title || v.description?.split('\n')[0] || 'Sin texto', url: link(v.permalink_url), thumb: v.picture,
-    publishedAt: Date.parse(v.created_time), views: v.views, likes: v.likes?.summary?.total_count, comments: v.comments?.summary?.total_count, text: v.description,
+    publishedAt: Date.parse(v.created_time), views: v.views, likes: v.likes?.summary?.total_count, comments: v.comments?.summary?.total_count, text: v.description, duration: v.length ? Math.round(v.length) : null,
   }));
   await saveVideos(channel.id, videos);
-  await recordReading(channel.id, { videos, full: !paging?.next });
+  await recordReading(channel.id, { videos, full: !paging?.next, followers: p.followers_count ?? null });
+}
+
+/** Lectura rápida: los contadores de los últimos 25 videos. */
+export async function quick(channel) {
+  const access_token = tokenOf(channel);
+  const r = await call(NAME, qs(`${API}/${channel.external_id}`, { fields: 'followers_count,videos.type(uploaded).limit(25){id,created_time,views,published,likes.limit(0).summary(true),comments.limit(0).summary(true)}', access_token }));
+  return { followers: r.followers_count ?? null, videos: (r.videos?.data ?? []).filter((v) => v.published !== false).map((v) => ({ id: v.id, publishedAt: Date.parse(v.created_time), views: v.views, likes: v.likes?.summary?.total_count, comments: v.comments?.summary?.total_count })) };
+}
+
+/** Retención de un video o reel. Sin pedir nombres, Meta devuelve los datos que tenga ese tipo de video. */
+export async function audience(channel, video) {
+  if (!video) return { why: 'facebook' };
+  const { data } = await call(NAME, qs(`${API}/${video.id}/video_insights`, { access_token: tokenOf(channel) }));
+  const of = (...names) => names.map((n) => data.find((d) => d.name === n)?.values?.[0]?.value).find((v) => v != null) ?? null;
+  const graph = of('total_video_retention_graph', 'post_video_retention_graph');
+  const steps = Object.entries(graph && typeof graph === 'object' ? graph : {}).map(([k, v]) => [Number(k), v]).sort((a, b) => a[0] - b[0]);
+  const avg = of('total_video_avg_time_watched', 'post_video_avg_time_watched'); // en milisegundos
+  return {
+    curve: steps.length > 1 ? steps.map(([k, v]) => [(k - steps[0][0]) / (steps.at(-1)[0] - steps[0][0]), v, null]) : null,
+    totals: { avg: avg == null ? null : avg / 1000, pct: avg != null && video.duration ? Math.min(100, avg / 10 / video.duration) : null, subs: of('post_video_followers'), reach: of('total_video_views_unique', 'post_impressions_unique') },
+  };
 }
 
 const COMMENT = 'id,message,created_time,from{id,name,picture{url}},like_count,can_comment,permalink_url';

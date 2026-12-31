@@ -1,8 +1,10 @@
-import { cloud, shared, inGroup } from './cloud.js';
-import { getChannel, updateChannel } from './store.js';
+import { cloud, shared, inGroup, groupId } from './cloud.js';
+import { getChannel, getStats, updateChannel, day } from './store.js';
 import { platforms } from './platforms/index.js';
 import { AppError } from './http.js';
-import { readEvery } from './ajustes.js';
+import { isLive, readEvery } from './ajustes.js';
+import { addReading, getLive, setLive } from './vivo.js';
+import { spendReads } from './grupos.js';
 
 const HOUR = 3600_000;
 const QUIET = 30 * 24 * HOUR; // un grupo que nadie abre deja de leerse; al volver, retoma
@@ -33,6 +35,39 @@ export async function syncStale(now = Date.now()) {
 export async function syncGroups(now = Date.now()) {
   const waiting = (await shared.db.list('grupos')).filter((g) => now - (g.seen_at ?? 0) < QUIET);
   const next = async () => { for (let g = waiting.pop(); g; g = waiting.pop()) await inGroup(g.id, () => syncStale(now)).catch((e) => console.error(e)); };
+  await Promise.all([1, 2, 3, 4].map(next));
+}
+
+const AWAKE = 48 * HOUR; // si nadie abre el grupo en dos días, alcanza con la lectura de cada hora
+const LOOK = 14 * 60_000; // cada cuánto una lectura rápida vuelve a buscar videos nuevos
+const REST = 15 * 60_000; // pausa después de un fallo
+/** Lectura rápida de un canal. Un fallo aquí no se muestra: si el problema es de verdad, la lectura completa lo dirá. */
+async function readLive(row, now) {
+  const id = row.id;
+  const live = await getLive(id);
+  if (live?.wait > now) return;
+  const looking = now - (live?.looked ?? 0) > LOOK;
+  try {
+    const channel = await getChannel(id);
+    if (!channel) return;
+    if (row.platform === 'youtube' && !(await spendReads(channel.app === 'sitio' ? 'sitio' : groupId(), looking ? 3 : 2, day()))) return;
+    const known = looking ? (await getStats(id)).videos : null;
+    const base = known ? { ...live, ids: known.map((v) => v.id), newest: Math.max(0, ...known.map((v) => v.published_at ?? 0)), looked: now } : live;
+    const read = await platforms[row.platform].quick(channel, { ids: base.ids, fresh: looking });
+    if (!(await cloud.db.get(`channels/${id}`))) return; // lo desconectaron mientras se leía
+    await setLive(id, addReading(base, read, now));
+    // Apareció un video nuevo: la lectura completa trae su título y lo suma a las listas sin esperar la hora.
+    if (read.videos.some((v) => v.publishedAt > base.newest) && now - (row.last_try ?? 0) > 5 * 60_000) await syncChannel(id);
+  } catch (e) {
+    console.warn(`Lectura rápida de ${row.platform}: ${e.message}`);
+    await setLive(id, { ...live, wait: now + REST });
+  }
+}
+/** Los grupos que eligieron «cada 3 minutos» y que alguien abrió hace poco. Los canales de Buffer no: él los actualiza una vez al día. */
+export async function syncLive(now = Date.now()) {
+  const waiting = (await shared.db.list('grupos')).filter((g) => now - (g.seen_at ?? 0) < AWAKE);
+  const group = async () => { if (await isLive()) await Promise.all((await cloud.db.list('channels')).filter((c) => c.last_sync && !c.buffer && platforms[c.platform].quick).map((c) => readLive(c, now))); };
+  const next = async () => { for (let g = waiting.pop(); g; g = waiting.pop()) await inGroup(g.id, group).catch((e) => console.error(e)); };
   await Promise.all([1, 2, 3, 4].map(next));
 }
 

@@ -147,7 +147,7 @@ export const saveRecent = (id, { last, total, pending, complete }) => changeStat
   }
 });
 export const cleanVideos = (list) => list.slice(0, 50).map((v) => ({
-  id: String(v.id), title: String(v.title ?? '').slice(0, 300), url: v.url ?? null, thumb: v.thumb ?? null, published_at: v.publishedAt ?? null, views: v.views ?? null, likes: v.likes ?? null, comments: v.comments ?? null, shares: v.shares ?? null,
+  id: String(v.id), title: String(v.title ?? '').slice(0, 300), url: v.url ?? null, thumb: v.thumb ?? null, published_at: v.publishedAt ?? null, views: v.views ?? null, likes: v.likes ?? null, comments: v.comments ?? null, shares: v.shares ?? null, duration: v.duration ?? null,
   tags: cleanTags([...(v.tags ?? []), ...tagsIn(v.text)]).slice(0, 15), // para sugerirlas al publicar
 }));
 export const saveVideos = (id, list) => changeStats(id, (s) => { s.videos = cleanVideos(list); });

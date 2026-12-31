@@ -9,9 +9,9 @@ import { AppError } from './http.js';
  * grupos/<id>          { name, created_at, seen_at, invite: { token, expires } | null, members: { <uid>: { name, photo, role, since } } }
  * miembros/<uid>       { groups: { <id>: true } }  — índice; manda siempre grupos/<id>.members
  * invitaciones/<token> { group, expires }
- * uso/<día>            { total, groups: { <id>: bytes }, youtube: { <id>: videos } }
+ * uso/<día>            { total, groups: { <id>: bytes }, youtube: { <id>: videos }, live: { <id o «sitio»>: consultas } }
  */
-export const LIMITS = { groups: 5, members: 20, channels: 30, brands: 50, youtube: 20, groupBytes: 3 * 1024 ** 3, allBytes: 25 * 1024 ** 3 };
+export const LIMITS = { groups: 5, members: 20, channels: 30, brands: 50, youtube: 20, liveReads: 5000, groupBytes: 3 * 1024 ** 3, allBytes: 25 * 1024 ** 3 };
 const INVITE = 7 * 86_400_000;
 const DAY = 86_400_000;
 const ID = /^[0-9a-f-]{36}$/;
@@ -167,6 +167,20 @@ export async function spendYoutube(id, count, day) {
     if (mine > LIMITS.youtube) throw new AppError(`Este grupo ya envió ${LIMITS.youtube} videos a YouTube hoy, que es el máximo diario. Vuelve a intentar mañana.`, 429);
     return { total: 0, groups: {}, ...row, youtube: { ...row?.youtube, [id]: mine } };
   });
+}
+
+/**
+ * Aparta consultas de YouTube para una lectura rápida. Cada app tiene 10.000 al día y la del sitio la comparten todos los
+ * grupos: la mitad queda siempre libre para lo demás. Devuelve false si ya no alcanza; la lectura de cada hora sigue igual.
+ */
+export async function spendReads(who, count, day) {
+  let ok;
+  await shared.db.change(`uso/${day}`, (row) => {
+    const used = (row?.live?.[who] ?? 0) + count;
+    ok = used <= LIMITS.liveReads;
+    return ok ? { total: 0, groups: {}, ...row, live: { ...row?.live, [who]: used } } : undefined;
+  });
+  return ok;
 }
 
 /** Una vez al día: borra invitaciones, conexiones a medias y cuentas de uso que ya vencieron. */
