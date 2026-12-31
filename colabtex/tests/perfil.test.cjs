@@ -153,3 +153,11 @@ test('la general cuenta podios: 3 por primero, 2 por segundo, 1 por tercero',()=
  const e=P.estadisticas('c',Object.assign({vigente},d));
  assert.ok(!e.tablas.some(t=>t.c==='club-snake-classic-normal'));
 });
+
+test('PRO HordaBonk se lee con su nombre y sus bajas, nunca con la clave interna',()=>{
+ assert.equal(P.nombreCategoria('club-eclipse-luna'),'PRO HordaBonk · Santuario lunar');
+ assert.equal(P.nombreCategoria('club-eclipse-jade'),'PRO HordaBonk · Jardín de jade');
+ assert.equal(P.nombreCategoria('club-eclipse-ceniza'),'PRO HordaBonk · Mar de ceniza');
+ assert.equal(P.valorMarca('club-eclipse-luna',{puntos:1,tiempo:1}),'1 baja');
+ assert.equal(P.valorMarca('club-eclipse-luna',{puntos:12500,tiempo:1}),'12.500 bajas');
+});
