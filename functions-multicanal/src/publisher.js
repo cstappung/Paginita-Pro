@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { cloud, shared, inGroup, groupId } from './cloud.js';
 import { purge } from './grupos.js';
 import { dropOldComments } from './comentarios.js';
+import { dropOldAudience } from './audiencia.js';
 import { echo } from './salud.js';
 import { getChannel } from './store.js';
 import { platforms } from './platforms/index.js';
@@ -191,6 +192,7 @@ export async function cleanUp(now = Date.now()) {
   for (const f of await cloud.files.list()) if (!keep.has(f.path) && now - f.created > DAY) await cloud.files.remove(f.path).catch(() => {});
   for (const p of await cloud.db.list('previas')) if (now - p.created_at > DAY) await cloud.db.del(`previas/${p.id}`);
   await dropOldComments(now);
+  await dropOldAudience(now);
   const old = (await cloud.db.list('posts', { latest: ['sort', 1000] })).slice(KEEP_POSTS).filter((p) => ['done', 'partial', 'error', 'missed'].includes(p.status));
   for (const p of old) await cloud.db.del(`posts/${p.id}`);
 }

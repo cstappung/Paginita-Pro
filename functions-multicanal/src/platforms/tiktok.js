@@ -40,7 +40,7 @@ export async function sync(channel) {
   const videos = [];
   let cursor;
   do {
-    const { data } = await call(NAME, `${API}/video/list/?fields=id,title,video_description,create_time,cover_image_url,share_url,view_count,like_count,comment_count,share_count`,
+    const { data } = await call(NAME, `${API}/video/list/?fields=id,title,video_description,duration,create_time,cover_image_url,share_url,view_count,like_count,comment_count,share_count`,
       json(accessToken, { max_count: 20, ...(cursor && { cursor }) }));
     videos.push(...(data.videos ?? []));
     cursor = data.has_more ? data.cursor : null;
@@ -51,9 +51,24 @@ export async function sync(channel) {
     videos.map((v) => ({ publishedAt: v.create_time * 1000, views: v.view_count, interactions: (v.like_count ?? 0) + (v.comment_count ?? 0) + (v.share_count ?? 0) })));
   await saveVideos(channel.id, videos.slice(0, 50).map((v) => ({
     id: v.id, title: v.title || v.video_description, url: v.share_url, thumb: v.cover_image_url, publishedAt: v.create_time * 1000,
-    views: v.view_count, likes: v.like_count, comments: v.comment_count, shares: v.share_count, text: `${v.title ?? ''} ${v.video_description ?? ''}`,
+    views: v.view_count, likes: v.like_count, comments: v.comment_count, shares: v.share_count, duration: v.duration, text: `${v.title ?? ''} ${v.video_description ?? ''}`,
   })));
-  await recordReading(channel.id, { full: !cursor, videos: videos.map((v) => ({ id: v.id, publishedAt: v.create_time * 1000, views: v.view_count, likes: v.like_count, comments: v.comment_count, shares: v.share_count })) });
+  await recordReading(channel.id, { full: !cursor, followers: u.follower_count ?? null, videos: videos.map(counters) });
+}
+const counters = (v) => ({ id: v.id, publishedAt: v.create_time * 1000, views: v.view_count, likes: v.like_count, comments: v.comment_count, shares: v.share_count });
+
+/** Lectura rápida: los contadores de los últimos 60 videos. TikTok no entrega retención, público ni seguidores por video. */
+export async function quick(channel) {
+  const accessToken = await token(channel);
+  const u = await userInfo(accessToken);
+  const videos = [];
+  let cursor;
+  for (let i = 0; i < 3 && (i === 0 || cursor); i++) {
+    const { data } = await call(NAME, `${API}/video/list/?fields=id,create_time,view_count,like_count,comment_count,share_count`, json(accessToken, { max_count: 20, ...(cursor && { cursor }) }));
+    videos.push(...(data.videos ?? []));
+    cursor = data.has_more ? data.cursor : null;
+  }
+  return { followers: u.follower_count ?? null, videos: videos.map(counters) };
 }
 
 export async function creatorInfo(channel) {

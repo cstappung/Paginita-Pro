@@ -1,5 +1,6 @@
 import { openAsBlob } from 'node:fs';
 import { recordReading } from '../medidas.js';
+import { saveDetail } from '../detalle.js';
 import { getStats, saveDaily, saveVideos, updateChannel, day } from '../store.js';
 import { call, qs, sleep, AppError } from '../http.js';
 import * as buffer from '../buffer.js';
@@ -77,14 +78,40 @@ export async function sync(channel) {
     await saveDaily(channel.id, (data[0]?.values ?? []).map((v) => ({ date: endDay(v.end_time), followersDelta: v.value })));
   } catch (e) { if (e.code === 'network') throw e; /* Instagram no entrega este dato a cuentas con menos de 100 seguidores */ }
 
-  const media = await call(NAME, qs(`${API}/${id}/media`, { fields: 'id,caption,media_type,permalink,thumbnail_url,media_url,timestamp,like_count,comments_count', limit: '25', access_token }));
+  const media = await call(NAME, qs(`${API}/${id}/media`, { fields: 'id,caption,media_type,media_product_type,permalink,thumbnail_url,media_url,timestamp,like_count,comments_count', limit: '25', access_token }));
   const videos = await Promise.all(media.data.map(async (m) => ({
     id: m.id, text: m.caption, title: m.caption?.split('\n')[0] || 'Sin texto', url: m.permalink, thumb: m.thumbnail_url || (m.media_type !== 'VIDEO' ? m.media_url : null),
     publishedAt: Date.parse(m.timestamp), likes: m.like_count, comments: m.comments_count,
-    views: await call(NAME, qs(`${API}/${m.id}/insights`, { metric: 'views', access_token })).then((r) => r.data[0]?.values?.[0]?.value ?? null, () => null),
+    ...await measures(m, access_token),
   })));
   await saveVideos(channel.id, videos);
-  await recordReading(channel.id, { videos, full: !media.paging?.next });
+  await saveDetail(channel.id, videos);
+  await recordReading(channel.id, { videos, full: !media.paging?.next, followers: u.followers_count ?? null });
+}
+
+const COMMON = 'views,reach,saved,shares';
+const REEL = `${COMMON},ig_reels_avg_watch_time,ig_reels_video_view_total_time,reels_skip_rate`;
+/** Un dato que no corresponde a esa publicación hace fallar la consulta entera: se intenta con todo y después con menos. */
+async function measures(m, access_token) {
+  for (const metric of [...(m.media_product_type === 'REELS' ? [REEL] : []), COMMON, 'views']) {
+    try {
+      const { data } = await call(NAME, qs(`${API}/${m.id}/insights`, { metric, access_token }));
+      const of = (name) => { const d = data.find((x) => x.name === name); return d?.values?.[0]?.value ?? d?.total_value?.value ?? null; };
+      const [avg, total] = [of('ig_reels_avg_watch_time'), of('ig_reels_video_view_total_time')]; // en milisegundos
+      return { views: of('views'), reach: of('reach'), saved: of('saved'), shares: of('shares'), skip: of('reels_skip_rate'), avg: avg == null ? null : avg / 1000, minutes: total == null ? null : total / 60_000 };
+    } catch (e) { if (e.code === 'network') return { views: null }; }
+  }
+  return { views: null };
+}
+
+/** Lectura rápida: una sola consulta trae los últimos 25 con sus vistas. */
+export async function quick(channel) {
+  const access_token = tokenOf(channel);
+  const fields = 'id,timestamp,like_count,comments_count';
+  const list = (extra) => call(NAME, qs(`${API}/${channel.external_id}`, { fields: `followers_count,media.limit(25){${fields}${extra}}`, access_token }));
+  const r = await list(',insights.metric(views,shares)').catch((e) => { if (e.code === 'network') throw e; return list(''); });
+  const of = (m, name) => m.insights?.data?.find((d) => d.name === name)?.values?.[0]?.value ?? null;
+  return { followers: r.followers_count ?? null, videos: (r.media?.data ?? []).map((m) => ({ id: m.id, publishedAt: Date.parse(m.timestamp), views: of(m, 'views'), likes: m.like_count, comments: m.comments_count, shares: of(m, 'shares') })) };
 }
 
 const COMMENT = 'id,text,timestamp,username,like_count';

@@ -1,5 +1,6 @@
 import { openAsBlob } from 'node:fs';
 import { recordReading } from '../medidas.js';
+import { detailDue, saveDetail } from '../detalle.js';
 import { keysOf, saveDaily, saveRecent, isRecent, saveVideos, updateChannel, day } from '../store.js';
 import { call, form, json, bearer, qs, sleep, AppError } from '../http.js';
 import { freshToken } from '../tokens.js';
@@ -44,22 +45,23 @@ export async function sync(channel) {
   const { items } = await call(NAME, qs(`${API}/channels`, { part: 'snippet,statistics,contentDetails', mine: 'true' }), auth);
   const c = items?.[0];
   if (!c) throw new AppError('YouTube no devolvió el canal.', 502);
-  await updateChannel(channel.id, { name: c.snippet.title, avatar: c.snippet.thumbnails?.default?.url ?? null, followers: c.statistics.hiddenSubscriberCount ? null : Number(c.statistics.subscriberCount) });
+  const followers = subscribers(c);
+  await updateChannel(channel.id, { name: c.snippet.title, avatar: c.snippet.thumbnails?.default?.url ?? null, followers });
 
-  const analytics = (query) => call(NAME, qs('https://youtubeanalytics.googleapis.com/v2/reports', { ids: 'channel==MINE', ...query }), auth);
+  const analytics = reports(auth);
   const report = await analytics({ startDate: day(-181), endDate: day(-1), dimensions: 'day', sort: 'day', metrics: 'views,likes,comments,shares,subscribersGained,subscribersLost' });
   await saveDaily(channel.id, (report.rows ?? []).map(([date, views, likes, comments, shares, won, lost]) => ({ date, views, interactions: likes + comments + shares, followersDelta: won - lost })));
 
   const last = report.rows?.at(-1)?.[0];
   const total = c.statistics.viewCount == null ? null : Number(c.statistics.viewCount);
-  const none = async () => { await saveRecent(channel.id, { last, total, pending: [], complete: true }); await saveVideos(channel.id, []); await recordReading(channel.id, { videos: [], full: true }); };
+  const none = async () => { await saveRecent(channel.id, { last, total, pending: [], complete: true }); await saveVideos(channel.id, []); await recordReading(channel.id, { videos: [], full: true, followers }); };
 
   const playlistId = c.contentDetails?.relatedPlaylists?.uploads;
   if (!playlistId) return;
   const page = async (pageToken) => {
     const list = await call(NAME, qs(`${API}/playlistItems`, { part: 'contentDetails', playlistId, maxResults: '50', ...(pageToken && { pageToken }) }), auth);
     const ids = list.items.map((i) => i.contentDetails.videoId);
-    return { ids, items: ids.length ? (await call(NAME, qs(`${API}/videos`, { part: 'snippet,statistics', id: ids.join(','), maxResults: '50' }), auth)).items : [], next: list.nextPageToken };
+    return { ids, items: ids.length ? (await call(NAME, qs(`${API}/videos`, { part: 'snippet,statistics,contentDetails', id: ids.join(','), maxResults: '50' }), auth)).items : [], next: list.nextPageToken };
   };
   let videos;
   try { videos = await page(); }
@@ -77,12 +79,69 @@ export async function sync(channel) {
   });
   await saveVideos(channel.id, videos.items.map((v) => ({
     id: v.id, title: v.snippet.title, url: `https://www.youtube.com/watch?v=${v.id}`, thumb: v.snippet.thumbnails?.medium?.url,
-    ...counters(v), tags: v.snippet.tags, text: `${v.snippet.title} ${v.snippet.description ?? ''}`,
+    ...counters(v), duration: seconds(v.contentDetails?.duration), tags: v.snippet.tags, text: `${v.snippet.title} ${v.snippet.description ?? ''}`,
   })));
   const all = [...videos.items];
   let after = videos.next;
   for (let i = 1; after && i < PAGES; i++) { const more = await page(after); all.push(...more.items); after = more.next; }
-  await recordReading(channel.id, { videos: all.map((v) => ({ id: v.id, ...counters(v) })), full: !after });
+  await recordReading(channel.id, { videos: all.map((v) => ({ id: v.id, ...counters(v) })), full: !after, followers });
+  if (!(await detailDue(channel.id))) return;
+  try { await saveDetail(channel.id, await perVideo(analytics)); } // es un extra: si falla, queda lo de antes y los contadores ya están guardados
+  catch (e) { if (!(e instanceof AppError)) throw e; console.warn(e.message); }
+}
+
+const subscribers = (c) => (c.statistics.hiddenSubscriberCount ? null : Number(c.statistics.subscriberCount));
+const reports = (auth) => (query) => call(NAME, qs('https://youtubeanalytics.googleapis.com/v2/reports', { ids: 'channel==MINE', ...query }), auth);
+/** «PT1M5S» en segundos. */
+export const seconds = (iso) => { const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso ?? ''); return m ? [86_400, 3600, 60, 1].reduce((n, k, i) => n + k * Number(m[i + 1] ?? 0), 0) || null : null; };
+const START = '2005-02-14'; // el primer día de YouTube: desde siempre
+
+/** Suscriptores y retención de los 200 videos más vistos, desde que se publicaron. YouTube tarda 2 o 3 días en contarlos. */
+async function perVideo(analytics) {
+  const { rows } = await analytics({ startDate: START, endDate: day(), dimensions: 'video', sort: '-views', maxResults: '200', metrics: 'views,engagedViews,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost' });
+  return (rows ?? []).map(([id, , engaged, minutes, avg, pct, subs, lost]) => ({ id, engaged, minutes, avg, pct, subs, lost }));
+}
+
+/** Lectura rápida: los contadores de los últimos 50 videos. Cuesta 2 consultas, o 3 cuando además busca videos nuevos. */
+export async function quick(channel, { ids, fresh }) {
+  const auth = bearer(await token(channel));
+  const { items } = await call(NAME, qs(`${API}/channels`, { part: 'statistics,contentDetails', mine: 'true' }), auth);
+  const uploads = items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+  if (!items?.[0]) throw new AppError('YouTube no devolvió el canal.', 502);
+  const latest = fresh && uploads ? (await call(NAME, qs(`${API}/playlistItems`, { part: 'contentDetails', playlistId: uploads, maxResults: '50' }), auth)).items.map((i) => i.contentDetails.videoId) : [];
+  const all = [...new Set([...latest, ...ids])].slice(0, 50);
+  const found = all.length ? (await call(NAME, qs(`${API}/videos`, { part: 'snippet,statistics', id: all.join(','), maxResults: '50' }), auth)).items : [];
+  return { followers: subscribers(items[0]), videos: found.map((v) => ({ id: v.id, ...counters(v) })) };
+}
+
+/**
+ * Quién mira y hasta dónde: de un video desde que se publicó, o del canal en los últimos 28 días. Cada parte se pide aparte y la
+ * que falla queda en null: con pocas vistas YouTube no entrega edades, y eso no debe esconder lo demás.
+ */
+export async function audience(channel, video) {
+  const analytics = reports(bearer(await token(channel)));
+  const base = { startDate: video ? day(-1, new Date(video.published_at)) : day(-28), endDate: day() };
+  const only = (more) => [video && `video==${video.id}`, more].filter(Boolean).join(';');
+  const ask = async (query, more) => {
+    const filters = only(more);
+    try { return (await analytics({ ...base, ...query, ...(filters && { filters }) })).rows ?? []; }
+    catch (e) { if (!(e instanceof AppError)) throw e; if (e.http === 401 || e.http === 403 || e.code === 'network') throw e; return null; }
+  };
+  const top = (dimensions, n) => ask({ dimensions, metrics: 'views,estimatedMinutesWatched', sort: '-views', ...(n && { maxResults: String(n) }) });
+  const [curve, sources, search, countries, people, devices, subscribed, totals] = await Promise.all([
+    video ? ask({ dimensions: 'elapsedVideoTimeRatio', metrics: 'audienceWatchRatio,relativeRetentionPerformance' }) : null,
+    top('insightTrafficSourceType'),
+    ask({ dimensions: 'insightTrafficSourceDetail', metrics: 'views', sort: '-views', maxResults: '10' }, 'insightTrafficSourceType==YT_SEARCH'),
+    top('country', 10), ask({ dimensions: 'ageGroup,gender', metrics: 'viewerPercentage' }), top('deviceType'), top('subscribedStatus'),
+    ask({ metrics: 'views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost' }),
+  ]);
+  const pairs = (rows) => rows?.map(([key, views]) => [key, views]) ?? null;
+  const t = totals?.[0];
+  return {
+    curve: curve?.length ? curve.map(([at, watch, rank]) => [at, watch, rank ?? null]).sort((a, b) => a[0] - b[0]) : null,
+    sources: pairs(sources), search: pairs(search), countries: pairs(countries), people, devices: pairs(devices), subscribed: pairs(subscribed),
+    totals: t ? { views: t[0], minutes: t[1], avg: t[2], pct: t[3], subs: t[4], lost: t[5] } : null,
+  };
 }
 /** Un contador escondido por el canal queda sin dato, que no es lo mismo que cero. */
 const counters = ({ snippet, statistics: s }) => ({

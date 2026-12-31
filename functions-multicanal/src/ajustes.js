@@ -3,7 +3,8 @@ import { AppError } from './http.js';
 import { cleanTags } from './etiquetas.js';
 
 /** Preferencias del grupo. ajustes/lectura { every } · ajustes/publicar { …opciones por defecto } */
-export const EVERY = [1, 3, 6, 12, 24, 0]; // horas entre lecturas; 0 = solo a mano
+export const LIVE = 0.05; // 3 minutos: una lectura rápida, además de la completa de cada hora (ver vivo.js)
+export const EVERY = [1, LIVE, 3, 6, 12, 24, 0]; // horas entre lecturas; 0 = solo a mano
 const NETWORKS = ['youtube', 'tiktok', 'instagram', 'facebook'];
 const pick = (v, list) => (list.includes(v) ? v : list[0]);
 
@@ -11,7 +12,10 @@ export async function getAjustes() {
   const [lectura, publicar] = await cloud.db.getAll(['ajustes/lectura', 'ajustes/publicar']);
   return { every: lectura?.every ?? 1, publicar: publicar ?? null };
 }
-export const readEvery = async () => (await cloud.db.get('ajustes/lectura'))?.every ?? 1;
+const chosen = async () => (await cloud.db.get('ajustes/lectura'))?.every ?? 1;
+/** Horas entre lecturas completas. */
+export const readEvery = async () => { const n = await chosen(); return n === LIVE ? 1 : n; };
+export const isLive = async () => (await chosen()) === LIVE;
 
 export async function saveAjustes(b) {
   if (b.every !== undefined) {

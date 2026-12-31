@@ -471,7 +471,7 @@ test('lee estadísticas de YouTube e Instagram y las deja en el día correcto de
     if (p.endsWith('/videos')) return J({ items: [{ id: 'v', snippet: { title: 'Uno', publishedAt: new Date().toISOString() }, statistics: { viewCount: '50' } }] });
     if (p.endsWith('/178/insights')) return c.url.searchParams.get('metric') === 'follower_count' ? J({ error: { message: 'menos de 100', code: 100 } }, 400) : J({ data: [{ name: 'views', total_value: { value: 10 } }, { name: 'total_interactions', total_value: { value: 1 } }] });
     if (p.endsWith('/178/media')) return J({ data: [{ id: 'm', caption: 'Reel\nmás', timestamp: new Date().toISOString(), like_count: 3 }] });
-    if (p.endsWith('/m/insights')) return J({ data: [{ values: [{ value: 77 }] }] });
+    if (p.endsWith('/m/insights')) return J({ data: [{ name: 'views', values: [{ value: 77 }] }] });
     return J({ username: 'ig', followers_count: 50 });
   };
   await Promise.all([syncChannel(yt), syncChannel(ig)]);

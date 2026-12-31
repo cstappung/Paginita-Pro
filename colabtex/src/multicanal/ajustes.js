@@ -3,7 +3,7 @@ import { h, api, toast, action, who, platformLabel, PLATFORM } from './ui.js';
 import { tagField } from './etiquetas.js';
 import { fit, MAX_TAGS } from './sugerencias.js';
 
-const EVERY = [[1, 'Cada hora'], [3, 'Cada 3 horas'], [6, 'Cada 6 horas'], [12, 'Cada 12 horas'], [24, 'Una vez al día'], [0, 'Solo a mano, con «Actualizar datos»']];
+const EVERY = [[0.05, 'Cada 3 minutos'], [1, 'Cada hora'], [3, 'Cada 3 horas'], [6, 'Cada 6 horas'], [12, 'Cada 12 horas'], [24, 'Una vez al día'], [0, 'Solo a mano, con «Actualizar datos»']];
 const field = (label, input, hint) => h('label.field', h('span', label), input, hint && h('span.muted.small', hint));
 const select = (value, options, set) => h('select', { onchange: (e) => set(e.target.value) }, options.map(([v, t]) => h('option', { value: v, selected: v === value }, t)));
 
@@ -12,7 +12,7 @@ export function settingsView({ state, go, saved }) {
   const now = state.ajustes ?? { every: 6, publicar: null };
   const save = async (change) => { const r = await api('PUT', '/api/ajustes', change); saved(r.ajustes); };
   const status = h('p.muted.small');
-  const tell = (n) => { status.textContent = n ? 'Cada lectura queda guardada, así que mientras más seguido, más detalle verás en los gráficos. Corre en la nube, aunque nadie tenga la página abierta.' : 'Los gráficos solo tendrán un punto cada vez que alguien actualice.'; };
+  const tell = (n) => { status.textContent = n && n < 1 ? 'Cada 3 minutos se leen los contadores de los últimos videos, y cada hora todo lo demás. En el Panel aparece el período «3 horas». Si nadie abre Multicanal en dos días, baja solo a cada hora hasta que vuelvan. Los canales conectados con Buffer se leen cada hora.' : n ? 'Cada lectura queda guardada, así que mientras más seguido, más detalle verás en los gráficos. Corre en la nube, aunque nadie tenga la página abierta.' : 'Los gráficos solo tendrán un punto cada vez que alguien actualice.'; };
   tell(now.every);
   const every = h('section.card.stack', h('h2', 'Actualizar los datos'),
     field('Leer vistas, me gusta y comentarios', h('select', { onchange: async (e) => {
