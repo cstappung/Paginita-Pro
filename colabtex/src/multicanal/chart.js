@@ -12,19 +12,17 @@ function ticks(min, max) {
   return Array.from({ length: Math.max(1, Math.ceil(max / step) - from) + 1 }, (_, i) => (from + i) * step);
 }
 
-const time = (ms) => new Date(ms).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
 const hour = (ms) => `${String(new Date(ms).getHours()).padStart(2, '0')}:00`;
 const dayOf = (ms) => new Date(ms).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
 /** Cómo se escribe cada tramo: una fecha si es un día, un momento si es una hora. */
 const NAMES = {
   dia: { every: 'por día', head: 'Día', now: 'Hoy', long: dateShort },
-  min: { every: 'cada 5 minutos', head: 'Momento', now: 'Ahora', long: (ms) => time(ms) },
   punto: { every: 'en cada momento', head: 'Momento', now: 'Final', long: (x) => x },
   hora: { every: 'por hora', head: 'Hora', now: 'Ahora', long: (ms) => `${new Date(ms).toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' })}, ${hour(ms)}` },
 };
 /** Los textos del eje: con más de dos días por hora, solo el comienzo de cada día. */
 function axis(keys, unit, room) {
-  const all = unit === 'punto' ? keys.map((k, i) => [i, k]) : unit === 'min' ? keys.map((k, i) => [i, time(k)]) : unit === 'dia' ? keys.map((k, i) => [i, dateShort(k)])
+  const all = unit === 'punto' ? keys.map((k, i) => [i, k]) : unit === 'dia' ? keys.map((k, i) => [i, dateShort(k)])
     : keys.length > 48 ? keys.flatMap((k, i) => (new Date(k).getHours() === 0 ? [[i, dayOf(k)]] : [])) : keys.map((k, i) => [i, hour(k)]);
   const every = Math.ceil(all.length / Math.max(2, room));
   return all.filter((_, i) => i % every === 0);

@@ -5,7 +5,7 @@ import os from 'node:os';
 import { memoryCloud } from './memoria.js';
 import { J, fakeInternet } from './redes.js';
 
-/* Lecturas cada 3 minutos, videos que destacan, retención y audiencia. */
+/* Lecturas cada pocos minutos, videos que destacan, retención y audiencia. */
 process.env.TZ = 'America/Santiago';
 process.env.MULTICANAL_LLAVE = randomBytes(32).toString('base64');
 const net = fakeInternet();
@@ -18,7 +18,7 @@ const { pace, marksOf, trending } = await import('../src/tendencias.js');
 const { audience, dropOldAudience } = await import('../src/audiencia.js');
 const { saveDetail } = await import('../src/detalle.js');
 const { syncLive } = await import('../src/sync.js');
-const { saveAjustes, readEvery, isLive } = await import('../src/ajustes.js');
+const { saveAjustes, readEvery, getAjustes } = await import('../src/ajustes.js');
 const { spendReads, LIMITS } = await import('../src/grupos.js');
 const { seconds } = await import('../src/platforms/youtube.js');
 const nube = memoryCloud({ dir: os.tmpdir(), origin: () => 'http://x' });
@@ -37,8 +37,7 @@ group('una lectura rápida guarda solo lo que cambia y solo las últimas horas',
   assert.equal(live.v.b.length, 1, 'un video quieto ocupa un punto');
   assert.ok(live.v.a.length < 10);
   assert.deepEqual(live.f.map((x) => x[1]), [50, 51]);
-  const p = vivo.livePulse(live);
-  assert.equal(p.p.reduce((s, x) => s + x[1], 0), 110 - live.v.a[0][1]);
+  assert.equal(vivo.livePoints(live, 'a').at(-1)[1], 110);
 });
 
 group('entre dos lecturas completas, el panel y el video ya cuentan lo de las rápidas, sin sumarlo dos veces', async () => {
@@ -54,10 +53,8 @@ group('entre dos lecturas completas, el panel y el video ya cuentan lo de las r�
   assert.equal(d.videos[0].views, 130);
   assert.equal(d.live, now - 3 * MIN);
   assert.equal((await cloud.db.get(`pulso/${id}`)).at, now - 30 * MIN, 'mirar no escribe');
-  const short = await dashboard({ days: 0.125, marca: '', platform: '' }, now);
-  assert.deepEqual([short.unit, short.dates.length, short.views.value], ['min', 36, 21]);
-  const page = await videoPage(id, 'a', 0.125);
-  assert.deepEqual([page.video.views, page.history.unit, page.history.log[0].views], [130, 'min', 130]);
+  const page = await videoPage(id, 'a', 1);
+  assert.deepEqual([page.video.views, page.history.unit, page.history.log[0].views], [130, 'hora', 130]);
 });
 
 group('el gráfico del panel se puede ver por hora en períodos largos, con los mismos totales', async () => {
@@ -99,7 +96,7 @@ group('los videos que destacan se comparan con los de su canal', async () => {
   assert.equal(by.a.spark.length, 24);
 });
 
-group('cada 3 minutos: lee poco, encuentra el video nuevo y respeta el cupo', async (g) => {
+group('menos de una hora: lee poco, encuentra el video nuevo y respeta el cupo', async (g) => {
   const now = Date.now(); const id = await channel();
   await shared.db.set(`grupos/${g}`, { seen_at: now, members: {} });
   await store.saveVideos(id, [{ id: 'v1', title: 'Uno', publishedAt: now - DAY, views: 5 }]);
@@ -115,19 +112,27 @@ group('cada 3 minutos: lee poco, encuentra el video nuevo y respeta el cupo', as
   };
   const count = async (t) => { net.calls.length = 0; await syncLive(t); return net.calls.length; };
   assert.equal(await count(now), 0, 'solo si el grupo lo pidió');
-  await saveAjustes({ every: 0.05 });
-  assert.deepEqual([await isLive(), await readEvery()], [true, 1], 'la completa sigue cada hora');
+  await saveAjustes({ minutes: 30 });
+  assert.deepEqual(await readEvery(), { minutes: 30, full: 60, quick: true }, 'la completa sigue cada hora');
+  assert.equal(await count(now), 0, 'se leyó hace 20 minutos: todavía no toca');
+  assert.equal(await count(now + 10 * MIN), 3);
+  assert.equal(await count(now + 35 * MIN), 0);
+  assert.equal(await count(now + 40 * MIN - 1), 3, 'el reloj puede pasar un poco antes');
+  await saveAjustes({ minutes: 10 });
+  await store.updateChannel(id, { last_sync: now - 20 * MIN });
+  await vivo.setLive(id, null);
   assert.equal(await count(now), 3);
-  assert.equal(await count(now + 3 * MIN), 2, 'los videos nuevos se buscan cada 15 minutos');
+  assert.equal(await count(now + 10 * MIN), 2, 'los videos nuevos se buscan cada 15 minutos');
   assert.equal(full, 0);
   uploads = ['v2', 'v1'];
-  await count(now + 18 * MIN);
+  await count(now + 20 * MIN);
   assert.equal(full, 1, 'un video nuevo adelanta la lectura completa');
   const saved = (await store.getStats(id)).videos;
   assert.deepEqual(saved.map((v) => [v.id, v.duration]), [['v2', 65], ['v1', 65]]);
   down = true;
-  await count(now + 21 * MIN);
-  assert.equal(await count(now + 24 * MIN), 0, 'después de un fallo descansa');
+  await store.updateChannel(id, { last_sync: now });
+  await count(now + 30 * MIN);
+  assert.equal(await count(now + 40 * MIN), 0, 'después de un fallo descansa');
   assert.equal((await cloud.db.get(`channels/${id}`)).last_error, null);
   assert.equal(await count(now + 72 * HOUR), 0, 'si nadie abre el grupo, no se gasta');
   assert.equal(await spendReads('sitio', LIMITS.liveReads, 'hoy'), true);

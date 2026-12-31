@@ -1,24 +1,43 @@
 /* Ajustes del grupo: cada cuánto se leen los datos y con qué opciones parte cada publicación. */
-import { h, api, toast, action, who, platformLabel, PLATFORM } from './ui.js';
+import { h, api, toast, who, segment, platformLabel, PLATFORM } from './ui.js';
 import { tagField } from './etiquetas.js';
 import { fit, MAX_TAGS } from './sugerencias.js';
+import { everyText } from './cada.js';
 
-const EVERY = [[0.05, 'Cada 3 minutos'], [1, 'Cada hora'], [3, 'Cada 3 horas'], [6, 'Cada 6 horas'], [12, 'Cada 12 horas'], [24, 'Una vez al día'], [0, 'Solo a mano, con «Actualizar datos»']];
 const field = (label, input, hint) => h('label.field', h('span', label), input, hint && h('span.muted.small', hint));
 const select = (value, options, set) => h('select', { onchange: (e) => set(e.target.value) }, options.map(([v, t]) => h('option', { value: v, selected: v === value }, t)));
 
+/** Cada cuánto se leen los datos: un número en minutos u horas, o nada. */
+function readingCard(now, save) {
+  let auto = now.minutes > 0;
+  const n = h('input', { type: 'number', inputMode: 'numeric', required: true, 'aria-label': 'Cada cuánto', oninput: () => check() });
+  const unit = h('select', { 'aria-label': 'Minutos u horas', onchange: () => limits() }, h('option', { value: 1 }, 'minutos'), h('option', { value: 60 }, 'horas'));
+  const status = h('p.muted.small'); const row = h('div.row.cada', h('span', 'Cada'), n, unit);
+  const limits = () => { const hours = unit.value === '60'; n.min = hours ? 1 : 10; n.max = hours ? 24 : 1440; n.step = hours ? 'any' : 1; check(); };
+  const check = () => { unit.options[1].text = n.value === '1' ? 'hora' : 'horas'; n.setCustomValidity(n.validity.rangeUnderflow ? 'Lo mínimo es 10 minutos.' : n.validity.rangeOverflow ? 'Lo máximo es 24 horas.' : ''); };
+  const show = (minutes) => { const hours = minutes >= 60 && minutes % 30 === 0; unit.value = hours ? '60' : '1'; n.value = String(hours ? minutes / 60 : minutes || 60); limits(); };
+  const tell = () => {
+    row.hidden = !auto; n.disabled = !auto;
+    status.textContent = !auto ? 'Los gráficos solo tendrán un punto cada vez que alguien pulse «Actualizar datos».'
+      : 'Entre 10 minutos y 24 horas. Corre en la nube, aunque nadie tenga la página abierta. Si eliges menos de una hora, así de seguido se leen las vistas, me gusta y comentarios de los últimos videos. Lo demás y los canales de Buffer se leen cada hora, y la retención cada 3 horas. Si nadie abre Multicanal en dos días, baja a cada hora hasta que vuelvan.';
+  };
+  show(now.minutes); tell();
+  return h('form.card.stack', { onsubmit: async (e) => {
+    e.preventDefault();
+    const b = e.submitter; if (b) b.disabled = true;
+    try {
+      const { minutes } = await save({ minutes: auto ? Math.round(Number(n.value) * Number(unit.value)) : 0 });
+      if (minutes) show(minutes); // el servidor redondea a lo que el reloj puede cumplir
+      toast(minutes ? `Guardado: se actualiza ${everyText(minutes)}.` : 'Guardado: se actualiza solo a mano.');
+    } catch (err) { toast(err.message, true); } finally { if (b) b.disabled = false; }
+  } }, h('h2', 'Actualizar los datos'), segment('Cómo se actualizan', [[true, 'Automático'], [false, 'Solo a mano']], auto, (v) => { auto = v; tell(); }), row, status, h('div.row', h('button.btn.primary', { type: 'submit' }, 'Guardar')));
+}
+
 /** `saved(ajustes)`: deja los ajustes nuevos en el estado de la página. */
 export function settingsView({ state, go, saved }) {
-  const now = state.ajustes ?? { every: 6, publicar: null };
-  const save = async (change) => { const r = await api('PUT', '/api/ajustes', change); saved(r.ajustes); };
-  const status = h('p.muted.small');
-  const tell = (n) => { status.textContent = n && n < 1 ? 'Cada 3 minutos se leen los contadores de los últimos videos, y cada hora todo lo demás. En el Panel aparece el período «3 horas». Si nadie abre Multicanal en dos días, baja solo a cada hora hasta que vuelvan. Los canales conectados con Buffer se leen cada hora.' : n ? 'Cada lectura queda guardada, así que mientras más seguido, más detalle verás en los gráficos. Corre en la nube, aunque nadie tenga la página abierta.' : 'Los gráficos solo tendrán un punto cada vez que alguien actualice.'; };
-  tell(now.every);
-  const every = h('section.card.stack', h('h2', 'Actualizar los datos'),
-    field('Leer vistas, me gusta y comentarios', h('select', { onchange: async (e) => {
-      const s = e.target; const n = Number(s.value); s.disabled = true;
-      try { await save({ every: n }); tell(n); toast('Guardado.'); } catch (err) { toast(err.message, true); s.value = String((state.ajustes ?? now).every); } finally { s.disabled = false; }
-    } }, EVERY.map(([v, t]) => h('option', { value: v, selected: v === now.every }, t)))), status);
+  const now = state.ajustes ?? { minutes: 60, publicar: null };
+  const save = async (change) => { const r = await api('PUT', '/api/ajustes', change); saved(r.ajustes); return r.ajustes; };
+  const every = readingCard(now, save);
 
   const p = now.publicar ?? {};
   const o = { channels: new Set(p.channels ?? []), youtube: { privacy: '', madeForKids: null, ...p.youtube }, tiktok: { mode: '', ...p.tiktok }, instagram: { mode: '', ...p.instagram }, facebook: { visibility: 'public', ...p.facebook }, tags: { general: [], youtube: [], tiktok: [], instagram: [], facebook: [], ...p.tags }, closing: p.closing ?? '' };

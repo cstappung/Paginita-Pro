@@ -6,9 +6,7 @@ import { clock, percent } from './retencion.js';
 
 export const METRIC = { views: 'Vistas', likes: 'Me gusta', comments: 'Comentarios', shares: 'Compartidos', interactions: 'Interacciones', followersDelta: 'Seguidores' };
 export const PERIODS = [[1, '24 horas'], [7, '7 días'], [28, '28 días'], [90, '90 días']];
-/** «3 horas» solo sirve si los datos se leen más seguido que eso. */
-export const periods = (state) => (state.ajustes?.every > 0 && state.ajustes.every < 1 ? [[0.125, '3 horas'], ...PERIODS] : PERIODS);
-export const inPeriod = (days) => (days < 1 ? 'en 3 horas' : days === 1 ? 'en 24 horas' : `en ${days} días`);
+export const inPeriod = (days) => (days === 1 ? 'en 24 horas' : `en ${days} días`);
 
 export function cover(v) {
   const plain = h(`span.thumb.c-${v.platform}`, icon(v.platform, 22));
@@ -85,7 +83,7 @@ export async function videoView({ channel, id, state, go }) {
     const first = Math.max(0, Math.min(x.keys.length - 2, x.total.views.findIndex((n, i) => ['views', 'likes', 'comments'].some((k) => x.total[k][i] != null))));
     const values = x[mode][metric].slice(first);
     const drawn = values.some((n) => n != null);
-    const each = { hora: 'por hora', min: 'cada 5 minutos' }[x.unit] ?? 'por día';
+    const each = x.unit === 'hora' ? 'por hora' : 'por día';
     const choose = [7, 28].includes(days) && Date.now() - v.published_at > 7 * 86_400_000; // uno de esta semana siempre se ve por hora
     box.replaceChildren(
       h('section.tiles.justas', { 'aria-label': 'Totales' }, has.map(tile)),
@@ -106,5 +104,5 @@ export async function videoView({ channel, id, state, go }) {
   return h('div', h('a.volver', { href: go('publicaciones') }, 'Publicaciones'),
     h('div.titular', cover(v), h('div.stack.tight', h('h1', { translate: 'no' }, name(v)), h('div.row', platformLabel(v.platform), h('span.muted.small', { translate: 'no' }, v.channel), v.published_at && h('span.muted.small', `Publicado el ${dateTime(v.published_at)}`)),
       h('div.row', v.url && h('a.btn', { href: v.url, target: '_blank', rel: 'noreferrer' }, `Abrir en ${PLATFORM[v.platform]}`), reads && h('a.btn', { href: go(`comentarios?video=${encodeURIComponent(v.id)}`) }, 'Ver comentarios')))),
-    h('div.filters', segment('Período', periods(state), days, (n) => { days = n; again(); }), d.history.read && h('span.muted.small', `Actualizado ${ago(d.history.read)}`)), box, h('div.despues', videoAudience({ channel, video: v })), log);
+    h('div.filters', segment('Período', PERIODS, days, (n) => { days = n; again(); }), d.history.read && h('span.muted.small', `Actualizado ${ago(d.history.read)}`)), box, h('div.despues', videoAudience({ channel, video: v })), log);
 }

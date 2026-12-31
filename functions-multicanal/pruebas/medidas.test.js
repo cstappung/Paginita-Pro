@@ -80,11 +80,6 @@ test('las lecturas se vuelven tramos por hora, y un hueco queda como estimación
   assert.deepEqual(s.total.views.slice(-3), [163, 173, 175]);
   assert.deepEqual([s.gain.views[0], s.gain.shares.at(-1)], [null, null], 'antes de medir no hay dato');
   assert.deepEqual([s.est.at(-3), s.est.at(-1)], [true, false]);
-  for (const min of [1, 3, 4, 5]) {
-    const f = m.frame(m.LIVE_DAYS, now + min * 60_000);
-    assert.equal(f.keys.length, 36);
-    assert.ok(f.edges[36] <= now + min * 60_000 && f.edges[36] - f.edges[35] >= 4 * 60_000, 'el tramo recién empezado no se muestra');
-  }
   const d = m.frame(28, now);
   assert.deepEqual([d.unit, d.keys.length, d.keys.at(-1), d.edges.length], ['dia', 29, '2027-03-10', 30]);
 });
@@ -147,13 +142,17 @@ group('cada cuánto se leen los datos lo elige el grupo', async () => {
   const id = await channel('tiktok', 'o1');
   let reads = 0;
   net.answer = (c) => { if (c.url.pathname.includes('/user/info/')) reads++; return c.url.pathname.includes('/user/info/') ? J({ data: { user: { display_name: 'T' } }, error: { code: 'ok' } }) : J({ data: { videos: [], has_more: false }, error: { code: 'ok' } }); };
-  const after = async (hours, every) => { if (every != null) await saveAjustes({ every }); await store.updateChannel(id, { last_try: Date.now() - hours * HOUR, last_error: null }); reads = 0; await syncStale(); return reads; };
-  assert.deepEqual(await getAjustes(), { every: 1, publicar: null });
-  assert.deepEqual([await after(0.5), await after(0.99), await after(0.99, 3), await after(2.95), await after(50, 0)], [0, 1, 0, 1, 0]);
+  const after = async (hours, minutes) => { if (minutes != null) await saveAjustes({ minutes }); await store.updateChannel(id, { last_try: Date.now() - hours * HOUR, last_error: null }); reads = 0; await syncStale(); return reads; };
+  assert.deepEqual(await getAjustes(), { minutes: 60, publicar: null });
+  assert.deepEqual([await after(0.5), await after(0.99), await after(0.99, 180), await after(2.95), await after(50, 0)], [0, 1, 0, 1, 0]);
   await store.updateChannel(id, { last_try: 0 });
   await syncStale();
   assert.equal(reads, 1, 'un canal recién conectado se lee aunque sea solo a mano');
-  await assert.rejects(saveAjustes({ every: 0.01 }), /cada cuánto/);
+  for (const minutes of [3, 9, 1441, -10, NaN, '30', null]) await assert.rejects(saveAjustes({ minutes }), /entre 10 minutos y 24 horas/);
+  const kept = async (minutes) => (await saveAjustes({ minutes })).minutes;
+  assert.deepEqual([await kept(10), await kept(12), await kept(33), await kept(59), await kept(100), await kept(1440), await kept(0)], [10, 10, 35, 60, 105, 1440, 0], 'se ajusta a lo que el reloj puede cumplir');
+  const old = async (every) => { await cloud.db.set('ajustes/lectura', { every }); return (await getAjustes()).minutes; };
+  assert.deepEqual([await old(0.05), await old(1), await old(6), await old(0)], [30, 60, 360, 0], 'lo guardado antes en horas sigue valiendo');
 });
 
 group('opciones por defecto: se guardan limpias y solo lo permitido', async () => {

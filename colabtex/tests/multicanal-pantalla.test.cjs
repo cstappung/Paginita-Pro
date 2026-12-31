@@ -61,6 +61,11 @@ test('retención: cuántos siguen en un momento y dónde se van más', () => {
   assert.equal(worstDrop(curve.map(([x]) => [x, 0.8])), null, 'si nadie se va, no inventa un lugar');
 });
 
+test('cada cuánto se actualiza, dicho como se habla', () => {
+  const { everyText } = carga('cada.js');
+  assert.deepEqual([10, 60, 90, 135, 180, 1440].map(everyText), ['cada 10 minutos', 'cada hora', 'cada hora y media', 'cada 2 horas y 15 minutos', 'cada 3 horas', 'cada 24 horas']);
+});
+
 test('Multicanal: minutos y porcentajes se escriben como se leen', () => {
   const { clock, percent } = carga('retencion.js');
   assert.deepEqual([clock(12), clock(65.4), clock(600)], ['0:12', '1:05', '10:00']);

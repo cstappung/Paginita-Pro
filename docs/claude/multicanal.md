@@ -8,8 +8,8 @@ real server**, because platform tokens can never reach a browser.
 | Piece | Where |
 |---|---|
 | Page and sign-in | `multicanal.html`, `multicanal/estilo.css`, `colabtex/src/multicanal-main.js` |
-| Screens | `colabtex/src/multicanal/`: `app.js` (router, posts, channels, brands), `panel.js`, `videos.js` (rows, cards, one video's page), `destacados.js` («Los que destacan»), `audiencia.js` (retention, public), `retencion.js` (its arithmetic, pure), `comentarios.js`, `ajustes.js`, `claves.js` (site apps, a group's own keys), `grupos.js` (entry, invite, people), `compose.js` (publish), `etiquetas.js` (tag field), `sugerencias.js` (tags, pure), `subida.js`, `api.js`, `ui.js` (`h()`), `chart.js` |
-| Server | `functions-multicanal/` (ESM): `src/app.js` routes, `grupos.js` membership, `store.js` data + encryption, `publisher.js`, `sync.js`, `clock.js`, `medidas.js` (readings), `vivo.js` (3-minute readings), `detalle.js` (retention and subscribers per video), `tendencias.js` (what is taking off), `audiencia.js` (retention curve, public), `dashboard.js`, `comentarios.js`, `etiquetas.js`, `ajustes.js`, `platforms/*`, `buffer.js`, `salud.js` |
+| Screens | `colabtex/src/multicanal/`: `app.js` (router, posts, channels, brands), `panel.js`, `videos.js` (rows, cards, one video's page), `destacados.js` («Los que destacan»), `audiencia.js` (retention, public), `retencion.js` and `cada.js` (pure), `comentarios.js`, `ajustes.js`, `claves.js` (site apps, a group's own keys), `grupos.js` (entry, invite, people), `compose.js` (publish), `etiquetas.js` (tag field), `sugerencias.js` (tags, pure), `subida.js`, `api.js`, `ui.js` (`h()`), `chart.js` |
+| Server | `functions-multicanal/` (ESM): `src/app.js` routes, `grupos.js` membership, `store.js` data + encryption, `publisher.js`, `sync.js`, `clock.js`, `medidas.js` (readings), `vivo.js` (readings between full ones), `detalle.js` (retention and subscribers per video), `tendencias.js` (what is taking off), `audiencia.js` (retention curve, public), `dashboard.js`, `comentarios.js`, `etiquetas.js`, `ajustes.js`, `platforms/*`, `buffer.js`, `salud.js` |
 | Public pages reviewed by TikTok/Google | `multicanal/index.html`, `condiciones.html`, `privacidad.html` |
 | Deploy | `firebase-multicanal.json`, `.github/workflows/multicanal-firebase.yml`; manual setup in `firebase/CONFIGURAR-FIREBASE.md` §7 |
 
@@ -81,19 +81,20 @@ channels inside it (the desktop app called those «grupos»; never mix them).
   where the channel was read only in part (`full: false`).
 - **Say whose number it is.** YouTube's policy (III.E.4) wants its raw counters
   visible and ours labelled as not from YouTube: keep both notes.
-- The group picks how often it reads (`ajustes/lectura.every`, default 1 hour,
-  0.05 = every 3 minutes, 0 = by hand). `syncStale` has 10 min of slack: the clock ticks every 15, and
-  without it «every hour» became every 75 minutes.
-- **«Cada 3 minutos»** (`every: 0.05`, `isLive`) is a second, light reading:
-  `syncLive` asks only for the counters of recent videos (`platforms/*.quick`)
-  and keeps them in `vivo/<c>` (3.25 h). The full reading stays hourly. Brakes,
-  all needed because YouTube gives **10,000 units a day to the whole site**:
-  `LIMITS.liveReads` per group and day, nothing for groups nobody opened in
-  48 h, 15 min of rest after a failure, no Buffer channels (it updates once a
-  day). Keep it out of `medidas/`: 480 readings a day would bloat it.
-- **`frame()` decides the slots**: under 1 day, 5 minutes; `by: 'hora'` works up
-  to 28 days. The 5-minute slot just begun is left out: with no reading yet it
-  looked like a drop to zero.
+- **How often it reads** is typed by the group: `ajustes/lectura.minutes`, 10 to
+  1440, default 60, 0 = by hand (owner's minimum; older rows hold `every` in
+  hours, `minutesOf` converts them). The server rounds to 5 minutes, or 15 from
+  one hour up: that is how often the clock ticks for each kind. `SLACK` and
+  `EARLY` exist because a reading ends after its tick: without them «every
+  hour» became every 75 minutes.
+- **Under one hour** the extra readings are light: `syncLive` asks only for the
+  counters of recent videos (`platforms/*.quick`) and keeps them in `vivo/<c>`
+  (3.25 h). The full reading stays hourly. Brakes, all needed because YouTube
+  gives **10,000 units a day to the whole site**: `LIMITS.liveReads` per app
+  and day, nothing for groups nobody opened in 48 h, 15 min of rest after a
+  failure, no Buffer channels (it updates once a day). Keep it out of
+  `medidas/`: 144 readings a day would bloat it. The chart's finest slot is
+  the hour: `by: 'hora'` works up to 28 days.
 - **What each network gives per video.** YouTube: % watched, subscribers won
   and lost, retention curve, public (all 2–3 days late). Instagram: average
   time, reach, saves, skips; no followers per reel. Facebook: average time,

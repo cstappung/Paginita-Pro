@@ -2,7 +2,7 @@ import { cloud } from './cloud.js';
 import { advance, unpack } from './medidas.js';
 
 /**
- * Lecturas rápidas: cada 3 minutos se leen solo los contadores de los videos recientes. Van en un documento aparte y corto, porque
+ * Lecturas rápidas: si el grupo pidió menos de una hora, entre dos lecturas completas se leen solo los contadores de los videos recientes. Van en un documento aparte y corto, porque
  * reescribir las mediciones completas tan seguido multiplicaría el tráfico de la base. La lectura completa sigue siendo cada hora.
  *
  * vivo/<canal> { t: [momento…], v: { <video>: [[momento, v, l, c, s]] }, f: [[momento, seguidores]],
@@ -44,8 +44,6 @@ export function catchUp(pulse, live) {
   if (!pulse || !live?.t) return pulse;
   return live.t.filter((t) => t > pulse.at).reduce((p, t) => advance(p, reading(live, t, pulse.full), t) ?? p, pulse);
 }
-/** Solo lo de las últimas horas, lectura por lectura. */
-export const livePulse = (live) => (live?.t ?? []).reduce((p, t) => advance(p, reading(live, t, false), t) ?? p, undefined) ?? null;
 /** Los videos con sus contadores más nuevos. */
 export function freshVideos(videos, live, pulse) {
   const t = live?.t?.at(-1);

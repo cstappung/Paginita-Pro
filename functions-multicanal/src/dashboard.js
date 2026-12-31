@@ -2,7 +2,7 @@ import { cloud } from './cloud.js';
 import { day, emptyStats } from './store.js';
 import { AppError } from './http.js';
 import { baseAt, bestHours, channelHours, frame, videoHistory } from './medidas.js';
-import { catchUp, freshVideos, getLive, livePoints, livePulse } from './vivo.js';
+import { catchUp, freshVideos, getLive, livePoints } from './vivo.js';
 import { detailOf } from './detalle.js';
 
 const ORDER = ['youtube', 'tiktok', 'instagram', 'facebook'];
@@ -44,14 +44,14 @@ export const each = (channels, place) => (channels.length ? cloud.db.getAll(chan
 /**
  * Resumen de los últimos `days` días completos más lo que va de hoy; con 1, las últimas 24 horas. Solo compara períodos
  * completos, y solo cuando todos los canales tienen datos que los cubren; si no, la comparación sería engañosa.
- * `by: 'hora'` cambia solo el gráfico: los totales siguen saliendo de los días. Con menos de un día, son las últimas horas.
+ * `by: 'hora'` cambia solo el gráfico: los totales siguen saliendo de los días.
  */
 export async function dashboard({ days, marca, platform, by }, now = Date.now()) {
   const channels = await pickChannels({ marca, platform });
   const [stats_, saved, lives] = await Promise.all([each(channels, 'stats'), each(channels, 'pulso'), each(channels, 'vivo')]);
   const pulses = saved.map((p, i) => catchUp(p, lives[i]));
   const found = stats_.map((s, i) => s && { ...s, videos: freshVideos(s.videos, lives[i], saved[i]) });
-  const hourly = days <= 1;
+  const hourly = days === 1;
   const fine = hourly || (by === 'hora' && days <= 28); // el detalle por hora se guarda 35 días
   const { keys, edges, unit } = frame(days, now, fine ? 'hora' : 'dia');
   const dates = fine ? keys : Array.from({ length: days + 1 }, (_, i) => day(i - days));
@@ -66,7 +66,7 @@ export async function dashboard({ days, marca, platform, by }, now = Date.now())
     const pulse = pulses[i];
     let hours;
     if (fine) {
-      const h = channelHours(days < 1 ? livePulse(lives[i]) ?? pulse : pulse, days, now);
+      const h = channelHours(pulse, days, now);
       hours = Object.fromEntries(keys.map((k, n) => [k, { views: h.gain.views[n], likes: h.gain.likes[n], comments: h.gain.comments[n], interactions: h.gain.likes[n] == null ? null : h.gain.likes[n] + h.gain.comments[n] + h.gain.shares[n], shares: h.gain.shares[n], followersDelta: h.followers[n], est: h.est[n] }]));
     }
     if (hourly) {
