@@ -41,6 +41,7 @@ const series = {
   prodefender: ["Defiende el camino", "Combina 37 defensores", "Conquista 20 reinos"],
   prokingdoms: ["Funda tu reino", "Expande tus fronteras", "Decide qué construir"],
   trastienda: ["¿Qué hay en el pasillo?", "Escapa de la cumbre", "La fiesta es una trampa", "Baja a las profundidades", "Huye de urgencias"],
+  pinta: ["Corre con las manos", "Salta de techo en techo", "¡Que no te pinten!"],
   haxball: ["Fútbol de discos", "Recupera la pelota", "Defiende tu arco"],
   tulonesclub: ["Salta sobre tus amigos", "Construye la torre más alta", "¡Que no se derrumbe!"],
   worms: ["Dos escuadrones frente a frente", "Apunta por encima del cerro", "Un disparo por turno"],

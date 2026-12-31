@@ -200,6 +200,10 @@ export const SOLOS = [
     url: "juegos/haxball/index.html", reglas: "haxball",
     lema: "Fútbol de discos contra bots, o con alguien a tu lado en el mismo teclado.",
     modos: ["Contra bots", "2 en un teclado"] },
+  { id: "bots-pinta", tipo: "bots", juego: "pinta", nombre: "La Pinta · práctica", genero: "Persecución", icono: "🐒", alta: "2026-12-24",
+    url: "juegos/pinta/index.html", reglas: "pinta",
+    lema: "Trepa por los techos con las manos y escapa de los titíes pintados, en dos mapas y contra bots. También en realidad virtual.",
+    modos: ["La mancha", "La lleva", "VR"] },
   { id: "bots-tapitas", tipo: "bots", juego: "tapitas", nombre: "PRO TAPAGOL · práctica", genero: "Deporte", icono: "🥅", alta: "2026-12-29",
     url: "juegos/tapitas/index.html", reglas: "tapitas",
     lema: "Fútbol de mesa con tapitas contra el robot, en cuatro niveles, o de a dos en el mismo equipo.",
@@ -234,7 +238,7 @@ export const GENERO = {
   worms: "Artillería", reversi: "Tablero", gato: "Tablero", cadena: "Estrategia", flip7: "Cartas",
   cacho: "Dados", uno: "Cartas", catan: "Tablero", presidente: "Cartas",
   spicy: "Faroleo", tetris: "Reflejos", yemas: "Acción", yemas2: "Zombis", clue: "Deducción",
-  ajedrez: "Tablero", pokemon: "Combate", boxhead: "Acción", trastienda: "Terror", haxball: "Deporte", bt3: "Pelea", mkw: "Carreras", tulones: "Física", hero: "Ritmo", memazo: "Fiesta", basta: "Fiesta", garabato: "Fiesta", typerace: "Teclado", cantapollo: "Fiesta", minigolf: "Deporte", pool: "Deporte", tapitas: "Deporte", topo: "Deducción"
+  ajedrez: "Tablero", pokemon: "Combate", boxhead: "Acción", trastienda: "Terror", haxball: "Deporte", pinta: "Persecución", bt3: "Pelea", mkw: "Carreras", tulones: "Física", hero: "Ritmo", memazo: "Fiesta", basta: "Fiesta", garabato: "Fiesta", typerace: "Teclado", cantapollo: "Fiesta", minigolf: "Deporte", pool: "Deporte", tapitas: "Deporte", topo: "Deducción"
 };
 
 /* La práctica contra bots de un multijugador, si la tiene: la ficha la

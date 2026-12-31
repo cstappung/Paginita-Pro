@@ -21,6 +21,14 @@ module.exports = {
       window.robot = () => { const yo = __g.m.J.get("yo"), b = __g.m.b; T.clear(); if (!yo) return; const dx = b.x - 14 - yo.x, dy = b.y - yo.y; if (dx > 5) T.add("KeyD"); if (dx < -5) T.add("KeyA"); if (dy > 5) T.add("KeyS"); if (dy < -5) T.add("KeyW"); if (Math.hypot(b.x - yo.x, dy) < 32 && k++ % 5 < 2) T.add("Space"); }; });
       for (let i = 0; i < 300; i++) await s.ev(() => { robot(); __R.pasa(16.67); }); }, cuadro: s => s.ev(() => robot()) },
 
+  /* La Pinta: el tití pintado persigue a tres limpios en la plaza, visto por quien juega. */
+  pinta: { url: "juegos/pinta/index.html", vista: [880, 660], corte: [150, 150, 640, 480], dur: 6, foto: 2, css: QUITA + "#arriba,#tabla,#aviso,#ayuda,#mira,#borde,#entra,#menu{display:none!important}",
+    async prepara(s) { await s.espera(2500); await s.ev(() => { document.querySelector('[data-v="3"]').click(); document.getElementById("jugar").click(); }); await s.espera(400); await s.para();
+      await s.ev(() => { const P = __pinta, J = [...P.J.values()], c = [["#ff3d81", 0], [null, .75], [null, 1.5], [null, 2.3]]; let k = 0;
+        window.robot = () => { k++; const yo = J[0], b = J.slice(1); P.mira(Math.sin(k / 60 * Math.PI / 3) * .1, .02); Object.assign(yo.j, { x: 1, z: 3.6, y: .37, vx: 0, vy: 0, vz: 0 }); yo.v.pinta(null);
+          b.forEach((o, i) => { const a = -k / 60 * Math.PI / 3 + i * 1.05, x = 1 + Math.cos(a) * 1.9, z = -.4 + Math.sin(a) * 1.15, p = { x, y: .4, z }; o.j.yaw = -a + Math.PI; o.j.nodo = null; o.j.arco = { a: p, b: p, t: (k / 26 + i * .4) % 1, dur: 1e9, k: null }; o.pintado = i === 0; o.v.pinta(i === 0 ? "#ff3d81" : null); if (o.rot) o.rot.scale.set(0, 0, 0); }); }; });
+      for (let i = 0; i < 40; i++) { await s.ev(() => robot()); await s.pasa(33, 1); } }, cuadro: s => s.ev(() => { robot(); robot(); }) },
+
   worms: { url: "juegos/worms/index.html", vista: [1200, 900], dur: 7, foto: 3, css: QUITA + ".topbar,#hud{visibility:hidden!important}", asoma: { "worms/app.js": "{get game(){return game},renderer}" },
     async prepara(s) { await s.espera(600); await s.ev(() => { document.querySelector('[data-map="desert"]').click(); document.getElementById("start-btn").click(); }); await s.espera(300); await s.para(); await s.pasa(1500);
       /* Las dos cuadrillas frente a frente y un disparo que da en el blanco. */

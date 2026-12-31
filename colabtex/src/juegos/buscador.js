@@ -102,6 +102,7 @@ export const APODOS = {
   boxhead: "box head zombis demonios disparos armas",
   tapitas: "futbol soccer mesa table soccer tapas chapitas chapas botones arco goles plato penales",
   haxball: "futbol soccer pelota arco goles",
+  pinta: "monos mono titi titíes pillarse pilla pilla tag gorila gorilla vr realidad virtual parkour trepar techos la lleva mancha",
   bt3: "dragon ball budokai tenkaichi goku pelea ps2",
   mkw: "mario kart wii retro rewind carreras autos karts nintendo",
   tulones: "escalar trepar torre fisica calzoncillos pudu",

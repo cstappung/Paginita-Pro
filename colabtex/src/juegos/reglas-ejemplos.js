@@ -1,4 +1,4 @@
-import {eclipse,cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, tapitas, typerace, basta, garabato, filo, saltos, trastienda, minigolf, pollo} from './reglas-ilustraciones.js';
+import {eclipse,cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, tapitas, typerace, basta, garabato, filo, saltos, trastienda, minigolf, pollo, pinta} from './reglas-ilustraciones.js';
 const p=(titulo,texto,imagen)=>({titulo,texto,imagen});
 const e=(id,titulo,...pasos)=>({id,titulo,pasos});
 const fichas=(titulo,...cs)=>cart([titulo,cs]);
@@ -157,6 +157,10 @@ pool:[e('efecto','Punto de golpe: seguir o retroceder',
   p('Cada uno en su mitad','Al empezar y después de cada gol todos vuelven a su lado. Saca el equipo que recibió el gol; solo él puede entrar al círculo hasta el primer toque.',haxball(0)),
   p('Patear, no empujar','Mantén Espacio o X junto a la pelota para patearla fuerte. Correr contra ella solo la empuja un poco.',haxball(1)),
   p('Gol','La pelota tiene que cruzar entera la línea entre los postes. El gol se lo lleva el último de tu equipo que la tocó.',haxball(2)))],
+ pinta:[e('manos','Moverse con las manos',
+  p('Agárrate','Mira una pared cercana y mantén un clic: esa mano se agarra y te lleva hacia ella. Cada clic es una mano.',pinta(0)),
+  p('Suelta y vuela','Al soltar sales lanzado hacia donde miras. Alternando las dos manos trepas cualquier muro.',pinta(1)),
+  p('Que no te toque','Quien lleva la pintura te mancha con cualquiera de sus manos. En La mancha pasas a ayudarle; en La lleva, ahora la llevas tú.',pinta(2)))],
  yemas2:[e('puntos','De los puntos al arma',
   p('Cada bala que acierta paga','Diez puntos por acierto y sesenta por acabar con uno. A la cabeza son cien, y con el sartén, ciento treinta.',fichas('Puntos por zombi',['10','blanco','ACIERTO'],['60','verde','FUERA'],['100','oro','CABEZA'],['130','rojo','SARTÉN'])),
   p('Compra en la pared','Las armas están dibujadas con tiza. Acércate y aprieta E. Volver a comprar la que ya llevas te llena la munición por la mitad.',fichas('Tiza en la pared',['500','azul','CODORNIZ'],['750','verde','REVUELTA'],['1000','oro','BATIDORA']))),
