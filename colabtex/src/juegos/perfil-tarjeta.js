@@ -145,7 +145,7 @@ export const FONDOS = [
   { id: "nochebuena", n: "Nochebuena", oscuro: true, anim: true, nv: true, req: { coleccion: 13, t: "nv" }, css: () => "radial-gradient(ellipse at 50% 100%, #fbbf2444, transparent 60%), linear-gradient(180deg, #06051c 0%, #1a1046 55%, #3b1a3f 100%)" }
 ];
 
-const NOMBRES_EXTRA = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
+const NOMBRES_EXTRA = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", prodefender: "PRO DEFENDER", propac: "PRO PACMAN", eclipse: "PRO HordaBonk" };
 export const nombreJuego = j => (JUEGOS[j] && JUEGOS[j].nombre) || NOMBRES_EXTRA[j] || j;
 
 /* Las partes de una categoría del club, para decirla en palabras. */
@@ -163,7 +163,16 @@ const PARTES = {
   puro: "Sin ayudas", sinmonedas: "Sin monedas", fantasma: "Fantasma", city: "City", citypuro: "City sin ayudas", cityfantasma: "City fantasma"  // Metro Rush (los otros modos)
 };
 export const juegoDeCategoria = c => Object.keys(SOLO_PREFIJO).find(k => String(c).startsWith(SOLO_PREFIJO[k])) || "";
+/* PRO HordaBonk (por dentro, `eclipse`): el nombre de cada mapa, el mismo que
+   en ranks.js. Va aparte de PARTES porque «jade» también es un reino de PRO
+   DEFENDER, y fuera de SOLO_PREFIJO porque esa lista además reparte monedas,
+   logros y marcos: aquí solo se arregla cómo se lee. */
+const MAPAS_HORDABONK = { luna: "Santuario lunar", jade: "Jardín de jade", ceniza: "Mar de ceniza" };
+const mapaHordaBonk = c => { const m = /^club-eclipse-(.+)$/.exec(String(c)); return m ? MAPAS_HORDABONK[m[1]] || m[1] : ""; };
 export function nombreCategoria(c) {
+  // Antes que nada: sin esto se veía «club-eclipse-luna» en pantalla.
+  const mapa = mapaHordaBonk(c);
+  if (mapa) return `${nombreJuego("eclipse")} · ${mapa}`;
   const j = juegoDeCategoria(c);
   if (!j) return String(c);
   if (j === "filo") { const n = nivelDeCategoriaFilo(c); return `FILO · ${n ? n.nombre : c}`; }
@@ -189,6 +198,8 @@ export function valorMarca(c, f) {
   if (!f) return "";
   if (porTiempo(c)) return `${((f.tiempo || 0) / 1000).toFixed(2)} s`;
   if (String(c).startsWith("club-filo-")) return marcaFilo(String(c), f);
+  // PRO HordaBonk cuenta enemigos derrotados, no puntos.
+  if (mapaHordaBonk(c)) return `${(f.puntos || 0).toLocaleString("es-CL")} ${f.puntos === 1 ? "baja" : "bajas"}`;
   if (String(c).startsWith("club-bbtan-")) return `ronda ${f.puntos || 0}`;
   if (String(c).startsWith("club-frontera-")) return `${f.puntos || 0} ${f.puntos === 1 ? "victoria" : "victorias"}`;
   if (c === "club-fanal-jornadas") return `jornada ${f.puntos || 0}`;
