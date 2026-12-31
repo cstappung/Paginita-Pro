@@ -96,6 +96,7 @@ export async function publish({ channel, post, options, filePath, onProgress, on
   try { init = await call(NAME, `${API}/post/publish/${direct ? '' : 'inbox/'}video/init/`, json(accessToken, body)); }
   catch (e) {
     if (e.code === 'unaudited_client_can_only_post_to_private_accounts') throw new AppError('TikTok aún no aprueba la app: para publicar directo, la cuenta debe estar en privado. Usa «Enviar a borradores».');
+    if (REFUSED[e.code]) throw new AppError(REFUSED[e.code], 502, e.code);
     throw e;
   }
   const { publish_id, upload_url } = init.data;
@@ -110,7 +111,7 @@ export async function publish({ channel, post, options, filePath, onProgress, on
   for (let i = 0; i < 120; i++) {
     const { data } = await call(NAME, `${API}/post/publish/status/fetch/`, json(accessToken, { publish_id }));
     if (data.status === 'FAILED') throw new AppError(`TikTok rechazó el video: ${FAIL[data.fail_reason] ?? data.fail_reason}`, 502);
-    if (data.status === 'SEND_TO_USER_INBOX') return { url: null, note: 'Abre TikTok en tu teléfono: el video está en tus notificaciones, listo para agregar el texto y publicar.' };
+    if (data.status === 'SEND_TO_USER_INBOX') return { onPhone: true, url: null, note: `TikTok confirmó que recibió el video. Para publicarlo, abre TikTok en tu teléfono${channel.handle ? ` con la cuenta ${channel.handle}` : ''} y busca el aviso en Notificaciones › Plataforma TikTok. Si no aparece, súbelo desde TikTok y pega el texto.` };
     if (data.status === 'PUBLISH_COMPLETE') {
       const id = data.publicaly_available_post_id?.[0];
       return { url: id && channel.handle ? `https://www.tiktok.com/${channel.handle}/video/${id}` : null, note: options.privacy === 'SELF_ONLY' ? 'Publicado solo para ti.' : null };
@@ -130,8 +131,17 @@ async function putChunk(url, body, headers) {
   }
 }
 
+/** Por qué TikTok no deja ni empezar. Tal cual llega en inglés, y no dice qué hacer. */
+const REFUSED = {
+  spam_risk_too_many_pending_share: 'TikTok no recibió el video: acepta hasta 5 borradores sin publicar cada 24 horas, y esta cuenta ya los tiene. Publica o descarta los que están en las notificaciones de TikTok, o espera un día, y pulsa «Reintentar».',
+  spam_risk_too_many_posts: 'La cuenta alcanzó el máximo de publicaciones de hoy en TikTok. Reintenta mañana.',
+  spam_risk_user_banned_from_posting: 'TikTok no deja publicar a esta cuenta por ahora. Revisa los avisos en su app.',
+  scope_not_authorized: 'Falta el permiso para subir videos. Vuelve a conectar la cuenta de TikTok en «Canales» y acepta todos los permisos.',
+  rate_limit_exceeded: 'TikTok recibió muchos pedidos seguidos. Espera un minuto y pulsa «Reintentar».',
+};
 const FAIL = {
   file_format_check_failed: 'formato de archivo no admitido.', duration_check_failed: 'la duración no está permitida.',
   frame_rate_check_failed: 'los cuadros por segundo no están permitidos.', picture_size_check_failed: 'la resolución no está permitida.',
   spam_risk_too_many_posts: 'la cuenta alcanzó el máximo de publicaciones de hoy.', auth_removed: 'la cuenta retiró el permiso.',
+  spam_risk: 'sus filtros lo marcaron como riesgoso.', spam_risk_user_banned_from_posting: 'la cuenta no puede publicar por ahora.', internal: 'tuvo una falla interna. Reintenta en unos minutos.',
 };
