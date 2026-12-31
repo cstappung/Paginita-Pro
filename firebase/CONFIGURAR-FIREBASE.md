@@ -1402,6 +1402,8 @@ de la sección 6. Antes de la primera vez:
      [verificación](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification).
      En modo de prueba entran 100 personas que tú agregas y el permiso vence
      cada 7 días; publicada sin verificar, avisa y admite 100 en total.
+     Permisos («Acceso a los datos»): `youtube.upload`, `youtube.readonly`,
+     `yt-analytics.readonly` y `youtube.force-ssl` (comentarios).
    - **TikTok**: app «Web» con Login Kit y Content Posting API. Hasta que la
      aprueben, solo Sandbox (10 cuentas). Publicar directo en cuentas
      públicas pide además una
@@ -1410,7 +1412,12 @@ de la sección 6. Antes de la primera vez:
    - **Meta** (Instagram y Facebook): acceso avanzado de cada permiso
      (App Review) y
      [verificación del negocio](https://developers.facebook.com/documentation/development/graph-api/overview/access-levels).
-     Antes, solo entran quienes tienen un rol en la app.
+     Antes, solo entran quienes tienen un rol en la app. Para los comentarios
+     agrega `instagram_manage_comments`, `pages_read_user_content` y
+     `pages_manage_engagement`, y **después** marca «Pedir permiso para leer y
+     contestar comentarios» en Apps del sitio (antes, Meta rechaza el ingreso).
+   - **Comentarios de TikTok**: TikTok no los entrega. Se leen con una clave de
+     Buffer que incluya `engagements:read` y `engagements:write` (Claves).
 
 La llave `MULTICANAL_LLAVE` la crea el flujo la primera vez y vive en Secret
 Manager. **No la borres ni la cambies**: con otra, los grupos tendrían que

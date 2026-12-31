@@ -49,7 +49,7 @@ before the first edit. Read only the docs the task needs.
 | ColabDraw, dibujo, figuras, SVG | `colabtex/src/draw/CLAUDE.md` |
 | Informes, reportes, errores, ⚑ | `docs/claude/informes.md` |
 | Viajes, dividir gastos, boletas, propina, Splitwise, saldos, monedas | `docs/claude/viajes.md` |
-| Multicanal, grupo de canales, YouTube, TikTok, Instagram, claves, Buffer | `docs/claude/multicanal.md` |
+| Multicanal, grupo de canales, YouTube, TikTok, Instagram, claves, Buffer, comentarios | `docs/claude/multicanal.md` |
 | Radar Inmobiliario, propiedades, avisos, portales, rentabilidad, mapa de calor | `docs/claude/radar.md` |
 | Firebase rules, Storage, security, deploy, any new RTDB node | `docs/claude/firebase.md` |
 | Idiomas, traducción, i18n | `docs/claude/i18n.md` |

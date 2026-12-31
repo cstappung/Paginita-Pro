@@ -1,4 +1,5 @@
 import { openAsBlob } from 'node:fs';
+import { recordReading } from '../medidas.js';
 import { keysOf, saveVideos, recordSnapshot, updateChannel, day } from '../store.js';
 import { call, form, json, bearer, qs, sleep, AppError } from '../http.js';
 import { freshToken } from '../tokens.js';
@@ -50,8 +51,9 @@ export async function sync(channel) {
     videos.map((v) => ({ publishedAt: v.create_time * 1000, views: v.view_count, interactions: (v.like_count ?? 0) + (v.comment_count ?? 0) + (v.share_count ?? 0) })));
   await saveVideos(channel.id, videos.slice(0, 50).map((v) => ({
     id: v.id, title: v.title || v.video_description, url: v.share_url, thumb: v.cover_image_url, publishedAt: v.create_time * 1000,
-    views: v.view_count, likes: v.like_count, comments: v.comment_count,
+    views: v.view_count, likes: v.like_count, comments: v.comment_count, shares: v.share_count, text: `${v.title ?? ''} ${v.video_description ?? ''}`,
   })));
+  await recordReading(channel.id, { full: !cursor, videos: videos.map((v) => ({ id: v.id, publishedAt: v.create_time * 1000, views: v.view_count, likes: v.like_count, comments: v.comment_count, shares: v.share_count })) });
 }
 
 export async function creatorInfo(channel) {

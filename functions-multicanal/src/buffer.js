@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { openAsBlob } from 'node:fs';
+import { recordReading } from './medidas.js';
 import { getSettings, setSettings, getChannel, channelId, upsertChannel, recordSnapshot, saveVideos, day } from './store.js';
 import { sleep, AppError } from './http.js';
 
@@ -115,14 +116,54 @@ export async function sync(channel) {
   // Un aviso enviado al celular todavía no es un video publicado.
   const rows = posts.filter((p) => p.notificationStatus !== 'notified').map((p) => {
     const m = p.metrics?.length ? Object.fromEntries(p.metrics.map((x) => [x.type, x.value])) : {};
-    return { p, views: m.views ?? m.impressions, likes: m.reactions, comments: m.comments, interactions: ['reactions', 'comments', 'shares', 'reposts', 'saves'].reduce((n, k) => n + (m[k] ?? 0), 0) };
+    return { p, shares: (m.shares ?? 0) + (m.reposts ?? 0), views: m.views ?? m.impressions, likes: m.reactions, comments: m.comments, interactions: ['reactions', 'comments', 'shares', 'reposts', 'saves'].reduce((n, k) => n + (m[k] ?? 0), 0) };
   });
   const sum = (key) => rows.reduce((n, r) => n + (r[key] ?? 0), 0);
   if (insights && settings.insights !== false) await recordSnapshot(channel.id, day(), { views: sum('views'), interactions: sum('interactions'), followers: null },
     rows.map(({ p, views, interactions }) => ({ publishedAt: Date.parse(p.sentAt), views, interactions })));
-  await saveVideos(channel.id, rows.slice(0, 50).map(({ p, views, likes, comments }) => ({
-    id: p.id, title: p.text?.split('\n')[0] || 'Sin texto', url: p.externalLink, thumb: p.assets?.[0]?.thumbnail, publishedAt: Date.parse(p.sentAt), views, likes, comments,
+  await saveVideos(channel.id, rows.slice(0, 50).map(({ p, views, likes, comments, shares }) => ({
+    id: p.id, title: p.text?.split('\n')[0] || 'Sin texto', url: p.externalLink, thumb: p.assets?.[0]?.thumbnail, publishedAt: Date.parse(p.sentAt), views, likes, comments, shares: insights ? shares : null, text: p.text,
   })));
+  // Buffer actualiza sus cifras cada cierto rato, así que entre una lectura y otra pueden venir iguales.
+  if (insights && settings.insights !== false) await recordReading(channel.id, { full: true, videos: rows.map(({ p, views, likes, comments, shares }) => ({ id: p.id, publishedAt: Date.parse(p.sentAt), views, likes, comments, shares })) });
+}
+
+/* ---------- Comentarios ----------
+   Buffer los entrega para TikTok, Instagram y Facebook, también los de videos que no se publicaron con él. Es la única forma de
+   leer los de TikTok, que no los da a las apps. Son funciones «experimentales» de su API: pueden cambiar. */
+/** ¿Está esta cuenta de TikTok conectada en Buffer? */
+export const hasAccount = (settings, channel) => isConfigured(settings) && !!channel.handle && (settings.accounts ?? []).includes(clean(channel.handle));
+const NO_SCOPE = 'A la clave de Buffer le faltan los permisos engagements:read y engagements:write. Crea otra que los incluya y pégala en Claves.';
+const COMMENT = 'id text publishedAt isOwnEngagement parentId publicUrl author { name username avatar } ... on Comment { postId postPublishedAt isDeleted isHidden }';
+
+async function engage(text, variables) {
+  const { api_secret } = await getSettings('buffer');
+  if (!api_secret) throw new AppError('Configura Buffer en Claves para leer estos comentarios.');
+  try { return await query(api_secret, text, variables); } catch (e) { if (isScope(e.code)) throw new AppError(NO_SCOPE, 502, 'buffer-scope'); throw e; }
+}
+export async function comments(channel, videos) {
+  let at = linkOf(channel) && { id: channel.auth.buffer, organizationId: channel.auth.organization };
+  if (!at) {
+    const { api_secret } = await getSettings('buffer');
+    at = (await bufferChannels(api_secret)).find((c) => c.service === channel.platform && handleOf(c) === clean(channel.handle));
+    if (!at) throw new AppError(`Buffer no tiene conectada la cuenta ${channel.handle} de ${NAMES[channel.platform]}.`);
+  }
+  const { engagementInboxByChannelIds: found } = await engage(`query($input: EngagementInboxByChannelIdsInput!) { engagementInboxByChannelIds(first: 100, input: $input) { edges { node { ${COMMENT} } } } }`,
+    { input: { organizationId: at.organizationId, channelIds: [at.id], engagementType: 'comment' } });
+  const all = found.edges.map((e) => e.node).filter((c) => !c.isDeleted && !c.isHidden);
+  const one = (c) => ({ id: c.id, author: c.author?.username ? `@${clean(c.author.username)}` : c.author?.name ?? 'Alguien', avatar: c.author?.avatar ?? null, text: c.text || '(sin texto)', at: Date.parse(c.publishedAt), own: !!c.isOwnEngagement });
+  // Con conexión propia los videos se conocen por el número de la red, no por el de Buffer: se busca en el enlace o por la hora en que salió.
+  const videoOf = (c) => (videos.find((v) => v.id === c.postId || (v.id.length > 5 && c.publicUrl?.includes(v.id))) ?? videos.find((v) => c.postPublishedAt && Math.abs(v.published_at - Date.parse(c.postPublishedAt)) < 2 * 60_000))?.id ?? null;
+  const known = new Map(all.map((c) => [c.id, c]));
+  const root = (c, n = 0) => { const up = known.get(c.parentId); return up && n < 20 ? root(up, n + 1) : c; };
+  const replies = Map.groupBy(all.filter((c) => root(c) !== c), (c) => root(c).id);
+  return all.filter((c) => root(c) === c).map((c) => ({ ...one(c), video: videoOf(c), likes: 0, canReply: true, url: c.publicUrl ?? null, replies: (replies.get(c.id) ?? []).map(one).sort((a, b) => a.at - b.at) }));
+}
+export async function reply(channel, { id, text }) {
+  const { replyToEngagement: r } = await engage('mutation($input: ReplyToEngagementInput!) { replyToEngagement(input: $input) { ... on ReplyToEngagementSuccess { engagement { id } } ... on LimitReachedError { message } ... on VoidMutationError { message } } }',
+    { input: { engagementId: id, engagementType: 'comment', text } });
+  if (!r?.engagement) throw new AppError(`Buffer no envió la respuesta: ${r?.message ?? 'no dio el motivo.'}`, 502);
+  return r.engagement.id;
 }
 
 export function validate(post, o, settings) {

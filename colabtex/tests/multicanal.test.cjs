@@ -42,8 +42,9 @@ test('multicanal: la página tiene lo que sus pantallas buscan', () => {
 
 test('multicanal: cada ruta que usa la página existe en el servidor', () => {
   const rutas = [...lee('functions-multicanal/src/app.js').matchAll(/\['(GET|POST|PUT|DELETE)', '([^']+)'/g)].map(m => `${m[1]} ${m[2]}`);
-  const usadas = [...lee('colabtex/src/multicanal/app.js').matchAll(/api\('(GET|POST|PUT|DELETE)', '([^'$?]+)'/g)].map(m => `${m[1]} ${m[2]}`);
-  assert.ok(usadas.includes('GET /api/videos'));
+  const pantallas = fs.readdirSync(path.join(raiz, 'colabtex/src/multicanal')).map(f => lee(`colabtex/src/multicanal/${f}`)).join('\n');
+  const usadas = [...pantallas.matchAll(/api\('(GET|POST|PUT|DELETE)', '([^'$?]+)['?]/g)].map(m => `${m[1]} ${m[2]}`);
+  for (const u of ['GET /api/videos', 'GET /api/etiquetas', 'PUT /api/ajustes']) assert.ok(usadas.includes(u), u);
   for (const u of new Set(usadas)) assert.ok(rutas.includes(u), u);
 });
 

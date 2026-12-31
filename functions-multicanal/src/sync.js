@@ -2,6 +2,7 @@ import { cloud, shared, inGroup } from './cloud.js';
 import { getChannel, updateChannel } from './store.js';
 import { platforms } from './platforms/index.js';
 import { AppError } from './http.js';
+import { readEvery } from './ajustes.js';
 
 const HOUR = 3600_000;
 const QUIET = 30 * 24 * HOUR; // un grupo que nadie abre deja de leerse; al volver, retoma
@@ -18,9 +19,14 @@ export async function syncChannel(id) {
     await updateChannel(id, { last_error: e instanceof AppError ? e.message : 'No se pudieron leer los datos de este canal.' });
   }
 }
-/** Datos cada 6 horas; si la última lectura falló, se reintenta después de una hora para no gastar los límites de uso. */
+const SLACK = 10 * 60_000; // el reloj pasa cada 15 minutos: sin holgura, «cada hora» terminaría siendo cada 75 minutos
+/**
+ * Cada cuántas horas se leen los datos lo elige el grupo (0 = solo a mano). Si la última lectura falló se reintenta después de
+ * una hora, para no gastar los límites de uso. Un canal que nunca alcanzó a leerse se lee igual.
+ */
 export async function syncStale(now = Date.now()) {
-  const due = (await cloud.db.list('channels')).filter((c) => now - (c.last_try ?? 0) > (c.last_error ? HOUR : 6 * HOUR));
+  const every = await readEvery();
+  const due = (await cloud.db.list('channels')).filter((c) => !c.last_try || (every > 0 && now - c.last_try > (c.last_error ? 1 : every) * HOUR - SLACK));
   await Promise.all(due.map((c) => syncChannel(c.id)));
 }
 /** Lo mismo en todos los grupos en uso, de a pocos para no llenar la memoria. */

@@ -1,4 +1,5 @@
 import { openAsBlob } from 'node:fs';
+import { recordReading } from '../medidas.js';
 import { saveDaily, saveVideos, updateChannel, day } from '../store.js';
 import { call, qs, sleep, AppError } from '../http.js';
 import * as buffer from '../buffer.js';
@@ -40,13 +41,28 @@ export async function sync(channel) {
   ]);
   await saveDaily(channel.id, [...rows.values()].map((r) => ({ ...r, followersDelta: r.won == null ? null : r.won - (r.lost ?? 0) })));
 
-  const { data } = await call(NAME, qs(`${API}/${id}/videos`, {
+  const { data, paging } = await call(NAME, qs(`${API}/${id}/videos`, {
     type: 'uploaded', fields: 'id,title,description,permalink_url,picture,created_time,views,published,likes.limit(0).summary(true),comments.limit(0).summary(true)', limit: '25', access_token,
   }));
-  await saveVideos(channel.id, data.filter((v) => v.published !== false).map((v) => ({
+  const videos = data.filter((v) => v.published !== false).map((v) => ({
     id: v.id, title: v.title || v.description?.split('\n')[0] || 'Sin texto', url: link(v.permalink_url), thumb: v.picture,
-    publishedAt: Date.parse(v.created_time), views: v.views, likes: v.likes?.summary?.total_count, comments: v.comments?.summary?.total_count,
+    publishedAt: Date.parse(v.created_time), views: v.views, likes: v.likes?.summary?.total_count, comments: v.comments?.summary?.total_count, text: v.description,
+  }));
+  await saveVideos(channel.id, videos);
+  await recordReading(channel.id, { videos, full: !paging?.next });
+}
+
+const COMMENT = 'id,message,created_time,from{id,name,picture{url}},like_count,can_comment,permalink_url';
+export async function comments(channel) {
+  const { data } = await call(NAME, qs(`${API}/${channel.external_id}/videos`, { type: 'uploaded', fields: `id,comments.limit(30).order(reverse_chronological){${COMMENT},comments.limit(20){${COMMENT}}}`, limit: '20', access_token: tokenOf(channel) }));
+  // Meta no siempre dice quién comentó: depende de la privacidad de esa persona.
+  const one = (c) => ({ id: c.id, author: c.from?.name ?? 'Alguien en Facebook', avatar: c.from?.picture?.data?.url ?? null, text: c.message || '(sin texto)', at: Date.parse(c.created_time), own: c.from?.id === channel.external_id });
+  return data.flatMap((v) => (v.comments?.data ?? []).map((c) => ({
+    ...one(c), video: v.id, likes: c.like_count ?? 0, canReply: c.can_comment !== false, url: link(c.permalink_url), replies: (c.comments?.data ?? []).map(one).sort((a, b) => a.at - b.at),
   })));
+}
+export async function reply(channel, { id, text }) {
+  return (await call(NAME, `${API}/${id}/comments`, { method: 'POST', headers: { Authorization: `OAuth ${tokenOf(channel)}` }, body: new URLSearchParams({ message: text }) })).id;
 }
 
 const link = (url) => (url ? new URL(url, 'https://www.facebook.com').href : null);

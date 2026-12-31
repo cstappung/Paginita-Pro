@@ -27,6 +27,7 @@ export function svg(tag, attrs, ...children) {
 
 const PATHS = {
   cerrar: 'M4 4l8 8M12 4l-8 8', sol: 'M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6M8 1v1.300M8 13.700V15M1 8h1.300M13.700 8H15M3 3l.900.900M12.100 12.100l.900.900M3 13l.900-.900M12.100 3.900 13 3', luna: 'M13.500 9.800A6 6 0 0 1 6.200 2.500a6 6 0 1 0 7.300 7.300', mas: 'M3.500 8v.010M8 8v.010M12.500 8v.010', cambiar: 'M2.500 5.500h10M10 3l2.500 2.500L10 8M13.500 10.500h-10M6 8l-2.500 2.500L6 13',
+  actualizar: 'M13 8a5 5 0 1 1-1.500-3.600M13 2v3h-3', comentarios: 'M2.500 3.500h11v7.500H7.500L4.500 13.500V11h-2z', ajustes: 'M2 4.500h6.500M12 4.500h2M8.500 4.500a1.750 1.750 0 1 0 3.500 0 1.750 1.750 0 0 0-3.500 0M2 11.500h2M7.500 11.500H14M4 11.500a1.750 1.750 0 1 0 3.500 0 1.750 1.750 0 0 0-3.500 0',
   panel: 'M3 13V8M8 13V3M13 13V6', publicar: 'M8 11V2.5M4.5 6 8 2.5 11.5 6M2.5 11v2.5h11V11', publicaciones: 'M2.5 4h11M2.5 8h11M2.5 12h7',
   canales: 'M2 4.5h12v8H2zM5.5 1.5 8 4.5l2.5-3', grupos: 'M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z', personas: 'M8.300 5a2.300 2.300 0 1 1-4.600 0 2.300 2.300 0 0 1 4.600 0M1.800 13q0-4 4.200-4t4.200 4M10.500 2.900a2.300 2.300 0 0 1 0 4.200M12 9.400q2.200.800 2.200 3.600', conexiones: 'M6.5 9.5l3-3M7 4.5l1.5-1.5a3 3 0 0 1 4.5 4.5L11.5 9M9 11.5 7.5 13A3 3 0 0 1 3 8.500L4.500 7',
   youtube: 'M2 4.500q0-1.500 1.500-1.500h9q1.500 0 1.500 1.500v7q0 1.500-1.500 1.500h-9Q2 13 2 11.500zM6.800 6v4l3.300-2z', tiktok: 'M9 2v8.500a2.500 2.500 0 1 1-2.500-2.500M9 2q.500 3.500 4 3.800', instagram: 'M2 5q0-3 3-3h6q3 0 3 3v6q0 3-3 3H5q-3 0-3-3zM10.500 8a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M11.600 4.400v.01',
@@ -62,6 +63,13 @@ export function toast(message, own) {
   const t = h('div.toast', { translate: own && 'no' }, message);
   document.getElementById('toasts').append(t);
   setTimeout(() => t.remove(), 6000);
+}
+/** Opciones a la vista, de las que se elige una. `options`: [[valor, texto]…] */
+export function segment(label, options, value, pick) {
+  const box = h('div.seg', { role: 'group', 'aria-label': label });
+  const buttons = options.map(([v, text]) => h('button', { type: 'button', 'aria-pressed': String(v === value), onclick: () => { buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i][0] === v))); pick(v); } }, text));
+  box.append(...buttons);
+  return box;
 }
 /** Ejecuta una acción con el botón bloqueado y muestra el error si falla. */
 export const action = (fn) => async (event) => {
