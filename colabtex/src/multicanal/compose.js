@@ -1,14 +1,23 @@
 /* Publicar: elegir el video, su sonido, los textos de cada red y cuándo sale. */
-import { h, api, toast, icon, platformLabel, who, action, allNetworks, PLATFORM } from './ui.js';
+import { h, api, toast, icon, platformLabel, who, action, allNetworks, dateTime, PLATFORM } from './ui.js';
 import { upload } from './subida.js';
+import { tagField } from './etiquetas.js';
+import { tagsFor, fit, suggest, written, MAX_TAGS } from './sugerencias.js';
 
-const fresh = () => ({ file: null, fileId: null, url: null, meta: null, title: '', description: '', selected: new Set(), youtube: { privacy: '', text: '' }, instagram: { text: '' }, facebook: { visibility: 'public', text: '' }, tiktok: {}, when: 'now', date: '', sound: { mute: false, file: null, id: null, volume: 25, moved: false, start: 0, duck: true } });
-let draft = fresh();
+/** Una publicación en blanco, con las opciones de siempre del grupo ya puestas. `open`: qué redes se dejaron abiertas. */
+const fresh = (p) => ({
+  file: null, fileId: null, url: null, meta: null, title: '', description: '', tags: [...(p?.tags?.general ?? [])], closing: !!p?.closing, selected: new Set(p?.channels ?? []), open: {},
+  youtube: { privacy: p?.youtube?.privacy ?? '', madeForKids: p?.youtube?.madeForKids ?? undefined, text: '' }, instagram: { mode: p?.instagram?.mode ?? '', text: '' }, facebook: { visibility: p?.facebook?.visibility ?? 'public', text: '' }, tiktok: {},
+  when: 'now', date: '', sound: { mute: false, file: null, id: null, volume: 25, moved: false, start: 0, duck: true },
+});
+let draft = null;
+let used = null; // etiquetas que ya usaron estos canales
+let hours = null; // cuándo conviene publicar
 const creators = new Map();
 let phone = null; // ¿puede Buffer avisar al celular? null = sin preguntar, undefined = no se pudo saber
 let heard = null; // enlace al video con el sonido elegido, para escucharlo antes de publicar
 /** Al cambiar de grupo no se arrastra lo que se estaba preparando en otro. */
-export function resetDraft() { if (draft.url) URL.revokeObjectURL(draft.url); draft = fresh(); creators.clear(); phone = null; heard = null; }
+export function resetDraft() { if (draft?.url) URL.revokeObjectURL(draft.url); draft = null; creators.clear(); phone = null; heard = null; used = null; hours = null; }
 const forget = () => { heard = null; };
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const soundOf = ({ sound: s }) => ({ mute: s.mute, music: s.file ? s.id : null, musicName: s.file?.name, volume: s.volume, start: s.start, duck: s.duck });
@@ -29,12 +38,63 @@ function keep(box, draw) {
   if (at >= 0) controls()[at]?.focus({ preventScroll: true });
 }
 
+const VISIBILITY = { public: 'Público', unlisted: 'Oculto', private: 'Privado' };
+const HOW = { buffer: 'Directo con Buffer', notify: 'Aviso al celular', draft: 'A borradores', direct: 'Privado, sin Buffer' };
+/** Lo que admite un campo de fecha y hora, en la hora de este equipo. */
+const forInput = (ms) => { const d = new Date(ms); return new Date(ms - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
+
 export function composeView({ state, go }) {
+  const defaults = state.ajustes?.publicar ?? null;
+  draft ??= fresh(defaults);
   for (const id of draft.selected) if (!state.channels.some((c) => c.id === id)) draft.selected.delete(id);
   const picked = () => state.channels.filter((c) => draft.selected.has(c.id));
   const viaBuffer = (p) => picked().some((c) => c.platform === p && c.buffer);
   const media = h('div'); const sound = h('section.card.stack'); const options = h('div.stack'); const where = h('section.card.stack'); const send = h('div.stack');
   const aside = h('div.stack.aside');
+
+  /* ---------- Textos y etiquetas ---------- */
+  const general = () => [draft.description.trim(), draft.closing && defaults?.closing].filter(Boolean).join('\n\n');
+  const textFor = (o) => o.text?.trim() || general() || draft.title;
+  /** Las etiquetas de una red: las generales más las fijas, o las que se hayan escrito solo para ella. */
+  const tagsNow = (platform, o) => (o.tagList ? fit(platform, o.tagList, platform === 'youtube' ? '' : textFor(o)) : tagsFor(platform, { tags: draft.tags, fixed: defaults?.tags, text: platform === 'youtube' ? '' : textFor(o) }));
+  const vertical = () => !draft.meta || draft.meta.height >= draft.meta.width;
+  const ideas = (platforms, have, max) => suggest({ platforms, title: draft.title, used: used ?? {}, have, max }).filter((s) => vertical() || !['shorts', 'reels'].includes(s.tag));
+  let tagViews = []; // campos y resúmenes que cambian con las etiquetas, sin rehacer las tarjetas
+  const redrawTags = () => { for (const f of tagViews) f(); };
+  const mainTags = tagField({ label: 'Etiquetas', get: () => draft.tags, set: (list) => { draft.tags = list; redrawTags(); },
+    ideas: () => ideas([...new Set(picked().map((c) => c.platform))], draft.tags),
+    shown: () => 'Van a todas las redes. En YouTube se guardan aparte; en las demás quedan al final del texto, con #.' });
+  function networkTags(platform, o) {
+    const field = tagField({ label: `Etiquetas para ${PLATFORM[platform]}`, mark: platform === 'youtube' ? '' : '#', get: () => tagsNow(platform, o).tags, set: (list) => { o.tagList = list; redrawTags(); },
+      ideas: () => ideas([platform], tagsNow(platform, o).tags, 8),
+      shown: () => {
+        const { tags, left } = tagsNow(platform, o);
+        const max = MAX_TAGS[platform];
+        return [max ? `${tags.length} de ${max}.` : null, left > 0 && (max ? `${PLATFORM[platform]} admite hasta ${max} por publicación: ${left === 1 ? 'quedó 1 fuera' : `quedaron ${left} fuera`}.` : 'Algunas quedaron fuera: YouTube admite 500 caracteres en total.')].filter(Boolean).join(' ') || null;
+      } });
+    const back = h('button.btn.quiet', { type: 'button', onclick: () => { delete o.tagList; redrawTags(); } }, 'Volver a las etiquetas generales');
+    const show = () => { field.draw(); back.hidden = !o.tagList; };
+    show();
+    tagViews.push(show);
+    return h('div.stack.tight', field.el, h('div', back));
+  }
+  if (!used) { used = {}; api('GET', '/api/etiquetas').then((r) => { used = r; mainTags.draw(); redrawTags(); }, () => {}); } // sin historial quedan las del título
+
+  /**
+   * Las opciones de una red. Si ya están completas se ven en una línea, y se abren para cambiarlas. Una que se abrió sola porque
+   * le faltaba algo no se cierra al completarla: sería perder el lugar.
+   */
+  function network(key, head, { gap, summary }, parts) {
+    const line = h('span.resumen');
+    const show = () => { const g = gap(); line.replaceChildren(g ? h('span.tag.warn', g) : h('span.muted.small', summary().filter(Boolean).join(' · '))); };
+    show();
+    tagViews.push(show);
+    if (gap()) draft.open[key] = true;
+    return h('details.card.plegable', { open: !!draft.open[key], ontoggle: (e) => { draft.open[key] = e.target.open; }, onchange: show, oninput: show }, h('summary', head, line), h('div.stack', parts));
+  }
+  const count = (platform, o) => { const n = tagsNow(platform, o).tags.length; return n ? `${n} ${n === 1 ? 'etiqueta' : 'etiquetas'}` : 'Sin etiquetas'; };
+  const quiet = (o) => state.canEditSound && draft.file && (o.sound === 'mute' || (o.sound !== 'original' && draft.sound.mute && !draft.sound.file)) && 'Sin sonido';
+  const own = (o) => o.text?.trim() && 'Texto propio';
 
   function setFile(file) {
     if (!file) return;
@@ -122,33 +182,38 @@ export function composeView({ state, go }) {
       phone === false && h('div.note.warn.stack.tight', h('span', 'Falta tu celular: instala la app de Buffer, entra con la misma cuenta y permite las notificaciones y el acceso a tus fotos.'), h('div', h('button.btn', { type: 'button', onclick: action(askPhone) }, 'Ya la instalé, comprobar')))];
   }
 
-  /** Texto y etiquetas que TikTok pide en toda publicación directa, con o sin Buffer. */
+  const textField = (platform, o, max) => field(`Texto para ${PLATFORM[platform]}`, h('textarea.corta', { value: o.text ?? '', maxLength: max, placeholder: 'Si lo dejas vacío, se usa la descripción general.', oninput: (e) => { o.text = e.target.value; redrawTags(); } }));
+  const words = (o) => [textField('tiktok', o, 2200), networkTags('tiktok', o)];
+
+  /** Lo que TikTok pide en toda publicación directa, con o sin Buffer. */
   function details(o, redraw) {
     return [
-      field('Texto para TikTok', h('textarea', { value: o.text, maxLength: 2200, placeholder: 'Si lo dejas vacío, se usa la descripción general.', oninput: (e) => { o.text = e.target.value; } })),
+      ...words(o),
       check('Hecho con inteligencia artificial', o, 'synthetic'),
       check('Promociona una marca, producto o servicio', o, 'commercial', { after: redraw }),
       o.commercial && h('div.stack.tight', check('Tu marca (se etiqueta como «Contenido promocional»)', o, 'yourBrand', { after: redraw }),
         check('Marca de un tercero (se etiqueta como «Colaboración pagada»)', o, 'brandedContent', { after: () => { if (o.brandedContent && o.privacy === 'SELF_ONLY') o.privacy = ''; redraw(); } }),
         h('p.muted.small', `Marca al menos una.${o.mode === 'direct' ? ' Una colaboración pagada no puede ser privada.' : ''}`)),
-      h('p.muted.small', 'Al publicar, aceptas ', o.commercial && o.brandedContent && [h('a', { href: 'https://www.tiktok.com/legal/page/global/bc-policy/en', target: '_blank', rel: 'noreferrer' }, 'la Política de contenido de marca'), ' y '],
-        h('a', { href: 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en', target: '_blank', rel: 'noreferrer' }, 'la Confirmación de uso de música'), ' de TikTok. El video puede tardar unos minutos en aparecer.'),
     ];
   }
 
+  const tiktokGap = (o) => (o?.mode === 'direct' && !o.privacy ? 'Falta elegir quién lo ve' : ['buffer', 'direct'].includes(o?.mode) && o?.commercial && !o.yourBrand && !o.brandedContent ? 'Falta el tipo de promoción' : null);
   function tiktokCard(c) {
-    const o = (draft.tiktok[c.id] ??= { mode: state.buffer.ready ? 'buffer' : 'draft', privacy: '', text: '' });
     const canDirect = c.direct;
+    const usual = defaults?.tiktok?.mode;
+    const allowed = usual && (usual === 'draft' || (usual === 'direct' ? canDirect : state.buffer.ready));
+    const o = (draft.tiktok[c.id] ??= { mode: allowed ? usual : state.buffer.ready ? 'buffer' : 'draft', privacy: '', text: '' });
+    const strange = o.mode === 'buffer' && !state.buffer.accounts.includes((c.handle ?? '').replace(/^@/, '').toLowerCase());
     const info = creators.get(c.id);
     if (o.mode === 'direct' && !info) {
       api('GET', `/api/tiktok/${c.id}/creator`).then((r) => creators.set(c.id, r), (e) => creators.set(c.id, { error: e.message })).then(drawOptions);
     }
     const redraw = () => { drawOptions(); drawAside(); };
     const parts = [field('Cómo publicar', select(o, 'mode', [['buffer', state.buffer.ready ? 'Publicar directo con Buffer' : 'Publicar directo con Buffer (configúralo en Claves)', !state.buffer.ready], ['notify', 'Avisarme en el celular (agregas la música en TikTok)', !state.buffer.ready], ['draft', 'Enviar a borradores (terminas en TikTok)'], ['direct', canDirect ? 'Publicar en privado, sin Buffer' : 'Publicar en privado, sin Buffer (actívalo en Claves)', !canDirect]], () => { creators.delete(c.id); redraw(); }))];
-    if (o.mode === 'draft') parts.push(h('p.muted.small', 'El video llega a TikTok, en Notificaciones › Plataforma TikTok. Ahí agregas el texto, eliges quién lo ve y publicas.'));
-    else if (o.mode === 'notify') parts.push(...phoneHelp('TikTok'), field('Texto para TikTok', h('textarea', { value: o.text, maxLength: 2200, placeholder: 'Si lo dejas vacío, se usa la descripción general.', oninput: (e) => { o.text = e.target.value; } })), check('Hecho con inteligencia artificial', o, 'synthetic'));
+    if (o.mode === 'draft') parts.push(h('p.muted.small', 'El video llega a TikTok, en Notificaciones › Plataforma TikTok. Ahí eliges quién lo ve y publicas. TikTok no recibe el texto junto con el borrador: lo dejas listo aquí y lo copias desde «Publicaciones» con un toque.'), ...words(o));
+    else if (o.mode === 'notify') parts.push(...phoneHelp('TikTok'), ...words(o), check('Hecho con inteligencia artificial', o, 'synthetic'));
     else if (o.mode === 'buffer') {
-      if (!state.buffer.accounts.includes((c.handle ?? '').replace(/^@/, '').toLowerCase())) parts.push(h('p.note.err', { translate: 'no' }, `Buffer no tiene conectada la cuenta ${c.handle ?? c.name}. Conéctala allí y comprueba la clave en Claves.`));
+      if (strange) parts.push(h('p.note.err', { translate: 'no' }, `Buffer no tiene conectada la cuenta ${c.handle ?? c.name}. Conéctala allí y comprueba la clave en Claves.`));
       parts.push(h('p.muted.small', 'El video pasa por Buffer, que lo publica en TikTok sin que tengas que usar el teléfono.'), ...details(o, redraw));
     }
     else if (!info) parts.push(h('p.muted', 'Consultando los permisos de la cuenta…'));
@@ -162,7 +227,9 @@ export function composeView({ state, go }) {
         ...details(o, redraw));
     }
     parts.splice(1, 0, soundField(o, 'tiktok', ['notify', 'draft'].includes(o.mode)));
-    return h('section.card.stack', who(c), parts);
+    return network(c.id, who(c), {
+      gap: () => (strange ? 'Falta conectarla en Buffer' : tiktokGap(o)), summary: () => [HOW[o.mode], count('tiktok', o), own(o), o.synthetic && 'Hecho con IA', o.commercial && 'Promocional', quiet(o)],
+    }, parts);
   }
 
   const drawOptions = () => keep(options, buildOptions);
@@ -171,28 +238,34 @@ export function composeView({ state, go }) {
     const y = draft.youtube; const ig = draft.instagram; const fb = draft.facebook;
     const canNotify = has('instagram') && picked().every((c) => c.platform !== 'instagram' || c.buffer);
     if (!canNotify) ig.mode = '';
+    tagViews = [];
+    const badReel = () => draft.meta && (draft.meta.duration < 3 || draft.meta.duration > 900);
     options.replaceChildren(...[
-      has('youtube') && h('section.card.stack', h('h2', platformLabel('youtube')),
+      has('youtube') && network('youtube', h('h2', platformLabel('youtube')), {
+        gap: () => (!y.privacy ? 'Falta la visibilidad' : y.madeForKids == null ? 'Falta decir si es para niños' : null),
+        summary: () => [VISIBILITY[y.privacy], y.madeForKids ? 'Para niños' : 'No es para niños', count('youtube', y), own(y), y.synthetic && 'Con IA', quiet(y)] }, [
         h('div.two', field('Visibilidad', select(y, 'privacy', [['', 'Elige una opción', true], ['public', 'Público'], ['unlisted', 'Oculto (solo con el enlace)'], ['private', 'Privado']], drawAside)),
           field('¿Es contenido para niños?', h('select', { onchange: (e) => { y.madeForKids = e.target.value === 'yes'; drawAside(); } }, [['', 'Elige una opción'], ['no', 'No'], ['yes', 'Sí']].map(([v, t]) => h('option', { value: v, disabled: !v, selected: v === (y.madeForKids == null ? '' : y.madeForKids ? 'yes' : 'no') }, t))))),
-        field('Descripción para YouTube', h('textarea', { value: y.text, placeholder: 'Si la dejas vacía, se usa la descripción general.', oninput: (e) => { y.text = e.target.value; } })),
-        field('Etiquetas', h('input', { value: y.tagText ?? '', placeholder: 'receta, pan, cocina fácil', oninput: (e) => { y.tagText = e.target.value; } }), 'Sepáralas con comas.'),
+        field('Descripción para YouTube', h('textarea.corta', { value: y.text, placeholder: 'Si la dejas vacía, se usa la descripción general.', oninput: (e) => { y.text = e.target.value; } })),
+        networkTags('youtube', y),
         check('Tiene contenido alterado o generado con IA que parece real', y, 'synthetic'),
         soundField(y, 'youtube'),
-        draft.meta && draft.meta.height >= draft.meta.width && draft.meta.duration <= 180 && h('p.muted.small', 'Por su formato y duración, YouTube debería mostrarlo como Short.')),
-      has('instagram') && h('section.card.stack', h('h2', platformLabel('instagram')),
+        draft.meta && draft.meta.height >= draft.meta.width && draft.meta.duration <= 180 && h('p.muted.small', 'Por su formato y duración, YouTube debería mostrarlo como Short.')]),
+      has('instagram') && network('instagram', h('h2', platformLabel('instagram')), {
+        gap: () => badReel() && 'El video no sirve como reel', summary: () => [ig.mode === 'notify' ? HOW.notify : 'Reel directo', count('instagram', ig), own(ig), ig.synthetic && 'Hecho con IA', quiet(ig)] }, [
         canNotify && field('Cómo publicar', select(ig, 'mode', [['', 'Publicar directo como reel'], ['notify', 'Avisarme en el celular (agregas la música en Instagram)']], () => { drawOptions(); drawAside(); })),
         soundField(ig, 'instagram', ig.mode === 'notify'),
         ig.mode === 'notify' ? phoneHelp('Instagram') : h('p.muted.small', `Se publica como reel, visible según la privacidad de cada cuenta.${viaBuffer('instagram') ? ' El video pasa por Buffer.' : ''}`),
-        draft.meta && (draft.meta.duration < 3 || draft.meta.duration > 900) && h('p.note.err', 'Un reel debe durar entre 3 segundos y 15 minutos.'),
-        field('Texto para Instagram', h('textarea', { value: ig.text, maxLength: 2200, placeholder: 'Si lo dejas vacío, se usa la descripción general.', oninput: (e) => { ig.text = e.target.value; } })),
-        check('Hecho con inteligencia artificial', ig, 'synthetic')),
-      has('facebook') && h('section.card.stack', h('h2', platformLabel('facebook')),
+        badReel() && h('p.note.err', 'Un reel debe durar entre 3 segundos y 15 minutos.'),
+        textField('instagram', ig, 2200), networkTags('instagram', ig),
+        check('Hecho con inteligencia artificial', ig, 'synthetic')]),
+      has('facebook') && network('facebook', h('h2', platformLabel('facebook')), {
+        gap: () => viaBuffer('facebook') && fb.visibility === 'draft' && 'Buffer no guarda borradores', summary: () => [fb.visibility === 'draft' ? 'Como borrador' : 'Público en la página', count('facebook', fb), own(fb), quiet(fb)] }, [
         field('Cómo publicar', select(fb, 'visibility', [['public', 'Publicar en la página'], ['draft', 'Guardar como borrador en la página', viaBuffer('facebook')]], () => { drawOptions(); drawAside(); })),
         viaBuffer('facebook') && (fb.visibility === 'draft' ? h('p.note.err', 'Buffer no guarda borradores en Facebook. Elige publicar en la página.') : h('p.muted.small', 'El video pasa por Buffer, que lo publica en la página.')),
         soundField(fb, 'facebook'),
-        field('Texto para Facebook', h('textarea', { value: fb.text, placeholder: 'Si lo dejas vacío, se usa la descripción general.', oninput: (e) => { fb.text = e.target.value; } })),
-        h('p.muted.small', 'Si muestra algo realista hecho con IA, agrégale la etiqueta desde Facebook.')),
+        textField('facebook', fb), networkTags('facebook', fb),
+        h('p.muted.small', 'Si muestra algo realista hecho con IA, agrégale la etiqueta desde Facebook.')]),
       ...picked().filter((c) => c.platform === 'tiktok').map(tiktokCard),
     ].filter(Boolean));
   }
@@ -206,35 +279,65 @@ export function composeView({ state, go }) {
     if (viaBuffer('facebook') && draft.facebook.visibility === 'draft') return 'Buffer no guarda borradores en Facebook.';
     for (const x of c.filter((k) => k.platform === 'tiktok')) {
       const o = draft.tiktok[x.id];
-      if ((o?.mode === 'direct' && !o.privacy) || (['buffer', 'direct'].includes(o?.mode) && o?.commercial && !o.yourBrand && !o.brandedContent)) return `Faltan las opciones de TikTok de ${x.name}.`;
+      if (tiktokGap(o)) return `Faltan las opciones de TikTok de ${x.name}.`;
     }
     if (phone === false && draft.when === 'now' && c.some((x) => (x.platform === 'tiktok' ? draft.tiktok[x.id] : x.platform === 'instagram' ? draft.instagram : {})?.mode === 'notify')) return 'Falta la app de Buffer en tu celular.';
+    for (const x of c) {
+      const [o, max] = [x.platform === 'tiktok' ? draft.tiktok[x.id] : draft[x.platform], MAX_TAGS[x.platform]];
+      if (max && written(textFor(o ?? {})).length > max) return `El texto para ${PLATFORM[x.platform]} tiene más de ${max} etiquetas.`;
+    }
     if (draft.when === 'later' && !draft.date) return 'Falta la fecha de publicación.';
     return null;
   }
 
   function drawWhere() {
-    const toggle = (ids, on) => { for (const id of ids) draft.selected[on ? 'add' : 'delete'](id); drawOptions(); drawWhere(); drawAside(); };
+    const toggle = (ids, on) => { for (const id of ids) draft.selected[on ? 'add' : 'delete'](id); drawOptions(); drawWhere(); drawAside(); mainTags.draw(); };
     const chip = (name, ids, own) => { const on = ids.length > 0 && ids.every((i) => draft.selected.has(i)); return h('button.chip', { type: 'button', translate: own && 'no', 'aria-pressed': String(on), onclick: () => toggle(ids, !on) }, name); };
     keep(where, () => where.replaceChildren(h('h2', 'Dónde publicar'),
       h('div.chips', chip('Todos', state.channels.map((c) => c.id)), state.marcas.filter((g) => g.channels.length).map((g) => chip(g.name, g.channels, true))),
       h('div.pick', state.channels.map((c) => h('label.check', h('input', { type: 'checkbox', checked: draft.selected.has(c.id), onchange: (e) => toggle([c.id], e.target.checked) }), who(c))))));
   }
 
-  const later = field('Fecha y hora', h('input', { type: 'datetime-local', value: draft.date, oninput: (e) => { draft.date = e.target.value; drawAside(); } }), 'Se publicará a esa hora aunque tu computador esté apagado. Usa la hora de este equipo.');
+  const date = h('input', { type: 'datetime-local', value: draft.date, oninput: (e) => { draft.date = e.target.value; drawAside(); } });
+  const when = h('div.stack.tight', { hidden: true });
+  const later = h('div.stack.tight', field('Fecha y hora', date, 'Se publicará a esa hora aunque tu computador esté apagado. Usa la hora de este equipo.'), when);
+  /** Las próximas horas en que estos canales suelen tener más vistas. */
+  function drawHours() {
+    const next = (hours?.next ?? []).filter((ms) => ms > Date.now());
+    when.hidden = !next.length;
+    when.replaceChildren(h('span.muted.small', 'Tus mejores momentos:'), h('div.chips', next.map((ms) => h('button.chip', { type: 'button', 'aria-pressed': String(draft.date === forInput(ms)), onclick: () => { draft.date = date.value = forInput(ms); drawAside(); } }, dateTime(ms)))));
+  }
+  const askHours = () => { hours = {}; api('GET', '/api/mejor-hora').then((r) => { hours = r; drawHours(); }, () => {}); };
   aside.append(h('section.card.stack', h('h2', 'Cuándo'),
     h('div.seg.ancho', { role: 'radiogroup', 'aria-label': 'Cuándo' }, [['now', 'Ahora'], ['later', 'Programar']].map(([v, t]) => h('label', h('input', { type: 'radio', name: 'when', checked: draft.when === v, onchange: () => { draft.when = v; drawAside(); } }), t))),
     later, send));
 
+  const tiktoks = () => picked().filter((c) => c.platform === 'tiktok').map((c) => draft.tiktok[c.id]).filter(Boolean);
+  /** Guarda canales y opciones para que la próxima publicación parta igual. Las etiquetas fijas y el cierre se editan en Ajustes. */
+  async function saveUsual() {
+    const has = (p) => picked().some((c) => c.platform === p);
+    const { youtube: y, instagram: ig, facebook: fb } = draft;
+    const before = state.ajustes?.publicar ?? {};
+    const r = await api('PUT', '/api/ajustes', { publicar: { ...before, channels: [...draft.selected],
+      ...(has('youtube') && { youtube: { privacy: y.privacy, madeForKids: y.madeForKids ?? null } }), ...(tiktoks().length && { tiktok: { mode: tiktoks()[0].mode } }),
+      ...(has('instagram') && { instagram: { mode: ig.mode } }), ...(has('facebook') && { facebook: { visibility: fb.visibility } }) } });
+    state.ajustes = r.ajustes;
+    toast('Listo. La próxima publicación partirá con estos canales y opciones.');
+  }
   /** Actualiza el botón y dice qué falta. */
   function drawAside() {
     later.hidden = draft.when !== 'later';
+    if (!later.hidden) { if (!hours) askHours(); drawHours(); }
     const gap = missing();
     const bar = h('progress', { max: 100, value: 0, hidden: true, 'aria-label': 'Subiendo el video' });
     const n = draft.selected.size;
-    const count = Object.keys(PLATFORM).map((p) => [p, picked().filter((c) => c.platform === p).length]).filter(([, k]) => k);
-    send.replaceChildren(...(count.length ? [h('div.redes', count.map(([p, k]) => h(`span.pf.c-${p}`, icon(p, 16), k > 1 ? `${PLATFORM[p]} · ${k}` : PLATFORM[p])))] : []),
-      h('button.btn.primary', { disabled: !!gap, onclick: action((e) => submit(e.currentTarget, bar)) }, draft.when === 'later' ? 'Programar publicación' : n > 1 ? `Publicar en ${n} canales` : 'Publicar'), bar, ...(gap ? [h('p.muted.small', { translate: gap.startsWith('Faltan las opciones de TikTok') ? 'no' : null }, gap)] : []));
+    const consent = tiktoks().filter((o) => ['buffer', 'direct'].includes(o.mode));
+    const link = (url, text) => h('a', { href: `https://www.tiktok.com/legal/page/global/${url}/en`, target: '_blank', rel: 'noreferrer' }, text);
+    const chosen = Object.keys(PLATFORM).map((p) => [p, picked().filter((c) => c.platform === p).length]).filter(([, k]) => k);
+    send.replaceChildren(...(chosen.length ? [h('div.redes', chosen.map(([p, k]) => h(`span.pf.c-${p}`, icon(p, 16), k > 1 ? `${PLATFORM[p]} · ${k}` : PLATFORM[p])))] : []),
+      h('button.btn.primary', { disabled: !!gap, onclick: action((e) => submit(e.currentTarget, bar)) }, draft.when === 'later' ? 'Programar publicación' : n > 1 ? `Publicar en ${n} canales` : 'Publicar'), bar, ...(gap ? [h('p.muted.small', { translate: gap.startsWith('Faltan las opciones de TikTok') ? 'no' : null }, gap)] : []),
+      ...(consent.length ? [h('p.muted.small', 'Al publicar, aceptas ', consent.some((o) => o.commercial && o.brandedContent) && [link('bc-policy', 'la Política de contenido de marca'), ' y '], link('music-usage-confirmation', 'la Confirmación de uso de música'), ' de TikTok. El video puede tardar unos minutos en aparecer.')] : []),
+      ...(n ? [h('button.btn.quiet', { type: 'button', onclick: action(saveUsual) }, 'Usar siempre estas opciones')] : []));
   }
 
   async function prepare(onProgress = () => {}) {
@@ -249,15 +352,15 @@ export function composeView({ state, go }) {
       const label = button.textContent; button.textContent = 'Subiendo el video…';
       try { await prepare((p) => { bar.value = p; }); } finally { button.textContent = label; bar.hidden = true; }
     }
-    const { tagText, ...y } = draft.youtube;
+    const ready = (platform, { tagList, ...o }) => ({ ...o, tags: tagsNow(platform, { tagList, ...o }).tags });
     await api('POST', '/api/posts', {
-      fileId: draft.fileId, fileName: draft.file.name, mime: draft.file.type, duration: draft.meta?.duration, title: draft.title, description: draft.description, sound: soundOf(draft),
+      fileId: draft.fileId, fileName: draft.file.name, mime: draft.file.type, duration: draft.meta?.duration, title: draft.title, description: general(), sound: soundOf(draft),
       scheduledAt: draft.when === 'later' ? new Date(draft.date).getTime() : null,
-      targets: picked().map((c) => ({ channelId: c.id, options: c.platform === 'youtube' ? { ...y, tags: (tagText ?? '').split(',').map((t) => t.trim()).filter(Boolean) } : c.platform === 'instagram' ? draft.instagram : c.platform === 'facebook' ? draft.facebook : draft.tiktok[c.id] })),
+      targets: picked().map((c) => ({ channelId: c.id, options: ready(c.platform, c.platform === 'tiktok' ? draft.tiktok[c.id] : draft[c.platform]) })),
     });
     if (draft.url) URL.revokeObjectURL(draft.url);
     forget();
-    draft = fresh();
+    draft = null;
     creators.clear();
     location.hash = go('publicaciones');
   }
@@ -269,8 +372,10 @@ export function composeView({ state, go }) {
   const counter = h('span.muted.small', `${[...draft.title].length} de 100 caracteres`);
   return h('div', h('div.head', h('h1', 'Publicar')), h('div.compose',
     h('div.stack', h('section.card', media), where,
-      h('section.card.stack', field('Título', h('input', { value: draft.title, maxLength: 100, oninput: (e) => { draft.title = e.target.value; counter.textContent = `${[...draft.title].length} de 100 caracteres`; drawAside(); } }), counter),
-        field('Descripción', h('textarea', { value: draft.description, oninput: (e) => { draft.description = e.target.value; } }), 'Se usa en todos los canales. Puedes cambiarla por plataforma más abajo.')),
+      h('section.card.stack', field('Título', h('input', { value: draft.title, maxLength: 100, oninput: (e) => { draft.title = e.target.value; counter.textContent = `${[...draft.title].length} de 100 caracteres`; drawAside(); mainTags.draw(); redrawTags(); } }), counter),
+        field('Descripción', h('textarea', { value: draft.description, oninput: (e) => { draft.description = e.target.value; redrawTags(); } }), 'Se usa en todos los canales. Puedes cambiarla por red más abajo.'),
+        defaults?.closing && h('div.stack.tight', check('Agregar mi texto de cierre', draft, 'closing', { after: redrawTags }), h('p.muted.small.cierre', { translate: 'no' }, defaults.closing)),
+        mainTags.el),
       sound, options),
     aside));
 }

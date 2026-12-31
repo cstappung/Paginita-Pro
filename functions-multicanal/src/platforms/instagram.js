@@ -1,4 +1,5 @@
 import { openAsBlob } from 'node:fs';
+import { recordReading } from '../medidas.js';
 import { getStats, saveDaily, saveVideos, updateChannel, day } from '../store.js';
 import { call, qs, sleep, AppError } from '../http.js';
 import * as buffer from '../buffer.js';
@@ -7,12 +8,15 @@ const NAME = 'Instagram';
 export const API = 'https://graph.facebook.com/v27.0';
 const SCOPES = 'instagram_basic,instagram_content_publish,instagram_manage_insights,pages_show_list,pages_read_engagement,pages_manage_posts,read_insights,business_management';
 
+// Se piden aparte: si la app de Meta todavía no los tiene agregados, pedirlos puede impedir la conexión.
+const COMMENTS = ['instagram_manage_comments', 'pages_read_user_content', 'pages_manage_engagement'];
+
 export const isConfigured = (s) => !!(s.app_id && s.app_secret);
 
 export async function authUrl({ redirectUri, state, keys: s }) {
   return qs('https://www.facebook.com/v27.0/dialog/oauth', {
     client_id: s.app_id, redirect_uri: redirectUri, state, response_type: 'code',
-    ...(s.config_id ? { config_id: s.config_id } : { scope: SCOPES }),
+    ...(s.config_id ? { config_id: s.config_id } : { scope: s.comments ? `${SCOPES},${COMMENTS}` : SCOPES }),
   });
 }
 
@@ -21,6 +25,7 @@ export async function connect({ code, redirectUri, keys: s }) {
   const app = { client_id: s.app_id, client_secret: s.app_secret };
   const short = await call(NAME, qs(`${API}/oauth/access_token`, { ...app, redirect_uri: redirectUri, code }));
   const long = await call(NAME, qs(`${API}/oauth/access_token`, { ...app, grant_type: 'fb_exchange_token', fb_exchange_token: short.access_token }));
+  const given = await call(NAME, qs(`${API}/me/permissions`, { access_token: long.access_token })).then((r) => new Set(r.data.filter((p) => p.status === 'granted').map((p) => p.permission)), () => new Set());
   const accounts = [];
   let after;
   do {
@@ -28,9 +33,9 @@ export async function connect({ code, redirectUri, keys: s }) {
       fields: 'id,name,access_token,followers_count,picture{url},instagram_business_account{id,username,name,profile_picture_url,followers_count}', limit: '50', access_token: long.access_token, ...(after && { after }),
     }));
     for (const p of page.data) {
-      accounts.push({ platform: 'facebook', externalId: p.id, name: p.name, avatar: p.picture?.data?.url, followers: p.followers_count, auth: { accessToken: p.access_token } });
+      accounts.push({ platform: 'facebook', externalId: p.id, name: p.name, avatar: p.picture?.data?.url, followers: p.followers_count, comments: given.has(COMMENTS[1]) && given.has(COMMENTS[2]), auth: { accessToken: p.access_token } });
       const ig = p.instagram_business_account;
-      if (ig) accounts.push({ platform: 'instagram', externalId: ig.id, name: ig.name || ig.username, handle: `@${ig.username}`, avatar: ig.profile_picture_url, followers: ig.followers_count, auth: { accessToken: p.access_token } });
+      if (ig) accounts.push({ platform: 'instagram', externalId: ig.id, name: ig.name || ig.username, handle: `@${ig.username}`, avatar: ig.profile_picture_url, followers: ig.followers_count, comments: given.has(COMMENTS[0]), auth: { accessToken: p.access_token } });
     }
     after = page.paging?.next ? page.paging.cursors.after : null;
   } while (after);
@@ -73,11 +78,26 @@ export async function sync(channel) {
   } catch (e) { if (e.code === 'network') throw e; /* Instagram no entrega este dato a cuentas con menos de 100 seguidores */ }
 
   const media = await call(NAME, qs(`${API}/${id}/media`, { fields: 'id,caption,media_type,permalink,thumbnail_url,media_url,timestamp,like_count,comments_count', limit: '25', access_token }));
-  await saveVideos(channel.id, await Promise.all(media.data.map(async (m) => ({
-    id: m.id, title: m.caption?.split('\n')[0] || 'Sin texto', url: m.permalink, thumb: m.thumbnail_url || (m.media_type !== 'VIDEO' ? m.media_url : null),
+  const videos = await Promise.all(media.data.map(async (m) => ({
+    id: m.id, text: m.caption, title: m.caption?.split('\n')[0] || 'Sin texto', url: m.permalink, thumb: m.thumbnail_url || (m.media_type !== 'VIDEO' ? m.media_url : null),
     publishedAt: Date.parse(m.timestamp), likes: m.like_count, comments: m.comments_count,
-    views: await call(NAME, qs(`${API}/${m.id}/insights`, { metric: 'views', access_token })).then((r) => r.data[0]?.values?.[0]?.value, () => null),
-  }))));
+    views: await call(NAME, qs(`${API}/${m.id}/insights`, { metric: 'views', access_token })).then((r) => r.data[0]?.values?.[0]?.value ?? null, () => null),
+  })));
+  await saveVideos(channel.id, videos);
+  await recordReading(channel.id, { videos, full: !media.paging?.next });
+}
+
+const COMMENT = 'id,text,timestamp,username,like_count';
+/** Los comentarios de lo último publicado, en una sola consulta. */
+export async function comments(channel) {
+  const { data } = await call(NAME, qs(`${API}/${channel.external_id}/media`, { fields: `id,permalink,comments.limit(30){${COMMENT},replies.limit(20){${COMMENT}}}`, limit: '20', access_token: tokenOf(channel) }));
+  const one = (c) => ({ id: c.id, author: c.username ? `@${c.username}` : 'Alguien', avatar: null, text: c.text ?? '', at: Date.parse(c.timestamp), own: !!c.username && `@${c.username}` === channel.handle });
+  return data.flatMap((m) => (m.comments?.data ?? []).map((c) => ({
+    ...one(c), video: m.id, likes: c.like_count ?? 0, canReply: true, url: m.permalink ?? null, replies: (c.replies?.data ?? []).map(one).sort((a, b) => a.at - b.at),
+  })));
+}
+export async function reply(channel, { id, text }) {
+  return (await call(NAME, `${API}/${id}/replies`, { method: 'POST', headers: { Authorization: `OAuth ${tokenOf(channel)}` }, body: new URLSearchParams({ message: text }) })).id;
 }
 
 export function validate(post, o, channel, bufferSettings) {

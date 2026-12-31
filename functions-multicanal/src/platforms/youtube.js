@@ -1,12 +1,15 @@
 import { openAsBlob } from 'node:fs';
+import { recordReading } from '../medidas.js';
 import { keysOf, saveDaily, saveRecent, isRecent, saveVideos, updateChannel, day } from '../store.js';
-import { call, form, bearer, qs, sleep, AppError } from '../http.js';
+import { call, form, json, bearer, qs, sleep, AppError } from '../http.js';
 import { freshToken } from '../tokens.js';
 
 const NAME = 'YouTube';
 const API = 'https://www.googleapis.com/youtube/v3';
 const CHUNK = 8 * 1024 * 1024; // debe ser múltiplo de 256 KB
-const SCOPES = ['youtube.upload', 'youtube.readonly', 'yt-analytics.readonly'].map((s) => `https://www.googleapis.com/auth/${s}`).join(' ');
+const COMMENTS = 'youtube.force-ssl'; // Google no tiene un permiso solo para comentarios
+const PAGES = 4; // 200 videos: cada página cuesta 2 de las 10.000 consultas diarias que comparten todos los grupos
+const SCOPES = ['youtube.upload', 'youtube.readonly', 'yt-analytics.readonly', COMMENTS].map((s) => `https://www.googleapis.com/auth/${s}`).join(' ');
 
 export const isConfigured = (s) => !!(s.client_id && s.client_secret);
 
@@ -27,6 +30,7 @@ export async function connect({ code, redirectUri, keys }) {
   return me.items.map((c) => ({
     externalId: c.id, name: c.snippet.title, handle: c.snippet.customUrl, avatar: c.snippet.thumbnails?.default?.url,
     followers: c.statistics.hiddenSubscriberCount ? null : Number(c.statistics.subscriberCount), auth,
+    comments: String(t.scope ?? '').includes(COMMENTS), // en la pantalla de Google cada permiso se puede desmarcar
   }));
 }
 
@@ -48,16 +52,20 @@ export async function sync(channel) {
 
   const last = report.rows?.at(-1)?.[0];
   const total = c.statistics.viewCount == null ? null : Number(c.statistics.viewCount);
-  const none = async () => { await saveRecent(channel.id, { last, total, pending: [], complete: true }); await saveVideos(channel.id, []); };
+  const none = async () => { await saveRecent(channel.id, { last, total, pending: [], complete: true }); await saveVideos(channel.id, []); await recordReading(channel.id, { videos: [], full: true }); };
 
   const playlistId = c.contentDetails?.relatedPlaylists?.uploads;
   if (!playlistId) return;
-  let uploads;
-  try { uploads = await call(NAME, qs(`${API}/playlistItems`, { part: 'contentDetails', playlistId, maxResults: '50' }), auth); }
+  const page = async (pageToken) => {
+    const list = await call(NAME, qs(`${API}/playlistItems`, { part: 'contentDetails', playlistId, maxResults: '50', ...(pageToken && { pageToken }) }), auth);
+    const ids = list.items.map((i) => i.contentDetails.videoId);
+    return { ids, items: ids.length ? (await call(NAME, qs(`${API}/videos`, { part: 'snippet,statistics', id: ids.join(','), maxResults: '50' }), auth)).items : [], next: list.nextPageToken };
+  };
+  let videos;
+  try { videos = await page(); }
   catch (e) { if (e.code === 404) return none(); throw e; } // canal sin videos
-  const ids = uploads.items.map((i) => i.contentDetails.videoId);
+  const { ids } = videos;
   if (!ids.length) return none();
-  const videos = await call(NAME, qs(`${API}/videos`, { part: 'snippet,statistics', id: ids.join(','), maxResults: '50' }), auth);
   const recent = videos.items.filter((v) => isRecent(Date.parse(v.snippet.publishedAt)));
   const counted = await alreadyByDay(analytics, recent, last);
   await saveRecent(channel.id, {
@@ -69,9 +77,31 @@ export async function sync(channel) {
   });
   await saveVideos(channel.id, videos.items.map((v) => ({
     id: v.id, title: v.snippet.title, url: `https://www.youtube.com/watch?v=${v.id}`, thumb: v.snippet.thumbnails?.medium?.url,
-    publishedAt: Date.parse(v.snippet.publishedAt), views: Number(v.statistics.viewCount ?? 0),
-    likes: Number(v.statistics.likeCount ?? 0), comments: Number(v.statistics.commentCount ?? 0),
+    ...counters(v), tags: v.snippet.tags, text: `${v.snippet.title} ${v.snippet.description ?? ''}`,
   })));
+  const all = [...videos.items];
+  let after = videos.next;
+  for (let i = 1; after && i < PAGES; i++) { const more = await page(after); all.push(...more.items); after = more.next; }
+  await recordReading(channel.id, { videos: all.map((v) => ({ id: v.id, ...counters(v) })), full: !after });
+}
+/** Un contador escondido por el canal queda sin dato, que no es lo mismo que cero. */
+const counters = ({ snippet, statistics: s }) => ({
+  publishedAt: Date.parse(snippet.publishedAt), views: Number(s.viewCount ?? 0),
+  likes: s.likeCount == null ? null : Number(s.likeCount), comments: s.commentCount == null ? null : Number(s.commentCount),
+});
+
+/** Los comentarios más nuevos de todo el canal: una sola consulta, tenga los videos que tenga. */
+export async function comments(channel) {
+  const { items } = await call(NAME, qs(`${API}/commentThreads`, { part: 'snippet,replies', allThreadsRelatedToChannelId: channel.external_id, maxResults: '100', order: 'time', textFormat: 'plainText' }), bearer(await token(channel)));
+  const one = ({ id, snippet: s }) => ({ id, author: s.authorDisplayName ?? 'Alguien', avatar: s.authorProfileImageUrl ?? null, text: s.textDisplay ?? s.textOriginal ?? '', at: Date.parse(s.publishedAt), own: s.authorChannelId?.value === channel.external_id });
+  return items.map((t) => ({
+    ...one(t.snippet.topLevelComment), id: t.id, video: t.snippet.videoId ?? null, likes: t.snippet.topLevelComment.snippet.likeCount ?? 0, canReply: t.snippet.canReply !== false,
+    url: t.snippet.videoId ? `https://www.youtube.com/watch?v=${t.snippet.videoId}&lc=${t.id}` : null,
+    replies: (t.replies?.comments ?? []).map(one).sort((a, b) => a.at - b.at),
+  }));
+}
+export async function reply(channel, { id, text }) {
+  return (await call(NAME, `${API}/comments?part=snippet`, json(await token(channel), { snippet: { parentId: id, textOriginal: text } }))).id;
 }
 
 /** Lo que las cifras por día ya incluyen de cada video. Sin esto no se sabe cuánto falta: devuelve null y no se estima. */

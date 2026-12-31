@@ -79,7 +79,7 @@ before(async () => {
 after(() => { server.closeAllConnections(); server.close(); rmSync(dir, { recursive: true, force: true }); });
 
 test('sin sesión, desde otra web o desde otro grupo no se ve ni se toca nada', async () => {
-  const doors = [['GET', '/api/state'], ['GET', '/api/posts'], ['GET', '/api/dashboard'], ['POST', '/api/posts'], ['POST', '/api/import'], ['POST', '/api/settings/youtube'], ['DELETE', `/api/channels/${yt}`], ['POST', '/api/uploads'], ['POST', '/connect/youtube'], ['POST', '/invitacion'], ['PUT', '/grupo'], ['DELETE', '/grupo'], ['DELETE', '/personas/u1'], ['POST', '/salir']];
+  const doors = [['GET', '/api/state'], ['GET', '/api/posts'], ['GET', '/api/dashboard'], ['GET', '/api/comentarios'], ['POST', `/api/comentarios/${yt}`], ['GET', `/api/videos/${yt}/v`], ['GET', '/api/etiquetas'], ['GET', '/api/mejor-hora'], ['PUT', '/api/ajustes'], ['POST', '/api/posts'], ['POST', '/api/import'], ['POST', '/api/settings/youtube'], ['DELETE', `/api/channels/${yt}`], ['POST', '/api/uploads'], ['POST', '/connect/youtube'], ['POST', '/invitacion'], ['PUT', '/grupo'], ['DELETE', '/grupo'], ['DELETE', '/personas/u1'], ['POST', '/salir']];
   for (const [m, u] of doors) {
     const body = m === 'POST' || m === 'PUT' ? { name: 'x' } : undefined;
     assert.equal((await raw(m, `/g/${G}${u}`, { as: null, body })).status, 401, u);
@@ -514,7 +514,7 @@ test('TikTok: aparece desde el primer día, sin contar dos veces', async () => {
   assert.deepEqual(await now(), [40, 0, [30, 10], day(-1)]);
 
   const all = (await api('GET', '/api/videos')).body;
-  assert.ok(all.length && all.every((v) => v.channel && v.platform && !('id' in v)));
+  assert.ok(all.length && all.every((v) => v.channel && v.platform && v.channel_id && v.id && !('tags' in v)));
 });
 
 test('traer los datos del computador no pisa lo que ya está', async () => {

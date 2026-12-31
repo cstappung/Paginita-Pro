@@ -8,14 +8,19 @@ import * as grupos from './grupos.js';
 import { check } from './salud.js';
 import { platforms } from './platforms/index.js';
 import { AppError } from './http.js';
-import { dashboard, channelVideos } from './dashboard.js';
+import { dashboard, channelVideos, videoPage, whenToPost } from './dashboard.js';
+import { getAjustes, saveAjustes } from './ajustes.js';
+import { applyTags, suggestTags } from './etiquetas.js';
+import { allComments, answer, way } from './comentarios.js';
+import { forgetReadings } from './medidas.js';
 import { request, remind, forget, retryTarget, releaseFiles, videoPath, musicPath } from './publisher.js';
 import { importData } from './traspaso.js';
 import * as buffer from './buffer.js';
 import * as audio from './audio.js';
 import { syncWithin } from './sync.js';
 
-const FIELDS = { youtube: ['client_id', 'client_secret'], tiktok: ['client_key', 'client_secret', 'direct_post'], instagram: ['app_id', 'app_secret', 'config_id'] };
+const FIELDS = { youtube: ['client_id', 'client_secret'], tiktok: ['client_key', 'client_secret', 'direct_post'], instagram: ['app_id', 'app_secret', 'config_id', 'comments'] };
+const SWITCHES = ['direct_post', 'comments']; // sí o no: qué permisos extra se piden al conectar
 const ID_OF = { youtube: 'client_id', tiktok: 'client_key', instagram: 'app_id' };
 const MAX_VIDEO = 500 * 1024 ** 2; // la nube trabaja el video en memoria
 const MAX_MUSIC = 50 * 1024 ** 2;
@@ -34,7 +39,7 @@ async function body(req, max = 1e6) {
 function mergeKeys(platform, now, b) {
   const next = { ...now };
   for (const f of FIELDS[platform]) {
-    if (f === 'direct_post') next[f] = !!b[f];
+    if (SWITCHES.includes(f)) next[f] = !!b[f];
     else if (!f.endsWith('secret')) next[f] = String(b[f] ?? '').trim().slice(0, 500);
     else if (b[f]) next[f] = String(b[f]).trim().slice(0, 500);
     else if (now[ID_OF[platform]] && next[ID_OF[platform]] !== now[ID_OF[platform]]) throw new AppError('Al cambiar de app, pega también su clave secreta.');
@@ -60,19 +65,21 @@ export function createApp({ origins, returnUrl }) {
 
   async function state({ me, group }) {
     const names = Object.keys(FIELDS);
-    const [channels, marcas, buf, admin, own, site] = await Promise.all([cloud.db.list('channels'), cloud.db.list('marcas'), getSettings('buffer'), shared.auth.isAdmin(me.id), Promise.all(names.map(getSettings)), Promise.all(names.map(getSite))]);
+    const [channels, marcas, buf, admin, own, site, ajustes] = await Promise.all([cloud.db.list('channels'), cloud.db.list('marcas'), getSettings('buffer'), shared.auth.isAdmin(me.id), Promise.all(names.map(getSettings)), Promise.all(names.map(getSite)), getAjustes()]);
     const directTikTok = { grupo: !!own[1].direct_post, sitio: !!site[1].direct_post };
     const sorted = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.platform < b.platform ? -1 : 1);
     return {
       group: grupos.publicGroup(group, me),
+      ajustes,
       canEditSound: audio.isReady(), maxVideo: MAX_VIDEO,
-      channels: channels.sort(sorted).map(({ id, platform, name, handle, avatar, followers, last_sync, last_error, buffer: b, app }) => ({ id, platform, name, handle, avatar, followers, last_sync, last_error, buffer: b, direct: platform === 'tiktok' && directTikTok[app ?? 'grupo'] })),
+      channels: channels.sort(sorted).map(({ id, platform, name, handle, avatar, followers, last_sync, last_error, buffer: b, app, comments }) => ({ id, platform, name, handle, avatar, followers, last_sync, last_error, buffer: b, comments: way({ platform, handle, buffer: b, comments }, buf), direct: platform === 'tiktok' && directTikTok[app ?? 'grupo'] })),
       marcas: marcas.sort((a, b) => a.name.localeCompare(b.name, 'es')).map(({ id, name, channels: c }) => ({ id, name, channels: c })),
       buffer: { ready: buffer.isConfigured(buf), accounts: buf.accounts ?? [], insights: buf.insights ?? null },
       // `app`: con cuál se conecta («sitio», «grupo» o null = todavía no se puede). `testing`: la del sitio aún no se abre a todos.
       connections: Object.fromEntries(names.map((p, i) => {
         const app = pickApp(p, own[i], site[i], admin);
-        return [p, { ...showKeys(p, own[i]), app, testing: app === 'sitio' && !site[i].open, redirectUri: returnUrl }];
+        // `comments`: ¿esta app ya pide permiso para los comentarios? Meta exige que se lo aprueben antes.
+        return [p, { ...showKeys(p, own[i]), app, comments: p !== 'instagram' || !!(app === 'sitio' ? site : own)[i].comments, testing: app === 'sitio' && !site[i].open, redirectUri: returnUrl }];
       })),
     };
   }
@@ -138,7 +145,8 @@ export function createApp({ origins, returnUrl }) {
     let toYoutube = 0;
     for (const [i, t] of b.targets.entries()) {
       const channel = need(await getChannel(String(t.channelId).replace(/[^\w-]/g, '') || 'x'), 'Uno de los canales ya no está conectado.');
-      const options = JSON.parse(JSON.stringify(t.options ?? {}));
+      let options = JSON.parse(JSON.stringify(t.options ?? {}));
+      try { options = applyTags(channel.platform, options, post); } catch (e) { throw new AppError(`${channel.name}: ${e.message}`); }
       const problem = platforms[channel.platform].validate(post, options, channel, bufferSettings);
       if (problem) throw new AppError(`${channel.name}: ${problem}`);
       if (channel.platform === 'youtube' && channel.app === 'sitio') toYoutube++;
@@ -157,13 +165,22 @@ export function createApp({ origins, returnUrl }) {
 
   const publicPost = (p) => ({
     id: p.id, title: p.title, file_name: p.file_name, created_at: p.created_at, scheduled_at: p.scheduled_at, status: p.status, old: !!p.old, by: p.by ?? null,
-    targets: Object.entries(p.targets).sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1))).map(([id, t]) => ({ id, channel_name: t.channel_name, platform: t.platform, status: t.status, progress: t.progress, url: t.url, note: t.note })),
+    targets: Object.entries(p.targets).sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1))).map(([id, t]) => ({ id, channel_name: t.channel_name, platform: t.platform, status: t.status, progress: t.progress, url: t.url, note: t.note,
+      // Al celular el video llega sin su texto: TikTok no deja mandarlo. Se copia desde aquí.
+      copy: ['done', 'phone'].includes(t.status) && ['draft', 'notify'].includes(t.options?.mode) ? t.options.text || p.description || p.title : null })),
   });
 
+  const period = (query) => { const n = Number(query.get('days')); return [1, 7, 28, 90].includes(n) ? n : 28; };
+  const filter = (query) => ({ marca: (query.get('marca') ?? '').replace(/[^\w-]/g, ''), platform: query.get('platform') ?? '' });
   const routes = [
     ['GET', '/api/state', state],
-    ['GET', '/api/dashboard', ({ query }) => dashboard({
-      days: [7, 28, 90].includes(Number(query.get('days'))) ? Number(query.get('days')) : 28, marca: (query.get('marca') ?? '').replace(/[^\w-]/g, ''), platform: query.get('platform') ?? '' })],
+    ['GET', '/api/dashboard', ({ query }) => dashboard({ days: period(query), ...filter(query) })],
+    ['GET', '/api/mejor-hora', ({ query }) => whenToPost(filter(query))],
+    ['GET', '/api/videos/:channel/:video', ({ params, query }) => videoPage(params.channel, params.video, period(query))],
+    ['GET', '/api/etiquetas', suggestTags],
+    ['GET', '/api/comentarios', ({ query }) => allComments({ fresh: query.get('fresh') === '1' })],
+    ['POST', '/api/comentarios/:id', async ({ req, params, me }) => answer(params.id, await body(req), String(me.name || 'Sin nombre').slice(0, 60))],
+    ['PUT', '/api/ajustes', async (c) => { await saveAjustes(await body(c.req)); return state(c); }],
     ['GET', '/api/videos', channelVideos],
     ['PUT', '/grupo', async (c) => { await grupos.rename(c.group, await body(c.req)); return {}; }],
     ['DELETE', '/grupo', async ({ group, me }) => { await grupos.destroy(group, me); return {}; }],
@@ -191,6 +208,8 @@ export function createApp({ origins, returnUrl }) {
       for (const g of await cloud.db.list('marcas')) if (g.channels.includes(params.id)) await cloud.db.update(`marcas/${g.id}`, { channels: g.channels.filter((c) => c !== params.id) });
       await cloud.db.del(`channels/${params.id}`);
       await cloud.db.del(`stats/${params.id}`);
+      await cloud.db.del(`comentarios/${params.id}`);
+      await forgetReadings(params.id);
       return {};
     }],
     ['POST', '/api/sync', async (c) => { const ids = (await cloud.db.list('channels')).map((c) => c.id); return { finished: await syncWithin(ids, 45_000), state: await state(c) }; }],

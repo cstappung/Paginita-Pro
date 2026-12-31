@@ -1,6 +1,9 @@
 /* Las pantallas de un grupo de canales y la navegación. Notas: docs/claude/multicanal.md. */
-import { h, api, icon, ago, ribbon, allNetworks, num, numFull, signed, dateTime, dateShort, toast, action, confirmDialog, who, platformLabel, PLATFORM } from './ui.js';
-import { lineChart } from './chart.js';
+import { h, api, icon, ago, ribbon, allNetworks, num, dateTime, toast, action, confirmDialog, who, platformLabel, PLATFORM } from './ui.js';
+import { panelView } from './panel.js';
+import { videoCard, videoView } from './videos.js';
+import { commentsView } from './comentarios.js';
+import { settingsView } from './ajustes.js';
 import { composeView, resetDraft } from './compose.js';
 import { useGroup, common } from './api.js';
 import { SETUP, appName, keysCard, siteView } from './claves.js';
@@ -12,32 +15,28 @@ let state;
 let gid = ''; // grupo de canales abierto
 const go = (view) => `#/g/${gid}/${view}`;
 let filters = { days: 28, marca: '', platform: '' };
-let timer; // actualización de Publicaciones mientras hay subidas
+let timer; // vuelve a pedir los datos de la pantalla abierta: las subidas en curso, las cifras del panel
 
-const NAV = [['publicar', 'publicar', 'Publicar'], ['', 'panel', 'Panel'], ['publicaciones', 'publicaciones', 'Publicaciones'], ['canales', 'canales', 'Canales'], ['marcas', 'grupos', 'Marcas'], ['personas', 'personas', 'Personas'], ['conexiones', 'conexiones', 'Claves']];
+const NAV = [['publicar', 'publicar', 'Publicar'], ['', 'panel', 'Panel'], ['publicaciones', 'publicaciones', 'Publicaciones'], ['comentarios', 'comentarios', 'Comentarios'], ['canales', 'canales', 'Canales'], ['marcas', 'grupos', 'Marcas'], ['personas', 'personas', 'Personas'], ['ajustes', 'ajustes', 'Ajustes'], ['conexiones', 'conexiones', 'Claves']];
 const THUMB = ['', 'publicaciones', 'publicar', 'canales']; // lo que en el celular va siempre a la vista; el resto, en «Más»
 const refresh = async () => { state = await api('GET', '/api/state'); };
 
 /* ---------- Panel ---------- */
-async function panel() {
-  if (!state.channels.length) return welcome();
-  const body = h('div');
-  const load = async () => {
-    body.classList.add('fade');
-    const d = await api('GET', `/api/dashboard?${new URLSearchParams(filters)}`);
-    body.replaceChildren(dashboard(d));
-    body.classList.remove('fade');
-  };
-  if (!state.marcas.some((g) => g.id === filters.marca)) filters.marca = '';
-  const seg = h('div.seg', { role: 'group', 'aria-label': 'Período' });
-  const drawSeg = () => seg.replaceChildren(...[7, 28, 90].map((d) => h('button', { 'aria-pressed': String(filters.days === d), onclick: () => { filters.days = d; drawSeg(); load().catch((e) => toast(e.message, true)); } }, `${d} días`)));
-  drawSeg();
-  const pick = (key, label, options, cast) => h('select', { 'aria-label': label, onchange: (e) => { filters[key] = cast(e.target.value); load().catch((err) => toast(err.message, true)); } }, options.map(([v, t]) => h('option', { value: v, translate: key === 'marca' && v && 'no', selected: filters[key] === v }, t)));
-  await load();
-  const read = Math.max(0, ...state.channels.map((c) => c.last_sync ?? 0));
-  return h('div', h('div.head', h('h1', 'Panel'), h('div.row', read > 0 && h('span.muted.small', `Actualizado ${ago(read)}`), h('button.btn', { onclick: action(async () => { const r = await api('POST', '/api/sync'); state = r.state; await render(); toast(r.finished ? 'Datos actualizados.' : 'Algunos canales tardan más. Se actualizarán solos en unos minutos.'); }) }, 'Actualizar datos'))),
-    h('div.filters', seg, pick('marca', 'Marca', [['', 'Todas las marcas'], ...state.marcas.map((g) => [g.id, g.name])], String), pick('platform', 'Plataforma', [['', 'Todas las redes'], ...Object.entries(PLATFORM)], String)),
-    body);
+async function sync() {
+  const r = await api('POST', '/api/sync');
+  state = r.state;
+  await render();
+  toast(r.finished ? 'Datos actualizados.' : 'Algunos canales tardan más. Se actualizarán solos en unos minutos.');
+}
+/** Repite `fn` mientras siga abierta la pantalla `mine`. */
+function live(fn, ms, mine) {
+  if (mine !== turn) return; // se fueron a otra mientras cargaba
+  clearTimeout(timer);
+  timer = setTimeout(async () => { if (mine !== turn) return; try { await fn(); } catch { /* sin red: se intenta en la próxima vuelta */ } live(fn, ms, mine); }, ms);
+}
+function panel() {
+  const mine = turn;
+  return state.channels.length ? panelView({ state, go, filters, sync, live: (fn, ms) => live(fn, ms, mine) }) : welcome();
 }
 
 function welcome() {
@@ -46,64 +45,15 @@ function welcome() {
     h('div.row', h('a.btn.primary', { href: go('canales') }, 'Conectar un canal'), h('a.btn', { href: go('personas') }, 'Invitar a alguien'))));
 }
 
-function change(m, days) {
-  if (m.value == null) return h('span.muted.small', 'Aún sin datos');
-  if (m.change == null) return h('span.muted.small', `Últimos ${days} días`);
-  const pct = Math.round(m.change * 100);
-  return h('span.small', h(`span.${pct > 0 ? 'up' : pct < 0 ? 'down' : 'muted'}`, pct > 0 ? `▲ ${pct} %` : pct < 0 ? `▼ ${-pct} %` : 'Sin cambios'), h('span.muted', ` vs. ${days} días antes`));
-}
-
-/** Qué parte del gráfico es una estimación y por qué: cada red entrega algo distinto. */
-function notes(d) {
-  const est = Object.fromEntries(d.series.map((s) => [s.platform, s.est.some((e, i) => e && s.values[i] != null)]));
-  return [
-    est.youtube && 'YouTube entrega las vistas por día con 2 o 3 días de atraso. Las más recientes son una estimación y se corrigen solas.',
-    ...Object.entries(d.since).map(([p, day]) => `${PLATFORM[p]} no entrega el historial de vistas por día: las contamos desde el ${dateShort(day)}.${est[p] ? ' Antes de esa fecha estimamos con los videos recientes.' : ''}`),
-    Object.values(est).some(Boolean) && 'La línea punteada marca lo estimado.',
-  ].filter(Boolean).map((t) => h('p.muted.small', t));
-}
-const missing = (v, show) => (v == null ? h('span.muted.small', 'Sin dato') : show(v));
-const cover = (v) => (v.thumb ? h('img.thumb', { src: v.thumb, alt: '', referrerPolicy: 'no-referrer', loading: 'lazy' }) : h(`span.thumb.c-${v.platform}`, icon(v.platform, 22)));
-const videoRow = (v) => h('div.item', cover(v),
-  h('div.grow', v.url ? h('a', { href: v.url, target: '_blank', rel: 'noreferrer', translate: 'no' }, v.title || 'Sin título') : h('span', { translate: 'no' }, v.title || 'Sin título'), platformLabel(v.platform)),
-  h('div.num', v.views == null ? h('span.muted.small', 'Sin dato') : h('strong', `${num(v.views)} vistas`), v.likes != null && h('div.muted.small', `${num(v.likes)} me gusta`)));
-/** Un video con su portada, para mirar muchos de una vez. */
-const videoCard = (v) => h(v.url ? 'a.ficha' : 'div.ficha', v.url ? { href: v.url, target: '_blank', rel: 'noreferrer' } : {},
-  h('div.tapa', cover(v), platformLabel(v.platform)), h('strong', { translate: 'no' }, v.title || 'Sin título'),
-  h('div.cifras', h('span', v.views == null ? 'Sin dato' : [h('b', num(v.views)), ' vistas']), v.likes != null && h('span', h('b', num(v.likes)), ' me gusta')),
-  h('span.muted.small', { translate: 'no' }, [v.published_at && dateTime(v.published_at), v.channel].filter(Boolean).join(' · ')));
-
-function dashboard(d) {
-  if (!d.channels.length) return h('section.card.empty', h('h2', 'No hay canales con estos filtros'), h('p.muted', 'Prueba con otra marca u otra plataforma.'));
-  const tile = (label, value, foot, extra) => h('div.tile', h('div.muted.small', label), h('div.v', num(value)), h('div.pie', foot), extra);
-  const share = (key) => ribbon(Object.keys(PLATFORM).map((p) => [p, d.channels.filter((c) => c.platform === p).reduce((n, c) => n + (c[key] ?? 0), 0)]));
-  const g = d.followers.gained;
-  const max = Math.max(1, ...d.channels.map((c) => c.views ?? 0));
-  return h('div.stack',
-    h('section.tiles', { 'aria-label': 'Resumen' },
-      tile('Seguidores', d.followers.value, g == null ? h('span.muted.small', 'Total actual') : h('span.small', h(`span.${g > 0 ? 'up' : g < 0 ? 'down' : 'muted'}`, signed(g)), h('span.muted', ` en ${d.days} días`)), share('followers')),
-      tile('Vistas', d.views.value, change(d.views, d.days), share('views')), tile('Interacciones', d.interactions.value, change(d.interactions, d.days), share('interactions')),
-      tile('Videos publicados', d.publishedCount, h('span.muted.small', `Últimos ${d.days} días`), share('published'))),
-    h('div.duo', h('section.card', h('header', h('h2', 'Vistas por día'), d.series.length > 1 ? h('div.legend', d.series.map((s) => h(`span.c-${s.platform}`, h('i'), PLATFORM[s.platform]))) : d.series[0] && platformLabel(d.series[0].platform)),
-      d.series.length ? lineChart(d) : h('p.muted', 'Todavía no hay vistas por día. Pulsa «Actualizar datos» para leerlas ahora.'), h('div.avisos', notes(d))),
-      h('section.card', h('header', h('h2', 'Videos más vistos')), d.videos.length ? h('div.videos', d.videos.slice(0, 6).map(videoRow)) : h('p.muted', 'No hay videos publicados en este período.'))),
-    h('section.card', h('header', h('h2', 'Rendimiento por canal'), h('span.muted.small', `${dateShort(d.from)} al ${dateShort(d.to)}`)),
-      h('div', h('table.fichas', h('thead', h('tr', h('th', 'Canal'), h('th', 'Vistas'), h('th.num', 'Seguidores'), h('th.num', 'Nuevos'), h('th.num', 'Interacciones'))),
-        h('tbody', d.channels.map((c) => {
-          const bar = h('i'); bar.style.width = `${((c.views ?? 0) / max) * 100}%`;
-          return h('tr', h('td', who(c), c.last_error && h('p.err-t', { translate: 'no' }, c.last_error)), h('td', h(`div.bar.c-${c.platform}`, h('span', c.views != null && bar), h('b', missing(c.views, num)))), h('td.num', h('span.et', 'Seguidores'), missing(c.followers, num)), h('td.num', h('span.et', 'Nuevos'), missing(c.followersDelta, signed)), h('td.num', h('span.et', 'Interacciones'), missing(c.interactions, num)));
-        }))))));
-}
-
 /* ---------- Publicaciones ---------- */
 /** Lo que ya está en los canales, se haya subido desde aquí o no. */
 function channelVideos(videos) {
-  if (!videos.length) return h('p.muted', state.channels.length ? 'Todavía no vemos videos en tus canales. Se leen cada 6 horas; también puedes pulsar «Actualizar datos» en el Panel.' : 'Conecta un canal para ver aquí sus videos.');
+  if (!videos.length) return h('p.muted', state.channels.length ? 'Todavía no vemos videos en tus canales. Para leerlos ahora, pulsa «Actualizar datos» en el Panel.' : 'Conecta un canal para ver aquí sus videos.');
   const networks = Object.keys(PLATFORM).filter((p) => videos.some((v) => v.platform === p));
   let only = ''; let order = 'date'; let seen = 0; let list;
   const grid = h('div.galeria'); const chips = h('div.chips', { role: 'group', 'aria-label': 'Red' });
   const more = h('button.btn', { onclick: () => show() }, 'Ver más');
-  const show = () => { grid.append(...list.slice(seen, seen += 20).map(videoCard)); more.hidden = seen >= list.length; };
+  const show = () => { grid.append(...list.slice(seen, seen += 20).map((v) => videoCard(v, go))); more.hidden = seen >= list.length; };
   const start = () => {
     list = videos.filter((v) => !only || v.platform === only); // ya vienen de más nuevo a más antiguo
     if (order === 'views') list.sort((a, b) => (b.views ?? -1) - (a.views ?? -1));
@@ -140,7 +90,7 @@ async function postsView() {
       }) }, p.status === 'scheduled' ? 'Cancelar' : 'Quitar'))),
   p.status === 'missed' && h('p.note.warn', 'No se pudo publicar a tiempo. Publícala ahora o quítala.'),
   h('div.list', p.targets.map((t) => h('div.item', h('div.grow', h('strong', { translate: 'no' }, t.channel_name), h('div', platformLabel(t.platform)), t.note && h(`p.${t.status === 'error' ? 'err-t' : 'muted.small'}`, { translate: 'no' }, t.note), t.status === 'uploading' && h('progress', { max: 100, value: t.progress, translate: 'no', 'aria-label': `Subida a ${t.channel_name}` })),
-    tag(t.status === 'uploading' ? [`Subiendo ${t.progress} %`, ''] : TARGET[t.status]), t.url && h('a', { href: t.url, target: '_blank', rel: 'noreferrer' }, 'Ver'), t.status === 'error' && !p.old && !['publishing', 'queued'].includes(p.status) && h('button.btn', { onclick: act('POST', `/api/posts/${p.id}/targets/${t.id}/retry`) }, 'Reintentar')))));
+    tag(t.status === 'uploading' ? [`Subiendo ${t.progress} %`, ''] : TARGET[t.status]), t.copy && h('button.btn', { type: 'button', onclick: action(async () => { await navigator.clipboard.writeText(t.copy); toast(`Texto copiado. Pégalo en ${PLATFORM[t.platform]}.`); }) }, 'Copiar texto'), t.url && h('a', { href: t.url, target: '_blank', rel: 'noreferrer' }, 'Ver'), t.status === 'error' && !p.old && !['publishing', 'queued'].includes(p.status) && h('button.btn', { onclick: act('POST', `/api/posts/${p.id}/targets/${t.id}/retry`) }, 'Reintentar')))));
   const [videos] = await Promise.all([api('GET', '/api/videos'), load()]);
   return h('div', h('div.head', h('h1', 'Publicaciones')), h('div.stack', list,
     h('section.card', h('header', h('h2', 'En tus canales'), videos.length > 0 && h('span.muted.small', videos.length === 1 ? '1 video' : `${videos.length} videos`)), channelVideos(videos))));
@@ -206,7 +156,7 @@ function bufferCard() {
   const input = h('input', { type: 'text', className: 'secret', autocomplete: 'off', spellcheck: false, placeholder: ready ? 'Guardada. Escribe solo si quieres cambiarla.' : '' });
   return h('section.card.stack', h('header', h('h2', 'Buffer'), ready ? h('span.tag.ok', '✓ Configurado') : h('span.tag', 'Opcional')),
     h('p', 'Publica directo en TikTok, Instagram y Facebook sin registrar una app de Meta ni terminar en el teléfono. El video pasa por Buffer, que lo publica por ti. El plan gratis admite 3 canales.'),
-    h('ol', ['Crea una cuenta en Buffer y conecta ahí TikTok, tu Instagram de empresa o creador y tu página de Facebook.', 'En Settings › API de Buffer, crea una clave con los permisos account:read, posts:read, posts:write, assets:read, assets:write e insights:read.', 'Pégala aquí. Se guarda cifrada y la usa todo el grupo. Si después conectas otro canal en Buffer, vuelve a comprobar.'].map((t) => h('li', t))),
+    h('ol', ['Crea una cuenta en Buffer y conecta ahí TikTok, tu Instagram de empresa o creador y tu página de Facebook.', 'En Settings › API de Buffer, crea una clave con los permisos account:read, posts:read, posts:write, assets:read, assets:write e insights:read. Para leer y contestar comentarios de TikTok, agrega engagements:read y engagements:write.', 'Pégala aquí. Se guarda cifrada y la usa todo el grupo. Si después conectas otro canal en Buffer, vuelve a comprobar.'].map((t) => h('li', t))),
     h('div.row', h('a', { href: 'https://publish.buffer.com/settings/api', target: '_blank', rel: 'noreferrer' }, 'Abrir Buffer')),
     ready && h('p.note', { translate: linked.length ? 'no' : null }, linked.length ? `Canales en Buffer: ${linked.join(', ')}.` : 'Buffer todavía no tiene canales. Conéctalos allí y vuelve a comprobar.'),
     ready && insights === false && h('p.note.warn', 'Esta clave permite publicar, pero no leer estadísticas de Instagram y Facebook. Crea otra que incluya insights:read y pégala aquí.'),
@@ -255,7 +205,12 @@ function connectionsView() {
 /* ---------- Navegación ----------
    #/ mis grupos · #/unirse/<token> · #/conectar?… vuelta de una plataforma · #/g/<grupo>/<pantalla> */
 const reload = async () => { await refresh(); await render(); };
-const VIEWS = { '': panel, publicar: () => composeView({ state, go }), publicaciones: postsView, canales: channelsView, marcas: brandsView, conexiones: connectionsView, personas: () => peopleView({ state, reload }) };
+const VIEWS = {
+  '': panel, publicar: () => composeView({ state, go }), publicaciones: postsView, canales: channelsView, marcas: brandsView, conexiones: connectionsView, personas: () => peopleView({ state, reload }),
+  comentarios: (query) => commentsView({ state, go, query, connect: connectButton }),
+  ajustes: () => settingsView({ state, go, saved: (ajustes) => { state.ajustes = ajustes; } }),
+  video: (_, [channel, id]) => videoView({ channel, id, state, go }), // #/g/<grupo>/video/<canal>/<video>
+};
 const link = ([r, i, t], name, size) => h(`a${r === 'publicar' ? '.publicar' : ''}`, { href: go(r), 'aria-current': r === name ? 'page' : null }, h('span', icon(i, size)), t);
 /** El menú del celular, abajo. «Más» abre una hoja con las pantallas que se usan menos. */
 function drawThumbBar(name) {
@@ -291,15 +246,16 @@ async function render() {
   const mine = ++turn;
   clearTimeout(timer);
   const [, view = '', query] = /^#\/g\/[\w-]+\/?([^?]*)\??(.*)$/.exec(location.hash) ?? [];
-  const name = Object.hasOwn(VIEWS, view) ? view : '';
-  const label = NAV.find(([r]) => r === name)[2];
+  const [first, ...rest] = view.split('/').map(decodeURIComponent);
+  const name = Object.hasOwn(VIEWS, first) ? first : '';
+  const label = NAV.find(([r]) => r === name)?.[2] ?? 'Video';
   document.title = `${label} · ${state.group.name} · Multicanal`;
   shell.classList.remove('fuera');
   document.getElementById('grupo').textContent = state.group.name;
   document.getElementById('nav').replaceChildren(...NAV.map((n) => link(n, name, 17)));
   drawThumbBar(name);
   let next;
-  try { next = await VIEWS[name](new URLSearchParams(query)); } catch (e) { next = problem('No se pudo cargar esta pantalla', e, route); }
+  try { next = await VIEWS[name](new URLSearchParams(query), rest); } catch (e) { next = problem('No se pudo cargar esta pantalla', e, route); }
   if (mine === turn) main.replaceChildren(next);
 }
 

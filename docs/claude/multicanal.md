@@ -8,8 +8,8 @@ real server**, because platform tokens can never reach a browser.
 | Piece | Where |
 |---|---|
 | Page and sign-in | `multicanal.html`, `multicanal/estilo.css`, `colabtex/src/multicanal-main.js` |
-| Screens | `colabtex/src/multicanal/`: `app.js` (router, dashboard, posts, channels, brands), `claves.js` (site apps, a group's own keys), `grupos.js` (entry, invite, people), `compose.js` (publish), `subida.js`, `api.js`, `ui.js` (`h()`), `chart.js` |
-| Server | `functions-multicanal/` (ESM): `src/app.js` routes, `grupos.js` membership, `store.js` data + encryption, `publisher.js`, `sync.js`, `clock.js`, `platforms/*`, `buffer.js`, `salud.js` |
+| Screens | `colabtex/src/multicanal/`: `app.js` (router, posts, channels, brands), `panel.js`, `videos.js` (rows, cards, one video's page), `comentarios.js`, `ajustes.js`, `claves.js` (site apps, a group's own keys), `grupos.js` (entry, invite, people), `compose.js` (publish), `etiquetas.js` (tag field), `sugerencias.js` (tags, pure), `subida.js`, `api.js`, `ui.js` (`h()`), `chart.js` |
+| Server | `functions-multicanal/` (ESM): `src/app.js` routes, `grupos.js` membership, `store.js` data + encryption, `publisher.js`, `sync.js`, `clock.js`, `medidas.js` (readings), `dashboard.js`, `comentarios.js`, `etiquetas.js`, `ajustes.js`, `platforms/*`, `buffer.js`, `salud.js` |
 | Public pages reviewed by TikTok/Google | `multicanal/index.html`, `condiciones.html`, `privacidad.html` |
 | Deploy | `firebase-multicanal.json`, `.github/workflows/multicanal-firebase.yml`; manual setup in `firebase/CONFIGURAR-FIREBASE.md` §7 |
 
@@ -72,7 +72,33 @@ channels inside it (the desktop app called those «grupos»; never mix them).
 - **Two codebases, two configs.** Deploy with `--config
   firebase-multicanal.json`; never add this one to `firebase.json`, or each
   workflow would need the other's dependencies.
-- **Daily views are not equally known per network**, and the panel says so
+- **The charts use our own readings** (`medidas.js`). Each sync stores every
+  video's counters; gains are the difference between two readings. `pulso/<c>`
+  = channel totals per reading (35 days) and per day; `medidas/<c>/<day>` =
+  per video (all readings 60 days, then one a day, 400 days). A counter that
+  goes down is not a negative gain; a gap longer than its slot is `est`.
+  `daily()` in `dashboard.js` prefers our days over the network's, except
+  where the channel was read only in part (`full: false`).
+- **Say whose number it is.** YouTube's policy (III.E.4) wants its raw counters
+  visible and ours labelled as not from YouTube: keep both notes.
+- The group picks how often it reads (`ajustes/lectura.every`, default 1 hour,
+  0 = by hand). `syncStale` has 10 min of slack: the clock ticks every 15, and
+  without it «every hour» became every 75 minutes.
+- **Comments** are read only when someone opens the screen (10 min cache,
+  1 min by hand, deleted after 7 days): Buffer's free plan counts requests.
+  YouTube and Meta go direct with their own permission (`channel.comments`);
+  TikTok has no comments API, so only through Buffer. `way()` decides and the
+  screen explains what is missing. Meta's scopes are asked for only when the
+  app's `comments` switch is on: asking for one it lacks blocks every login.
+- **Tags:** 5 per post on TikTok and Instagram, and hashtags in the text count.
+  `MAX_TAGS` lives in both `etiquetas.js` (server) and `sugerencias.js`; a test
+  compares them. A TikTok draft cannot carry text: it is written beforehand and
+  copied from «Publicaciones» (`copy`).
+- **Usual options** (`ajustes/publicar`) prefill a new post. TikTok's «who can
+  see it» is never saved or preselected: TikTok demands choosing it each time.
+- In `compose.js`, tag changes call `redrawTags()`, not `drawOptions()`:
+  rebuilding the cards on blur ate the click on the next button.
+- **Daily views before the first reading** are not equally known per network, and the panel says so
   instead of showing 0 or a dash. YouTube Analytics runs 2–3 days late, so
   `saveRecent` fills the missing days from the video counters and recomputes
   them whole on every read. TikTok and Buffer only give running totals:
@@ -101,12 +127,12 @@ channels inside it (the desktop app called those «grupos»; never mix them).
 
 ```
 cd functions-multicanal && npm ci
-npm test              # memory cloud + fake platforms, ~6 s
+npm test              # memory cloud + fake platforms (medidas.test.js alone: 1 s)
 npm run prueba        # real emulators end to end (needs Java)
 ```
 
 `colabtex/tests/multicanal.test.cjs` (in `test:juegos`) checks the page's
-wiring and the closed rules. To see the page with data: `npm run llave`, start
+wiring and the closed rules; `multicanal-pantalla.test.cjs`, the tag rules. To see the page with data: `npm run llave`, start
 the emulators with that config, `npm start` in `colabtex/`, and open the page
 with `window.__FIREBASE_EMU = { auth: "http://127.0.0.1:9099", db:
 ["127.0.0.1", 9000], storage: ["127.0.0.1", 9199] }` set before it loads.

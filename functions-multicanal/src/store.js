@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { cloud, shared, groupId } from './cloud.js';
 import { seal, open } from './caja.js';
+import { cleanTags, tagsIn } from './etiquetas.js';
 
 const KEEP_DAYS = 400;
 
@@ -51,7 +52,7 @@ export const updateChannel = (id, fields) => cloud.db.change(`channels/${id}`, (
 export async function upsertChannel(platform, c) {
   const id = channelId(platform, c.externalId);
   const fields = {
-    platform, external_id: String(c.externalId), name: c.name, handle: c.handle ?? null, avatar: c.avatar ?? null, followers: c.followers ?? null, app: c.app ?? 'grupo',
+    platform, external_id: String(c.externalId), name: c.name, handle: c.handle ?? null, avatar: c.avatar ?? null, followers: c.followers ?? null, app: c.app ?? 'grupo', comments: !!c.comments,
     auth: sealAuth(id, c.auth), buffer: !!c.auth.buffer, last_error: null, renewing: 0,
   };
   await cloud.db.change(`channels/${id}`, (known) => ({ last_sync: null, ...known, ...fields, last_try: 0 }));
@@ -146,6 +147,7 @@ export const saveRecent = (id, { last, total, pending, complete }) => changeStat
   }
 });
 export const cleanVideos = (list) => list.slice(0, 50).map((v) => ({
-  id: String(v.id), title: String(v.title ?? '').slice(0, 300), url: v.url ?? null, thumb: v.thumb ?? null, published_at: v.publishedAt ?? null, views: v.views ?? null, likes: v.likes ?? null, comments: v.comments ?? null,
+  id: String(v.id), title: String(v.title ?? '').slice(0, 300), url: v.url ?? null, thumb: v.thumb ?? null, published_at: v.publishedAt ?? null, views: v.views ?? null, likes: v.likes ?? null, comments: v.comments ?? null, shares: v.shares ?? null,
+  tags: cleanTags([...(v.tags ?? []), ...tagsIn(v.text)]).slice(0, 15), // para sugerirlas al publicar
 }));
 export const saveVideos = (id, list) => changeStats(id, (s) => { s.videos = cleanVideos(list); });
