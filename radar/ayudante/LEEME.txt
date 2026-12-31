@@ -1,12 +1,13 @@
 AYUDANTE DEL RADAR — instalación en tu máquina de la casa (Debian 11)
 ======================================================================
 
-Qué hace: una vez al día (de madrugada) lee Portal Inmobiliario y Yapo desde tu
+Qué hace: tres veces al día (2:00, 10:00 y 18:00 de Chile) lee Portal Inmobiliario y Yapo desde tu
 casa, con pausas y sin saltarse ninguna verificación, y sube lo que encontró.
-De a poco: cada noche lee unas 300 páginas de resultados de Portal Inmobiliario
-y unas 400 de Yapo, y a la noche siguiente sigue donde quedó. Así recorre los
-dos portales enteros más o menos cada semana, sin apurarlos. La actualización del Radar lo junta con lo demás y lo
-publica en la página. Arranca solo cuando se prende la máquina y se reinicia
+De a poco: unas 330 páginas de resultados de Portal Inmobiliario cada vez (mil
+al día, nunca más) y unas 400 de Yapo una vez al día, y después sigue donde
+quedó. Si Portal Inmobiliario pide verificación, se detiene, descansa casi dos
+días y vuelve con 300 páginas al día por una semana. La actualización del Radar
+lo junta con lo demás y lo publica en la página. Arranca solo cuando se prende la máquina y se reinicia
 solo si se cae. Si la máquina estuvo apagada a esa hora, lo hace apenas vuelve.
 
 Son 4 pasos. Los pasos 1 y 2 se hacen una sola vez.
@@ -78,13 +79,13 @@ Debe decir que Portal Inmobiliario y Yapo responden normal y que la clave puede 
 hasta qué página deja llegar Portal Inmobiliario: copia todo lo que muestre y pégaselo a Claude. Si
 dice que Portal Inmobiliario «descansa», repite la prueba después de la hora que indica. Yapo a veces tarda medio minuto o más
 en responder; el ayudante lo espera hasta minuto y medio. Listo: desde ahora
-funciona solo. Si quieres que haga la primera lectura ya, sin esperar a la
-madrugada:
+funciona solo. Si quieres que haga la primera lectura ya, sin esperar a su
+horario:
 
     sudo radar-ayudante ahora
 
-(Tarda dos o tres horas, porque va lento a propósito. Puedes cerrar la terminal con Ctrl+C: el ayudante
-sigue solo de todos modos cada madrugada.)
+(Tarda una o dos horas, porque va lento a propósito. Puedes cerrar la terminal con Ctrl+C: el ayudante
+sigue solo de todos modos en sus horarios.)
 
 
 ATAJOS (siempre con sudo)
@@ -92,7 +93,7 @@ ATAJOS (siempre con sudo)
     sudo radar-ayudante estado     cómo le fue la última vez
     sudo radar-ayudante registro   lo último que hizo, en detalle
     sudo radar-ayudante ahora      actualizar ya
-    sudo radar-ayudante hora 3     cambiar la hora diaria (hora de Chile; parte en las 2)
+    sudo radar-ayudante hora 3     cambiar la primera hora del día (las otras van cada 8 horas)
 
 
 SI ALGO FALLA
@@ -101,6 +102,8 @@ SI ALGO FALLA
   conexión. Si dice «(error)», no alcanzó a responder a tiempo. El ayudante no intenta saltarse eso; vuelve a intentar en 3 horas.
   Si sigue así varios días, avísale a Claude con lo que dice
   «sudo radar-ayudante registro».
+- Si lee bien pero no alcanza a subir (por ejemplo, se cortó internet), guarda
+  lo leído y solo reintenta la subida, cada 3 horas.
 - «✘ La clave NO pudo subir»: repite el paso 3 (puedes crear otra clave; el
   bloque se puede pegar de nuevo sin problema).
 - Para actualizar el ayudante con un zip nuevo: descomprímelo y corre otra vez

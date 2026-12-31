@@ -121,15 +121,25 @@ written every minute. `decidir()` is pure and tested
 The owner's always-on Debian 11 VM at home reads those two portals and
 feeds the Radar. `ayudante.py` (systemd service, Python 3.9 and SQLite
 3.34: keep the engine compatible, e.g. `ON CONFLICT` needs its target)
-runs once a day (02:00 Chile, catch-up if the VM was off, retry after 3 h;
-`toca()` is pure and tested), keeps its own SQLite, and uploads a **full
-snapshot** of both portals' rows + price history to
-`radar/aportes/<utc>.json.gz`. Yapo: `scheduler.payload()` plus 400 pages
-by turns. Portal Inmobiliario: **only** by turns (300 pages) + 60 fichas.
+runs at 02:00, 10:00 and 18:00 Chile (catch-up if the VM was off, retry
+after 3 h; `toca()` is pure and tested), keeps its own SQLite, and uploads
+a **full snapshot** of both portals' rows + price history to
+`radar/aportes/<utc>.json.gz`. Yapo, once a day: `scheduler.payload()` plus
+400 pages by turns. Portal Inmobiliario: **only** by turns + 60 fichas.
+
+- **1,000 Portal Inmobiliario pages a day** (the owner's call, Dec 31; it was
+  300), in three slots. `cuota()` is the only place that decides how many:
+  never over the daily cap, retries and `ahora` included (pages are booked in
+  `lecturas` before reading), zero for 44 h after a wall and 300 a day for
+  the following week. Do not bypass it.
+- **A failed upload never re-reads**: the snapshot stays in
+  `pendiente.json.gz` and only the upload is retried. It is written row by
+  row (100,000 ads in memory took ~900 MB); choosing the fichas still needs
+  ~1 GB, so it is skipped when the VM is short of memory.
 
 - **By turns (`app/turnos.py`)**: reads whole listings a few pages a day and
   resumes where it stopped (table `turnos`; ~2,000 pages = all of Portal
-  Inmobiliario in a week). Read to the end → `registrar_ausencias`. If the
+  Inmobiliario). Read to the end → `registrar_ausencias`. If the
   portal stops before its own total (empty or repeated page) the search
   gets `tope` and is split (`scraper.dividir`); a part that reports its
   parent's total did not filter and is dropped by itself, on any page.

@@ -2,7 +2,7 @@
 
 La diaria (scheduler.payload) solo mira las primeras páginas de cada búsqueda. Para tener el portal completo sin
 cargarlo, aquí cada día se leen `paginas` páginas y al siguiente se sigue donde quedó: una vuelta a Portal
-Inmobiliario (~95.000 avisos, 48 por página) son ~2.000 páginas, una semana a 300 por día. La usa el ayudante de
+Inmobiliario (~95.000 avisos, 48 por página) son ~2.000 páginas, de a poco. La usa el ayudante de
 la casa (radar/ayudante/). NO se piden las fichas: fue eso (5.500 en dos horas), y no los listados, lo que hizo que
 el portal marcara la conexión. Sin ficha no hay coordenadas; las pone después ubicar.py con la dirección.
 

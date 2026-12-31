@@ -1,5 +1,7 @@
 """Aportes del ayudante de la casa (radar/ayudante/): validar, juntar con la base y cuándo corre. Sin red."""
+import gzip
 import importlib.util
+import json
 import os
 import sqlite3
 import sys
@@ -133,8 +135,16 @@ class Toca(unittest.TestCase):
 
     def test_ya_corrio_hoy(self):
         est = {"ultimo_ok": self.t(20, 2, 5).isoformat(), "ultimo_intento": self.t(20, 2, 5).isoformat()}
-        self.assertFalse(ayudante.toca(self.t(20, 15), 2, est))
-        self.assertTrue(ayudante.toca(self.t(21, 2, 1), 2, est))
+        self.assertFalse(ayudante.toca(self.t(20, 9, 59), 2, est))
+        self.assertTrue(ayudante.toca(self.t(20, 10, 1), 2, est))               # el segundo horario
+        self.assertFalse(ayudante.toca(self.t(20, 15), 2, est, turnos=1))
+        self.assertTrue(ayudante.toca(self.t(21, 2, 1), 2, est, turnos=1))
+
+    def test_horarios(self):
+        self.assertEqual(ayudante.horarios(2, 3), [2, 10, 18])
+        self.assertEqual(ayudante.horarios(20, 3), [4, 12, 20])
+        self.assertEqual(ayudante.ultimo_turno(self.t(20, 1), 2, 3), self.t(19, 18))
+        self.assertEqual(ayudante.ultimo_turno(self.t(20, 17), 2, 3), self.t(20, 10))
 
     def test_maquina_apagada_se_pone_al_dia(self):
         est = {"ultimo_ok": self.t(18, 2).isoformat(), "ultimo_intento": self.t(18, 2).isoformat()}
@@ -144,6 +154,115 @@ class Toca(unittest.TestCase):
         est = {"ultimo_ok": self.t(19, 2).isoformat(), "ultimo_intento": self.t(20, 2).isoformat()}
         self.assertFalse(ayudante.toca(self.t(20, 4), 2, est))
         self.assertTrue(ayudante.toca(self.t(20, 5, 1), 2, est))
+
+
+class Cuota(unittest.TestCase):
+    tz = timezone(timedelta(hours=-3))
+
+    def t(self, d, h, m=0):
+        return datetime(2026, 12, d, h, m, tzinfo=self.tz)
+
+    def test_mil_al_dia_en_tres_partes_y_nunca_mas(self):
+        lecturas, total = [], []
+        for d in (20, 21):
+            for h in (2, 5, 10, 13, 18, 21):                                    # con reintentos de por medio
+                n = ayudante.cuota(self.t(d, h, 3), {"lecturas": lecturas})
+                lecturas = [*lecturas, [self.t(d, h, 3).isoformat(), n]]
+                total.append(n)
+        self.assertEqual(total[:4], [333, 333, 333, 1])
+        for i in range(len(lecturas)):
+            ini = datetime.fromisoformat(lecturas[i][0])
+            self.assertLessEqual(sum(n for c, n in lecturas if ini <= datetime.fromisoformat(c) < ini + timedelta(hours=23)), 1000)
+
+    def test_tres_horarios_seguidos_dan_lo_mismo_cada_dia(self):
+        lecturas = []
+        for d in (20, 21, 22):
+            for h in (2, 10, 18):
+                n = ayudante.cuota(self.t(d, h, 5), {"lecturas": lecturas})
+                self.assertEqual(n, 333)
+                lecturas = [*ayudante.lecturas_del_dia(self.t(d, h, 5), {"lecturas": lecturas}), [self.t(d, h, 5).isoformat(), n]]
+
+    def test_despues_de_un_bloqueo_va_lento_una_semana(self):
+        est = {"portal_bloqueado": self.t(20, 2).isoformat()}
+        self.assertEqual(ayudante.cuota(self.t(21, 10), est), 0)
+        self.assertEqual(ayudante.cuota(self.t(22, 2), est), 100)
+        self.assertEqual(ayudante.cuota(self.t(27, 10), est), 333)
+
+    def test_yapo_una_vez_al_dia(self):
+        est = {"yapo_ok": self.t(20, 2).isoformat()}
+        self.assertEqual(ayudante.fuentes_de_hoy(self.t(20, 10), est), ["portalinmobiliario"])
+        self.assertEqual(ayudante.fuentes_de_hoy(self.t(21, 2, 1), est), ["portalinmobiliario", "yapo"])
+
+
+class Corrida(unittest.TestCase):
+    """La corrida entera con portales y Storage de mentira."""
+
+    def setUp(self):
+        from unittest import mock
+        self.dir = Path(tempfile.mkdtemp())
+        (self.dir / "data").mkdir()
+        conn = sqlite3.connect(str(self.dir / "data" / "inmuebles.db"))
+        conn.executescript(ESQUEMA)
+        for i in range(3):
+            a = aviso(id=f"portalinmobiliario:MLC-{i}", ext_id=f"MLC-{i}")
+            conn.execute(f"INSERT INTO listings({','.join(a)}) VALUES({','.join('?' * len(a))})", list(a.values()))
+        conn.execute("INSERT INTO price_history VALUES('portalinmobiliario:MLC-1','2026-12-10',5000,'UF')")
+        conn.commit()
+        conn.close()
+        self.subidas, self.leidas, self.falla, self.portal = [], [], False, "done"
+        self.ahora = datetime(2026, 12, 20, 2, 5, tzinfo=timezone(timedelta(hours=-3)))
+
+        def sube(ruta, **k):
+            if self.falla:
+                raise OSError("sin internet")
+            self.subidas.append(json.loads(gzip.decompress(Path(ruta).read_bytes())))
+
+        def lee(paginas):
+            self.leidas.append(paginas)
+            return {"status": self.portal, "paginas": paginas, "avisos": 5 if self.portal == "done" else 0, "nuevos": 1}
+
+        from app import turnos
+        blob = mock.Mock(upload_from_filename=sube)
+        for p in (mock.patch.multiple(ayudante, BASE=self.dir, ESTADO=self.dir / "estado.json",
+                                      PENDIENTE=self.dir / "pendiente.json.gz", cargar_motor=lambda: (None, None, None),
+                                      ahora_chile=lambda: self.ahora, leer_portal=lee,
+                                      leer_yapo=lambda *a: {"status": "done", "avisos": 2, "nuevos": 0},
+                                      conectar_bucket=lambda: mock.Mock(blob=lambda n: blob)),
+                  mock.patch.multiple(turnos, avance=lambda f: {}, topes=lambda f: []),
+                  mock.patch.dict(os.environ, RADAR_DATA=str(self.dir / "data"))):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_dos_horarios(self):
+        ayudante.corrida()
+        self.ahora += timedelta(hours=8)
+        ayudante.corrida()
+        self.assertEqual(self.leidas, [333, 333])
+        una, dos = self.subidas
+        self.assertEqual((una["formato"], len(una["avisos"]), una["historial"]),
+                         (1, 3, [["portalinmobiliario:MLC-1", "2026-12-10", 5000.0, "UF"]]))
+        self.assertEqual(set(dos["fuentes"]), {"yapo", "portalinmobiliario"})   # Yapo sigue al día sin releerlo
+        self.assertEqual([n for _, n in dos["informe"]["lecturas"]], [333, 333])
+
+    def test_si_falla_la_subida_no_vuelve_a_leer(self):
+        self.falla = True
+        with self.assertRaises(OSError):
+            ayudante.corrida()
+        self.ahora += timedelta(hours=3, minutes=1)
+        self.assertTrue(ayudante.toca(self.ahora, 2, ayudante.leer_estado()))
+        self.falla = False
+        ayudante.corrida()
+        self.assertEqual((self.leidas, len(self.subidas)), ([333], 1))
+        self.assertFalse(ayudante.toca(self.ahora, 2, ayudante.leer_estado()))
+        self.assertFalse(ayudante.PENDIENTE.exists())
+
+    def test_con_verificacion_descansa(self):
+        self.portal = "blocked"
+        ayudante.corrida()
+        self.ahora += timedelta(hours=8)
+        ayudante.corrida()
+        self.assertEqual(self.leidas, [333])
+        self.assertIn("descansa", ayudante.leer_estado()["mensaje"])
 
 
 class Descanso(unittest.TestCase):

@@ -35,7 +35,7 @@ case "${1:-}" in
   probar)  root probar; como_ayudante --probar ;;
   ahora)
     root ahora
-    echo "Actualizando ya (tarda dos o tres horas: va lento a propósito). Puedes cerrar con Ctrl+C sin problema."
+    echo "Actualizando ya (tarda una o dos horas: va lento a propósito). Puedes cerrar con Ctrl+C sin problema."
     systemctl stop radar-ayudante
     trap 'systemctl start radar-ayudante' EXIT
     como_ayudante --ahora ;;
@@ -49,7 +49,7 @@ case "${1:-}" in
     [[ "${2:-}" =~ ^([01]?[0-9]|2[0-3])$ ]] || { echo "Uso: sudo radar-ayudante hora 3   (de 0 a 23, hora de Chile)"; exit 1; }
     touch "$AJUSTES"; sed -i '/^RADAR_AYUDANTE_HORA=/d' "$AJUSTES"; echo "RADAR_AYUDANTE_HORA=$2" >> "$AJUSTES"
     systemctl restart radar-ayudante
-    echo "✔ Actualizará a diario desde las $2:00 (hora de Chile)." ;;
+    echo "✔ Primera lectura del día a las $2:00 (hora de Chile); las otras dos, cada 8 horas." ;;
   red)
     root red
     [[ "${2:-}" =~ ^(ipv4|auto)$ ]] || { echo "Uso: sudo radar-ayudante red ipv4   (o auto, para que elija el sistema)"; exit 1; }
@@ -63,7 +63,7 @@ Ayudante del Radar. Atajos (siempre con sudo):
   sudo radar-ayudante estado     cómo le fue la última vez
   sudo radar-ayudante ahora      actualizar ya, sin esperar la hora
   sudo radar-ayudante registro   ver lo último que hizo, en detalle
-  sudo radar-ayudante hora 3     cambiar la hora diaria (hora de Chile)
+  sudo radar-ayudante hora 3     cambiar la primera hora del día (las otras van cada 8 horas)
   sudo radar-ayudante red auto   salir por IPv4 e IPv6 (por defecto solo IPv4)
 AYUDA
     ;;
