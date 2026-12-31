@@ -2,7 +2,7 @@
 import { h, api, toast, icon, platformLabel, who, action, allNetworks, dateTime, PLATFORM } from './ui.js';
 import { upload } from './subida.js';
 import { tagField } from './etiquetas.js';
-import { tagsFor, fit, suggest, written, MAX_TAGS } from './sugerencias.js';
+import { tagsFor, fit, suggest, written, tiktokMode, MAX_TAGS } from './sugerencias.js';
 
 /** Una publicación en blanco, con las opciones de siempre del grupo ya puestas. `open`: qué redes se dejaron abiertas. */
 const fresh = (p) => ({
@@ -200,10 +200,10 @@ export function composeView({ state, go }) {
   const tiktokGap = (o) => (o?.mode === 'direct' && !o.privacy ? 'Falta elegir quién lo ve' : ['buffer', 'direct'].includes(o?.mode) && o?.commercial && !o.yourBrand && !o.brandedContent ? 'Falta el tipo de promoción' : null);
   function tiktokCard(c) {
     const canDirect = c.direct;
-    const usual = defaults?.tiktok?.mode;
-    const allowed = usual && (usual === 'draft' || (usual === 'direct' ? canDirect : state.buffer.ready));
-    const o = (draft.tiktok[c.id] ??= { mode: allowed ? usual : state.buffer.ready ? 'buffer' : 'draft', privacy: '', text: '' });
-    const strange = o.mode === 'buffer' && !state.buffer.accounts.includes((c.handle ?? '').replace(/^@/, '').toLowerCase());
+    const inBuffer = state.buffer.accounts.includes((c.handle ?? '').replace(/^@/, '').toLowerCase());
+    const o = (draft.tiktok[c.id] ??= { mode: tiktokMode(defaults?.tiktok?.mode, { canDirect, buffer: state.buffer.ready, inBuffer }), privacy: '', text: '' });
+    draft.open[c.id] ??= true; // cómo se publica cambia dónde termina el video: queda a la vista
+    const strange = o.mode === 'buffer' && !inBuffer;
     const info = creators.get(c.id);
     if (o.mode === 'direct' && !info) {
       api('GET', `/api/tiktok/${c.id}/creator`).then((r) => creators.set(c.id, r), (e) => creators.set(c.id, { error: e.message })).then(drawOptions);
@@ -284,7 +284,7 @@ export function composeView({ state, go }) {
     if (phone === false && draft.when === 'now' && c.some((x) => (x.platform === 'tiktok' ? draft.tiktok[x.id] : x.platform === 'instagram' ? draft.instagram : {})?.mode === 'notify')) return 'Falta la app de Buffer en tu celular.';
     for (const x of c) {
       const [o, max] = [x.platform === 'tiktok' ? draft.tiktok[x.id] : draft[x.platform], MAX_TAGS[x.platform]];
-      if (max && written(textFor(o ?? {})).length > max) return `El texto para ${PLATFORM[x.platform]} tiene más de ${max} etiquetas.`;
+      if (max && o?.mode !== 'draft' && written(textFor(o ?? {})).length > max) return `El texto para ${PLATFORM[x.platform]} tiene más de ${max} etiquetas.`;
     }
     if (draft.when === 'later' && !draft.date) return 'Falta la fecha de publicación.';
     return null;

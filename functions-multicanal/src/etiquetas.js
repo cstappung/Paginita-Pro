@@ -39,7 +39,7 @@ export function applyTags(platform, options, post) {
   const { tags: _, ...rest } = options;
   const text = String(options.text ?? '').trim();
   const full = tags.length ? withTags(text || post.description || post.title, tags) : text;
-  const max = MAX_TAGS[platform];
+  const max = options.mode === 'draft' ? null : MAX_TAGS[platform]; // a un borrador de TikTok no le llega el texto: no es motivo para no enviarlo
   if (max && new Set(tagsIn(full || post.description).map(same)).size > max) throw new AppError(`${NAMES[platform]} admite hasta ${max} etiquetas por publicación. Quita algunas.`);
   return { ...rest, text: full };
 }

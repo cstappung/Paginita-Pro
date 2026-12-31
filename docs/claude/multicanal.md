@@ -93,7 +93,16 @@ channels inside it (the desktop app called those «grupos»; never mix them).
 - **Tags:** 5 per post on TikTok and Instagram, and hashtags in the text count.
   `MAX_TAGS` lives in both `etiquetas.js` (server) and `sugerencias.js`; a test
   compares them. A TikTok draft cannot carry text: it is written beforehand and
-  copied from «Publicaciones» (`copy`).
+  copied from «Publicaciones» (`copy`); that is why the cap never stops a draft.
+- **TikTok's card starts open** in «Publicar»: «Cómo publicar» decides where the
+  video ends up, and folded away people thought TikTok was gone. A new post
+  goes through Buffer only if Buffer has that account (`tiktokMode`).
+- **TikTok takes 5 unposted drafts per 24 h**, then refuses `inbox/video/init`
+  with `spam_risk_too_many_pending_share`. `REFUSED` turns its codes into what
+  to do; the video is kept, so «Reintentar» works.
+- **`SEND_TO_USER_INBOX` is not «published»**: the target ends in `phone`, never
+  `done`. TikTok can answer it and the notification still not show up in the
+  app (seen with sandbox apps); nothing in its API tells the two apart.
 - **Usual options** (`ajustes/publicar`) prefill a new post. TikTok's «who can
   see it» is never saved or preselected: TikTok demands choosing it each time.
 - In `compose.js`, tag changes call `redrawTags()`, not `drawOptions()`:

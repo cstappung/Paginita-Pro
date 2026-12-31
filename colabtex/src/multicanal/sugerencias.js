@@ -90,3 +90,9 @@ export function suggest({ platforms, title = '', used = {}, have = [], max = 12 
   add(platforms.flatMap((p) => USUAL[p] ?? []).map((tag) => ({ tag })));
   return out;
 }
+
+/** Cómo parte TikTok en una publicación nueva: lo de siempre si se puede; por Buffer solo si la cuenta está ahí, o el video no llegaría. */
+export function tiktokMode(usual, { canDirect, buffer, inBuffer }) {
+  const can = { draft: true, direct: canDirect, buffer: buffer && inBuffer, notify: buffer && inBuffer };
+  return can[usual] ? usual : can.buffer ? 'buffer' : 'draft';
+}

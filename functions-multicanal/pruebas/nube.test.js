@@ -168,11 +168,28 @@ test('publica el mismo video en las tres plataformas, completo e intacto, y desp
   const r = await post([{ channelId: yt, options: { privacy: 'public', madeForKids: false, tags: ['a'] } }, { channelId: tt, options: { mode: 'draft' } }, { channelId: ig, options: { text: 'Solo IG' } }], { duration: 30 });
   assert.equal(r.status, 200, r.body.error);
   const p = await settled(r.body.id);
-  assert.deepEqual(p.targets.map((x) => [x.platform, x.status, x.progress]), [['youtube', 'done', 100], ['tiktok', 'done', 100], ['instagram', 'done', 100]]);
+  assert.deepEqual(p.targets.map((x) => [x.platform, x.status, x.progress]), [['youtube', 'done', 100], ['tiktok', 'phone', 100], ['instagram', 'done', 100]]);
   for (const f of [y, t, i]) assert.ok(f.data().equals(video));
   assert.equal(p.targets[2].url, 'https://www.instagram.com/reel/x/');
   await new Promise((ok) => setTimeout(ok, 50));
   assert.deepEqual(inCloud('videos'), []);
+});
+
+test('TikTok con 5 borradores pendientes: lo explica, guarda el video y al reintentar llega', async () => {
+  const t = ttFake({ status: 'SEND_TO_USER_INBOX' });
+  let full = true;
+  net.answer = (c) => (full && c.url.pathname.includes('inbox') ? J({ error: { code: 'spam_risk_too_many_pending_share', message: 'Too many pending shares' } }, 403) : t.handler(c));
+  const { id } = (await post([{ channelId: tt, options: { mode: 'draft' } }], { description: '#a #b #c #d #e #f' })).body; // con más de 5 etiquetas igual se envía
+  let p = await settled(id);
+  assert.equal(p.targets[0].status, 'error');
+  assert.match(p.targets[0].note, /hasta 5 borradores .*«Reintentar»/);
+  assert.equal(inCloud('videos').length, 1);
+  full = false;
+  assert.equal((await api('POST', `/api/posts/${id}/targets/${p.targets[0].id}/retry`)).status, 200);
+  p = await settled(id);
+  assert.equal(p.targets[0].status, 'phone', 'recibido no es publicado: falta terminarlo en el teléfono');
+  assert.match(p.targets[0].note, /@tt/);
+  assert.ok(t.data().equals(video));
 });
 
 test('un encargo repetido no publica dos veces', async () => {

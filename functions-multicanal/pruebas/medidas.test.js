@@ -176,6 +176,9 @@ test('etiquetas: van dentro del texto en TikTok, Instagram y Facebook, y aparte 
   assert.equal(tags.applyTags('tiktok', { tags: ['Pan', 'masa madre'] }, post).text, 'Mira #pan\n\n#masamadre', 'no repite la que ya estaba escrita');
   assert.equal(tags.applyTags('tiktok', { mode: 'draft' }, post).text, '', 'sin etiquetas no se toca el texto');
   assert.deepEqual(tags.applyTags('youtube', { tags: ['#pan', 'masa madre'], privacy: 'public' }, post), { tags: ['pan', 'masa madre'], privacy: 'public' });
+  const six = { title: 'T', description: '#a #b #c #d #e #f' };
+  assert.throws(() => tags.applyTags('tiktok', { mode: 'buffer' }, six), /hasta 5 etiquetas/);
+  assert.equal(tags.applyTags('tiktok', { mode: 'draft' }, six).text, '', 'a un borrador no le llega el texto: el tope no lo detiene');
   assert.throws(() => tags.applyTags('instagram', { tags: ['a', 'b', 'c', 'd', 'e'] }, post), /hasta 5 etiquetas/);
   assert.throws(() => tags.applyTags('youtube', { tags: Array.from({ length: 60 }, (_, i) => `etiqueta${i}`) }, post), /500/);
 });

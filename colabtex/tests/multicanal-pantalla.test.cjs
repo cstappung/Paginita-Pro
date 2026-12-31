@@ -9,7 +9,7 @@ const carga = (f) => {
   new Function('module', 'exports', 'require', outputFiles[0].text)(mod, mod.exports, require);
   return mod.exports;
 };
-const { readTags, addTags, tagsFor, fit, wordsOf, suggest, MAX_TAGS } = carga('sugerencias.js');
+const { readTags, addTags, tagsFor, fit, wordsOf, suggest, tiktokMode, MAX_TAGS } = carga('sugerencias.js');
 
 test('etiquetas: se leen como se escriban y no se repiten', () => {
   assert.deepEqual(readTags('#uno #dos tres, cuatro'), ['uno', 'dos tres', 'cuatro']);
@@ -38,4 +38,14 @@ test('sugerencias: primero lo que calza con el título, después lo que mejor fu
   assert.equal(list[0], 'pan casero');
   assert.ok(list.includes('cocina') && !list.includes('reto'));
   assert.deepEqual(suggest({ platforms: ['tiktok'] }).map((s) => s.tag), ['parati', 'fyp'], 'sin historial ni título quedan las habituales');
+});
+
+test('TikTok: por Buffer solo si la cuenta está ahí; si no, a borradores', () => {
+  const si = { canDirect: false, buffer: true, inBuffer: true };
+  assert.equal(tiktokMode(undefined, si), 'buffer');
+  assert.equal(tiktokMode('draft', si), 'draft', 'manda lo que el grupo eligió');
+  assert.equal(tiktokMode('direct', si), 'buffer', 'privado sin Buffer está apagado');
+  assert.equal(tiktokMode('notify', { ...si, inBuffer: false }), 'draft');
+  assert.equal(tiktokMode('', { ...si, inBuffer: false }), 'draft');
+  assert.equal(tiktokMode('', { canDirect: true, buffer: false, inBuffer: false }), 'draft');
 });
