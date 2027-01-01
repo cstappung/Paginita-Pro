@@ -11,7 +11,7 @@ import { AppError } from './http.js';
  * invitaciones/<token> { group, expires }
  * uso/<día>            { total, groups: { <id>: bytes }, youtube: { <id>: videos }, live: { <id o «sitio»>: consultas } }
  */
-export const LIMITS = { groups: 5, members: 20, channels: 30, brands: 50, youtube: 20, liveReads: 5000, groupBytes: 3 * 1024 ** 3, allBytes: 25 * 1024 ** 3 };
+export const LIMITS = { groups: 5, members: 20, channels: 30, brands: 50, youtube: 20, liveReads: 5000, edits: 40, groupBytes: 3 * 1024 ** 3, allBytes: 25 * 1024 ** 3 };
 const INVITE = 7 * 86_400_000;
 const DAY = 86_400_000;
 const ID = /^[0-9a-f-]{36}$/;
@@ -181,6 +181,15 @@ export async function spendReads(who, count, day) {
     return ok ? { total: 0, groups: {}, ...row, live: { ...row?.live, [who]: used } } : undefined;
   });
   return ok;
+}
+
+/** Cada cambio a un video cuesta unas 50 consultas de YouTube, de las mismas 10.000 diarias. */
+export async function spendEdit(who, day) {
+  await shared.db.change(`uso/${day}`, (row) => {
+    const used = (row?.edits?.[who] ?? 0) + 1;
+    if (used > LIMITS.edits) throw new AppError(`Hoy ya se hicieron ${LIMITS.edits} cambios a videos de YouTube, que es el máximo diario. Vuelve a intentar mañana, o hazlo en YouTube Studio.`, 429);
+    return { total: 0, groups: {}, ...row, edits: { ...row?.edits, [who]: used } };
+  });
 }
 
 /** Una vez al día: borra invitaciones, conexiones a medias y cuentas de uso que ya vencieron. */

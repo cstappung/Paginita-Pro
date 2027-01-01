@@ -8,7 +8,7 @@ import { freshToken } from '../tokens.js';
 const NAME = 'YouTube';
 const API = 'https://www.googleapis.com/youtube/v3';
 const CHUNK = 8 * 1024 * 1024; // debe ser múltiplo de 256 KB
-const COMMENTS = 'youtube.force-ssl'; // Google no tiene un permiso solo para comentarios
+const COMMENTS = 'youtube.force-ssl'; // comentarios y cambios a los videos: Google no tiene un permiso más chico
 const PAGES = 4; // 200 videos: cada página cuesta 2 de las 10.000 consultas diarias que comparten todos los grupos
 const SCOPES = ['youtube.upload', 'youtube.readonly', 'yt-analytics.readonly', COMMENTS].map((s) => `https://www.googleapis.com/auth/${s}`).join(' ');
 
@@ -61,7 +61,7 @@ export async function sync(channel) {
   const page = async (pageToken) => {
     const list = await call(NAME, qs(`${API}/playlistItems`, { part: 'contentDetails', playlistId, maxResults: '50', ...(pageToken && { pageToken }) }), auth);
     const ids = list.items.map((i) => i.contentDetails.videoId);
-    return { ids, items: ids.length ? (await call(NAME, qs(`${API}/videos`, { part: 'snippet,statistics,contentDetails', id: ids.join(','), maxResults: '50' }), auth)).items : [], next: list.nextPageToken };
+    return { ids, items: ids.length ? (await call(NAME, qs(`${API}/videos`, { part: 'snippet,statistics,contentDetails,status', id: ids.join(','), maxResults: '50' }), auth)).items : [], next: list.nextPageToken };
   };
   let videos;
   try { videos = await page(); }
@@ -79,7 +79,7 @@ export async function sync(channel) {
   });
   await saveVideos(channel.id, videos.items.map((v) => ({
     id: v.id, title: v.snippet.title, url: `https://www.youtube.com/watch?v=${v.id}`, thumb: v.snippet.thumbnails?.medium?.url,
-    ...counters(v), duration: seconds(v.contentDetails?.duration), tags: v.snippet.tags, text: `${v.snippet.title} ${v.snippet.description ?? ''}`,
+    ...counters(v), duration: seconds(v.contentDetails?.duration), privacy: v.status?.privacyStatus, tags: v.snippet.tags, text: `${v.snippet.title} ${v.snippet.description ?? ''}`,
   })));
   const all = [...videos.items];
   let after = videos.next;
@@ -161,6 +161,34 @@ export async function comments(channel) {
 }
 export async function reply(channel, { id, text }) {
   return (await call(NAME, `${API}/comments?part=snippet`, json(await token(channel), { snippet: { parentId: id, textOriginal: text } }))).id;
+}
+
+/* ---------- Cambiar un video publicado ---------- */
+const only = (from, keys) => Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, from[k]]));
+const shown = ({ snippet: s, status: t }) => ({ title: s.title, description: s.description ?? '', tags: s.tags ?? [], privacy: t.privacyStatus, goes_at: t.publishAt ? Date.parse(t.publishAt) : null });
+async function current(id, auth) {
+  const { items } = await call(NAME, qs(`${API}/videos`, { part: 'snippet,status', id }), auth);
+  if (!items?.[0]) throw new AppError('Ese video ya no está en YouTube.', 404);
+  return items[0];
+}
+export const readVideo = async (channel, id) => shown(await current(id, bearer(await token(channel))));
+/**
+ * YouTube reemplaza cada parte completa: lo que no se manda se borra (descripción, etiquetas) o vuelve a su valor de fábrica
+ * (que se pueda insertar, la licencia). Por eso se lee antes, se manda todo lo que había, y solo van las partes que cambian.
+ */
+export async function editVideo(channel, id, change) {
+  const accessToken = await token(channel);
+  const { snippet, status } = await current(id, bearer(accessToken));
+  const body = { id };
+  const texts = only(change, ['title', 'description', 'tags']);
+  if (Object.keys(texts).length) body.snippet = { ...only(snippet, ['title', 'description', 'tags', 'categoryId', 'defaultLanguage', 'defaultAudioLanguage']), ...texts };
+  // La fecha programada no se reenvía: solo vale en un video privado, y elegir otra visibilidad la reemplaza.
+  if (change.privacy && change.privacy !== status.privacyStatus) body.status = { ...only(status, ['embeddable', 'license', 'publicStatsViewable', 'selfDeclaredMadeForKids', 'containsSyntheticMedia']), privacyStatus: change.privacy };
+  const part = ['snippet', 'status'].filter((p) => body[p]);
+  if (!part.length) return shown({ snippet, status });
+  const r = await call(NAME, qs(`${API}/videos`, { part: part.join(',') }), { ...json(accessToken, body), method: 'PUT' });
+  if (body.status && r.status?.privacyStatus !== change.privacy) throw new AppError('YouTube guardó los cambios, pero no dejó cambiar quién puede ver el video. Revísalo en YouTube Studio.', 502);
+  return shown({ snippet: r.snippet ?? snippet, status: r.status ?? status });
 }
 
 /** Lo que las cifras por día ya incluyen de cada video. Sin esto no se sabe cuánto falta: devuelve null y no se estima. */

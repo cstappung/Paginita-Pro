@@ -110,7 +110,7 @@ progress { width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hi
 ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; } code { font: 13px ui-monospace, Consolas, monospace; background: var(--sunken); border-radius: 6px; padding: 3px 8px; overflow-wrap: anywhere; }
 details > summary { cursor: pointer; color: var(--ink-2); font-size: 13px; width: fit-content; } .scroll { overflow: auto; max-height: 300px; margin-top: 8px; }
 details.card > div { margin-top: 16px; } details.card > summary.fila { width: auto; font-size: 16px; font-weight: 650; color: var(--ink); } summary.fila .pf { display: inline-flex; vertical-align: middle; } summary.fila .tag { margin-left: 10px; vertical-align: middle; }
-dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); padding: 24px; width: min(460px, calc(100vw - 32px)); box-shadow: var(--shadow); } dialog::backdrop { background: rgb(8 10 14 / .55); } dialog .row { justify-content: flex-end; }
+dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); padding: 24px; width: min(460px, calc(100vw - 32px)); box-shadow: var(--shadow); } dialog::backdrop { background: rgb(8 10 14 / .55); } dialog .row { justify-content: flex-end; } dialog.ancho { width: min(640px, calc(100vw - 24px)); } dialog header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; }
 #toasts { position: fixed; bottom: 78px; right: 20px; display: grid; gap: 8px; z-index: 60; max-width: min(420px, calc(100vw - 40px)); } .toast { background: var(--ink); color: var(--plane); border-radius: 11px; padding: 12px 17px; box-shadow: var(--shadow); font-size: 14px; }
 
 /* ---------- Panel ---------- */
@@ -164,7 +164,7 @@ table { border-collapse: collapse; width: 100%; } th { text-align: left; font-si
 /* ---------- Videos en los canales ---------- */
 .galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 20px 16px; } .galeria + .btn { margin-top: 20px; }
 .ficha { min-width: 0; display: grid; gap: 9px; align-content: start; color: inherit; text-decoration: none; } .ficha .tapa { position: relative; border-radius: 11px; overflow: hidden; background: var(--sunken); }
-.ficha .thumb { width: 100%; border-radius: 0; display: grid; } .ficha .tapa > .pf { position: absolute; left: 8px; bottom: 8px; background: rgb(13 15 19 / .82); color: #fff; border-radius: 7px; padding: 3px 9px 3px 7px; font-size: 12.5px; font-weight: 560; } .ficha .tapa > .pf svg { color: #fff; }
+.ficha .thumb { width: 100%; border-radius: 0; display: grid; } .ficha .tapa > .pf { position: absolute; left: 8px; bottom: 8px; background: rgb(13 15 19 / .82); color: #fff; border-radius: 7px; padding: 3px 9px 3px 7px; font-size: 12.5px; font-weight: 560; } .ficha .tapa > .pf svg { color: #fff; } .ficha .tapa > .tag { position: absolute; right: 8px; top: 8px; }
 .ficha strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.35; overflow-wrap: anywhere; } a.ficha:hover strong { text-decoration: underline; } .ficha .cifras { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; } .ficha .cifras b { font-weight: 640; }
 .barrafiltro { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; align-items: center; margin-bottom: 18px; } .barrafiltro select { width: auto; }
 

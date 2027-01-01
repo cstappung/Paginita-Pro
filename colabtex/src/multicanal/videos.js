@@ -3,6 +3,7 @@ import { h, api, icon, num, numFull, signed, ago, dateTime, dateShort, toast, pl
 import { lineChart } from './chart.js';
 import { videoAudience } from './audiencia.js';
 import { clock, percent } from './retencion.js';
+import { editDialog, PRIVACY } from './edicion.js';
 
 export const METRIC = { views: 'Vistas', likes: 'Me gusta', comments: 'Comentarios', shares: 'Compartidos', interactions: 'Interacciones', followersDelta: 'Seguidores' };
 export const PERIODS = [[1, '24 horas'], [7, '7 días'], [28, '28 días'], [90, '90 días']];
@@ -18,6 +19,8 @@ export function cover(v) {
 /** La página de un video. Si el servidor todavía no manda su canal, el enlace va a la red. */
 export const target = (v, go) => (v.channel_id ? { href: go(`video/${v.channel_id}/${encodeURIComponent(v.id)}`) } : v.url ? { href: v.url, target: '_blank', rel: 'noreferrer' } : null);
 export const name = (v) => v.title || 'Sin título';
+/** Solo se avisa cuando no lo ve todo el mundo. */
+const hidden = (v) => ['unlisted', 'private'].includes(v.privacy) && h('span.tag', PRIVACY[v.privacy]);
 
 /** Una fila del panel: lo que ganó en el período y, debajo, el total. */
 export function videoRow(v, go) {
@@ -28,7 +31,7 @@ export function videoRow(v, go) {
 /** Un video con su portada, para mirar muchos de una vez. */
 export function videoCard(v, go) {
   const to = target(v, go);
-  return h(to ? 'a.ficha' : 'div.ficha', to ?? {}, h('div.tapa', cover(v), platformLabel(v.platform)), h('strong', { translate: 'no' }, name(v)),
+  return h(to ? 'a.ficha' : 'div.ficha', to ?? {}, h('div.tapa', cover(v), platformLabel(v.platform), hidden(v)), h('strong', { translate: 'no' }, name(v)),
     h('div.cifras', h('span', v.views == null ? 'Sin dato' : [h('b', num(v.views)), ' vistas']), v.likes != null && h('span', h('b', num(v.likes)), ' me gusta')),
     h('span.muted.small', { translate: 'no' }, [v.published_at && dateTime(v.published_at), v.channel].filter(Boolean).join(' · ')));
 }
@@ -66,7 +69,7 @@ function details(v, x) {
   return facts.length ? [h('section.card', h('dl.datos', facts.map(([k, n]) => h('div', h('dt', k), h('dd', n)))), v.platform === 'youtube' && h('p.muted.small.aparte', 'Desde que se publicó, según YouTube, que tarda 2 o 3 días en contarlo. «Vistas con interés» son las que pasaron del primer instante.'))] : [];
 }
 
-export async function videoView({ channel, id, state, go }) {
+export async function videoView({ channel, id, state, go, connect, redo }) {
   let days = 7; let metric = 'views'; let mode = 'gain'; let by = ''; let d;
   const place = `/api/videos/${channel}/${encodeURIComponent(id)}`;
   const box = h('div.stack');
@@ -102,7 +105,7 @@ export async function videoView({ channel, id, state, go }) {
   const v = d.video;
   const reads = state.channels.find((c) => c.id === channel)?.comments?.how;
   return h('div', h('a.volver', { href: go('publicaciones') }, 'Publicaciones'),
-    h('div.titular', cover(v), h('div.stack.tight', h('h1', { translate: 'no' }, name(v)), h('div.row', platformLabel(v.platform), h('span.muted.small', { translate: 'no' }, v.channel), v.published_at && h('span.muted.small', `Publicado el ${dateTime(v.published_at)}`)),
-      h('div.row', v.url && h('a.btn', { href: v.url, target: '_blank', rel: 'noreferrer' }, `Abrir en ${PLATFORM[v.platform]}`), reads && h('a.btn', { href: go(`comentarios?video=${encodeURIComponent(v.id)}`) }, 'Ver comentarios')))),
+    h('div.titular', cover(v), h('div.stack.tight', h('h1', { translate: 'no' }, name(v)), h('div.row', platformLabel(v.platform), hidden(v), h('span.muted.small', { translate: 'no' }, v.channel), v.published_at && h('span.muted.small', `Publicado el ${dateTime(v.published_at)}`)),
+      h('div.row', h('button.btn', { type: 'button', onclick: () => editDialog({ channel, video: v, connect, done: redo }) }, 'Editar'), v.url && h('a.btn', { href: v.url, target: '_blank', rel: 'noreferrer' }, `Abrir en ${PLATFORM[v.platform]}`), reads && h('a.btn', { href: go(`comentarios?video=${encodeURIComponent(v.id)}`) }, 'Ver comentarios')))),
     h('div.filters', segment('Período', PERIODS, days, (n) => { days = n; again(); }), d.history.read && h('span.muted.small', `Actualizado ${ago(d.history.read)}`)), box, h('div.despues', videoAudience({ channel, video: v })), log);
 }

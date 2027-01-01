@@ -8,7 +8,7 @@ real server**, because platform tokens can never reach a browser.
 | Piece | Where |
 |---|---|
 | Page and sign-in | `multicanal.html`, `multicanal/estilo.css`, `colabtex/src/multicanal-main.js` |
-| Screens | `colabtex/src/multicanal/`: `app.js` (router, posts, channels, brands), `panel.js`, `videos.js` (rows, cards, one video's page), `destacados.js` («Los que destacan»), `audiencia.js` (retention, public), `retencion.js` and `cada.js` (pure), `comentarios.js`, `ajustes.js`, `claves.js` (site apps, a group's own keys), `grupos.js` (entry, invite, people), `compose.js` (publish), `etiquetas.js` (tag field), `sugerencias.js` (tags, pure), `subida.js`, `api.js`, `ui.js` (`h()`), `chart.js` |
+| Screens | `colabtex/src/multicanal/`: `app.js` (router, posts, channels, brands), `panel.js`, `videos.js` (rows, cards, one video's page), `destacados.js` («Los que destacan»), `audiencia.js` (retention, public), `retencion.js` and `cada.js` (pure), `comentarios.js`, `edicion.js` (edit a published video), `ajustes.js`, `claves.js` (site apps, a group's own keys), `grupos.js` (entry, invite, people), `compose.js` (publish), `etiquetas.js` (tag field), `sugerencias.js` (tags, pure), `subida.js`, `api.js`, `ui.js` (`h()`), `chart.js` |
 | Server | `functions-multicanal/` (ESM): `src/app.js` routes, `grupos.js` membership, `store.js` data + encryption, `publisher.js`, `sync.js`, `clock.js`, `medidas.js` (readings), `vivo.js` (readings between full ones), `detalle.js` (retention and subscribers per video), `tendencias.js` (what is taking off), `audiencia.js` (retention curve, public), `dashboard.js`, `comentarios.js`, `etiquetas.js`, `ajustes.js`, `platforms/*`, `buffer.js`, `salud.js` |
 | Public pages reviewed by TikTok/Google | `multicanal/index.html`, `condiciones.html`, `privacidad.html` |
 | Deploy | `firebase-multicanal.json`, `.github/workflows/multicanal-firebase.yml`; manual setup in `firebase/CONFIGURAR-FIREBASE.md` §7 |
@@ -111,6 +111,15 @@ channels inside it (the desktop app called those «grupos»; never mix them).
   TikTok has no comments API, so only through Buffer. `way()` decides and the
   screen explains what is missing. Meta's scopes are asked for only when the
   app's `comments` switch is on: asking for one it lacks blocks every login.
+- **Editing a published video** (`edicion.js` on both sides). YouTube: title,
+  description, tags, visibility. Facebook: title and description, read back
+  afterwards because Meta can say yes without changing anything; hiding is not
+  offered (undocumented). TikTok has no API for it and Instagram only toggles
+  comments: the dialog says so. The page sends **only what changed**, and
+  YouTube's `videos.update` replaces a whole part, so `editVideo` reads first
+  and resends what was there: otherwise it wipes description, tags, licence.
+  It uses the comments permission (`youtube.force-ssl`) and costs ~50 of the
+  10,000 daily units: `LIMITS.edits` per app.
 - **Tags:** 5 per post on TikTok and Instagram, and hashtags in the text count.
   `MAX_TAGS` lives in both `etiquetas.js` (server) and `sugerencias.js`; a test
   compares them. A TikTok draft cannot carry text: it is written beforehand and

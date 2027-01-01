@@ -86,6 +86,21 @@ export async function reply(channel, { id, text }) {
   return (await call(NAME, `${API}/${id}/comments`, { method: 'POST', headers: { Authorization: `OAuth ${tokenOf(channel)}` }, body: new URLSearchParams({ message: text }) })).id;
 }
 
+/* ---------- Cambiar un video publicado ---------- */
+export async function readVideo(channel, id) {
+  const v = await call(NAME, qs(`${API}/${id}`, { fields: 'title,description', access_token: tokenOf(channel) }));
+  return { title: v.title ?? '', description: v.description ?? '', tags: [] };
+}
+/** Meta contesta que sí aunque ese tipo de video no admita el cambio: se vuelve a leer para no decir que quedó cuando no. */
+export async function editVideo(channel, id, change) {
+  const data = { ...(change.title !== undefined && { name: change.title }), ...(change.description !== undefined && { description: change.description }) };
+  await call(NAME, `${API}/${id}`, { method: 'POST', headers: { Authorization: `OAuth ${tokenOf(channel)}` }, body: new URLSearchParams(data) });
+  const now = await readVideo(channel, id);
+  const left = ['title', 'description'].filter((k) => change[k] !== undefined && now[k].trim() !== change[k]);
+  if (left.length) throw new AppError(`Facebook no cambió ${left.map((k) => (k === 'title' ? 'el título' : 'la descripción')).join(' ni ')}. Hazlo en Meta Business Suite.`, 502);
+  return now;
+}
+
 const link = (url) => (url ? new URL(url, 'https://www.facebook.com').href : null);
 
 export function validate(post, o, channel, bufferSettings) {

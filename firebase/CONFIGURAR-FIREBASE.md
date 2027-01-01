@@ -1410,7 +1410,8 @@ de la sección 6. Antes de la primera vez:
      En modo de prueba entran 100 personas que tú agregas y el permiso vence
      cada 7 días; publicada sin verificar, avisa y admite 100 en total.
      Permisos («Acceso a los datos»): `youtube.upload`, `youtube.readonly`,
-     `yt-analytics.readonly` y `youtube.force-ssl` (comentarios).
+     `yt-analytics.readonly` y `youtube.force-ssl` (comentarios, y editar
+     videos ya publicados).
    - **TikTok**: app «Web» con Login Kit y Content Posting API. Hasta que la
      aprueben, solo Sandbox (10 cuentas). Publicar directo en cuentas
      públicas pide además una
