@@ -28,7 +28,8 @@ export const TP = {
   MT: 1, MA: 1.5, MP: 0.42,      // masas
   EC: 0.9, EB: 0.74, EP: 0.7,    // rebote entre tapas, en la banda y en el palo
   ROCE: 0.14, ROCEB: 0.2,        // cuánto agarra un canto dentado a otro, y a la banda
-  PARA: 1750,                    // llega más rápido que esto y la que recibe no la controla
+  IMAN: 22, IMANV: 1600,         // el margen del pase: a cuánto de rozar, y yendo a menos de esto
+  PARA: 2700,                    // llega más rápido que esto y la que recibe no la controla
   FW: 26,                        // cuánto frena el pasto el giro (rad/s²)
   TRAS_GOL: 0.8,                 // segundos que se deja correr la red
   MAX: 240 * 14
@@ -50,7 +51,7 @@ export const TP_AIRE = 12;
 /* Cerca del máximo tiembla el pulso: la flecha se mueve hasta `TP_PULSO`
    radianes para cada lado y sale hacia donde esté al soltar. Con esto y `PARA`,
    tirar siempre a fondo rinde menos que elegir (medido con miles de tiros:
-   el máximo 17, un tiro medio 22, eligiendo 25). */
+   el máximo 20, uno medio 24, eligiendo 28). */
 export const TP_PULSO = 0.07, TP_FIRME = 0.75;
 export const tpPulso = f => (f > TP_FIRME ? TP_PULSO * (f - TP_FIRME) / (1 - TP_FIRME) : 0);
 
@@ -206,6 +207,15 @@ function recibe(m, i, v, ev) {
   return si;
 }
 
+/* El margen del pase: la que pasa rozando a una tuya, sin tocarla y ya
+   alejándose, se le pega igual. Solo si va a menos de `TP.IMANV`: un remate
+   que pasa cerca de un compañero sigue de largo. */
+function alcanza(m, i, x, y) {
+  const T = m.tiro, P = m.q[12], c = m.q[i]; if (!T || T.no || m.gol >= 0 || T.to < 0 || T.to === i || (i < 6) !== (T.de < 6)) return false;
+  if (P.vx * P.vx + P.vy * P.vy > TP.IMANV * TP.IMANV || (P.vx - c.vx) * x + (P.vy - c.vy) * y < 0) return false;
+  const a = P.x - T.x, b = P.y - T.y; return a * a + b * b >= TP_LARGO * TP_LARGO;
+}
+
 /* Un paso. Devuelve si algo se sigue moviendo. `ev(k, i, j, v)` avisa de
    los choques («tapa», «pelota», «banda», «palo») y del «gol». */
 export function tpPaso(m, ev) {
@@ -274,9 +284,18 @@ export function tpPaso(m, ev) {
   for (let i = 0; i < 12; i++) for (let j = i + 1; j < 13; j++) {
     if (j === 12 && m.con >= 0) break;
     const a = Q[i], b = Q[j], dx = b.x - a.x, dy = b.y - a.y, s = RAD(i) + RAD(j);
-    if (dx > s || dx < -s || dy > s || dy < -s) continue;
+    const z = j === 12 ? s + TP.IMAN : s;
+    if (dx > z || dx < -z || dy > z || dy < -z) continue;
     const d2 = dx * dx + dy * dy;
-    if (d2 >= s * s || d2 === 0) continue;
+    if (d2 >= z * z || d2 === 0) continue;
+    if (d2 >= s * s) {
+      if (!alcanza(m, i, dx, dy)) continue;
+      const d = Math.sqrt(d2), M = MAS(i) + TP.MP;
+      a.vx = (a.vx * MAS(i) + b.vx * TP.MP) / M; a.vy = (a.vy * MAS(i) + b.vy * TP.MP) / M; a.w = 0; b.w = 0;
+      m.tiro.to = i; m.con = i; m.tiro.ux = dx / d; m.tiro.uy = dy / d; pega(m, dx / d, dy / d); vivo = true;
+      if (ev) ev("pase", i, 12, 200);
+      continue;
+    }
     const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, ia = 1 / MAS(i), ib = 1 / MAS(j), it = ia + ib, h = s - d;
     a.x -= nx * h * ia / it; a.y -= ny * h * ia / it;
     b.x += nx * h * ib / it; b.y += ny * h * ib / it;

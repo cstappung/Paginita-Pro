@@ -250,7 +250,10 @@ test('tapitas: la que recibe el pase se queda con la pelota pegada, y se pone de
  {const m=arma([[5,400,380],[12,500,380],[4,700,380]]);assert.equal(tpSimula(m,{i:5,dx:1,dy:0,f:1}).pase,-1)}
  /* Cuenta con qué velocidad LLEGA, no la fuerza del tiro: con la misma, de cerca no y de lejos sí. */
  {const pasa=(d,f)=>{const m=arma([[5,150,380],[12,260,380],[4,325+d,380]]);return tpSimula(m,{i:5,dx:1,dy:0,f}).pase===4};
-  assert.equal(pasa(150,.66),false);assert.equal(pasa(800,.66),true);assert.equal(pasa(150,.5),true)}
+  assert.equal(pasa(150,.95),false);assert.equal(pasa(800,.95),true);assert.equal(pasa(150,.8),true,'fuerte, pero se controla')}
+ /* El margen: la que pasa rozando despacio se le pega; un remate que pasa igual de cerca, no. */
+ {const roza=(f,i=4)=>{const m=arma([[5,150,380],[12,260,380],[i,700,380+tpRadio(i)+TP.RP+TP.IMAN-6]]);return tpSimula(m,{i:5,dx:1,dy:0,f}).pase};
+  assert.equal(roza(.5),4);assert.equal(roza(1),-1,'el remate sigue de largo');assert.equal(roza(.5,8),-1,'al rival no se le pega')}
  const s=arma([[5,400,380],[12,500,380],[4,700,380]]);assert.equal(tpSimula(s,{i:5,dx:1,dy:0,f:.6,p:0}).pase,-1,'sin pase permitido rebota');
 });
 test('tapitas: con la pelota pegada solo tira esa tapa, y si se acaba el tiempo la pierde',()=>{

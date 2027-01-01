@@ -223,7 +223,7 @@ const REGLAS = {
       ["Los pases", lista([
         "Si la pelota sale de una tapita tuya y llega a <b>otra tuya</b> sin que la toque el rival, es pase: se le queda <b>pegada</b> y <b>tiras de nuevo</b>. Tiene que viajar un poco: entre dos tapitas pegadas no cuenta.",
         "La pelota <b>se queda donde llegó</b> y la tapita que la recibió la rodea hasta ponerse detrás, mirando al arco. El siguiente tiro es de esa tapita.",
-        "Si la pelota <b>le llega demasiado rápido</b>, no la controla: rebota y pierdes el turno. Cuenta la velocidad con que llega, no cuánto estiraste: la pelota se va frenando, así que a una tapita lejana puedes darle más fuerte que a una cercana.",
+        "Tiene margen: si la pelota <b>pasa casi rozando</b> a tu tapita, también la agarra. Solo si <b>le llega demasiado rápido</b> no la controla: rebota y pierdes el turno. Cuenta la velocidad con que llega, no cuánto estiraste: la pelota se va frenando, así que a una tapita lejana puedes darle más fuerte que a una cercana.",
         "Puedes dar hasta <b>dos pases seguidos</b>; el tercer tiro es el último y después le toca al rival.",
         "En dos contra dos, después del pase tira <b>tu compañero</b>.",
         "El saque no da pase."
