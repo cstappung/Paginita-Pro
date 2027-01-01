@@ -10,6 +10,7 @@ import { platforms } from './platforms/index.js';
 import { AppError } from './http.js';
 import { dashboard, channelVideos, videoPage, whenToPost } from './dashboard.js';
 import { getAjustes, saveAjustes } from './ajustes.js';
+import { readVideo, editVideo } from './edicion.js';
 import { applyTags, suggestTags } from './etiquetas.js';
 import { allComments, answer, way } from './comentarios.js';
 import { forgetReadings } from './medidas.js';
@@ -182,6 +183,8 @@ export function createApp({ origins, returnUrl }) {
     ['GET', '/api/audiencia/:channel', ({ params, query }) => audience(params.channel, query.get('video'))],
     ['GET', '/api/mejor-hora', ({ query }) => whenToPost(filter(query))],
     ['GET', '/api/videos/:channel/:video', ({ params, query }) => videoPage(params.channel, params.video, period(query), unit(query))],
+    ['GET', '/api/videos/:channel/:video/edicion', ({ params }) => readVideo(params.channel, params.video)],
+    ['PUT', '/api/videos/:channel/:video/edicion', async ({ req, params }) => editVideo(params.channel, params.video, await body(req))],
     ['GET', '/api/etiquetas', suggestTags],
     ['GET', '/api/comentarios', ({ query }) => allComments({ fresh: query.get('fresh') === '1' })],
     ['POST', '/api/comentarios/:id', async ({ req, params, me }) => answer(params.id, await body(req), String(me.name || 'Sin nombre').slice(0, 60))],

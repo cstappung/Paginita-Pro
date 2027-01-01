@@ -146,8 +146,13 @@ export const saveRecent = (id, { last, total, pending, complete }) => changeStat
     mergeDay(s, { date, views: channel[date]?.views ?? known.views, interactions: known.interactions, est: true });
   }
 });
+const knownTags = (v) => cleanTags([...(v.tags ?? []), ...tagsIn(v.text)]).slice(0, 15);
 export const cleanVideos = (list) => list.slice(0, 50).map((v) => ({
-  id: String(v.id), title: String(v.title ?? '').slice(0, 300), url: v.url ?? null, thumb: v.thumb ?? null, published_at: v.publishedAt ?? null, views: v.views ?? null, likes: v.likes ?? null, comments: v.comments ?? null, shares: v.shares ?? null, duration: v.duration ?? null,
-  tags: cleanTags([...(v.tags ?? []), ...tagsIn(v.text)]).slice(0, 15), // para sugerirlas al publicar
+  id: String(v.id), title: String(v.title ?? '').slice(0, 300), url: v.url ?? null, thumb: v.thumb ?? null, published_at: v.publishedAt ?? null, views: v.views ?? null, likes: v.likes ?? null, comments: v.comments ?? null, shares: v.shares ?? null, duration: v.duration ?? null, privacy: v.privacy ?? null,
+  tags: knownTags(v), // para sugerirlas al publicar
 }));
 export const saveVideos = (id, list) => changeStats(id, (s) => { s.videos = cleanVideos(list); });
+/** Un video recién cambiado en la red: las listas lo muestran al tiro, sin esperar la próxima lectura. */
+export const patchVideo = (id, video, { title, description, tags, privacy }) => changeStats(id, (s) => {
+  s.videos = s.videos.map((v) => (v.id === video ? { ...v, title: title.slice(0, 300), tags: knownTags({ tags, text: `${title} ${description}` }), privacy: privacy ?? v.privacy ?? null } : v));
+});

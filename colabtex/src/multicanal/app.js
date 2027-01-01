@@ -209,7 +209,7 @@ const VIEWS = {
   '': panel, publicar: () => composeView({ state, go }), publicaciones: postsView, canales: channelsView, marcas: brandsView, conexiones: connectionsView, personas: () => peopleView({ state, reload }),
   comentarios: (query) => commentsView({ state, go, query, connect: connectButton }),
   ajustes: () => settingsView({ state, go, saved: (ajustes) => { state.ajustes = ajustes; } }),
-  video: (_, [channel, id]) => videoView({ channel, id, state, go }), // #/g/<grupo>/video/<canal>/<video>
+  video: (_, [channel, id]) => videoView({ channel, id, state, go, connect: connectButton, redo: render }), // #/g/<grupo>/video/<canal>/<video>
 };
 const link = ([r, i, t], name, size) => h(`a${r === 'publicar' ? '.publicar' : ''}`, { href: go(r), 'aria-current': r === name ? 'page' : null }, h('span', icon(i, size)), t);
 /** El menú del celular, abajo. «Más» abre una hoja con las pantallas que se usan menos. */
