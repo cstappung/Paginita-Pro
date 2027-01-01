@@ -41,15 +41,18 @@ Pruebas: `tests/tapitas.test.cjs`.
   cosas lo sostienen: la rapidez crece pareja con la fuerza (`TP.V * f`, así un
   tiro medio cruza la cancha), un pase que **le llega** a la que recibe (velocidad del
   choque, no la fuerza del tiro) a más de `TP.PARA` (cerca
-  del 60 % de la fuerza) no se controla («¡Muy fuerte!») y desde `TP_FIRME` tiembla el pulso (`tpPulso`: la
+  del 90 % de la fuerza) no se controla («¡Muy fuerte!») y desde `TP_FIRME` tiembla el pulso (`tpPulso`: la
   flecha se mueve en `pulsa()` y sale hacia donde esté al soltar; el robot
   yerra igual). El temblor es de la pantalla: por el registro viaja la
-  dirección final. Medido: siempre a fondo rinde 17, un tiro medio 22 y
-  eligiendo bien 25. Antes a fondo rendía lo mismo que elegir.
+  dirección final. Medido: siempre a fondo rinde 20, uno medio 24 y
+  eligiendo bien 28. Antes a fondo rendía lo mismo que elegir.
 - **El pase** (`mesa.con`): si la pelota llega de una tapa propia a otra propia
   sin tocar al rival, se le pega aunque sea de refilón (`recibe`) y se deslizan
   juntas. Al quedar quietas **la pelota no se mueve más**: la tapa la rodea
   hasta quedar detrás, mirando al arco (`tpGira`), y aparta a las que estorban.
+  **Es fácil a propósito**: con `PARA` 1750 el dueño lo encontró muy difícil
+  (a fuerza 0,8 salía 1 de 3; hoy 9 de 10). Además, la que pasa a menos de
+  `IMAN` de una tuya y a menos de `IMANV` se le pega igual (`alcanza`).
   Solo esa tapa tira, y ya no gira con el dedo: el dueño vio mal que se pudiera
   elegir cualquier ángulo. `TP_AIRE` (el hueco) deja apuntar unos 20° por lado.
   Hasta `TP_PASES` seguidos, nunca en el saque (`tiro.p`). En pareja tira el
@@ -155,7 +158,7 @@ Pruebas: `tests/tapitas.test.cjs`.
 - En un PC a pantalla completa (`.ancha`) el marcador va al lado; el ancho de
   esa columna está en `ajusta()`, en `.ancha` y en el `header` de la página.
 - Un pase exige que la pelota viaje `TP_LARGO`; si no, era un rebote.
-- El `_4` de `dondeVa` es la física del partido guardado: si se cambia el motor,
+- El `_5` de `dondeVa` es la física del partido guardado: si se cambia el motor,
   subirlo, o un partido a medias se rejuega distinto.
 - Un novato simulado le gana a Fácil cerca de 7 de cada 10 partidos, a Normal
   4 y a Difícil 3. Al tocar los niveles, volver a medirlo.
