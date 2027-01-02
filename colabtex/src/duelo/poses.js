@@ -107,7 +107,59 @@ const payaso = Object.assign({}, crupier, {
   victoria: P({ inc: -6, gir: 0, yaw: -74, cab: 6, lad: 10, ba: [20, 50, 60, 20], bt: [140, 50, 176, 20], pa: [20, 14, -4, 6], pt: [0, 18, -16, 8], da: 1, dt: 1, car: 0 }),
   entra: P({ inc: 10, yaw: -60, cab: 6, lad: -10, ba: [6, 20, 0, 6], bt: [4, 20, -4, 6], pa: [20, 12, -6, 4], pt: [-4, 14, -20, 8], da: .9, dt: .9, car: 0 })
 });
+/* Lo de las combinaciones, los ataques de costado y el fatality. */
+Object.assign(crupier, {
+  tajo1a: P({ inc: 12, gir: -46, ba: [120, -24, 168, -40], bt: [-20, 24, 50, 6], pa: [48, 10, -14, 4], pt: [-14, 12, -46, 8], da: .7, car: 1, px: -.05 }),
+  tajo1b: P({ inc: 30, gir: 52, ba: [66, 50, 58, 74], bt: [-46, 26, 10, 10], pa: [64, 8, -2, 4], pt: [-36, 10, -58, 6], ft: .5, da: .9, car: 2, px: .2 }),
+  tajo2a: P({ inc: 20, gir: 56, ba: [60, 34, 90, 30], bt: [-60, 30, -10, 20], pa: [52, 10, -10, 4], pt: [-20, 12, -48, 8], dt: .7, car: 1 }),
+  tajo2b: P({ inc: 20, gir: -54, ba: [-30, 30, 40, 10], bt: [104, -40, 100, -56], pa: [60, 8, -4, 4], pt: [-34, 10, -56, 6], ft: .5, dt: .9, car: 2, px: .2 }),
+  firma: P({ inc: 2, gir: 30, cab: 10, cay: -10, ba: [-34, 40, -20, 30], bt: [60, 20, 150, -20], pa: [62, 14, -24, 6], pt: [-26, 14, -58, 8], da: .9, dt: .6, car: 1 }),
+  martilloA: P({ inc: -34, gir: 0, cab: 16, ba: [170, 10, 220, -16], bt: [170, 10, 220, -16], pa: [30, 10, -50, 4], pt: [-10, 10, -80, 6], fa: 1, ft: 1, pla: 0, hip: .9, car: 2 }),
+  martilloB: P({ inc: 70, gir: 0, cab: -30, rot: 10, ba: [40, -8, 20, -12], bt: [40, -8, 20, -12], pa: [70, 10, -30, 4], pt: [-30, 10, -50, 4], fa: 1, ft: 1, pla: 0, hip: .9, car: 2, px: .1 }),
+  lanzaFichaA: P({ inc: 14, gir: -66, cab: 0, ba: [70, 10, 60, 0], bt: [-60, 34, -20, 30], pa: [58, 14, -20, 6], pt: [-16, 16, -56, 8], da: .6, dt: .5, car: 1, px: -.1 }),
+  lanzaFichaB: P({ inc: 32, gir: 60, cab: -18, ba: [-50, 40, -20, 30], bt: [96, 6, 88, 20], pa: [72, 10, 0, 4], pt: [-46, 10, -64, 6], ft: .5, da: .5, dt: 1, car: 2, px: .24 }),
+  sopla: P({ inc: 14, gir: -20, yaw: -50, cab: -8, ba: [30, 20, 80, 0], bt: [60, 6, 150, -30], pa: [36, 10, -8, 4], pt: [-8, 16, -32, 8], dt: .1, car: 1 }),
+  tiraDados: P({ inc: -16, gir: 24, yaw: -50, cab: -28, ba: [20, 30, 60, 10], bt: [158, 20, 172, 26], pa: [26, 14, -8, 6], pt: [-12, 16, -32, 8], dt: 1, car: 4 }),
+  senala: P({ inc: 6, gir: -30, cab: 0, yaw: -42, ba: [88, 6, 90, 4], bt: [-10, 30, 50, 10], pa: [26, 12, -4, 4], pt: [-12, 16, -26, 8], da: .55, car: 4 }),
+  presume: P({ inc: 0, gir: -10, yaw: -74, cab: -4, cay: 8, ba: [20, 14, 20, 6], bt: [86, 30, 158, 6], pa: [14, 12, 0, 4], pt: [-6, 14, -14, 6], dt: .7, car: 4 }),
+  alza: P({ inc: -8, gir: 0, yaw: -64, cab: -22, ba: [14, 20, 30, 0], bt: [150, 24, 174, 16], pa: [18, 14, 0, 4], pt: [-8, 14, -20, 6], dt: .8, car: 1 }),
+  reverencia: P({ inc: 54, gir: 0, yaw: -58, cab: 10, ba: [40, 10, 110, -50], bt: [-30, 50, -20, 46], pa: [16, 10, -8, 4], pt: [-6, 12, -22, 6], da: .8, dt: 1, car: 0 })
+});
+Object.assign(payaso, {
+  latA: P({ inc: 2, gir: -50, cab: -6, ba: [60, 30, 120, 10], bt: [-50, 50, 10, 40], pa: [54, 18, -22, 6], pt: [0, 22, -52, 10], da: 1, dt: 1, car: 4 }),
+  latB: P({ inc: 22, gir: 30, cab: -8, ba: [-20, 50, 30, 30], bt: [92, 4, 90, 2], pa: [64, 16, -16, 6], pt: [-16, 20, -58, 10], da: 1, dt: 1, et: 1, car: 4 }),
+  latC: P({ inc: 22, gir: -30, cab: -8, ba: [92, 4, 90, 2], bt: [-20, 50, 30, 30], pa: [64, 16, -16, 6], pt: [-16, 20, -58, 10], da: 1, dt: 1, car: 4 }),
+  tira_: P({ inc: -22, gir: 0, cab: 6, ba: [92, 6, 90, 4], bt: [90, 8, 88, 6], pa: [70, 18, -6, 6], pt: [30, 20, -30, 10], da: 0, dt: 0, car: 2, px: -.12 }),
+  cabezaA: P({ inc: -40, gir: 0, cab: -36, ba: [60, 14, 90, 6], bt: [60, 14, 90, 6], pa: [60, 16, -10, 6], pt: [10, 20, -40, 10], da: 0, dt: 0, car: 1, px: -.1 }),
+  cabezaB: P({ inc: 64, gir: 0, cab: 24, ba: [20, 30, 50, 10], bt: [20, 30, 50, 10], pa: [76, 14, -4, 6], pt: [-40, 16, -66, 8], ft: .6, da: 0, dt: 0, car: 2, px: .3 }),
+  punza: P({ inc: 26, gir: 46, cab: -6, ba: [-20, 40, 40, 20], bt: [92, 0, 90, 0], pa: [60, 16, -14, 6], pt: [-22, 18, -58, 8], da: .4, dt: .7, et: 1.5, car: 4, px: .1 }),
+  saca: P({ inc: -4, gir: -60, cab: -8, ba: [-40, 20, -80, 10], bt: [-60, 10, -96, 6], pa: [44, 18, -18, 6], pt: [0, 22, -48, 10], da: 0, dt: 0, car: 4 }),
+  mazoA: P({ inc: -36, gir: 0, cab: 6, ba: [172, -6, 206, -10], bt: [168, -6, 204, -10], pa: [60, 18, -30, 6], pt: [10, 22, -60, 10], ft: .6, da: 0, dt: 0, car: 2, px: -.1 }),
+  mazoB: P({ inc: 66, gir: 0, cab: -30, ba: [70, -10, 64, -12], bt: [66, -10, 60, -12], pa: [84, 16, -6, 6], pt: [-36, 16, -72, 8], ft: .6, da: 0, dt: 0, car: 2, px: .24 }),
+  lazoA: P({ inc: 30, gir: 40, cab: -10, ba: [-30, 50, 20, 30], bt: [92, 0, 90, 0], pa: [60, 16, -18, 6], pt: [-20, 20, -58, 8], da: .8, dt: .1, car: 4 }),
+  lazoB: P({ inc: -20, gir: -30, cab: -26, ba: [-30, 50, 20, 30], bt: [150, 4, 160, 0], pa: [40, 18, -20, 6], pt: [0, 22, -46, 10], da: .8, dt: .1, car: 2 }),
+  maneja: P({ inc: 2, gir: 0, yaw: -24, cab: -6, ba: [60, -6, 88, -16], bt: [60, -6, 88, -16], pa: [84, 14, 40, 6], pt: [80, 14, 36, 6], pla: 0, hip: .74, da: .1, dt: .1, car: 4 }),
+  deja: P({ inc: 48, gir: 10, cab: -30, ba: [50, 20, 70, 0], bt: [44, 16, 66, 0], pa: [84, 24, -40, 8], pt: [40, 26, -70, 10], da: .7, dt: .7, car: 4 }),
+  soplaA: P({ inc: -18, gir: 0, yaw: -44, cab: -24, ba: [60, 6, 112, -20], bt: [56, 6, 112, -20], pa: [34, 18, -12, 6], pt: [0, 22, -30, 10], da: .2, dt: .2, car: 1 }),
+  soplaB: P({ inc: 34, gir: 0, yaw: -44, cab: -18, ba: [66, 0, 104, -16], bt: [62, 0, 104, -16], pa: [50, 18, -14, 6], pt: [-4, 22, -44, 10], da: .2, dt: .2, car: 2, px: .06 }),
+  amarra: P({ inc: 20, gir: 0, yaw: -50, cab: 10, ba: [50, 20, 96, -30], bt: [50, 20, 96, -30], pa: [34, 18, -12, 6], pt: [0, 22, -30, 10], da: .1, dt: .1, car: 4 }),
+  adios: P({ inc: -10, gir: 0, yaw: -66, cab: -26, lad: 6, ba: [20, 40, 60, 10], bt: [150, 40, 172, 20], pa: [20, 16, -4, 6], pt: [0, 18, -16, 8], da: .8, dt: 1, car: 0 }),
+  apunta: P({ inc: -4, gir: -60, cab: -30, ba: [128, 6, 130, 4], bt: [-30, 40, 110, -20], pa: [40, 18, -14, 6], pt: [-10, 22, -42, 10], da: .5, dt: .1, car: 4 }),
+  orejas: P({ inc: 30, gir: 0, yaw: -60, cab: 20, ba: [70, 40, 190, -60], bt: [70, 40, 190, -60], pa: [50, 20, -40, 6], pt: [30, 22, -50, 10], da: .6, dt: .6, car: 3 }),
+  risota: P({ inc: -24, gir: 0, yaw: -70, cab: -26, ba: [40, 26, 110, -50], bt: [40, 26, 110, -50], pa: [24, 20, -10, 6], pt: [4, 22, -24, 8], da: .8, dt: .8, car: 4 })
+});
+const quietos = { mareo: P({ inc: 20, gir: 0, cab: 26, lad: 0, ba: [12, 12, 6, 8], bt: [8, 12, 4, 8], pa: [22, 14, -16, 6], pt: [0, 16, -26, 8], car: 5, da: .8, dt: .8 }), atado: P({ inc: 0, gir: 0, cab: -6, yaw: -50, ba: [10, 50, 30, 60], bt: [10, 50, 30, 60], pa: [14, 30, 4, 20], pt: [-4, 30, -10, 20], da: 1, dt: 1, car: 3 }), inflado: P({ inc: -6, gir: 0, cab: 0, yaw: -62, ba: [60, 84, 70, 96], bt: [60, 84, 70, 96], pa: [14, 40, 10, 50], pt: [6, 40, 0, 50], fa: .6, ft: .6, pla: 0, hip: 1, da: 1, dt: 1, car: 3 }) };
+Object.assign(crupier, quietos); Object.assign(payaso, quietos);
 export const POSES = { crupier, payaso };
+/* Cada paso de una combinación: [pose antes, pose del golpe]. Una sola = la misma antes y después. */
+const SERIES = {
+  crupier: { c1: [["tajo1a", "tajo1b"], ["tajo2a", "tajo2b"], ["tajo1a", "tajo1b"], ["tajo2a", "tajo2b"], ["tajo1a", "tajo1b"], ["tajo2a", "tajo2b"]], c2: [["ua", "ub"], ["martilloA", "martilloB"], ["fa_", "fb"]], c3: [["g3a", "g3b"], ["g2a", "g2b"], ["g1a", "g1b"], ["g3a", "g3b"], ["ua", "ub"], ["martilloA", "martilloB"]] },
+  payaso: { c1: [["latA", "latB"], ["latB", "latC"], ["latC", "latB"], ["latB", "latC"], ["latC", "latB"], ["latB", "tira_"], ["cabezaA", "cabezaB"]], c2: [["g2a", "punza"], ["mazoA", "mazoB"]], c3: [["lazoA", "lazoB"], ["lazoB", "lazoA"], ["lazoA", "lazoB"], ["lazoB", "lazoA"], ["lazoB", "fb"]] }
+};
+/* El brazo de goma sale a buscar al rival, esté donde esté. */
+function alcanza(p, f, o, alto, brazo) {
+  const hx = .1, hy = f.y + alto * .78, dx = Math.abs(o.x - f.x) - hx - .15, dy = o.y + 1.05 - hy, a = Math.atan2(dx * ((o.x - f.x) * f.mira < 0 ? -1 : 1), -dy) * 57.3, L = Math.min(5, Math.max(.8, Math.hypot(dx, dy) / .8)); for (const b of brazo) { p[IX[b + 0]] = a; p[IX[b + 2]] = a + (b === "ba" ? 4 : -4); p[IX[b === "ba" ? "ea" : "et"]] = L; }
+}
 
 /* Línea de tiempo de cada estado del motor: [[paso, pose], …] en pasos de 1/60.
    `f.t` viene del motor; `G` son los tiempos del golpe que está tirando. */
@@ -129,7 +181,7 @@ export function poseDe(f, o, est, cfg, PODERES, reloj) {
   switch (f.e) {
     case "libre": {
       if (est.fase === "entrada" && est.tf < est.entrada - 50) { p = copia(T.entra); v = 9; break; }
-      if (est.fase === "fin" || (est.fase === "ko" && est.tf > 70)) { p = copia(T.victoria); v = 7; break; }
+      if (est.fase === "fin" || (est.fase === "ko" && est.tf > 70)) { if (est.hizoFatal && f.id === est.hizoFatal) { p = copia(f.id === "crupier" ? T.reverencia : T.risota); if (f.id === "payaso") p[0] += Math.sin(reloj * 18) * 5; v = 8; break; } p = copia(T.victoria); v = 7; break; }
       if (suelo) {
         if (Math.abs(f.vx) > .8) { const k = Math.sin(reloj * 11 * Math.sign(f.vx * f.mira)) * .5 + .5; p = cruza(T.camina1, T.camina2, k); v = 20; } else { p = cruza(T.quieto, T.quieto2, s); v = 15; }
       } else {
@@ -168,11 +220,34 @@ export function poseDe(f, o, est, cfg, PODERES, reloj) {
     case "desp": p = copia(t < PODERES.desp.ini - 4 ? T.despPre : T.desp); p[0] += Math.sin(reloj * 60) * 2; v = t < PODERES.desp.ini - 4 ? 9 : 40; break;
     case "defin": { const P_ = PODERES.defin; p = copia(t < P_.ini ? T.definPre : t < P_.ini + P_.act && !f.toco ? T.embiste : T.quieto); v = t < P_.ini ? 11 : 40; break; }
     case "rafaga": { const k = Math.floor(est.rafaga ? est.rafaga.t / 3 : t / 3) % 4, l = f.id === "payaso" ? k : (k + 2) % 4; p = copia([T.g1b, T.g2b, T.g3b, T.ub][l]); p[IX.pla] = 0; p[IX.hip] = .9; p[IX.ea] = Math.min(1.1, p[IX.ea]); p[IX.et] = Math.min(1.1, p[IX.et]); v = 60; break; }
+    case "serie": {
+      const Z = cfg.series[f.ata], L = Z.pasos, W = SERIES[f.id][f.ata], k = f.paso, ant = k ? L[k - 1].t : 0, sig = L[k], fin = !sig;
+      if (k && (fin ? t < ant + 15 : t < ant + Math.min(8, (sig.t - ant) * .5))) { p = copia(T[W[k - 1][1]]); v = 62; } else if (fin) { p = copia(T[f.id === "crupier" ? "firma" : "risota"]); v = 15; }
+      else if (f.id === "payaso" && f.ata === "c2" && k === 1 && t < 24) { p = copia(T.saca); v = 26; } else { const ya = t >= sig.t - (f.id === "payaso" && f.ata === "c2" && k ? 6 : 2); p = copia(T[W[k][ya ? 1 : 0]]); v = ya || sig.t - ant < 9 ? 60 : 30; }      // el brazo sale antes: el golpe cae cuando llega
+      if (f.id === "payaso") { const g = k && (fin || t - ant < 3); if (f.ata === "c1" && k < 7 && !(k === 6 && t > ant + 8)) { if (g || sig && sig.t - t < 6) alcanza(p, f, o, cfg.alto, k === 6 ? ["ba", "bt"] : [(g ? k : k + 1) % 2 ? "bt" : "ba"]); } if (f.ata === "c3" && k < 5 && t > 12 && !(k === 4 && t > 80)) alcanza(p, f, o, cfg.alto, ["bt"]); }
+      if (f.y > .3) { p[IX.pla] = 0; p[IX.hip] = .9; } break;
+    }
+    case "adel": {
+      const A = PODERES.adel; if (f.id === "crupier") { p = copia(t < A.ini - 1 ? T.lanzaFichaA : t < A.ini + 14 ? T.lanzaFichaB : T.quieto); v = t < A.ini - 1 ? 18 : 44; } else { p = copia(t < 6 ? T.saca : t < A.ini + A.act ? T.maneja : T.quieto); if (t > A.ini && t < A.ini + A.act) { p[0] += Math.sin(reloj * 60) * 1.5; p.car = 4; } v = 26; } break;
+    }
+    case "retr": { const A = PODERES.retr; p = copia(f.id === "crupier" ? (t < A.ini - 4 ? T.sopla : t < A.ini + 22 ? T.tiraDados : T.quieto) : t < A.ini + 8 ? T.deja : T.risota); v = 20; break; }
+    case "mareado": p = copia(T.mareo); p[2] += Math.sin(reloj * 3.4) * 15; p[0] += Math.cos(reloj * 2.3) * 7; p[3] += Math.cos(reloj * 3.4) * 12; v = 9; break;
+    case "fatal": p = fatal(T, f, o, est, reloj); v = p.v || 18; break;
     case "cine": p = cine(T, f, o, est, reloj); v = p.v || 20; break;
     default: p = copia(T.quieto);
   }
   if (est.fase === "ko" && f.e === "libre" && est.tf > 70) v = 7;
   return { p, v };
+}
+function fatal(T, f, o, est, reloj) {
+  const F = est.fatal; if (!F) return copia(T.quieto); const t = F.t, yo = est.f[F.q] === f; let p;
+  if (F.id === "crupier") {
+    if (!yo) { p = copia(t < 38 ? T.mareo : T.atado); if (t >= 38) { const s = t > 96 ? 50 : 20; p[2] += Math.sin(reloj * s) * 4; p[3] += Math.sin(reloj * 9) * 14; if (t < 100) p[5] = 0; } p.v = 16; return p; }
+    p = copia(t < 34 ? T.presume : t < 92 ? (Math.floor((t - 34) / 12) % 2 ? T.senala : T.tiraDados) : t < 138 ? T.chasquido : t < 166 ? T.senala : t < 250 ? T.presume : t < 290 ? T.alza : t < 297 ? T.tajo2a : t < 336 ? T.tajo2b : t < 352 ? T.espalda : t < 410 ? T.espalda : T.reverencia); if (t > 128 && t < 138) p[IX.bt2] += 22; if (t > 30) p[IX.da] = Math.min(p[IX.da], .8); p.v = t > 34 && t < 92 ? 34 : t > 288 && t < 336 ? 50 : 11; return p;
+  }
+  if (!yo) { p = copia(t < 62 ? T.mareo : T.inflado); const k = Math.max(0, Math.min(1, (t - 62) / 110)); if (t >= 62) { p[2] += Math.sin(reloj * 5) * 8 * k; p[6] += t > 196 ? Math.sin(reloj * 1.4) * 40 : 0; p[IX.ba0] += Math.sin(reloj * 16) * 14; p[IX.ba2] += Math.sin(reloj * 19) * 16; p[IX.bt0] += Math.cos(reloj * 17) * 14; p[IX.bt2] += Math.cos(reloj * 15) * 16; p[IX.pa2] += Math.sin(reloj * 14) * 14; p[IX.pt2] += Math.cos(reloj * 14) * 14; } p.v = 12; return p; }
+  const sop = [66, 94, 122, 150].some(k => t >= k - 2 && t < k + 13);
+  p = copia(t < 30 ? T.risota : t < 166 ? (sop ? T.soplaB : T.soplaA) : t < 196 ? T.amarra : t < 262 ? T.adios : t < 300 ? T.apunta : t < 322 ? T.orejas : T.risota); if (t > 176 && t < 196) { p[IX.ba2] += Math.sin(t) * 14; p[IX.bt2] -= Math.sin(t) * 14; } if (t > 322) p[0] += Math.sin(reloj * 18) * 5; p.v = sop ? 34 : 12; return p;
 }
 function cruzaCon(p, b, k) { for (let i = 0; i < N; i++) p[i] += (b[i] - p[i]) * k; }
 function cine(T, f, o, est, reloj) {

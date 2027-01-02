@@ -7,6 +7,8 @@ import { Aura } from "./aura.js";
 import { Post } from "./post.js";
 import { Efectos } from "./efectos.js";
 import { Camara, toma } from "./camara.js";
+import { Cosas } from "./cosas.js";
+import { Estelas } from "./estelas.js";
 
 const R = (a, b) => a + Math.random() * (b - a), suave = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 const LUGAR = ["feria", "islas", "espacio"], PISO = { feria: ["#18a0b0", "#ffe6b8", "#a01030", "#5a0a20"], islas: ["#18a0b0", "#ffe6b8", "#9a4a7c", "#7a3070"], espacio: ["#3a3ac8", "#6ae0ff", "#2a1a8c", "#a04af0"] };
@@ -17,7 +19,7 @@ export class Vista {
   constructor(lienzo, op = {}) {
     this.cal = op.calidad == null ? 2 : op.calidad; this.son = op.sonido || { toca() {} };
     const r = this.r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: "high-performance", alpha: false, stencil: false }); r.autoClear = false; r.setPixelRatio(1); r.info.autoReset = true;
-    this.escena = new THREE.Scene(); this.cam = new Camara(); this.lugar = new Escena(this.escena, this.cal); this.aura = new Aura(r); this.escena.add(this.aura.quad); this.post = new Post(r, this.cal); this.fx = new Efectos(this.escena, this.cal);
+    this.escena = new THREE.Scene(); this.cam = new Camara(); this.lugar = new Escena(this.escena, this.cal); this.aura = new Aura(r); this.escena.add(this.aura.quad); this.post = new Post(r, this.cal); this.fx = new Efectos(this.escena, this.cal); this.cosas = new Cosas(this.escena, this.fx); this.estelas = new Estelas(this.escena); this.luz = 0;
     this.per = {}; this.p = [null, null]; this.reloj = 0; this.fza = [0, 0]; this.an = [{}, {}]; this.grieta = 0; this.escala = 1; this.ray = [null, null]; this.menu = false;
   }
   suave(v) { this.post.suave = this.cam.suave = v; }
@@ -27,6 +29,9 @@ export class Vista {
   /* Si el equipo no da, baja la resolución de a poco; si sobra, la sube. */
   ritmo(ms) { this.med = (this.med || 16) * .96 + ms * .04; this.cada = (this.cada || 0) + 1; if (this.cada < 90) return; this.cada = 0; if (this.med > 21 && this.escala > .5) { this.escala = Math.max(.5, this.escala - .12); this.ajusta(); } else if (this.med < 14.5 && this.escala < 1) { this.escala = Math.min(1, this.escala + .06); this.ajusta(); } }
   nuevaPelea(est) { this.quienes(est.f.map(f => f.id)); this.lugar.pon(LUGAR[0]); this.grieta = 0; this.lugar.up.uGrieta.value = 0; this.fx.limpia(); this.aura.limpia(); this.cam.ultima = null; }
+  /* fogonazo que pinta a los dos desde donde cayó el golpe */
+  fogon(x, y, fz, c) { if (fz < this.luz * .8) return; this.luz = fz; LUCES.uPunto.value.set(x, y, .9, fz); LUCES.uPuntoC.value.set(c); }
+  col(i) { const q = this.est.f[i]; return AURAS[q.id][q.desp ? 1 : 0][0]; }
   tec(f) { return (f.desp ? TEC2 : TEC)[f.id]; }
   aPantalla(x, y, z = 0) { const v = new THREE.Vector3(x, y, z).project(this.cam.c); return new THREE.Vector2(v.x * .5 + .5, v.y * .5 + .5); }
 
@@ -35,10 +40,11 @@ export class Vista {
     const fx = this.fx, po = this.post, ca = this.cam, f = est.f, q = f[e.q], T = q ? this.tec(q) : null, cen = e.x != null ? this.aPantalla(e.x, e.y == null ? .5 : e.y) : null, piso = PISO[this.lugar.lugar], s = (n, o) => this.son.toca(n, o), lado = e.x != null ? Math.max(-1, Math.min(1, e.x / 12)) : 0;
     const centra = k => { if (cen) po.u.cen.value.copy(cen); po.u.radial.value = Math.max(po.u.radial.value, k); };
     const impacto = (n, c, seg) => po.impacto(n === 1 ? [[seg || .05, c, "#12051c", 1]] : n === 2 ? [[.05, "#fffdf4", "#08030c", 1], [.055, c, "#160622", 2]] : [[.055, "#fffdf4", "#08030c", 1], [.05, "#0a0410", c, 2], [.07, c, "#12051c", 3]], cen);
+    if (this.especial(est, e, s, centra, impacto, lado)) return;
     switch (e.k) {
       case "tira": { const G = { g1: 0, g2: 0, g3: 1, barrida: 1 }[e.n]; s(G === 0 ? "aire" : "aireG", { lado: q.x / 12 }); break; }
       case "golpe": {
-        const o = f[1 - e.q], A = AURAS[q.id][q.desp ? 1 : 0], fz = e.fza; this.p[1 - e.q].dest = e.multi ? .35 : .85; const dir = Math.atan2(e.dy, e.dx || .01);
+        const o = f[1 - e.q], A = AURAS[q.id][q.desp ? 1 : 0], fz = e.fza; this.p[1 - e.q].dest = e.multi ? .35 : .85; this.fogon(e.x, e.y, e.multi ? .5 : .6 + fz * .35, A[0]); const dir = Math.atan2(e.dy, e.dx || .01);
         if (e.multi) { fx.explota(e.x, e.y, 9, A[0], 7, { dir, abre: .9 }); fx.sello(0, e.x, e.y, .3, .7, .2, A[0], R(0, 6)); ca.sacude(.12); s("golpeC", { lado, tono: R(.9, 1.2) }); if (e.nom === "ki") fx.sello(1, e.x, e.y, .2, .7, .3, A[0]); break; }
         fx.sello(0, e.x, e.y, .4, fz > 1 ? 2.5 : 1.35, fz > 1 ? .34 : .24, A[0], R(0, 6)); fx.sello(1, e.x, e.y, .2, fz > 1 ? 2.7 : 1.1, fz > 1 ? .5 : .32, A[0]); if (fz > 1) fx.sello(4, e.x, e.y, .5, 3.4, .3, A[2], R(-.3, .3));
         fx.explota(e.x, e.y, fz > 1 ? 44 : 16, A[0], fz > 1 ? 17 : 9, { dir, abre: fz > 1 ? 1.1 : .9, tam: fz > 1 ? .13 : .09 }); fx.explota(e.x, e.y, fz > 1 ? 16 : 5, "#ffffff", 12, { tam: .07 });
@@ -86,12 +92,66 @@ export class Vista {
         if (e.fza >= 4) { this.megaExplosion(e.x, e.y, T, 1.6); break; }
         const c = e.n ? ["#ffd21f", "#ff3a4a", "#3adf7a"][e.n % 3] : T.rayo[0]; fx.sello(0, e.x, e.y, .4, 2.4, .32, c, R(0, 6)); fx.sello(1, e.x, e.y, .2, 2.6, .45, c); fx.explota(e.x, e.y, 30, c, 15); if (q.id === "crupier") fx.cartas(e.x, e.y, 6, 9); fx.polvo(e.x, e.y, 4, 4, "#d8b0e0", .8); ca.sacude(e.fza > 1 ? .8 : .45); centra(.6); this.p[1 - e.q].dest = .9; if (e.fza > 1) { impacto(1, T.tinta); this.crater(q.x, 2, 14, T.tinte); } else po.tinte(c, .5, 5); s(e.fza > 1 ? "golpeF" : "boom", { lado, tono: R(.9, 1.2) }); break;
       }
-      case "ko": impacto(3, "#ff2a3a"); po.destello(.8, "#fff"); po.tinte("#ff3040", 1, 1.1); fx.sello(1, e.x, e.y, .2, 6, 1, "#fff"); fx.sello(0, e.x, e.y, .3, 4.5, .7, "#ffe23a"); fx.estallidoRayos(e.x, e.y, 12, 6, "#ff2038", true, .6, .26); fx.explota(e.x, e.y, 90, "#ffd21f", 22, { tam: .16 }); ca.sacude(1); ca.golpe(1.3); s("ko"); s("golpeX", {}); break;
+      case "ko": this.fogon(e.x, e.y, 2.4, "#ffe23a"); impacto(3, "#ff2a3a"); po.destello(.8, "#fff"); po.tinte("#ff3040", 1, 1.1); fx.sello(1, e.x, e.y, .2, 6, 1, "#fff"); fx.sello(0, e.x, e.y, .3, 4.5, .7, "#ffe23a"); fx.estallidoRayos(e.x, e.y, 12, 6, "#ff2038", true, .6, .26); fx.explota(e.x, e.y, 90, "#ffd21f", 22, { tam: .16 }); ca.sacude(1); ca.golpe(1.3); s("ko"); s("golpeX", {}); break;
       case "tiempo": s("campana"); break;
       case "pelea": s("gong"); if (est.ronda === 1) this.parte(); break;
       case "ronda": this.cambia(est); break;
       case "fin": s("victoria"); break;
     }
+  }
+  /* Los sucesos de las combinaciones, los objetos y el fatality. */
+  especial(est, e, s, centra, impacto, lado) {
+    const fx = this.fx, po = this.post, ca = this.cam, q = est.f[e.q], T = q ? this.tec(q) : null, A = q ? AURAS[q.id][q.desp ? 1 : 0] : null, piso = PISO[this.lugar.lugar], conf = ["#ff2a4c", "#18c8e0", "#ffc01f", "#7a3cff", "#3ddc5a", "#ff7ac0"], ti = (a, b) => setTimeout(() => { if (this.est === est) a(); }, b);
+    switch (e.k) {
+      case "golpe": {
+        if (!e.serie) return false; const g = q.id === "crupier", a = q.paso % 2 ? .75 : -.6, fin = e.fza > 2, L = fin ? 5 : 2.5; ca.gira((q.paso % 2 ? 1 : -1) * R(.25, .5));
+        if (g && (e.serie === "c1" || fin)) fx.relampago([e.x - Math.cos(a) * L * .7, e.y - Math.sin(a) * L * .7, .5], [e.x + Math.cos(a) * L * .7, e.y + Math.sin(a) * L * .7, .5], "#ffd21f", fin ? .34 : .16, fin ? .2 : .1, .03); if (fin) { fx.cartas(e.x, e.y, 10, 11); if (!g) fx.confeti(e.x, e.y, 40, 10, conf, .3); return false; }      // el último lleva además todo lo de un golpazo
+        /* los de al medio van livianos: si cada uno brilla entero, no se ve a nadie */
+        const dir = Math.atan2(e.dy, e.dx || .01); fx.sello(0, e.x, e.y, .45, e.fza > 1 ? 1.25 : .8, .15, A[0], R(0, 6)); fx.sello(1, e.x, e.y, .3, e.fza > 1 ? 1.7 : 1, .3, A[0]); fx.explota(e.x, e.y, e.fza > 1 ? 18 : 9, A[0], 12, { dir, abre: 1 }); if (g) fx.cartas(e.x, e.y, 3, 8); else fx.confeti(e.x, e.y, 9, 7, conf, .24); if (e.fza > 1) { fx.estallidoRayos(e.x, e.y, 4, 1.8, A[1], true, .22, .1); po.tinte(T.tinte, .34, 5); centra(.28); }
+        this.p[1 - e.q].dest = .45; this.fogon(e.x, e.y, .9, A[0]); ca.sacude(e.fza > 1 ? .5 : .25); ca.golpe(e.fza > 1 ? .6 : .25); s(e.fza > 1 ? "golpeF" : "golpe", { lado, tono: R(.9, 1.1) + q.paso * .05 }); s(g ? "carta" : "aireG", { lado }); if (e.y < .9 && e.dy < -3) this.crater(e.x, 1.5, 8, T.tinte); return true;
+      }
+      case "serie": po.destello(.12, A[2]); fx.sello(1, e.x, e.y, .2, 2.2, .4, A[0]); fx.sello(4, e.x, e.y + .5, .5, 2.2, .25, A[0], .3); this.p[e.q].ener = .35; s("serie", { lado, quien: q.id }); this.rotulo && this.rotulo(e.q, e.n); return true;
+      case "salta": fx.sello(4, e.x, e.y, .2, 1.6, .2, "#ffffff", .4); this.p[e.q].estela("#ffffff", 1.2); s("tele", { lado, tono: R(.9, 1.2) }); return true;
+      case "remate": { const c = A[0]; for (let i = 0; i < 3; i++) ti(() => fx.sello(1, e.x, e.y, .2, 3.4 + i * 1.8, .7, i % 2 ? "#fff" : c), i * 80); fx.sello(0, e.x, e.y, .4, 3.8, .5, c); fx.estallidoRayos(e.x, e.y, 12, 5, "#ff2038", true, .5, .24); fx.explota(e.x, e.y, 70, c, 22, { tam: .16 }); if (q.id === "crupier") fx.cartas(e.x, e.y, 22, 14); else fx.trozos(e.x, e.y, 26, 12, conf, .36); impacto(3, T.tinta); po.tinte(T.tinte, .95, 1.6); ca.sacude(1); ca.golpe(1.2); this.fogon(e.x, e.y, 2, c); s("golpeX", { lado }); s(q.id === "crupier" ? "naipes" : e.n === "c2" ? "campana" : "globazo", { lado }); this.remato && this.remato(e.q); return true; }
+      case "remata": impacto(3, "#ff2a3a"); po.destello(.7, "#ff5a5a"); fx.sello(0, e.x, e.y, .4, 4, .6, "#ff2a3a"); fx.sello(1, e.x, e.y, .2, 5, .9, "#fff"); fx.explota(e.x, e.y, 60, "#ffd21f", 18); ca.sacude(1); s("golpeX"); s("remata"); return true;
+      case "cae": fx.polvo(e.x, 0, 5, 3, ["#e8c8d8", "#b890c8"], .6, { plano: 1 }); s("caida", { lado }); s("ko"); return true;
+      case "ficha": fx.sello(1, e.x, e.y, .2, 2, .4, A[0]); fx.sello(0, e.x, e.y, .4, 1.5, .25, "#fff6d0"); ca.sacude(.35); s("ficha", { lado }); return true;
+      case "finficha": fx.trozos(e.x, e.y, 12, 8, ["#d8142f", "#fff8e6", "#ffc93a"], .3); fx.sello(1, e.x, e.y, .2, 1.6, .35, "#ffe23a"); s("vidrio", { lado, vol: .4 }); return true;
+      case "dados": s("dados", { lado }); this.av = { x: e.x, t: 0 }; return true;
+      case "dadocae": this.crater(e.x, 1.5 + e.num * .22, 8 + e.num * 2, e.num > 4 ? "#ffd21f" : "#ff3a4a"); fx.sello(1, e.x, 1.1, .6, 1.4 + e.num * .25, .6, "#fff"); this.letrero && this.letrero(e.num, this.aPantalla(e.x, 2.1)); s("dadocae", { lado, tono: 1.3 - e.num * .07 }); return true;
+      case "caja": fx.polvo(e.x, 0, 4, 3, "#e8c8d8", .4, { plano: 1 }); fx.sello(5, e.x, .06, 0, 1.3, .5, A[0]); s("caja", { lado }); return true;
+      case "resorte": fx.sello(1, e.x, e.y + 1, .3, 3.2, .5, "#ffd23a"); fx.sello(0, e.x, e.y + 1, .3, 2.6, .35, "#ff3a5c"); fx.trozos(e.x, e.y + .6, 34, 11, conf, .32); fx.estallidoRayos(e.x, e.y + 1, 6, 2.4, "#ffd23a", false, .3, .12); po.tinte("#ff4a9a", .7); ca.sacude(.7); this.fogon(e.x, e.y + 1, 1.8, "#ffd23a"); s("resorte", { lado }); return true;
+      case "fincaja": fx.explota(e.x, e.y, 16, "#ffc01f", 7); fx.trozos(e.x, e.y, 8, 6, ["#d8142f", "#ffc01f", "#3a1a8c"], .25); return true;
+      case "auto": fx.polvo(e.x, 0, 8, 6, ["#e8c8d8", "#b890c8"], .8, { plano: 1 }); fx.sello(5, e.x, .06, 0, 2.2, .5, A[0]); po.u.lin.value = 1; po.u.linC.value.set(A[2]); ca.sacude(.4); s("bocina", { lado }); s("embiste", { lado }); return true;
+      case "choca": fx.sello(1, e.x, e.y, .3, 3, .5, "#7af0ff"); fx.sello(0, e.x, e.y, .4, 2.6, .35, "#fff"); fx.trozos(e.x, .4, 22, 11, ["#d8142f", "#ffc01f", "#fff8e6", "#3a1a8c"], .4); fx.estallidoRayos(e.x, e.y, 7, 2.6, "#7af0ff", false, .35, .13); ca.sacude(.8); centra(.7); s("choque", { lado }); s("vidrio", { lado, vol: .5 }); return true;
+      case "fatal": impacto(3, T.tinta); po.destello(1, A[2]); ca.sacude(.6); this.fi = { v: 0, m: 0 }; s("fatal"); this.rotulo && this.rotulo(e.q, "fatal"); return true;
+      case "finfatal": this.cosas.limpia(); return true;
+      case "hito": this.hito(est, e, s, impacto, conf, ti); return true;
+    } return false;
+  }
+  hito(est, e, s, impacto, conf, ti) {
+    const fx = this.fx, po = this.post, ca = this.cam, F = est.fatal, x = F.x, m = F.mira, n = e.n, polvo = (a, k) => { fx.polvo(a, 0, 6, 5, ["#e8c8d8", "#b890c8"], .7, { plano: 1 }); fx.sello(5, a, .06, 0, k, .5, "#ffe23a"); ca.sacude(.5); };
+    if (/^naipe/.test(n)) { const a = x + { naipe1: -1, naipe2: 1, naipe3: 0, naipe4: 2.3 }[n]; polvo(a, 2); fx.estallidoRayos(a, .2, 4, 1.6, "#ffd21f", false, .25, .1); s("muro"); }
+    else if (n === "techo") { s("muro", { tono: .7 }); ca.sacude(.4); }
+    else if (n === "chasquido") { const h2 = this.p[F.q].manos(m).t; fx.sello(4, h2.x, h2.y, .5, 2, .4, "#fff"); fx.sello(1, h2.x, h2.y, .4, 1.5, .5, "#ffe23a"); po.destello(.4, "#fff6d0"); s("chasquido"); }
+    else if (n === "encierra") { impacto(2, "#ffd21f"); po.destello(1, "#fff6d0"); for (let i = 0; i < 3; i++) ti(() => fx.sello(1, x, 1.5, .3, 3 + i * 1.6, .7, i % 2 ? "#fff" : "#ffd21f"), i * 90); fx.sello(0, x, 1.5, .4, 4, .5, "#ffe23a"); fx.cartas(x, 1.5, 34, 13); fx.explota(x, 1.5, 80, "#ffd21f", 20, { tam: .15 }); this.fogon(x, 1.5, 2.5, "#ffd21f"); ca.sacude(.9); s("encierra"); }
+    else if (n === "muestra") { const a = this.p[F.q].manos(m).t; fx.sello(4, a.x + .2, a.y + .6, .5, .9, .4, "#ffe23a"); s("carta"); s("siete"); }
+    else if (n === "lanza") { s("dash"); s("giro"); }
+    else if (n === "corta") { const cx = x - m * .7, cy = 2.25; impacto(3, "#fff6d0"); fx.relampago([cx - 4.4, cy - 2.7, .6], [cx + 4.4, cy + 2.7, .6], "#ffffff", .55, .3, .015); fx.relampago([cx - 4.4, cy - 2.7, .6], [cx + 4.4, cy + 2.7, .6], "#ffe23a", .7, .5, .02); fx.sello(4, cx, cy, .6, 6, .5, "#fff", .55); ca.sacude(.8); s("tajo"); }
+    else if (n === "estalla") { const cx = x - m * .7, cy = 2.25; fx.explota(cx, cy, 130, "#ffb02a", 17, { tam: .17 }); fx.explota(cx, cy, 60, "#ff5a1c", 12, { tam: .2, vida: 1.7, grav: 1 }); fx.cartas(cx, cy, 46, 12, { arriba: 2 }); fx.polvo(cx, cy, 16, 6, ["#ffb04a", "#ff6a2a", "#a04ac8"], 1.3, { sube: 2 }); for (let i = 0; i < 4; i++) ti(() => fx.sello(1, cx, cy, .3, 3 + i * 2, .9, i % 2 ? "#fff" : "#ffd21f"), i * 100); fx.sello(0, cx, cy, .4, 5, .8, "#ffe23a"); fx.estallidoRayos(cx, cy, 9, 5, "#ffb02a", false, .5, .09); impacto(2, "#ffb050"); po.tinte("#ffb02a", .8, 1.6); po.destello(.35, "#fff6d0"); this.fogon(cx, cy, 2.6, "#ffb02a"); ca.sacude(1); s("explosion"); s("monedas"); }
+    else if (n === "agarra") s("risa");
+    else if (/^sopla/.test(n)) { this.fi.m += .36; this.fi.v += 3.2; const a = this.p[1 - F.q].hueso("pecho"); fx.sello(1, a.x, a.y, .5, 1.6 + this.fi.m, .4, "#ff8ab0"); ca.sacude(.25); ca.golpe(.4); s("sopla", { tono: .8 + this.fi.m * .5 }); }
+    else if (n === "nudo") { s("nudo"); ca.sacude(.2); }
+    else if (n === "suelta") s("sube");
+    else if (n === "pincha") s("carta");
+    else if (n === "revienta") { const a = this.p[1 - F.q].hueso("pecho"), X = a.x, Y = a.y; impacto(3, "#ff5a9a"); for (let i = 0; i < 3; i++) ti(() => fx.sello(1, X, Y, .3, 3 + i * 1.7, .9, conf[i]), i * 80); fx.sello(0, X, Y, .5, 5.5, .7, "#ffe23a"); for (const c of conf) { fx.explota(X, Y, 34, c, 19, { tam: .16, grav: 8 }); } fx.confeti(X, Y, 130, 11, conf, .34); ti(() => fx.confeti(X, Y + 1, 70, 6, conf, .3), 160); fx.estallidoRayos(X, Y, 14, 5, "#ff2a6c", false, .5, .2); po.tinte("#ff4a9a", .9, 1); po.destello(.9, "#fff"); this.fogon(X, Y, 2.6, "#ff8ac0"); ca.sacude(1); s("globazo"); s("explosion", { vol: .6 }); s("vitoreo"); }
+    else if (n === "cae") { fx.polvo(x, 0, 3, 2, "#e8c8d8", .4, { plano: 1 }); s("bocina2"); s("risa"); }
+  }
+  /* El inflado: cada soplido empuja un resorte. */
+  remata(est, dt, pos) {
+    const F = est.fatal, I = this.fi || (this.fi = { v: 0, m: 0 }), el = this.p[1 - F.q]; I.a = I.a || 0; for (let i = 0; i < 2; i++) { const d = dt / 2; I.v += ((I.m - I.a) * 190 - I.v * 11) * d; I.a += I.v * d; } const k = Math.max(0, I.a); this.cosas.inf = k;
+    if (F.id === "payaso" && F.t > 60) { const z = el.infla = el.infla || {}; z[0] = 1 + k * 1.35; z[1] = 1 + k * 1.75; z[2] = 1 + k * 1.3; z[3] = 1 + k * .6; z[4] = 1 + k * .22; for (const n of [5, 6, 9, 10]) z[n] = 1 + k * .5; for (const n of [7, 8, 11, 12]) z[n] = 1 + k * .2; for (let n = 13; n < 19; n++) z[n] = 1 + k * .35; el.dest = Math.max(el.dest, F.t > 270 && F.t < 304 && F.t % 6 < 3 ? .3 : 0); }
+    return F.id === "crupier" ? (F.t < 300 ? .62 : .45) : F.t < 196 ? .45 : .3;
   }
   crater(x, r, v, c) { const fx = this.fx, piso = PISO[this.lugar.lugar]; this.lugar.crater(x, r, c); fx.sello(5, x, .06, 0, r * 1.6, .6, "#ffffff"); fx.sello(1, x, .3, .1, r * 1.2, .5, c); fx.sello(0, x, .35, .3, r * 1.05, .38, c); fx.piedras(x, .05, 16, 9 + v * .2, piso, .42); fx.trozos(x, .1, 12, 7, piso, .45); fx.polvo(x, 0, 12, 7, ["#c8a0d8", "#9a6ab8", "#e8c0d0"], 1.15, { plano: 1 }); fx.polvo(x, .2, 5, 4, ["#8a5aa8"], 1, { sube: 3 }); fx.explota(x, .2, 34, c, 15, { dir: Math.PI / 2, abre: 1.2 }); this.cam.sacude(.85); this.cam.golpe(.5); this.post.u.cen.value.copy(this.aPantalla(x, .3)); this.post.u.radial.value = 1; this.post.tinte(c, .6, 3.4); this.son.toca("crater", { lado: x / 12 }); }
   megaExplosion(x, y, T, k) {
@@ -108,8 +168,8 @@ export class Vista {
     const f = est.f, fx = this.fx, cfg = MOT.LUCHADORES, P = MOT.PODERES, u = this.post.u; u.lin.value *= Math.exp(-5 * dt); let osc = est.pausa ? .8 : 0; const luces = this.lugar.up;
     for (let i = 0; i < 2; i++) {
       const q = f[i], p = this.p[i], o = f[1 - i], A = AURAS[q.id][q.desp ? 1 : 0], T = this.tec(q), [x, y] = pos[i], H = cfg[q.id].alto, m = p.manos(q.mira), an = this.an[i], hx = (m.a.x + m.t.x) / 2, hy = (m.a.y + m.t.y) / 2;
-      let z = q.desp ? .78 : .0, sube = q.desp ? 3.1 : 2.4; if (["golpe", "embiste", "tira", "atras", "arriba", "dolor", "bloquea"].includes(q.e)) z = Math.max(z, .55); if (q.e === "embiste") { z = 1; sube = 1.6; if (Math.random() < dt * 30) p.estela(null, .8); } if (q.e === "vuela") z = Math.max(z, q.fuerte ? .8 : .5); if (["rayo", "duelo", "abajo", "rafaga", "cine"].includes(q.e)) { z = Math.max(z, .95); sube = 3.6; } if (q.e === "carga" || q.e === "desp" || q.e === "defin") { z = 1.05; sube = 4.6; } if (q.combo > 2) z = Math.max(z, .75); if (est.fase === "entrada" && est.tf < 80 || q.e === "ko" || est.fase === "fin" && i !== est.ganador) z = 0; if (q.ki >= 300) z = Math.max(z, .7);
-      an.z = z; this.fza[i] += (z - this.fza[i]) * (1 - Math.exp(-(z > this.fza[i] ? 12 : 3.2) * dt)); an.s = (an.s || 3) + (sube - (an.s || 3)) * (1 - Math.exp(-6 * dt)); this.aura.colores(i, A, 1 - Math.exp(-9 * dt)); p.filo += ((z > .3 ? 1 : .12) - p.filo) * (1 - Math.exp(-10 * dt)); p.ener *= Math.exp(-2.6 * dt); p.muestra(q.e !== "tele" || q.t < 2);
+      let z = q.desp ? .78 : .0, sube = q.desp ? 3.1 : 2.4; if (["golpe", "embiste", "tira", "atras", "arriba", "dolor", "bloquea"].includes(q.e)) z = Math.max(z, .55); if (q.e === "embiste") { z = 1; sube = 1.6; if (Math.random() < dt * 30) p.estela(null, .8); } if (q.e === "vuela") z = Math.max(z, q.fuerte ? .8 : .5); if (["rayo", "duelo", "abajo", "rafaga", "cine"].includes(q.e)) { z = Math.max(z, .95); sube = 3.6; } if (q.e === "carga" || q.e === "desp" || q.e === "defin") { z = 1.05; sube = 4.6; } if (q.combo > 2) z = Math.max(z, Math.min(1.12, .7 + q.combo * .022)); if (q.e === "serie") { z = 1.15; sube = 4.2; if (Math.random() < dt * 16) p.estela(null, .7); } if (q.e === "adel" || q.e === "retr") z = Math.max(z, .9); if (o.e === "serie") z = Math.min(z, .4); if (q.e === "mareado" || q.e === "fuera" || est.fatal && i !== est.fatal.q) z = 0; if (est.fase === "entrada" && est.tf < 80 || q.e === "ko" || est.fase === "fin" && i !== est.ganador) z = 0; if (q.ki >= 300) z = Math.max(z, .7);
+      an.z = z; p.viento += ((z > .3 ? Math.min(1, z) : .08) - p.viento) * (1 - Math.exp(-5 * dt)); this.fza[i] += (z - this.fza[i]) * (1 - Math.exp(-(z > this.fza[i] ? 12 : 3.2) * dt)); an.s = (an.s || 3) + (sube - (an.s || 3)) * (1 - Math.exp(-6 * dt)); this.aura.colores(i, A, 1 - Math.exp(-9 * dt)); p.filo += ((z > .3 ? 1 : .12) - p.filo) * (1 - Math.exp(-10 * dt)); p.ener *= Math.exp(-2.6 * dt); p.muestra(q.e !== "fuera" && (q.e !== "tele" || q.t < 2));
       luces.uLuzP.value[i].set(x, 0, this.fza[i] * Math.max(.1, 1 - y * .16), 0); luces.uLuzC.value[i].set(A[1]);
       if (Math.random() < dt * 26 * this.fza[i] * fx.q) fx.chispas.echa(fx.t, x + R(-.6, .6), y + R(0, H * .8), R(-.3, .3), R(-.4, .4), R(1.5, 4), 0, R(.35, .8), new THREE.Color(A[0]), R(.05, .12), .8, -1, .6);
       if (q.desp && Math.random() < dt * 5) fx.relampago([x + R(-.4, .4), y + R(.3, H), .3], [x + R(-.9, .9), y + R(0, H + .4), .3], A[0], .16, .05, .7);
@@ -126,6 +186,9 @@ export class Vista {
     }
     if (!f.some(q => q.e === "abajo" && q.id === "payaso" && q.t < P.abajo.ini)) fx.globo.visible = false;
     if (this.av) { this.av.t += dt; const k = Math.min(1, this.av.t / .25); luces.uAviso.value.set(this.av.x, 0, .6 + .4 * Math.sin(this.av.t * 40), 2.2 - k * .9); if (this.av.t > .6) this.av = null; } else luces.uAviso.value.z = 0;
+    for (const q of f) { if (q.e === "serie") osc = Math.max(osc, .46); else if (q.combo > 9 && est.fase === "pelea") osc = Math.max(osc, Math.min(.34, .12 + q.combo * .008)); } if (est.fase === "remate") osc = Math.max(osc, .5); if (est.fatal) osc = Math.max(osc, this.remata(est, dt, pos)); else if (this.fi) { this.fi = null; this.p.forEach(p => { p.infla = null; }); }
+    this.luz *= Math.exp(-9 * dt); for (const q of f) if (q.e === "rayo" && q.t > P.rayo.ini && q.t < P.rayo.ini + P.rayo.act) this.fogon(q.x + q.mira * 1.4, q.y + 1.2, 1.3, this.tec(q).rayo[0]); LUCES.uPunto.value.w = this.luz;
+    this.cosas.cuadro(est, this.p, pos, dt, i => this.col(i)); this.estelas.cuadro(est, this.p, i => this.col(i), dt);
     if (est.duelo) this.choque(est, pos, cfg, dt); if (est.cine) osc = Math.max(osc, this.cinema(est, dt, pos)); else { fx.cabezon.visible = false; if (this.rc) { fx.ruedaC.forEach(c => c.visible = false); this.rc = 0; } }
     u.osc.value += (osc - u.osc.value) * (1 - Math.exp(-9 * dt)); fx.tiros(est.pr, f, dt);
   }
@@ -158,12 +221,14 @@ export class Vista {
     /* La pelea se corre hacia donde no tapan el menú ni los botones del teléfono. */
     const c = this.cam.c, ancha = this.W > this.H, ox = this.menu && ancha ? -.17 : 0, oy = this.menu ? (ancha ? 0 : .16) : this.tactil ? (ancha ? .05 : .2) : 0; this.cam.aire = this.tactil && !this.menu && ancha ? 1.5 : 0;
     if (ox || oy) c.setViewOffset(this.W, this.H, ox * this.W, oy * this.H, this.W, this.H); else if (c.view && c.view.enabled) c.clearViewOffset();
-    this.reloj += dt; const f = est.f, pos = f.map((q, i) => { const a = this.an[i]; const x = a.px == null || Math.abs(q.x - a.px) > 1.5 ? q.x : a.px + (q.x - a.px) * k, y = a.py == null || Math.abs(q.y - a.py) > 1.5 ? q.y : a.py + (q.y - a.py) * k; return [x, y]; }), pausa = est.hs > 0;
+    this.est = est; this.reloj += dt; const f = est.f, pos = f.map((q, i) => { const a = this.an[i]; const x = a.px == null || Math.abs(q.x - a.px) > 1.5 ? q.x : a.px + (q.x - a.px) * k, y = a.py == null || Math.abs(q.y - a.py) > 1.5 ? q.y : a.py + (q.y - a.py) * k; return [x, y]; }), pausa = est.hs > 0;
     f.forEach((q, i) => { const tem = pausa && (q.e === "vuela" || q.e === "dolor" || q.e === "bloquea") ? (est.hs % 2 ? .07 : -.07) * Math.min(1, est.hs / 8) : 0; this.p[i].pinta(q, f[1 - i], est, MOT.LUCHADORES[q.id], MOT.PODERES, this.reloj, pausa ? dt * .25 : dt, pos[i][0] + tem, pos[i][1], false); });
     const ps = f.map((q, i) => ({ x: pos[i][0], y: pos[i][1], e: q.e, t: q.t, mira: q.mira, id: q.id, ver: q.e !== "tele" }));
     this.sigue(est, dt, pos, MOT); this.cam.anima(dt, ps, est, toma(est, ps, 0), this.menu); this.lugar.anima(dt, this.cam.c, ps, this.grieta); this.fx.anima(dt); this.post.anima(dt);
-    this.aura.calcula(this.escena, this.cam.c, dt, this.fza[0], this.fza[1], this.an[0].s || 3, this.an[1].s || 3); const r = this.r; r.setRenderTarget(this.post.rt); r.setClearColor(0x120628, 1); r.clear(); r.render(this.escena, this.cam.c); this.post.saca(this.aura.a.texture); r.setRenderTarget(null);
+    this.aura.calcula(this.escena, this.cam.c, dt, this.fza[0], this.fza[1], this.an[0].s || 3, this.an[1].s || 3, f.map((q, i) => this.llama(q, i, pos[i], MOT))); const r = this.r; r.setRenderTarget(this.post.rt); r.setClearColor(0x120628, 1); r.clear(); r.render(this.escena, this.cam.c); this.post.saca(this.aura.a.texture); r.setRenderTarget(null);
   }
+  /* Dónde está el cuerpo que arde: el medio sale de los huesos, así que una voltereta también se lleva su fuego. */
+  llama(q, i, p, MOT) { const H = MOT.LUCHADORES[q.id].alto, c = this.p[i].hueso("torso"), a = this.an[i], salto = Math.abs(p[0] - (a.lx == null ? p[0] : a.lx)) > 1.2, largo = q.e === "embiste" || q.e === "vuela"; a.lx = p[0]; return [c.x, c.y, H * .55, H * (largo ? .95 : .55), salto ? 1 : q.e === "embiste" || q.e === "atras" ? .8 : .95]; }
   guarda(est) { est.f.forEach((q, i) => { this.an[i].px = q.x; this.an[i].py = q.y; }); }
   /* Fotos de cada uno para el menú y los marcadores: el mismo modelo, en su propia escena. */
   retratos(MOT) {

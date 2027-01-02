@@ -21,11 +21,14 @@ floor split in two (carpet | checkerboard).
 | Keyboard, pads, touch → button mask | `control.js` |
 | Joins everything seen; engine events → effects (`suceso`), lasting things (`sigue`) | `vista.js` |
 | Particles, rings, lightning, beams, projectiles | `efectos.js` |
-| Fire auras (screen-space simulation anchored to the floor) | `aura.js` |
+| Fire auras (screen-space simulation that travels with the body) | `aura.js` |
+| Props: chip, dice, box, bumper car, mallet, everything in the fatalities | `cosas.js` |
+| Colour swooshes of fast fists and feet (automatic, by speed) | `estelas.js` |
 | Bloom, tints, speed lines, ink frames | `post.js` |
 | The three places (feria, islas, espacio) and the crack | `escena.js` |
-| Bodies, faces, awakened extras, ghosts | `personajes.js` (+ `mallas.js`) |
-| ~50 poses per fighter | `poses.js` |
+| Body shader, hair and cloth physics, awakened extras, ghosts | `personajes.js` |
+| Body meshes and bones; the 7 faces | `cuerpos.js`, `caras.js` (+ `mallas.js`) |
+| ~80 poses per fighter; `SERIES` = poses of each chain step | `poses.js` |
 | Shots | `camara.js` |
 | Synthesized effects and the three songs | `sonido.js` |
 | Tests | `colabtex/tests/duelo.test.cjs` |
@@ -43,6 +46,22 @@ floor split in two (carpet | checkerboard).
   (the test plays 16 fights).
 - No repeated button may trap the rival forever (the third homing dash of a combo
   ends it; a test mashes every button).
+- **Chains** (`LUCHADORES[id].cadenas` + `series`): a sequence of G/F presses that
+  connected (`f.sec`) starts state `serie`, a script of timed hits (`pasos`: time,
+  place relative to the rival, damage, launch). Each once per combo (`f.usadas`).
+  The rival can only leave with the escape. `noMata`: only the last hit may kill.
+  `SERIES` in `poses.js` needs one pose pair per step (a test counts them).
+- Side specials: `adel` / `retr`. What stays on stage lives in `est.cosas`
+  (`pasoCosas`); `cosas.js` draws it. Die numbers come from the engine's `azar`.
+- **Fatality**: at the match-deciding K.O. the phase is `remate` (rival `mareado`,
+  `REMATE` steps); final or power starts `est.fatal`. Positions and moments are in
+  `pasoFatal` / `HITOS`; shots in `tomaFatal`, acting in `fatal` (`poses.js`). The loser
+  ends in state `fuera` (invisible). No blood: they are toys. `ensayaFatal` rehearses
+  it in practice. «Golpes» (`ui.golpes`) is written from the engine's own data.
+- **Middle hits of a chain are light** (`especial`, case `golpe`): when each one
+  had the full effect the screen went white and nobody could be seen.
+- **Auras**: `vista.llama` gives the body centre (from bones) and how much the fire
+  travels with it. Smoke left in place trailed metres behind a dash.
 - Add a move: data in `LUCHADORES[id].golpes` (or `PODERES`), its pose in
   `poses.js`, its event in `vista.js`, its sound in `sonido.js`.
 - **Nothing may be white for long.** The scene is HDR: bloom starts at 1.12.

@@ -44,3 +44,34 @@ test('la página: volumen, mando y teclas de los dos jugadores sin choques', () 
   const h = fs.readFileSync(path.join(__dirname, '../../juegos/duelo/index.html'), 'utf8'), f = n => fs.readFileSync(path.join(__dirname, '../src/duelo/' + n), 'utf8'); for (const s of ['tactil.js', 'i18n.js', 'audio/mando.js', 'audio/volumen.js', '@controles:', 'gira.js']) assert.ok(h.includes(s), 'falta ' + s); assert.ok(h.indexOf('volumen.js') < h.indexOf('duelo.js')); assert.ok((f('interfaz.js').match(/data-volumen/g) || []).length >= 2, 'el volumen va en la pelea y en Opciones');
   const src = f('control.js').replace(/^import.*$/m, '').replace(/^export /gm, '').replace('const { B } = MOT;', ''); const { TECLAS } = new Function('B', src + ';return {TECLAS}')(B); const [a, b] = TECLAS.dos; for (const k in a) assert.ok(!(k in b), k + ' la usan los dos'); const suma = m => Object.values(m).reduce((x, y) => x | y, 0); assert.equal(suma(a), 4095 & suma(a) | suma(b)); for (const m of [TECLAS.uno[0], a, b]) for (const n of ['IZQ', 'DER', 'ARR', 'ABA', 'GOLPE', 'FUERTE', 'KI', 'PODER', 'DASH', 'GUARDIA', 'DEFIN', 'DESP']) assert.ok(suma(m) & B[n], 'sin tecla: ' + n);
 });
+
+/* Golpe a golpe: aprieta la tecla que sigue solo cuando el anterior ya conectó. */
+function encadena(id, sec) { const e = lista(1.25, { quien: [id, C.find(x => x !== id)], entreno: true }), f = e.f[0], ev = []; let n = 0; while (f.e !== 'serie' && n++ < 300) { const i = f.e === 'golpe' ? f.sec.length : 0, t = sec[i] === 'F' ? B.FUERTE : B.GOLPE; ev.push(...corre(e, 1, n % 2 && (f.e !== 'golpe' || f.conecto === 2) ? t : 0)); } return { e, f, ev }; }
+
+test('cada luchador tiene tres combinaciones, distintas, y todas conectan enteras', () => {
+  for (const id of C) { const L = M.LUCHADORES[id]; assert.equal(L.cadenas.length, 3); for (const c of L.cadenas) { const { e, f, ev } = encadena(id, c.sec); assert.ok(ev.some(v => v.k === 'serie' && v.n === c.n), id + ' ' + c.nombre + ' no sale'); ev.push(...corre(e, 260)); const g = ev.filter(v => v.k === 'golpe' && v.serie === c.n).length; assert.equal(g, L.series[c.n].pasos.length, id + ' ' + c.nombre + ': golpes'); assert.ok(ev.some(v => v.k === 'remate')); assert.equal(f.e, 'libre'); } }
+  assert.equal(new Set(C.flatMap(id => M.LUCHADORES[id].cadenas.map(c => c.nombre))).size, 6);
+});
+
+test('una combinación no se repite en el mismo combo', () => { for (const id of C) for (const sec of ['GGF', 'GGGF', 'FG']) { const e = lista(1.3, { quien: [id, C.find(x => x !== id)], entreno: true }), f = e.f[0]; let vistas = {}, n = 0; for (let i = 0; i < 4000; i++) { const t = f.e === 'golpe' ? (sec[f.sec.length] === 'F' ? B.FUERTE : B.GOLPE) : f.e === 'libre' ? (sec[0] === 'F' ? B.FUERTE : B.GOLPE) : B.DASH; M.paso(e, i % 2 ? t : 0, 0); for (const v of e.ev) if (v.k === 'golpe' && v.combo === 1 && !v.q) vistas = {}; else if (v.k === 'serie') { assert.ok(!vistas[v.n], id + ' repitió ' + v.n); vistas[v.n] = 1; n++; } assert.ok(f.combo < 60, 'combo sin fin'); } assert.ok(n > 0); } });
+
+test('los poderes de costado: la ficha y el auto hacia el rival, los dados y la caja hacia atrás', () => {
+  for (const [id, d, b, k] of [['crupier', 4, B.DER, 'ficha'], ['payaso', 4, B.DER, 'auto'], ['crupier', 4, B.IZQ, 'dado'], ['payaso', 1.6, B.IZQ, 'caja']]) { const e = lista(d, { quien: [id, C.find(x => x !== id)] }); e.f[0].ki = 100; const ev = corre(e, 200, i => i < 2 ? B.PODER | b : 0); assert.ok(ev.some(v => v.k === 'golpe' && v.nom === k), id + ' ' + k + ' no pega'); assert.ok(e.f[1].vida < M.VIDA - 50, k); assert.ok(e.f[0].ki < 90); corre(e, 900); assert.equal(e.cosas.length, 0, k + ' quedó en la pista'); }
+  const e = lista(4), ev = []; e.f[0].ki = 100; ev.push(...corre(e, 200, i => i < 2 ? B.PODER | B.DER : 0, B.GUARDIA)); assert.ok(ev.some(v => v.k === 'bloqueo'), 'la ficha no se puede cubrir');
+});
+
+test('el fatality: solo en la última ronda, con el rival mareado, y si nadie aprieta es un K. O. normal', () => {
+  const ultima = id => { const e = lista(1.3, { quien: [id, C.find(x => x !== id)] }); e.f[1].vida = 5; let n = 0; while (e.fase === 'pelea' && n++ < 200) M.paso(e, n % 6 < 2 ? B.GOLPE : 0, 0); return e; };
+  for (const id of C) {
+    assert.equal(ultima(id).fase, 'ko', 'en la primera ronda no hay remate');
+    for (const pide of [true, false]) { const e = lista(1.3, { quien: [id, C.find(x => x !== id)] }); e.gan[0] = M.GANA - 1; e.f[1].vida = 5; const ev = corre(e, 1400, i => e.fase === 'pelea' ? (i % 6 < 2 ? B.GOLPE : 0) : pide && e.f[1].e === 'mareado' && i % 4 < 2 ? B.DEFIN : 0); assert.ok(ev.some(v => v.k === 'remata')); assert.equal(ev.some(v => v.k === 'fatal'), pide); assert.equal(ev.filter(v => v.k === 'hito').length, pide ? Object.keys(M.HITOS[id]).length : 0); assert.equal(e.fase, 'fin'); assert.equal(e.ganador, 0); assert.equal(e.gan[0], M.GANA); if (pide) assert.equal(e.f[1].e, 'fuera'); }
+    const e = lista(3, { quien: [id, C.find(x => x !== id)], entreno: true }); M.ensayaFatal(e, 0); const ev = corre(e, 700, i => i > 30 && i % 4 < 2 ? B.DEFIN : 0); assert.ok(ev.some(v => v.k === 'fatal')); assert.equal(e.fase, 'pelea', 'la práctica sigue'); assert.equal(e.f[1].vida, M.VIDA);
+  }
+});
+
+test('cada golpe del motor tiene su dibujo, su letrero y su sonido', () => {
+  const f = n => fs.readFileSync(path.join(__dirname, '../src/duelo/' + n), 'utf8'), po = f('poses.js'), vi = f('vista.js'), so = f('sonido.js');
+  for (const id of C) for (const c of M.LUCHADORES[id].cadenas) { const m = po.slice(po.indexOf('const SERIES'), po.indexOf('function alcanza')), fila = m.slice(m.indexOf(id + ':')), s = fila.slice(fila.indexOf(c.n + ':')); const w = s.slice(s.indexOf('[['), s.indexOf(']]') + 2); assert.equal(JSON.parse(w).length, M.LUCHADORES[id].series[c.n].pasos.length, id + ' ' + c.n + ': poses'); }
+  for (const id of C) for (const k in M.HITOS[id]) { const r = /^(naipe|sopla)/.exec(k); assert.ok(r ? vi.includes('/^' + r[1]) : vi.includes(`n === "${k}"`), 'hito ' + k); }
+  const sue = new Set([...vi.matchAll(/\bs\("(\w+)"/g)].map(m => m[1])); for (const n of sue) assert.ok(so.includes(`case "${n}"`), 'sonido ' + n);
+});

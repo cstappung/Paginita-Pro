@@ -46,6 +46,13 @@ export class Taller {
     op.fn && op.fn(fn);
     return this.superficie(fn, Object.assign({ nu: 16, nv: n * 3 }, op, { voltea: true }));
   }
+  /* tubo que sigue un camino cualquiera: [{p:[x,y,z], r, a}], «a» aplasta la sección. Para mechones, bigotes, cintas. */
+  guia(pts, op) {
+    const n = pts.length - 1, cr = (a, b, c, d, t) => .5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t), g = i => pts[Math.max(0, Math.min(n, i))];
+    const en = (v, f) => { const x = Math.min(.99999, Math.max(0, v)) * n, k = Math.floor(x), t = x - k; return cr(f(g(k - 1)), f(g(k)), f(g(k + 1)), f(g(k + 2)), t); };
+    const C = v => new THREE.Vector3(en(v, q => q.p[0]), en(v, q => q.p[1]), en(v, q => q.p[2])), T = new THREE.Vector3(), U = new THREE.Vector3(), W = new THREE.Vector3(), ref = new THREE.Vector3(...(op.ref || [0, 0, 1]));
+    return this.superficie((u, v, P) => { const c = C(v); T.copy(C(Math.min(1, v + .01))).sub(C(Math.max(0, v - .01))).normalize(); U.crossVectors(T, ref).normalize(); W.crossVectors(U, T); const r = Math.max(0, en(v, q => q.r)), a = en(v, q => q.a == null ? 1 : q.a); P.copy(c).addScaledVector(U, Math.cos(u) * r).addScaledVector(W, Math.sin(u) * r * a); }, Object.assign({ nu: 8, nv: n * 3 }, op, { voltea: true }));
+  }
   caja(c, r, op) {               // caja redondeada: superelipsoide
     const po = (x, k) => Math.sign(x) * Math.pow(Math.abs(x), k), k = op.filo || .35;
     return this.superficie((u, v, P) => { const t = v * Math.PI, s = Math.sin(t); P.set(c[0] + r[0] * po(s, k) * po(Math.sin(u), k), c[1] + r[1] * po(Math.cos(t), k), c[2] + r[2] * po(s, k) * po(Math.cos(u), k)); }, Object.assign({ nu: 16, nv: 10 }, op, { voltea: true }));

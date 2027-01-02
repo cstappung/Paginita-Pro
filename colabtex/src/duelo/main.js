@@ -13,7 +13,7 @@ const op = { musica: 70, suave: medio("(prefers-reduced-motion:reduce)"), calida
 try { Object.assign(op, JSON.parse(localStorage.getItem("duelo.op") || "{}")); } catch (_) {}
 const guarda = () => { try { localStorage.setItem("duelo.op", JSON.stringify(op)); } catch (_) {} };
 
-const son = new Sonido(), control = new Control(); let vista = null, est = null, bots = [null, null], M = { modo: "menu", humanos: [false, false] }, pausado = false, listo = false, ant = 0, ac = 0, vuelve = null, finT = 0, rival = 0, guion = null, para = false, semilla = (Date.now() ^ 0x5f3) | 0;
+const son = new Sonido(), control = new Control(); let fotos = null, vista = null, est = null, bots = [null, null], M = { modo: "menu", humanos: [false, false] }, pausado = false, listo = false, ant = 0, ac = 0, vuelve = null, finT = 0, rival = 0, guion = null, para = false, semilla = (Date.now() ^ 0x5f3) | 0;
 /* En el menú pelean solos detrás y sin ruido. */
 const oreja = { toca: (n, o) => { if (M.modo !== "menu") son.toca(n, o); }, sigue: (n, v, q) => { if (M.modo !== "menu") son.sigue(n, v, q); } };
 const ui = new Interfaz(raiz, accion); control.tactil(raiz);
@@ -25,19 +25,22 @@ function pelea(modo, quien, humanos, nivel) {
   if (modo === "menu") { ui.fuera(); control.activo = false; } else { ui.menu(null); ui.pelea(est, M); ui.arranca(est); control.activo = true; consejos(); } document.documentElement.classList.toggle("md-jugando", modo !== "menu"); musica();
 }
 const musica = () => { son.volMusica(op.musica / 100 * .58 * (M.modo === "menu" ? .6 : 1)); son.musica(["feria", "islas", "espacio"][Math.min(2, (est ? est.ronda : 1) - 1)]); };
+const cual = () => control.pads().length && !control.ultTecla ? "mando" : celu || control.usoTactil ? "tactil" : "teclado";
 const alMenu = () => { pelea("menu", ["crupier", "payaso"], [false, false], 1); ui.menu("portada"); };
 function consejos() {
   if (!M.humanos[0] && !M.humanos[1] || M.tactil && M.modo !== "practica") return ui.consejo(""); const k = t => `<kbd translate="no">${t}</kbd>`, g = n => window.Mando ? Mando.glifo(n) : n;
   ui.consejo(M.tactil ? "Toca golpe varias veces y luego embestir" : M.dos ? "" : control.pads().length ? `${g("x")} golpe · ${g("y")} fuerte · ${g("b")} energía · ${g("rb")} poder · ${g("lb")} cubrir · ${g("a")} embestir` : `${k("J")} golpe · ${k("K")} fuerte · ${k("L")} energía · ${k("I")} poder · ${k("U")} cubrir · ${k("Espacio")} embestir`, M.modo === "practica" ? 0 : 15000);
 }
-function pausa(v) { if (!est || M.modo === "menu" || est.fase === "fin" || pausado === v) return; pausado = v; control.activo = !v; control.suelta(); son.duerme(v); ui.menu(v ? "pausa" : null); if (v) { const b = raiz.querySelector("[data-a=rival]"); b.hidden = M.modo !== "practica"; b.textContent = ["El rival: quieto", "El rival: se cubre", "El rival: pelea"][rival]; } document.documentElement.classList.toggle("md-enpausa", v); }
+function pausa(v) { if (!est || M.modo === "menu" || est.fase === "fin" || pausado === v) return; pausado = v; control.activo = !v; control.suelta(); son.duerme(v); ui.menu(v ? "pausa" : null); if (v) { const b = raiz.querySelector("[data-a=rival]"); b.hidden = raiz.querySelector("[data-a=fatal]").hidden = M.modo !== "practica"; b.textContent = ["El rival: quieto", "El rival: se cubre", "El rival: pelea"][rival]; } document.documentElement.classList.toggle("md-enpausa", v); }
 function accion(a, x) {
-  son.prende(); if (a === "pasa") return son.toca("pasa"); if (a === "elige") return son.toca("elige"); if (a !== "pausa" && !a.startsWith("op:")) { if (pausado && a !== "sigue" && !/controles|opciones|vuelve|rival|pantalla/.test(a)) { pausado = false; son.duerme(false); document.documentElement.classList.remove("md-enpausa"); } son.toca("acepta"); }
+  son.prende(); if (a === "pasa") return son.toca("pasa"); if (a === "elige") return son.toca("elige"); if (a !== "pausa" && !a.startsWith("op:")) { if (pausado && a !== "sigue" && !/controles|opciones|golpes|vuelve|rival|pantalla|fatal/.test(a)) { pausado = false; son.duerme(false); document.documentElement.classList.remove("md-enpausa"); } son.toca("acepta"); }
   if (a.startsWith("elige:")) return ui.elige(a.slice(6), op.id, op.nivel); if (a.startsWith("op:")) return opcion(a.slice(3), x);
   switch (a) {
     case "ver": return pelea("ver", Math.random() < .5 ? ["crupier", "payaso"] : ["payaso", "crupier"], [false, false], 1);
     case "pelear": { op.id = ui.id; op.nivel = ui.n; guarda(); const o = MOT.ORDEN.find(i => i !== ui.id); rival = 0; return pelea(ui.modo, [ui.id, o], [true, ui.modo === "dos"], ui.modo === "maquina" ? ui.n : 1); }
     case "pausa": return pausa(true); case "sigue": return pausa(false); case "otra": return pelea(M.modo, M.quien, M.humanos, M.nivel); case "cambia": { const m = M.modo; alMenu(); return ui.elige(m, op.id, op.nivel); }
+    case "golpes": vuelve = ui.viendo; ui.golpes(M.modo === "menu" ? op.id : M.quien[0], cual()); return ui.menu("golpes");
+    case "fatal": pausa(false); ui.grita("", "", 1); MOT.ensayaFatal(est, 0); for (const e of est.ev) { vista.suceso(est, e); ui.suceso(est, e); } est.ev = []; return;
     case "menu": return alMenu(); case "controles": vuelve = ui.viendo; ui.tabla(M.dos ? "dos" : control.pads().length ? "mando" : celu ? "tactil" : "teclado"); return ui.menu("como"); case "opciones": vuelve = ui.viendo; ui.opciones(op); return ui.menu("op"); case "vuelve": return ui.menu(vuelve || "portada");
     case "rival": rival = (rival + 1) % 3; x.textContent = ["El rival: quieto", "El rival: se cubre", "El rival: pelea"][rival]; return; case "pantalla": return completa();
   }
@@ -47,9 +50,9 @@ function completa() { const d = document, e = d.documentElement; try { if (d.ful
 
 function paso() {
   vista.guarda(est); const hu = guion || control.lee(), m = [0, 1].map(i => { if (!M.humanos[i]) { if (M.modo === "practica" && rival < 2) return rival && est.f[0].e !== "libre" ? B.GUARDIA : 0; return MOT.piensa(est, i, bots[i]); } return hu[i]; });
-  for (let i = 0; i < 2; i++) if (M.humanos[i] && m[i] & B.DEFIN && est.f[i].ki < MOT.KI && est.f[i].vida <= MOT.VIDA / 2 && !est.f[i].usoDesp) m[i] = m[i] & ~B.DEFIN | B.DESP;      // «final» sin energía despierta
+  for (let i = 0; i < 2; i++) if (M.humanos[i] && m[i] & B.DEFIN && est.f[i].ki < MOT.KI && est.f[i].vida <= MOT.VIDA / 2 && !est.f[i].usoDesp && est.fase !== "remate") m[i] = m[i] & ~B.DEFIN | B.DESP;      // «final» sin energía despierta
   MOT.paso(est, m[0], m[1]);
-  for (const e of est.ev) { vista.suceso(est, e); ui.suceso(est, e); if (e.k === "ronda" || e.k === "pelea") musica(); if (op.vibra && M.modo !== "menu" && (e.k === "golpe" && !e.multi && e.fza > 1 || e.k === "ko" || e.k === "cinegolpe" || e.k === "castillo")) for (let i = 0; i < 2; i++) if (M.humanos[i]) control.vibra(i, e.k === "golpe" && e.fza < 3 ? .5 : 1, e.k === "golpe" ? 110 : 220); }
+  for (const e of est.ev) { vista.suceso(est, e); ui.suceso(est, e); if (e.k === "ronda" || e.k === "pelea") musica(); if (op.vibra && M.modo !== "menu" && (e.k === "golpe" && !e.multi && e.fza > 1 || e.k === "ko" || e.k === "cinegolpe" || e.k === "remate" || e.k === "hito" || e.k === "castillo")) for (let i = 0; i < 2; i++) if (M.humanos[i]) control.vibra(i, e.k === "golpe" && e.fza < 3 ? .5 : 1, e.k === "golpe" ? 110 : 220); }
   son.ten = Math.min(est.f[0].vida, est.f[1].vida) < 300 ? 1 : 0;
 }
 function cuadro(t) {
@@ -59,15 +62,15 @@ function cuadro(t) {
   if (M.modo !== "menu" && est.fase === "fin" && !finT && est.tf > 110) { finT = 1; control.activo = false; ui.final(est, M); }
 }
 function mide() { const r = raiz.getBoundingClientRect(); if (vista && r.width && r.height) vista.tam(r.width, r.height, window.devicePixelRatio || 1); raiz.classList.toggle("md-alto", r.height > r.width); }
-function monta() { vista = new Vista(document.getElementById("lienzo"), { calidad: op.calidad, sonido: oreja }); vista.suave(op.suave); vista.rotulo = (q, n) => { if (M.modo !== "menu") ui.rotulo(q, n, est); }; }
+function monta() { vista = new Vista(document.getElementById("lienzo"), { calidad: op.calidad, sonido: oreja }); vista.suave(op.suave); vista.cosas.fotos = fotos; vista.letrero = (n, p) => { if (M.modo !== "menu") ui.numero(n, p); }; vista.remato = q => { if (M.modo !== "menu") ui.remato(q); }; vista.rotulo = (q, n) => { if (M.modo !== "menu") ui.rotulo(q, n, est); }; }
 /* Cambiar la calidad rehace el dibujo entero en un lienzo nuevo; la pelea sigue donde iba. */
 function rehace() { const v = document.getElementById("lienzo"), n = v.cloneNode(false); vista.libera(); v.replaceWith(n); monta(); mide(); vista.quienes(est.f.map(f => f.id)); vista.lugar.pon(["feria", "islas", "espacio"][Math.min(2, est.ronda - 1)]); vista.menu = M.modo === "menu"; vista.tactil = M.tactil && M.humanos[0]; vista.grieta = est.ronda === 1 && est.fase !== "entrada" ? 1 : 0; vista.dibuja(est, .016, 1, MOT); vigila(n); }
 function vigila(c) { const mio = () => c === document.getElementById("lienzo"); c.addEventListener("webglcontextlost", e => { if (mio()) { e.preventDefault(); listo = false; } }); c.addEventListener("webglcontextrestored", () => { if (mio()) { rehace(); listo = true; } }); }
 
 try { monta(); } catch (e) { console.error(e); ui.menu("falla"); document.documentElement.classList.add("md-listo"); }
 if (vista) {
-  ui.retratos(vista.retratos(MOT)); alMenu(); mide(); vigila(lienzo); new ResizeObserver(mide).observe(raiz); addEventListener("resize", mide);
-  addEventListener("keydown", e => { control.ultTecla = true; ui.porTecla = true; son.prende(); if (e.code === "Escape" || e.code === "KeyM" && false) { if (ui.viendo === "como" || ui.viendo === "op") accion("vuelve"); else if (ui.viendo === "elige") accion("menu"); else if (M.modo !== "menu") pausado ? pausa(false) : pausa(true); } if (e.code === "Space" && e.target === document.body) e.preventDefault(); });
+  fotos = vista.retratos(MOT); vista.cosas.fotos = fotos; ui.retratos(fotos); alMenu(); mide(); vigila(lienzo); new ResizeObserver(mide).observe(raiz); addEventListener("resize", mide);
+  addEventListener("keydown", e => { control.ultTecla = true; ui.porTecla = true; son.prende(); if (e.code === "Escape" || e.code === "KeyM" && false) { if (/como|op|golpes/.test(ui.viendo)) accion("vuelve"); else if (ui.viendo === "elige") accion("menu"); else if (M.modo !== "menu") pausado ? pausa(false) : pausa(true); } if (e.code === "Space" && e.target === document.body) e.preventDefault(); });
   addEventListener("pointerdown", e => { ui.porTecla = false; son.prende(); if (e.pointerType === "touch" && !control.usoTactil) { control.usoTactil = true; M.tactil = true; if (M.modo !== "menu") { ui.tac.hidden = !M.humanos[0]; vista.tactil = M.humanos[0]; } } }, true);
   addEventListener("gamepadconnected", () => { control.ultTecla = false; consejos(); }); document.addEventListener("visibilitychange", () => { if (document.hidden) { if (M.modo !== "menu") pausa(true); else son.duerme(true); } else if (!pausado) son.duerme(false); ant = performance.now(); }); addEventListener("blur", () => { if (M.humanos[0] && document.activeElement && document.activeElement.tagName !== "IFRAME") pausa(true); });
   if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) raiz.querySelector(".md-pant").hidden = true;

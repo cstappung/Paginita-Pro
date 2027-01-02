@@ -2005,17 +2005,23 @@ const REGLAS = {
         "<b>Cubrirse</b> tapa casi todo el daño, pero gasta la guardia: si se rompe, quedas abierto un momento.",
         "Si los dos embisten a la vez hay un <b>choque de golpes</b>: gana quien golpee más rápido."
       ])],
+      ["Combinaciones", lista([
+        "Cada luchador tiene tres, y salen mezclando golpe y fuerte mientras los golpes conectan: <b>golpe, golpe, fuerte</b>; <b>golpe, golpe, golpe, fuerte</b>; y <b>fuerte, golpe</b>.",
+        "<b>El Crupier</b>: Corte de Baraja, Doble o Nada y Ruleta Relámpago. <b>El Payaso</b>: Serpentina, Martillo de Feria y Yoyó.",
+        "Cada una se puede usar una vez por combo. Al terminar, aprieta embestir para seguir pegando. En el menú, «Golpes» las muestra todas con tus botones."
+      ])],
       ["Energía y poderes", lista([
         "Un toque de <b>energía</b> dispara; mantenerla apretada la carga. Tienes tres barras.",
-        "<b>Poder</b> gasta una barra. Hay tres: solo (el rayo), con arriba y con abajo.",
+        "<b>Poder</b> gasta una barra. Hay cinco: solo (el rayo), hacia el rival, hacia atrás, con arriba y con abajo.",
         "Si los dos lanzan el rayo, los rayos <b>chocan</b>: golpea sin parar para empujar el tuyo.",
         "<b>Poder final</b>: gasta las tres barras y tiene que tocar al rival.",
         "<b>Escapar</b>: mientras te golpean, embestir gasta una barra y apareces detrás del rival."
       ])],
       ["Despertar", "Una vez por ronda, con la mitad de la vida o menos: recuperas fuerzas y tus golpes pegan más. El Crupier despliega sus cartas y el Payaso, sus globos."],
+      ["Fatality", "Al ganar la última ronda, el rival queda mareado unos segundos y sale «¡Remátalo!». Aprieta <b>poder final</b> antes de que se caiga. No hace falta energía. En Práctica se prueba desde la pausa."],
       ["Los dos luchadores", lista([
-        "<b>El Crupier</b> es rápido y pelea de cerca. Rayo del Siete, Castillo de Naipes y Giro de Ruleta. Su final es el Siete de la Suerte.",
-        "<b>El Payaso</b> es más lento, llega más lejos y pega más fuerte. Aliento de Fiesta, Globo Sorpresa y Brazos Locos. Su final es La Última Risa."
+        "<b>El Crupier</b> es rápido y pelea de cerca. Rayo del Siete, Ficha Cortante, Dados del Destino (pegan más mientras más alto sale el número), Castillo de Naipes y Giro de Ruleta. Su final es el Siete de la Suerte.",
+        "<b>El Payaso</b> es más lento, llega más lejos y pega más fuerte. Aliento de Fiesta, Auto Chocador, Caja Sorpresa (una trampa que salta cuando el rival se acerca), Globo Sorpresa y Brazos Locos. Su final es La Última Risa."
       ])],
       ["Formas de jugar", "Contra la máquina en tres niveles, dos personas en el mismo equipo (un teclado, o uno o dos mandos), práctica y «Ver pelear», donde la máquina maneja a los dos. El juego tiene destellos fuertes: se bajan en Opciones."]
     ]
