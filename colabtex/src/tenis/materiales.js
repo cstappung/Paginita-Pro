@@ -13,7 +13,7 @@ import { ponOjos } from "./ojos.js";
 
 /* va justo después del color: el tono de piel de PRO HERO estaba pensado para
    un sombreado que lo teñía; con luz neutra quedaba pálido y gris */
-export const PIEL_FISICA = "{ float pl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = max(mix(vec3(pl), diffuseColor.rgb, 1.3), 0.0) * vec3(1.02, 0.95, 0.93); }";
+export const PIEL_FISICA = "{ float pl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = max(mix(vec3(pl), diffuseColor.rgb, 1.14), 0.0) * vec3(1.07, 1.0, 0.985); }";
 
 export function fisico(p = {}) {
   const { gradientMap, ...o } = p;

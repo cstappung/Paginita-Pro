@@ -38,7 +38,7 @@ export class Tenista {
   constructor(look, colores = []) {
     if (!listo) { makeTextures(); listo = true; }
     const R = this.R = new Rocker(look, "tenis"); viste(R); this.fem = R.fem;
-    R.head.scale.setScalar(1.3); R.handB.forEach(h => h.scale.setScalar(1.22)); R.legs.forEach(l => l.foot.scale.setScalar(1.14)); R.root.scale.setScalar(ESCALA); R.root.add(...R.tgt);
+    R.head.scale.setScalar(.98); R.handB.forEach(h => h.scale.setScalar(1.04)); R.legs.forEach(l => l.foot.scale.setScalar(1.02)); R.root.scale.setScalar(ESCALA); R.root.add(...R.tgt);
     R.poleMk[1].position.set(-R.b.sw - .35, .1, -.35); R.poleMk[0].position.set(R.b.sw + .35, .05, -.3); R.simHairTodo = R.simHair;
     this.raq = creaRaqueta(...colores); R.root.add(this.raq); this.pos = { w: LISTA.w.clone(), a: LISTA.a.clone(), n: LISTA.n.clone(), g: 0, h: .15 }; this.meta = { w: V(), a: V(), n: V(), g: 0, h: 0 };
     this.P = { ...R.p }; this.fase = 0; this.vel = 0; this.golpe = null; this.brinco = 0; this.humor = 0; this.humorT = 0; this.izq = V(.13, .98, .42); this.giro = 0; this.ant = null;

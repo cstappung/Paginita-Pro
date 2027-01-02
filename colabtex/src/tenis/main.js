@@ -33,9 +33,12 @@ function pintaMarca() {
 const LETRAS = { 0: "nada", 15: "quince", 30: "treinta", 40: "cuarenta" };
 function canta() { const [a, b] = M.marcador(e); if (e.tb) return son.di(`${a} a ${b}`); const s = e.sacador, x = s ? b : a, y = s ? a : b; if (x === "V" || y === "V") return son.di("Ventaja, " + nombres[a === "V" ? 0 : 1]); if (x === y) return son.di(x === "40" ? "Iguales" : LETRAS[x] + " iguales"); son.di(LETRAS[x] + ", " + LETRAS[y]); }
 
+/* cada botón del juego suena al tocarlo */
+addEventListener("click", ev => { if (ev.target.closest?.("#tenis button")) { son.abre(); son.clic(); } }, true);
+
 /* ---------- golpes ---------- */
 const yo = () => linea ? linea.yo : 0;
-function golpea(j, g) { son.abre(); if (ve !== "juego" || pausa) return; if (W.enRepeticion) { if (g.t0 === undefined) W.corta(); return; } if (frena > 0) return; cola.push({ j, v: lim(+g.v || .5, 0, 1), e: lim(+g.e || 0, -1, 1), l: lim(+g.l || 0, -1, 1), a: lim(g.a | 0, 0, 6) }); }
+function golpea(j, g) { son.abre(); if (ve !== "juego" || pausa) return; if (W.enRepeticion) { if (g.t0 === undefined) W.corta(); return; } if (frena > 0) return; son.silbido(lim(+g.v || .5, 0, 1), j && modo !== "duo" ? -1 : 1); cola.push({ j, v: lim(+g.v || .5, 0, 1), e: lim(+g.e || 0, -1, 1), l: lim(+g.l || 0, -1, 1), a: lim(g.a | 0, 0, 6) }); }
 const TEC = {}; addEventListener("keydown", ev => { if (ev.target.closest?.("input,select,textarea")) return; TEC[ev.code] = 1; if (ev.repeat) return;
   if (ve === "juego" && /^(Space|Enter|NumpadEnter)$/.test(ev.code) && $("#hoja").hidden) { ev.preventDefault(); ev.target.blur?.(); const d2 = modo === "duo" && ev.code !== "Space"; golpea(d2 ? 1 : yo(), d2 ? { v: .62, e: 0, l: 0 } : { v: TEC.ShiftLeft || TEC.ShiftRight ? 1 : .62, e: TEC.ArrowUp ? .8 : TEC.ArrowDown ? -.8 : 0, l: TEC.ArrowLeft ? -.9 : TEC.ArrowRight ? .9 : 0 }); }
   if (/^Arrow/.test(ev.code) && ve === "juego" && $("#hoja").hidden) ev.preventDefault(); if (ev.code === "KeyP" && ve === "juego") alterna(); if (ev.code === "Escape") { if (!$("#hoja").hidden && hojaCierra) hojaCierra(); else if (ve === "juego") alterna(); } });
@@ -111,7 +114,7 @@ function suceso(x) {
   else if (x.t === "va") { const c = e.j[x.k].cita; if (c && Math.hypot(c.px - e.j[x.k].x, c.pz - e.j[x.k].z) > 1.6) son.paso(e.j[x.k].x, ro(e.j[x.k].z)); if (mia && e.j[x.j].ia == null && (AJ.sabeJ | 0) < 6) guia(GUIA_J(), 3); }
   else if (x.t === "falta") { cartel(x.porque === "red" ? "Falta: a la red" : "Falta", "Segundo saque", false, 1); son.di("Falta"); } else if (x.t === "let") { cartel("Let", "Tocó la cinta: se repite", false, 1); son.di("Let"); }
   else if (x.t === "punto") {
-    const gano = modo === "duo" ? null : x.j === yo(); son.aplauso(x.ace || x.golpes > 8 || x.juego ? .95 : .55); if (e.modo === "peloteo") { if (e.vidas > 0 && x.j === 1) cartel(PORQ[x.porque] || "Se fue", e.vidas === 1 ? "Te queda una vida" : `Te quedan ${e.vidas} vidas`, false); else if (x.j === 0) cartel("¡Le ganaste al Muro!", "Sigue sumando", true); return; }
+    const gano = modo === "duo" ? null : x.j === yo(); son.aplauso(x.ace || x.golpes > 8 || x.juego ? .95 : .55); if ((x.ace || x.golpes > 7 || x.juego) && gano !== false) son.bravo(x.golpes > 14 || x.juego ? 1.2 : .8); if (e.modo === "peloteo") { if (e.vidas > 0 && x.j === 1) cartel(PORQ[x.porque] || "Se fue", e.vidas === 1 ? "Te queda una vida" : `Te quedan ${e.vidas} vidas`, false); else if (x.j === 0) cartel("¡Le ganaste al Muro!", "Sigue sumando", true); return; }
     const t = x.ace ? "¡Ace!" : x.porque === "ganador" ? (gano === false ? "Punto de " + nombres[x.j].split(" ")[0] : gano ? "¡Punto!" : "Punto de " + nombres[x.j]) : PORQ[x.porque] + (x.porque === "fuera" ? "" : ""); cartel(t, x.golpes > 7 ? `Peloteo de ${x.golpes} golpes` : x.ace && x.j === yo() ? "Nadie la tocó" : x.porque !== "ganador" ? "Punto de " + nombres[x.j] : "", gano !== false);
     if (x.porque === "fuera") son.di("¡Fuera!"); if (!x.juego) setTimeout(() => { if (ve === "juego" && e?.modo === "partido") canta(); }, 1100);
     if (AJ.repeticiones && !linea && modo !== "duo" && (x.golpes > 7 || x.ace || e.est[x.j].perfectos && Math.random() < .25 && x.porque === "ganador" || e.gano != null)) repPend = { en: e.t + 62, j: x.j, x };

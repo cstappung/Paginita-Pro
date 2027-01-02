@@ -3,16 +3,17 @@
    colabtex/tenis3d/estadio.py trazó los rayos una vez y dejó una foto de 360° sacada desde el centro de la cancha.
    Aquí esa foto se proyecta sobre una forma simple con las mismas medidas: cada punto de la grada toma el pixel que
    se veía desde el centro. Así, al mover la cámara, la tribuna se corre como corresponde y no parece un telón.
-   `ids` dice qué pixel es de qué persona: cada una aplaude o salta por su cuenta.
+   La gente va aparte (publico.js): un cartelito por butaca, y cada persona aplaude o salta por su cuenta.
 
    El piso, las líneas y la red sí son de verdad: están cerca y la luz les cambia con cada jugador que pasa. */
 import * as THREE from "three";
+import { creaPublico } from "./publico.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 /* estas medidas son las de estadio.py: si cambian allá, cambian aquí */
 const MX = 10.4, MY = 20.4, RE = 4, BAJA = { d0: 1.1, h0: 1.5, filas: 9, f: .86, a: .42 }, ALTA = { d0: 11.3, h0: 7.6, filas: 13, f: .84, a: .56 };
 const OJO = new THREE.Vector3(0, 4, 0), LAT0 = -26, LAT1 = 40;
-export const SOL = new THREE.Vector3(-.52, .78, .42).normalize(), MUNDO = 2;   // MUNDO: la foto guarda hasta 2× el blanco
+export const SOL = new THREE.Vector3(-.6, .68, .42).normalize(), MUNDO = 2;   // MUNDO: la foto guarda hasta 2× el blanco
 const V2 = (a, b) => new THREE.Vector2(a, b);
 
 function camino(paso) {   // [x, z, nx, nz] alrededor de la cancha
@@ -39,52 +40,55 @@ vec3 cielo(vec3 d, vec3 sol, float t){ float h=max(d.y,0.); vec3 c=mix(vec3(.62,
 const carga = (u, col) => new Promise((si, no) => new THREE.ImageBitmapLoader().setOptions({ premultiplyAlpha: "none", colorSpaceConversion: "none", imageOrientation: "flipY" }).load(u, b => { const t = new THREE.Texture(b); t.flipY = false; t.wrapS = THREE.RepeatWrapping; if (col === "n") { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; } else { t.generateMipmaps = true; t.anisotropy = 4; } t.needsUpdate = true; si(t); }, undefined, no));
 
 /* ---------- pisos ---------- */
-const PISO = { dura: { d: [.032, .125, .36], f: [.05, .2, .165], r: .62, g: .5 }, arcilla: { d: [.5, .17, .07], f: [.47, .16, .068], r: .96, g: 1.3 }, pasto: { d: [.095, .2, .035], f: [.085, .185, .032], r: .9, g: 1.1 } };
+const PISO = { dura: { d: [.032, .125, .36], f: [.05, .2, .165], r: .6, g: .8 }, arcilla: { d: [.5, .17, .07], f: [.47, .16, .068], r: .96, g: 1.1 }, pasto: { d: [.095, .2, .035], f: [.085, .185, .032], r: .9, g: 1 } };
 
 export async function creaEstadio(base, op = {}) {
   const g = new THREE.Group(), q = op.calidad ?? 2, arch = n => base + n + ".webp";
-  const [p0, p1, p2, ids, luz] = await Promise.all([carga(arch("publico0")), carga(arch("publico1")), carga(arch("publico2")), carga(arch("personas"), "n"), carga(arch("luz"))]);
-  const U = { t: { value: 0 }, sol: { value: SOL }, ojo: { value: OJO }, p0: { value: p0 }, p1: { value: p1 }, p2: { value: p2 }, ids: { value: ids }, animo: { value: .12 }, ola: { value: -9 }, bri: { value: 1 }, borroso: { value: 0 } };
+  const [p0, gente, luz] = await Promise.all([carga(arch("estadio")), carga(arch("gente")), carga(arch("luz"))]);
+  gente.wrapS = THREE.ClampToEdgeWrapping; gente.anisotropy = 2;
+  const U = { t: { value: 0 }, sol: { value: SOL }, ojo: { value: OJO }, p0: { value: p0 }, animo: { value: .12 }, ola: { value: -9 }, bri: { value: 1 }, borroso: { value: 0 } };
 
   // ---- tribunas
   const fb = BAJA.d0 + BAJA.filas * BAJA.f, zb = BAJA.h0 + BAJA.filas * BAJA.a, fa = ALTA.d0 + ALTA.filas * ALTA.f, za = ALTA.h0 + ALTA.filas * ALTA.a, TZ = za + 5.2;
   const obra = mergeGeometries([faja([[0, 0], [0, 1.16], [BAJA.d0 - .2, 1.5], [BAJA.d0 + .25, BAJA.h0 + .75], [fb, zb + .75], [fb + 1.7, zb + .9], [fb + 1.7, ALTA.h0 - 1.2], [ALTA.d0 - .55, ALTA.h0 - 1.15], [ALTA.d0 - .55, ALTA.h0 - .2], [ALTA.d0 - .2, ALTA.h0], [ALTA.d0 + .25, ALTA.h0 + .75], [fa, za + .75], [fa + .6, za + 2.1], [fa + 1.6, TZ - .7], [fa - 7.55, TZ + .9], [fa - 7.6, TZ + 1.3], [fa - 9.6, TZ + 30]])]);
   const GRADA = new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: U, vertexShader: "varying vec3 w; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }",
-    fragmentShader: `varying vec3 w; uniform sampler2D p0,p1,p2,ids; uniform vec3 ojo,sol; uniform float t,animo,ola,bri,borroso; ${CIELO}
+    fragmentShader: `varying vec3 w; uniform sampler2D p0; uniform vec3 ojo,sol; uniform float t,bri,borroso; ${CIELO}
     vec3 lee(vec4 c){ return pow(c.rgb,vec3(2.2))*${MUNDO.toFixed(1)}; }
     void main(){ vec3 d=normalize(w-ojo); float lo=atan(d.x,-d.z), la=asin(d.y); vec2 u=vec2(.5+lo/6.2831853,(la*57.29578-(${LAT0.toFixed(1)}))/${(LAT1 - LAT0).toFixed(1)});
       vec3 v=normalize(w-cameraPosition), fondo=cielo(v,sol,t); if(u.y>.995){ gl_FragColor=vec4(fondo,1.); return; }
       // las derivadas a mano: en la costura de la vuelta (u salta de 1 a 0) saldría una línea
       vec2 gx=dFdx(u), gy=dFdy(u); gx.x-=floor(gx.x+.5); gy.x-=floor(gy.x+.5); gx*=1.+borroso*2.; gy*=1.+borroso*2.;
-      vec3 id=texture2D(ids,u).rgb; vec4 a=textureGrad(p0,u,gx,gy);
-      if(id.r>.1){ float s=id.g, f=id.b, ol=exp(-pow(abs(fract(lo/6.2831853-ola+.5)-.5)*16.,2.))*step(-1.,ola), an=max(animo,ol);
-        float ciclo=fract(t*(.9+.8*f)+s), salta=step(1.-max(0.,an-.45)*1.7,fract(s*7.3+f*3.1)), aplaude=step(1.-min(1.,an*1.25),fract(s*3.7+f*5.3));
-        float vivo=step(.5,fract(t*(1.6+1.3*f)+s*9.)), pal=step(.5,fract(t*(3.2+1.1*f)+s*5.)); u.y-=salta*.0035*abs(sin(t*(8.+2.*f)+s*20.));
-        if(salta>.5) a=textureGrad(p2,u,gx,gy); else if(aplaude>.5&&pal>.5) a=textureGrad(p1,u,gx,gy); else if(fract(s*11.+floor(t*.11+f*4.)*.37)>.72) a=textureGrad(p1,u,gx,gy); else a=textureGrad(p0,u,gx,gy); }
-      float al=smoothstep(.02,.98,a.a); vec3 c=lee(a)*bri; c=mix(c,vec3(.6,.72,.88),.0005*length(w-cameraPosition)); gl_FragColor=vec4(mix(fondo,c,al),1.); }` });
+      vec4 a=textureGrad(p0,u,gx,gy);
+      float al=smoothstep(.02,.98,a.a); vec3 c=lee(a)*bri; c=mix(c,vec3(.6,.72,.88),.00025*length(w-cameraPosition)); gl_FragColor=vec4(mix(fondo,c,al),1.); }` });
   const tri = new THREE.Mesh(obra, GRADA); tri.frustumCulled = false; g.add(tri);
+  g.add(creaPublico({ MX, MY, RE, BAJA, ALTA, TZ, techo0: fa - 7.5, techo1: fa + 2.5 }, gente, U, SOL));
 
   // ---- piso: pintura, líneas con su desgaste, marcas de pelota y luz calculada
   const marcas = document.createElement("canvas"); marcas.width = 1024; marcas.height = 2048; const mx = marcas.getContext("2d"), tm = new THREE.CanvasTexture(marcas); mx.fillStyle = "#000"; mx.fillRect(0, 0, 1024, 2048);
-  const P = { luz: { value: luz }, marcas: { value: tm }, cDentro: { value: new THREE.Color() }, cFuera: { value: new THREE.Color() }, tipo: { value: 0 }, gran: { value: .5 } };
+  // el grano de cada superficie viene en una textura que se repite (texturas.py); solo se baja la que se usa
+  const granos = {}, grano = n => granos[n] ||= carga(arch("piso_" + n)).then(x => { x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; x.needsUpdate = true; return x; });
+  const tipoPiso = PISO[op.piso] ? op.piso : "dura", primero = await grano(tipoPiso); let quiero = tipoPiso;
+  const P = { grano: { value: primero }, luz: { value: luz }, marcas: { value: tm }, cDentro: { value: new THREE.Color() }, cFuera: { value: new THREE.Color() }, tipo: { value: 0 }, gran: { value: .5 } };
   const mp = new THREE.MeshPhysicalMaterial({ roughness: .7, color: 0xffffff, specularIntensity: .2 });
   mp.onBeforeCompile = s => {
     Object.assign(s.uniforms, P); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 wp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nwp=(modelMatrix*vec4(position,1.)).xyz;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec3 wp; uniform sampler2D luz,marcas; uniform vec3 cDentro,cFuera; uniform float tipo,gran; float gL=0.,gD=0.; vec4 gZ; ${RUIDO}
+      varying vec3 wp; uniform sampler2D luz,marcas,grano; uniform vec3 cDentro,cFuera; uniform float tipo,gran; float gL=0.,gD=0.; vec4 gZ, gG; ${RUIDO}
       float tramo(float x,float a,float b){ float w=fwidth(x)*.75+.0012; return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x)); }
       float lineas(vec2 p){ vec2 a=abs(p); float L=0.; L=max(L,tramo(a.x,4.065,4.115)*step(a.y,11.885)); L=max(L,tramo(a.x,5.435,5.485)*step(a.y,11.885)); L=max(L,tramo(a.y,11.785,11.885)*step(a.x,5.485)); L=max(L,tramo(a.y,6.35,6.4)*step(a.x,4.115)); L=max(L,tramo(p.x,-.025,.025)*step(a.y,6.4)); L=max(L,tramo(p.x,-.025,.025)*tramo(a.y,11.685,11.885)); return L; }
-      float alto(vec2 p){ float l=length(fwidth(p)); float a=vn(p*190.)*(1.-smoothstep(.002,.006,l)), b=vn(p*62.)*(1.-smoothstep(.006,.02,l)); return tipo>1.5?a*.6+b*1.2+vn(p*vec2(34.,90.))*.8*(1.-smoothstep(.006,.03,l)):a+b*.8; }`)
-      .replace("#include <color_fragment>", `vec2 p=wp.xz; float n1=fbm(p*.55), n2=fbm(p*3.1+7.), n3=vn(p*210.), lj=length(fwidth(p)); n3=mix(n3,.5,smoothstep(.002,.008,lj));
+      // dos tamaños de la misma textura: el grano fino y, agrandada y girada, las manchas grandes (así no se nota la repetición)
+      vec4 leeGrano(vec2 p){ return texture2D(grano,p*.5); }`)
+      .replace("#include <color_fragment>", `vec2 p=wp.xz; gG=leeGrano(p); float ancha=texture2D(grano,mat2(.083,.056,-.056,.083)*p).b*2., lj=length(fwidth(p));
+        float n1=fbm(p*.55), n2=fbm(p*3.1+7.), n3=clamp((gG.b*2.-1.)*5.+.5,0.,1.);
         float den=tramo(abs(p.x),-1.,5.53)*tramo(abs(p.y),-1.,11.93); vec3 c=mix(cFuera,cDentro,den);
         gL=lineas(p); float des=smoothstep(.62,.9,fbm(p*9.)+.25*n2*smoothstep(3.,0.,abs(abs(p.y)-11.8))); vec3 bl=vec3(.74,.75,.74)*(.93+.1*n2);
         if(tipo<.5){ c*=.74+.5*n1; c*=.9+.2*n3; c*=1.-.1*smoothstep(.5,.8,fbm(p*vec2(.9,.35)+20.)); c=mix(c,c*1.5+.016,smoothstep(.45,.8,n2)*.3); float raya=smoothstep(.72,.9,vn(vec2(p.x*1.7+3.*n1,p.y*9.+40.*n1)))*smoothstep(.55,.75,fbm(p*.9+4.)); c=mix(c,c*.72,raya*.5); float uso=exp(-pow((abs(p.y)-12.3)/1.1,2.))*exp(-pow(p.x/2.6,2.)); c=mix(c,c*1.45+.02,uso*.6*n2); c=mix(c,bl,gL*(1.-des*.28)); }
         else if(tipo<1.5){ c*=.8+.4*n1; c*=.9+.2*n3; float ras=vn(vec2(p.x*3.+2.*n1,p.y*26.)); c*=.95+.09*ras; float uso=exp(-pow((abs(p.y)-12.4)/1.4,2.))*exp(-pow(p.x/3.,2.)); c=mix(c,c*.74,uso*.55*smoothstep(.35,.7,n2)); c=mix(c,mix(bl,c,.12+.5*des),gL); }
         else { float fr=step(.5,fract(abs(p.y)/2.38)), f2=step(.5,fract(p.x/1.37+.5)); c*=mix(.84,1.16,den>.5?fr:f2); c*=.78+.44*n1; c*=.72+.56*mix(vn(p*vec2(120.,260.)),.5,smoothstep(.003,.012,lj)); float uso=exp(-pow((abs(p.y)-12.2)/.9,2.))*exp(-pow(p.x/2.8,2.)); c=mix(c,vec3(.3,.235,.12)*(.8+.4*n2),uso*.8*smoothstep(.34,.66,n2)); c=mix(c,bl*.95,gL*(.8-.35*des)); }
         float m=texture2D(marcas,vec2(p.x/12.+.5,.5-p.y/28.)).r; c=mix(c,tipo<.5?vec3(.33,.42,.3):tipo<1.5?vec3(.3,.095,.04):vec3(.2,.24,.08),m*(tipo<.5?.3:.5));
-        diffuseColor.rgb=c; gZ=texture2D(luz,vec2(p.x/${(2 * MX).toFixed(2)}+.5,.5-p.y/${(2 * MY).toFixed(2)}));`)
-      .replace("#include <normal_fragment_maps>", `{ float e=.0016; vec2 q=wp.xz; float h0=alto(q), hx=alto(q+vec2(e,0.)), hz=alto(q+vec2(0.,e)); vec3 nw=normalize(vec3((h0-hx)*gran,1.,(h0-hz)*gran)); normal=normalize((viewMatrix*vec4(mix(nw,vec3(0.,1.,0.),gL*.55),0.)).xyz); }`)
+        diffuseColor.rgb=c*(gG.b*2.)*mix(1.,ancha,.9); gZ=texture2D(luz,vec2(p.x/${(2 * MX).toFixed(2)}+.5,.5-p.y/${(2 * MY).toFixed(2)}));`)
+      .replace("#include <normal_fragment_maps>", `{ vec2 n=(gG.rg*2.-1.)*gran*(1.-gL*.55); vec3 nw=normalize(vec3(n.x,sqrt(max(1.-dot(n,n),.05)),n.y)); normal=normalize((viewMatrix*vec4(nw,0.)).xyz); }`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness,.55,gL*.5)+.12*(vn(wp.xz*2.)-.5);")
       // sol tapado por el techo y luz del cielo que dejan pasar las tribunas: las dos vienen del trazador de rayos
       .replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replace(/getDirectionalLightInfo\(\s*directionalLight,\s*directLight\s*\);/, m => m + " directLight.color*=gZ.r;"))
@@ -103,18 +107,16 @@ export async function creaEstadio(base, op = {}) {
   const pon = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   pon(faz, tela); pon(new THREE.BoxGeometry(.05, .9, .014), tela, 0, .45, 0);
   for (const s of [-1, 1]) { pon(new THREE.CylinderGeometry(.038, .038, 1.07, 24), met, s * (PZ + .04), .535, 0); pon(new THREE.SphereGeometry(.041, 20, 12), met, s * (PZ + .04), 1.07, 0); pon(new THREE.CylinderGeometry(.06, .07, .02, 24), met, s * (PZ + .04), .01, 0); } pon(new THREE.CylinderGeometry(.018, .018, .1, 14).rotateZ(Math.PI / 2), ne, PZ + .11, .72, 0);
-  // ---- silla del juez, bancos, conos de pelotas y quitasoles: lo que hay al lado de toda cancha
+  // ---- silla del juez, bancos y bolsos: lo que hay al lado de toda cancha
   const tubo = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), o = pon(new THREE.CylinderGeometry(r, r, d.length(), 10), m); o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o; }, v = (x, y, z) => new THREE.Vector3(x, y, z), SX = -7.1;
   for (const z of [-.42, .42]) { tubo(v(SX + .55, 0, z * 1.15), v(SX + .2, 1.85, z * .75), .022, bl); tubo(v(SX - .65, 0, z * 1.15), v(SX - .28, 1.85, z * .75), .022, bl); } for (let i = 1; i < 6; i++) { const k = i / 6; tubo(v(SX + .55 - .35 * k, 1.85 * k, -.48 + .17 * k), v(SX + .55 - .35 * k, 1.85 * k, .48 - .17 * k), .017, bl); }
   pon(new THREE.BoxGeometry(.56, .05, .7), az, SX - .04, 1.88, 0); pon(new THREE.BoxGeometry(.05, .6, .6), az, SX - .3, 2.2, 0, 0, 0, .12); for (const z of [-.33, .33]) { pon(new THREE.BoxGeometry(.5, .04, .07), az, SX - .02, 2.16, z); tubo(v(SX + .18, 1.9, z), v(SX + .18, 2.16, z), .014, bl); }
-  const sombrilla = (x, y, z, r) => { tubo(v(x, y - 2, z), v(x, y + .34, z), .02, bl); const c = new THREE.ConeGeometry(r, .42, 8, 1, true).toNonIndexed(), a = c.attributes.position, col = []; for (let i = 0; i < a.count; i += 3) { const k = Math.floor((Math.atan2((a.getX(i) + a.getX(i + 1) + a.getX(i + 2)), (a.getZ(i) + a.getZ(i + 1) + a.getZ(i + 2))) / Math.PI / 2 + 1) * 8) % 2; for (let j = 0; j < 3; j++) col.push(...(k ? [.85, .86, .86] : [.02, .09, .32])); } c.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); c.computeVertexNormals(); pon(c, new M({ vertexColors: true, roughness: .8, side: THREE.DoubleSide, flatShading: true }), x, y + .1, z, 0, Math.PI / 8); };
-  sombrilla(SX - .42, 3.5, 0, .95);
-  for (const z of [-2.9, 2.9]) { for (let k = 0; k < 4; k++) pon(new THREE.BoxGeometry(.1, .035, 1.7), ma, SX - .5 + k * .115, .45, z); for (let k = 0; k < 3; k++) pon(new THREE.BoxGeometry(.03, .09, 1.7), ma, SX - .58 - k * .03, .6 + k * .13, z, 0, 0, .2); for (const s of [-.7, .7]) { pon(new THREE.BoxGeometry(.5, .04, .05), ne, SX - .34, .42, z + s); tubo(v(SX - .12, 0, z + s), v(SX - .12, .42, z + s), .018, ne); tubo(v(SX - .55, 0, z + s), v(SX - .66, .95, z + s), .018, ne); } sombrilla(SX - .8, 2.45, z, 1.15);
+  for (const z of [-2.9, 2.9]) { for (let k = 0; k < 4; k++) pon(new THREE.BoxGeometry(.1, .035, 1.7), ma, SX - .5 + k * .115, .45, z); for (let k = 0; k < 3; k++) pon(new THREE.BoxGeometry(.03, .09, 1.7), ma, SX - .58 - k * .03, .6 + k * .13, z, 0, 0, .2); for (const s of [-.7, .7]) { pon(new THREE.BoxGeometry(.5, .04, .05), ne, SX - .34, .42, z + s); tubo(v(SX - .12, 0, z + s), v(SX - .12, .42, z + s), .018, ne); tubo(v(SX - .55, 0, z + s), v(SX - .66, .95, z + s), .018, ne); }
     const bo = new THREE.CapsuleGeometry(.15, .5, 8, 20).rotateX(Math.PI / 2); pon(bo, z < 0 ? new M({ color: 0xb01820, roughness: .6 }) : az, SX + .25, .15, z + .3); pon(new THREE.BoxGeometry(.34, .42, .34), az, SX - .3, .21, z + Math.sign(z) * 1.3); }
 
   const E = {
     grupo: g, U, sol: null,
-    piso(t) { const c = PISO[t] || PISO.dura; P.cDentro.value.setRGB(...c.d); P.cFuera.value.setRGB(...c.f); P.tipo.value = t === "arcilla" ? 1 : t === "pasto" ? 2 : 0; P.gran.value = c.g; mp.roughness = c.r; mx.fillStyle = "#000"; mx.fillRect(0, 0, 1024, 2048); tm.needsUpdate = true; },
+    piso(t) { const c = PISO[t] || PISO.dura; P.cDentro.value.setRGB(...c.d); P.cFuera.value.setRGB(...c.f); quiero = PISO[t] ? t : "dura"; grano(quiero).then(x => { if (quiero === (PISO[t] ? t : "dura")) P.grano.value = x; }); P.tipo.value = t === "arcilla" ? 1 : t === "pasto" ? 2 : 0; P.gran.value = c.g; mp.roughness = c.r; mx.fillStyle = "#000"; mx.fillRect(0, 0, 1024, 2048); tm.needsUpdate = true; },
     /* la huella que deja la pelota al botar; en arcilla se ve de verdad */
     marca(x, z, vx, vz) { const s = 1024 / 12; mx.save(); mx.translate((x + 6) * s, (z + 14) * 2048 / 28); mx.rotate(Math.atan2(vz, vx)); const r = mx.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, "rgba(255,255,255,.9)"); r.addColorStop(.7, "rgba(255,255,255,.6)"); r.addColorStop(1, "rgba(255,255,255,0)"); mx.scale(7, 3.2); mx.fillStyle = r; mx.beginPath(); mx.arc(0, 0, 1, 0, 7); mx.fill(); mx.restore(); tm.needsUpdate = true; },
     golpeRed(x, y, f) { uRed.golpe.value.set(x, y, f, 0); E.osc = { f, t: 0 }; },

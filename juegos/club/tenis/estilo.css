@@ -37,10 +37,10 @@ html.club-integrado .club-volver,html.club-integrado aside>.club-ranking{display
 .marca .j{background:var(--azul)}.marca .p{background:var(--pelota);color:var(--noche)}.marca .clave{background:var(--mal);color:#1d0700;font-size:.66em;padding:.28em .6em;display:inline-block;margin-top:3px;text-transform:uppercase}
 .racha{position:absolute;left:0;right:0;top:3.2vh;text-align:center;font-weight:800;font-size:clamp(52px,12vh,120px);line-height:.9;text-shadow:0 2px 18px rgba(5,18,42,.55)}.racha small{display:block;font:600 18px Barlow;letter-spacing:0}
 .kmh{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:4vh;background:var(--noche);padding:8px 16px 8px;text-align:right;line-height:1}.kmh b{font-size:clamp(34px,6vh,58px);font-weight:800;font-variant-numeric:tabular-nums}.kmh small{margin-left:6px;color:var(--suave);font:500 16px Barlow}
-.cartel{position:absolute;left:0;right:0;top:21%;margin:0;text-align:center;font-weight:800;font-size:clamp(44px,10vh,112px);line-height:.92;text-shadow:0 3px 22px rgba(5,18,42,.75);animation:entra .28s cubic-bezier(.2,1.3,.4,1)}.cartel small{display:block;font:500 clamp(18px,2.8vh,26px)/1.3 Barlow;margin-top:.4em}.cartel.bien{color:var(--pelota)}.cartel small{color:var(--tiza)}
-.tiempo{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);margin:0;font-weight:700;font-size:clamp(22px,3.6vh,34px);text-shadow:0 1px 10px rgba(5,18,42,.9);animation:entra .2s}.tiempo.bien{color:var(--pelota)}
+.cartel{position:absolute;left:50%;translate:-50% 0;width:max-content;max-width:min(92%,26em);top:max(14px,2.5vh);padding:.14em .7em .2em;border-radius:10px;background:linear-gradient(180deg,rgba(7,26,58,.9),rgba(7,26,58,.76));box-shadow:0 10px 30px rgba(0,0,0,.28);margin:0;text-align:center;font-weight:800;font-size:clamp(30px,6.2vh,64px);line-height:.98;text-shadow:0 3px 22px rgba(5,18,42,.75);animation:entra .28s cubic-bezier(.2,1.3,.4,1)}.cartel small{display:block;font:500 clamp(14px,2vh,19px)/1.3 Barlow;margin:.2em 0 .15em}.cartel.bien{color:var(--pelota)}.cartel small{color:var(--tiza)}
+.tiempo{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);margin:0;font-weight:700;font-size:clamp(22px,3.6vh,34px);text-shadow:0 1px 10px rgba(5,18,42,.9);animation:entra .2s}.tiempo.bien{color:var(--pelota)}
 .dos .tiempo{left:25%}.dos .tiempo.der{left:75%}
-.guia{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);margin:0;background:rgba(7,26,58,.88);padding:10px 20px;border-radius:6px;font-size:clamp(16px,2.4vh,20px);text-align:center;width:max-content;max-width:min(88%,44em)}.guia b{color:var(--pelota)}
+.guia{position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;background:rgba(7,26,58,.82);padding:7px 16px;border-radius:999px;font-size:clamp(14px,2vh,17px);text-align:center;width:max-content;max-width:min(88%,44em)}.guia b{color:var(--pelota)}
 .repe{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:4vh;margin:0;background:var(--noche);padding:8px 16px;font-weight:700;font-size:24px}.repe i{display:inline-block;width:11px;height:11px;border-radius:50%;background:#ff4d3d;margin-right:10px}.repe small{font:500 15px Barlow;color:var(--suave);margin-left:12px}
 @keyframes entra{from{opacity:0;transform:translateY(14px) scale(.96)}}.tiempo{animation-name:entra2}@keyframes entra2{from{opacity:0}}
 #anillo{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;left:0;top:0;pointer-events:none;overflow:visible;will-change:transform}#anillo circle{fill:none;vector-effect:non-scaling-stroke}#anillo .ob{stroke:#fff;stroke-width:2.5;opacity:.85}#anillo .va{stroke:var(--pelota);stroke-width:3}
@@ -63,8 +63,14 @@ html.club-integrado .club-volver,html.club-integrado aside>.club-ranking{display
 @media (prefers-reduced-motion:reduce){.cartel,.tiempo,.carga i{animation:none}}
 
 /* el selector 1 vs 1 / 2 vs 2 del menú */
-:where(#tenis) .dob{display:flex;gap:8px;margin:0 0 10px}
+:where(#tenis) .dob{display:flex;gap:8px;margin:0 0 10px;max-width:352px}
 #tenis .dob button{flex:1;padding:8px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.22);background:rgba(8,18,40,.55);color:#fff;cursor:pointer;font-family:inherit;line-height:1.15}
 #tenis .dob button b{display:block;font:800 22px/1 "Barlow Condensed",sans-serif}
 #tenis .dob button small{font-size:12px;opacity:.8}
 #tenis .dob button[aria-pressed="true"]{border-color:#d7f032;background:rgba(215,240,50,.18)}
+
+/* el volumen con la misma pinta que los otros botones de arriba */
+#tenis .arriba .vol button{width:44px;height:44px;border:0;border-radius:6px;background:rgba(7,26,58,.82);display:grid;place-items:center;text-align:center;font-size:20px}
+#tenis .arriba .vol button:hover{background:var(--azul)}
+/* en pantallas angostas el marcador manda: el letrero baja un poco para no montarse con él ni con los botones */
+@media (max-width:760px),(max-height:520px){.cartel{top:auto;bottom:16%;font-size:clamp(24px,7vh,40px)}.guia{max-width:94%;white-space:normal}}

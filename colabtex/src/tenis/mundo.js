@@ -73,8 +73,10 @@ export async function creaMundo(lienzo, op = {}) {
   /* ---------- cámaras ---------- */
   const mira = [V(0, 1, 0), V(0, 1, 0)], obj = V(0, 0, 0), ojo = V(0, 0, 0), sac = { k: 0 };
   function camaraJuego(i, a, dt, seco) {   // detrás del jugador i, como en la tele pero más abajo
-    const f = i ? -1 : 1, p = a.j[i], c = cam[i], saca = (a.fase === "saque" || a.fase === "lanzada") && a.sacador === i, an = c.aspect < 1.25 ? 1.25 / c.aspect : 1, fov = mez(33, 50, lim(an - 1, 0, 1));
-    ojo.set(p.x * .5 + (saca ? f * .9 : 0), saca ? 3.7 : 4.15, f * (12.3 + Math.max(0, (p.z * f - 12.3) * .35) + 9.1)); if (p.z * f < 11) ojo.z = f * mez(21.4, 17.6, lim((11 - p.z * f) / 7, 0, 1)); obj.set(p.x * .36 + (a.b && a.fase === "juego" ? a.b.x * .1 : 0), saca ? .3 : -.5, f * -2.5);
+    const f = i ? -1 : 1, p = a.j[a.atiende ? a.atiende[i] : i], c = cam[i], saca = (a.fase === "saque" || a.fase === "lanzada") && a.sacador === i, an = c.aspect < 1.25 ? 1.25 / c.aspect : 1, fov = mez(33, 50, lim(an - 1, 0, 1));
+    // en 1 contra 1 sigue algo al jugador; en dobles queda al centro (hay dos que mirar) y solo acompaña la pelota
+    const lado = (a.dobles ? 0 : p.x * .3) + (a.b && a.fase === "juego" ? a.b.x * .1 : 0) + (saca ? p.x * (a.dobles ? .25 : .2) + f * .5 : 0);
+    ojo.set(lado, saca ? 4.1 : 4.7, f * (22 + (a.dobles ? 0 : Math.max(0, p.z * f - 12.3) * .35))); obj.set(lado * .75, saca ? .2 : -.35, f * -2.2);
     const k = seco ? 1 : 1 - Math.exp(-3.6 * dt); c.position.lerp(ojo, k); mira[i].lerp(obj, k); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); } c.lookAt(mira[i]);
     if (sac.k > .001) { c.position.x += Math.sin(tiempo * 71) * .02 * sac.k; c.position.y += Math.sin(tiempo * 83) * .02 * sac.k; }
   }
@@ -106,7 +108,7 @@ export async function creaMundo(lienzo, op = {}) {
   const W = {
     R, E, est, cam, jug, sol, pel,
     /* pone (o cambia) al jugador j */
-    viste(j, look, colores) { if (jug[j]) { E.remove(jug[j].grupo); } jug[j] = new Tenista(look, colores); jug[j].grupo.traverse(o => { o.frustumCulled = false; for (const m of [].concat(o.material || [])) if (m.isMeshPhysicalMaterial) m.envMapIntensity = (m.userData.env0 ??= m.envMapIntensity) * 1.75; }); E.add(jug[j].grupo); if (cur) { jug[j].grupo.visible = j < cur.j.length; if (cur.j[j]) jug[j].ponte(cur.j[j].x, cur.j[j].z, j & 1 ? 0 : Math.PI); } return jug[j]; },
+    viste(j, look, colores) { if (jug[j]) { E.remove(jug[j].grupo); } jug[j] = new Tenista(look, colores); jug[j].grupo.traverse(o => { o.frustumCulled = false; for (const m of [].concat(o.material || [])) if (m.isMeshPhysicalMaterial) m.envMapIntensity = (m.userData.env0 ??= m.envMapIntensity) * 2.35; }); E.add(jug[j].grupo); if (cur) { jug[j].grupo.visible = j < cur.j.length; if (cur.j[j]) jug[j].ponte(cur.j[j].x, cur.j[j].z, j & 1 ? 0 : Math.PI); } return jug[j]; },
     piso(p) { est.piso(p); uP.c.value.setRGB(...(p === "arcilla" ? [.72, .32, .17] : p === "pasto" ? [.5, .6, .3] : [.7, .76, .8])); },
     mide(w, h, d = false) { ancho = Math.max(2, w); alto = Math.max(2, h); dos = d; arma(); }, calidad(c) { if (c !== cal) { cal = c; arma(); } return cal; },
     empieza(e) { hist.length = 0; rep = null; cur = ant = foto(e); reparte(cur); for (let i = 0; i < 2; i++) camaraJuego(i, cur, 0, true); },

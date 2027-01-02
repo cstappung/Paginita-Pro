@@ -156,7 +156,7 @@
     if (c.tipo === "remate") { vh = 27 + 17 * v; hondo = 8.6 + 1.6 * v; ef = .1; aire = .12; }
     else if (v < .42 && ef0 > .55) { globo = true; vh = 10.8; hondo = 10.2; ef = .35; }
     else if (v < .4 && ef0 < -.5) { dejada = true; vh = 9.5; hondo = 2.6 + v * 2; ef = -.9; aire = .28; }
-    else { vh = 15.5 + 19 * v + (perfecto ? 2.5 : 0); hondo = 6.8 + 3.1 * v + (ef0 < 0 ? -.3 : .2); if (ef < 0) vh *= .86; if (c.tipo === "volea") { vh = 14 + 15 * v; hondo = 7.4 + 1.6 * v; } }
+    else { vh = 14.5 + 16.5 * v + (perfecto ? 2.5 : 0); hondo = 6.8 + 3.1 * v + (ef0 < 0 ? -.3 : .2); if (ef < 0) vh *= .86; if (c.tipo === "volea") { vh = 14 + 15 * v; hondo = 7.4 + 1.6 * v; } }
     if (!globo && !dejada) vh *= 1 + min(.3, .015 * largo(e));
     vh *= 1 - .3 * estira; if (estira > .4) { aire = .7; ef *= .4; }
     // dirección: de derecha, antes = cruzado (hacia su izquierda); de revés, al revés
