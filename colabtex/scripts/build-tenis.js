@@ -36,6 +36,10 @@ function taller() {
   // las proporciones de película (src/tenis/forma.js): piernas y brazos más cortos, torso sin embudo, cara simple
   cambia("const L_UP = 0.33, L_FO = 0.31, L_TH = 0.5, L_SH = 0.47;", "const KL = " + KL + ", KA = " + KA + ", L_UP = 0.33 * KA, L_FO = 0.31 * KA, L_TH = 0.5 * KL, L_SH = 0.47 * KL, largoB = s => s > -0.6 ? s * (0.64 * KA - 0.04) / 0.6 : s + 0.64 - 0.64 * KA;");
   cambia("mano.borde(s + L_UP + L_FO,", "mano.borde(s + 0.64,");
+  // ropa de tenis a la luz real: manga corta que no se corta con el brazo, calza del color de la falda y clavículas suaves
+  cambia("inA(m, 0.09, -0.16) ? 0.05 : -1, inf: m => m.part === 0 ? 0.008 : 0.008 + 0.007 *", "inA(m, 0.09, -0.12) ? 0.05 : -1, inf: m => m.part === 0 ? 0.009 : 0.012 + 0.006 *");
+  cambia("color: shade(c.color ?? 0x161616, 0.4), tela: 'media' }],   // bajo toda falda", "color: c.color, tela: 'media' }],   // bajo toda falda");
+  cambia("z += (fem ? 0.015 : 0.016) * k *", "z += (fem ? 0.006 : 0.009) * k *");
   // piernas y antebrazos con más cuerpo: a la luz real se veían como palos
   cambia("const [s, r0] = lRows[r]; const rad = Math.max(0.0005, r0 *", "const [s, r0] = lRows[r]; const rad = Math.max(0.0005, r0 * (1.07 + 0.13 * smooth(clamp((-s - 0.25) / 0.3, 0, 1))) *");
   cambia("return Math.max(0.0005, r0 * fk * (1 + mus", "return Math.max(0.0005, r0 * fk * (1 + 0.15 * smooth(clamp((-s - 0.18) / 0.15, 0, 1))) * (1 + mus");

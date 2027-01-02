@@ -17,13 +17,13 @@ export function uniforme(L, n = 0) {
     ...L,
     hair: { ...L.hair, style: pelo },                                   // pelo recogido o corto: no cruza la cara
     beard: fem ? L.beard : { type: "none", color: L.hair?.color },        // sin barba
-    face: { ...L.face, mkStyle: fem ? "delineado" : "ninguno" },          // sin pintura de escenario
+    face: { ...L.face, mkStyle: "ninguno" },                              // sin pintura de escenario
     top: { type: fem ? "crop" : "tee", color, accent: 0xffffff, buttons: 0xffffff },
     bottom: { type: fem ? "skirt" : "shorts", color: color === 0xf4f4ee ? 0x17181c : 0xf4f4ee, color2: color, rips: false },
     legwear: fem ? { type: "none", color: 0xffffff, color2: color } : L.legwear,
-    shoes: { type: fem ? "hightops" : "sneaker", color: 0xeeeeee },
+    shoes: { type: "sneaker", color: 0xeeeeee },                          // la caña alta se veía como una pieza suelta en el tobillo
     gloves: { type: "none", color: 0x161616 }, necklace: { type: "none", color: 0 },
     earrings: { type: "none", color: 0 }, bracelets: { type: "none", color: 0 },
-    tattoos: [], belt: 0xffffff, acc: {}
+    tattoos: [], belt: 0, acc: {}                                          // sin cinturón: la falda salía con hebilla
   };
 }
