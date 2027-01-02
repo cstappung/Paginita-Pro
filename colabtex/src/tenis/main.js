@@ -8,6 +8,7 @@ import { creaSonido } from "./sonido.js";
 import { ladoPC } from "./enlace.js";
 import { creaEnLinea } from "./online.js";
 import * as ESC from "./escalera.js";
+import { uniforme, sinRoturas } from "./uniforme.js";
 
 const $ = q => document.querySelector(q), q = new URLSearchParams(location.search), raiz = $("#tenis"), Club = window.Club, embebido = parent !== window, invitado = q.get("invitado") === "1", enLinea = q.get("modo") === "online", CUENTA = q.get("cuenta") || "invitado", CANAL = enLinea ? "tenis-hijo" : "club-child";
 const html = (e, h) => { e.innerHTML = h; return e; }, limpio = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), lim = (x, a, b) => Math.max(a, Math.min(b, x)), manda = d => { if (embebido) parent.postMessage({ canal: CANAL, ...d }, location.origin); };
@@ -17,9 +18,9 @@ const RAQ = [[0xd8232a, 0xf2f4f7], [0x1450c8, 0xffd23c], [0x111317, 0xd9f23a], [
 let W, mios = {}, e = null, ve = "carga", modo = null, cola = [], reg = [], acc = 0, ult = 0, frena = 0, nombres = ["Tú", "Rival"], copa = null, pausa = false, fin = null, repPend = null, kmhT = 0, cartelT = 0, tiempoT = [0, 0], guiaT = 0, lento = { n: 0, s: 0 }, linea = null, quieto = 0;
 
 /* ---------- jugadores ---------- */
-const miLook = j => { try { if (mios[j]) return sanitizeLook(mios[j]); } catch {} return j ? ROCKERS.violeta : AJ.look && ROCKERS[AJ.look] ? ROCKERS[AJ.look] : ROCKERS.rex; };
+const miLook = j => { try { if (mios[j]) return sinRoturas(sanitizeLook(mios[j])); } catch {} return uniforme(j ? ROCKERS.violeta : AJ.look && ROCKERS[AJ.look] ? ROCKERS[AJ.look] : ROCKERS.rex, j ? 1 : 0); };
 const SEXO = { "Pía": "f", "Rita": "f", "Luna": "f", "Vera": "f", "Doña": "f" };
-function lookRival(nombre) { let h = 7; for (const c of nombre) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; const r = rng ? rng(h >>> 0) : Math.random; return sanitizeLook(randomLook(SEXO[nombre.split(" ")[0]] || "m", r)); }
+function lookRival(nombre) { let h = 7; for (const c of nombre) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; const r = rng ? rng(h >>> 0) : Math.random; return uniforme(sanitizeLook(randomLook(SEXO[nombre.split(" ")[0]] || "m", r)), Math.abs(h)); }
 
 /* ---------- letreros ---------- */
 function cartel(t, sub, bien, seg = 1.7) { const c = $("#cartel"); c.hidden = true; void c.offsetWidth; c.className = "cartel" + (bien ? " bien" : ""); html(c, limpio(t) + (sub ? `<small>${limpio(sub)}</small>` : "")); c.hidden = false; cartelT = seg; }
@@ -190,6 +191,6 @@ const gpuFloja = () => { try { const g = document.createElement("canvas").getCon
   manda({ tipo: "tenis-listo" }); document.querySelectorAll("#menu [data-dob]").forEach(b => b.onclick = () => { son.abre(); AJ.dob = b.dataset.dob === "2"; guarda(); menu(); Club?.category(AJ.dob ? "club-tenis-dobles" : "club-tenis-copa"); }); document.querySelectorAll("#menu [data-modo]").forEach(b => b.onclick = () => { son.abre(); ({ copa: () => juegaCopa(), peloteo: juegaPeloteo, escalera: hojaEscalera, rapido: hojaRapido, duo: juegaDuo })[b.dataset.modo](); });
   $("#bCelu").onclick = $("#bMando").onclick = () => { if (ve === "juego" && !linea && !pausa) { pausa = true; hojaCelular(modo === "duo" ? 2 : 1, () => { pausa = false; }); const o = hojaCierra; hojaCierra = () => { o(); pausa = false; }; $("#hoja [data-x=no]").addEventListener("click", () => { pausa = false; }); } else if (ve !== "fin") hojaCelular(1); }; $("#bPausa").onclick = alterna; $("#bTabla").onclick = hojaTabla; $("#bAjustes").onclick = () => hojaAjustes(); $("#bSalir").onclick = () => { if (embebido) manda({ tipo: "volver" }); else location.href = "../../../juegos.html"; };
   Club?.category(AJ.dob ? "club-tenis-dobles" : "club-tenis-copa"); document.addEventListener("visibilitychange", () => { if (document.hidden && ve === "juego" && !pausa && !linea) alterna(); });
-  if (enLinea) { linea = creaEnLinea({ parejas: () => ponParejas(nombres[1], 1), manda, M, W, son, $, abreHoja, cierraHoja, hojaCelular, lookDe: miLook, raq: RAQ, nombres, suceso, arranca, sanitizeLook, toma: () => cola.splice(0).map(redondo), pon(x, k) { e = x; acc = k; }, estado: v => { if (v) { ve = v; raiz.dataset.ve = v; } return ve; }, limpia() { fin = null; firma = ""; }, get fin() { return fin; } }); }
+  if (enLinea) { linea = creaEnLinea({ parejas: () => ponParejas(nombres[1], 1), manda, M, W, son, $, abreHoja, cierraHoja, hojaCelular, lookDe: miLook, raq: RAQ, nombres, suceso, arranca, sanitizeLook: l => sinRoturas(sanitizeLook(l)), toma: () => cola.splice(0).map(redondo), pon(x, k) { e = x; acc = k; }, estado: v => { if (v) { ve = v; raiz.dataset.ve = v; } return ve; }, limpia() { fin = null; firma = ""; }, get fin() { return fin; } }); }
   menu(); if (enLinea) { $("#menu").hidden = true; linea.listo(); } requestAnimationFrame(cuadro); setTimeout(() => { const c = $("#carga"); c.classList.add("sale"); setTimeout(() => { c.hidden = true; }, 520); }, 120); window.__tenis = { get e() { return e; }, W, golpea, juegaCopa, juegaPeloteo, get ve() { return ve; }, AJ, mandos, son }; if (q.has("foto")) document.title = "listo";
 })();
