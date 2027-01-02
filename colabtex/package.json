@@ -70,6 +70,7 @@
   "devDependencies": {
     "esbuild": "^0.28.1",
     "puppeteer-core": "^25.3.0",
+    "qrcode-generator": "^2.0.4",
     "three160": "npm:three@^0.160.0"
   }
 }

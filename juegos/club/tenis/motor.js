@@ -132,16 +132,20 @@
   }
 
   /* ---------- pegarle ---------- */
+  /* Un punto entre dos que le achuntan no puede durar para siempre: desde el quinto golpe la pelota va más rápido y el
+     mismo atraso desvía más. Sin esto, dos personas con ±0,1 s de error pelotearon una hora sin un solo punto. */
+  const largo = e => max(0, e.golpes - 4);
   /* `dura`: a una pelota que llega rápido hay que achuntarle mejor; es lo que hace difíciles a los rivales de más arriba.
      d = adelanto (-) o atraso (+) en segundos respecto del momento justo */
   function pega(e, j, g, d, c) {
-    const p = e.j[j], f = lado(j), b = e.b, v = lim(g.v, 0, 1), ef0 = lim(g.e, -1, 1), rv = sqrt(b.vx * b.vx + b.vz * b.vz), dura = 1 + lim((rv - 11) / 9, 0, 1) * .75, u = lim((d < 0 ? d / .2 : d / .155) * (p.ia == null ? dura : 1), -1.55, 1.55), au = abs(u);
+    const p = e.j[j], f = lado(j), b = e.b, v = lim(g.v, 0, 1), ef0 = lim(g.e, -1, 1), rv = sqrt(b.vx * b.vx + b.vz * b.vz), dura = 1 + lim((rv - 11) / 9, 0, 1) * .75, u = lim((d < 0 ? d / .2 : d / .155) * (p.ia == null ? dura * (1 + (e.modo === "peloteo" ? .05 : .085) * largo(e)) : 1), -1.55, 1.55), au = abs(u);
     const estira = lim(c.falta / .9, 0, 1), perfecto = abs(d) < .035 && estira < .2;
     let ef = ef0 * .8 + (c.tipo === "drive" || c.tipo === "reves" ? .25 * v : 0), vh, hondo, aire = .22, globo = false, dejada = false;
     if (c.tipo === "remate") { vh = 27 + 17 * v; hondo = 8.6 + 1.6 * v; ef = .1; aire = .12; }
     else if (v < .42 && ef0 > .55) { globo = true; vh = 10.8; hondo = 10.2; ef = .35; }
     else if (v < .4 && ef0 < -.5) { dejada = true; vh = 9.5; hondo = 2.6 + v * 2; ef = -.9; aire = .28; }
     else { vh = 15.5 + 19 * v + (perfecto ? 2.5 : 0); hondo = 6.8 + 3.1 * v + (ef0 < 0 ? -.3 : .2); if (ef < 0) vh *= .86; if (c.tipo === "volea") { vh = 14 + 15 * v; hondo = 7.4 + 1.6 * v; } }
+    if (!globo && !dejada) vh *= 1 + min(.3, .015 * largo(e));
     vh *= 1 - .3 * estira; if (estira > .4) { aire = .7; ef *= .4; }
     // dirección: de derecha, antes = cruzado (hacia su izquierda); de revés, al revés
     const de = c.mano * u, abre = globo || dejada ? 2.3 : 3.45;
@@ -200,7 +204,7 @@
     const pel = e.modo === "peloteo", dif = pel ? .9 : n;
     let u = pel ? campana(e) * .35 : (azar(e) < .25 + .7 * n ? (o.x * f > 0 ? -1 : 1) : (azar(e) < .5 ? -1 : 1)) * (.3 + .25 * n + .55 * n * azar(e));
     const vb = sqrt(e.b.vx * e.b.vx + e.b.vz * e.b.vz), dx = c.px - p.x, dz = c.pz - p.z, apuro = sqrt(dx * dx + dz * dz) / (max(6, c.t - e.t) * DT * p.vel);
-    if (!pel) u += campana(e) * (.07 + .48 * (1 - dif)) * (.6 + .7 * lim(apuro, 0, 1.2) + .9 * max(0, vb - 15) / 15 + (.1 - .05 * n) * max(0, e.golpes - 5));   // una pelota rápida, lejos o en un punto largo cuesta más
+    if (!pel) u += campana(e) * (.07 + .48 * (1 - dif)) * (.6 + .7 * lim(apuro, 0, 1.2) + .9 * max(0, vb - 15) / 15 + (.15 - .1 * n) * largo(e));   // una pelota rápida, lejos o en un punto largo cuesta más
     const d = lim((u * c.mano) * (u * c.mano < 0 ? .2 : .155), -.32, .19);
     let v = pel ? .2 + min(.6, e.golpes * .012) + .1 * azar(e) : .22 + .68 * n + .22 * azar(e), ef = azar(e) < .2 + .1 * n ? -.6 * azar(e) : .6 * azar(e);
     if (!pel && n > .3 && o.red && azar(e) < .3) { v = .3; ef = .8; } else if (!pel && n > .45 && abs(o.z) > 12.6 && azar(e) < .09) { v = .25; ef = -.8; }
@@ -327,8 +331,8 @@
     return e;
   }
   /* los rivales de la Copa: cada uno más difícil que el anterior; después del último siguen subiendo de a poco */
-  const COPA = [["Nico Novato", .05, "dura"], ["Pía Pelotazo", .15, "arcilla"], ["Tata Topspin", .25, "pasto"], ["Rita Revés", .35, "dura"], ["Maxi Martillo", .45, "arcilla"], ["Luna Liftada", .55, "pasto"], ["Gato Garra", .65, "dura"], ["Vera Voleas", .74, "arcilla"], ["El Muro", .83, "pasto"], ["Doña Dominga", .91, "dura"]];
-  const rival = n => { const c = COPA[min(n, COPA.length - 1)]; return { nombre: n < COPA.length ? c[0] : "La Máquina " + (n - COPA.length + 2), ia: n < COPA.length ? c[1] : min(1, .93 + .02 * (n - COPA.length)), piso: c[2], vuelta: n }; };
+  const COPA = [["Nico Novato", .04, "dura"], ["Pía Pelotazo", .09, "arcilla"], ["Tata Topspin", .14, "pasto"], ["Rita Revés", .19, "dura"], ["Maxi Martillo", .24, "arcilla"], ["Luna Liftada", .3, "pasto"], ["Gato Garra", .37, "dura"], ["Vera Voleas", .45, "arcilla"], ["El Muro", .55, "pasto"], ["Doña Dominga", .68, "dura"]];
+  const rival = n => { const c = COPA[min(n, COPA.length - 1)]; return { nombre: n < COPA.length ? c[0] : "La Máquina " + (n - COPA.length + 2), ia: n < COPA.length ? c[1] : min(1, .74 + .04 * (n - COPA.length)), piso: c[2], juegos: n < 3 ? 1 : 2, vuelta: n }; };
 
   return { VERSION, HZ, DT, LARGO, ANCHO, SAQUE, RADIO, ADEL, PISOS, COPA, rival, crea, copia, paso, rejuega, marcador, clave, redAlto, vuela, rebota, apunta, lado, ladoSaque, TEMPRANO, TARDE };
 });

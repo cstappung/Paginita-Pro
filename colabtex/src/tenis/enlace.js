@@ -10,18 +10,18 @@ const espera = (pc, ms) => new Promise(si => { if (pc.iceGatheringState === "com
 const canales = pc => [pc.createDataChannel("m", { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 }), pc.createDataChannel("g", { negotiated: true, id: 2 })];
 
 export function ladoPC({ buzon, alDato, alEstado = () => {}, RTC = globalThis.RTCPeerConnection }) {
-  let pc = null, ch = [], ped = "", muerto = false, vivo = false; const cierra = () => { try { pc?.close(); } catch {} pc = null; ch = []; if (vivo) { vivo = false; alEstado("fuera"); } };
+  let pc = null, ch = [], ped = "", muerto = false, vivo = false, ng = -1; const cierra = () => { try { pc?.close(); } catch {} pc = null; ch = []; if (vivo) { vivo = false; alEstado("fuera"); } };
   const off = buzon.escucha(async c => {
     if (muerto || !c) return;
     if (c.p && c.p !== ped) { ped = c.p; cierra(); alEstado("uniendo"); const mio = pc = new RTC({ iceServers: ICE }); ch = canales(mio); for (const d of ch) { d.onmessage = e => { let x; try { x = JSON.parse(e.data); } catch { return; } if (pc === mio && x && typeof x === "object") alDato(x); }; d.onopen = () => { if (pc === mio && !vivo) { vivo = true; alEstado("listo"); } }; }
       mio.onconnectionstatechange = () => { if (pc === mio && /failed|closed|disconnected/.test(mio.connectionState)) { if (mio.connectionState === "disconnected") setTimeout(() => { if (pc === mio && mio.connectionState !== "connected") cierra(); }, 4000); else { cierra(); alEstado("fallo"); } } };
       await mio.setLocalDescription(await mio.createOffer()); await espera(mio, 1500); if (pc === mio) buzon.pon({ o: { p: ped, s: mio.localDescription.sdp } }); }
     else if (c.r && c.r.p === ped && pc && pc.signalingState === "have-local-offer") { try { await pc.setRemoteDescription({ type: "answer", sdp: c.r.s }); } catch { cierra(); alEstado("fallo"); } }
-    if (c.g && c.g.p === ped) alDato({ ...c.g, lento: true });   // sin conexión directa: los golpes por el buzón
+    if (c.g && c.g.p === ped && c.g.n !== ng) { ng = c.g.n; if (!vivo) { vivo = true; alEstado("listo"); } alDato({ ...c.g, lento: true }); }   // sin conexión directa: los golpes por el buzón
   });
   return { envia(x) { const d = ch[1]; if (d?.readyState === "open") d.send(JSON.stringify(x)); }, get vivo() { return vivo; }, cierra() { muerto = true; off?.(); cierra(); buzon.borra?.(); } };
 }
-export function ladoCelular({ buzon, alDato = () => {}, alEstado = () => {}, RTC = globalThis.RTCPeerConnection, azar = () => Math.random().toString(36).slice(2, 12) }) {
+export function ladoCelular({ buzon, alDato = () => {}, alEstado = () => {}, RTC = globalThis.RTCPeerConnection, azar = () => (Math.random().toString(36).slice(2) + "0000").slice(0, 10) }) {
   let pc = null, ch = [], ped = "", dada = "", vivo = false, lento = false, reloj = 0, n = 0;
   function pide() { try { pc?.close(); } catch {} pc = null; ch = []; vivo = false; ped = azar(); dada = ""; alEstado("uniendo"); buzon.pon({ p: ped }); clearTimeout(reloj); reloj = setTimeout(() => { if (!vivo) { lento = dada === ped; alEstado(lento ? "lento" : "sin-respuesta"); } }, 11000); }
   const off = buzon.escucha(async c => {

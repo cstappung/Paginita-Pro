@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script src="../../../i18n.js?v=202701010040"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#071a3a">
+<title>Raqueta — PRO TENIS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2a5c'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23d7f032'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{--noche:#071a3a;--pelota:#d9f23a;--tiza:#f4f6f2;--suave:#a9bbd6}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--noche);color:var(--tiza);font:500 18px/1.45 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#toca{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(26px,env(safe-area-inset-top)) 24px max(22px,env(safe-area-inset-bottom));gap:14px}
+#quien{color:var(--suave);min-height:1.4em}
+h1{font:800 clamp(42px,13vw,64px)/.92 "Barlow Condensed",sans-serif;margin:0}#sub{margin:0;color:var(--suave);max-width:24em}
+/* las cuerdas: se tensan con cada golpe y se llenan según la fuerza */
+.cuerdas{flex:1;min-height:0;display:grid;place-items:center}.cuerdas svg{height:100%;max-height:52vh;max-width:78vw}
+.cuerdas .m{fill:none;stroke:var(--tiza);stroke-width:5}.cuerdas .c{stroke:rgba(244,246,242,.28);stroke-width:1}.cuerdas .l{fill:var(--pelota);opacity:0;transform-origin:50px 62px;transform:scale(calc(.25 + .75*var(--f,0)))}
+body.pega .cuerdas .l{animation:luz .5s ease-out}body.pega .cuerdas svg{animation:tira .35s}@keyframes luz{from{opacity:.95}to{opacity:0}}@keyframes tira{25%{transform:scale(1.04) rotate(-3deg)}}
+button{font:700 27px/1 "Barlow Condensed",sans-serif;border:0;border-radius:8px;min-height:64px;padding:0 24px;background:var(--pelota);color:var(--noche);width:100%}button.b{background:#0d3b86;color:var(--tiza)}button:active{transform:translateY(1px)}
+button,details,#fuerza,.cuerdas{display:none}[data-ve=inicio] #empezar,[data-ve=mal] #reintentar,[data-ve=listo] #pausa,[data-ve=sin] #pausa{display:block}
+[data-ve=listo] .cuerdas,[data-ve=inicio] .cuerdas,[data-ve=uniendo] .cuerdas,[data-ve=sin] .cuerdas{display:grid}[data-ve=uniendo] .cuerdas{opacity:.35}[data-ve^=mal] #toca{justify-content:center}
+[data-ve=listo] details{display:block}details{color:var(--suave)}summary{padding:8px 0;cursor:pointer}label{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:46px}input[type=range]{flex:1;accent-color:var(--pelota);max-width:60%}input[type=checkbox]{width:24px;height:24px;accent-color:var(--pelota)}
+@media (prefers-reduced-motion:reduce){body.pega .cuerdas svg{animation:none}}
+</style>
+</head>
+<body data-ve="inicio">
+<div id="toca">
+  <div id="quien" translate="no">PRO TENIS</div>
+  <h1 id="titulo"></h1>
+  <p id="sub" role="status"></p>
+  <div class="cuerdas" id="fuerza" aria-hidden="true"><svg viewBox="0 0 100 170"><defs><clipPath id="o"><ellipse cx="50" cy="62" rx="40" ry="54"/></clipPath></defs><g clip-path="url(#o)"><ellipse class="l" cx="50" cy="62" rx="40" ry="54"/><path class="c" d="M18 0V124M26 0V124M34 0V124M42 0V124M50 0V124M58 0V124M66 0V124M74 0V124M82 0V124M0 16H100M0 25H100M0 34H100M0 43H100M0 52H100M0 61H100M0 70H100M0 79H100M0 88H100M0 97H100M0 106H100"/></g><ellipse class="m" cx="50" cy="62" rx="40" ry="54"/><path class="m" d="M29 108 46 134M71 108 54 134"/><path class="m" d="M50 132V168" style="stroke-width:12"/></svg></div>
+  <button type="button" id="empezar">Empezar</button>
+  <button type="button" id="reintentar">Reintentar</button>
+  <details><summary>Ajustes de la raqueta</summary><label>Sensibilidad <input type="range" id="sens" min=".6" max="1.7" step=".05"></label><label>Vibrar al pegarle <input type="checkbox" id="vibra"></label><label>Sonido en el celular <input type="checkbox" id="suena"></label></details>
+  <button type="button" id="pausa" class="b">Pausa</button>
+</div>
+<script src="control.js?v=202701010040"></script>
+</body>
+</html>

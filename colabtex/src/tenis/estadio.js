@@ -62,7 +62,7 @@ export async function creaEstadio(base, op = {}) {
         float ciclo=fract(t*(.9+.8*f)+s), salta=step(1.-max(0.,an-.45)*1.7,fract(s*7.3+f*3.1)), aplaude=step(1.-min(1.,an*1.25),fract(s*3.7+f*5.3));
         float vivo=step(.5,fract(t*(1.6+1.3*f)+s*9.)), pal=step(.5,fract(t*(3.2+1.1*f)+s*5.)); u.y-=salta*.0035*abs(sin(t*(8.+2.*f)+s*20.));
         if(salta>.5) a=textureGrad(p2,u,gx,gy); else if(aplaude>.5&&pal>.5) a=textureGrad(p1,u,gx,gy); else if(fract(s*11.+floor(t*.11+f*4.)*.37)>.72) a=textureGrad(p1,u,gx,gy); else a=textureGrad(p0,u,gx,gy); }
-      float al=smoothstep(.02,.98,a.a); vec3 c=lee(a)*bri; c=mix(c,vec3(.6,.72,.88),.00095*length(w-cameraPosition)); gl_FragColor=vec4(mix(fondo,c,al),1.); }` });
+      float al=smoothstep(.02,.98,a.a); vec3 c=lee(a)*bri; c=mix(c,vec3(.6,.72,.88),.0005*length(w-cameraPosition)); gl_FragColor=vec4(mix(fondo,c,al),1.); }` });
   const tri = new THREE.Mesh(obra, GRADA); tri.frustumCulled = false; g.add(tri);
 
   // ---- piso: pintura, líneas con su desgaste, marcas de pelota y luz calculada

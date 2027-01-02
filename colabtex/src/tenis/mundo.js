@@ -20,7 +20,7 @@ const HIST = 60 * 9;
 /* el revelado: la misma curva de cine de Blender (AgX), con un poco más de color y las orillas algo más oscuras */
 const REVELADO = { uniforms: { tDiffuse: { value: null }, expo: { value: 1 }, vin: { value: .22 }, t: { value: 0 } }, vertexShader: "varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }",
   fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform float expo,vin,t;
-  vec3 agx(vec3 v){ const mat3 A=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104); v=A*v; v=clamp((log2(max(v,vec3(1e-10)))+12.47393)/16.5,0.,1.); vec3 x2=v*v,x4=x2*x2; v=15.5*x4*x2-40.14*x4*v+31.96*x4-6.868*x2*v+.4298*x2+.1191*v-.00232; float l=dot(v,vec3(.2126,.7152,.0722)); v=pow(max(v,0.),vec3(1.3)); v=l+(v-l)*1.32; const mat3 B=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116); return clamp(B*v,0.,1.); }
+  vec3 agx(vec3 v){ const mat3 A=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104); v=A*v; v=clamp((log2(max(v,vec3(1e-10)))+12.47393)/16.5,0.,1.); vec3 x2=v*v,x4=x2*x2; v=15.5*x4*x2-40.14*x4*v+31.96*x4-6.868*x2*v+.4298*x2+.1191*v-.00232; float l=dot(v,vec3(.2126,.7152,.0722)); v=pow(max(v,0.),vec3(1.42)); v=l+(v-l)*1.3; const mat3 B=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116); return clamp(B*v,0.,1.); }
   void main(){ vec3 c=agx(texture2D(tDiffuse,u).rgb*expo); vec2 d=u-.5; c*=1.-vin*smoothstep(.15,.75,dot(d,d)*1.6); c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+t)*43758.5453)-.5)/190.; gl_FragColor=vec4(c,1.); }` };
 
 export async function creaMundo(lienzo, op = {}) {
@@ -43,7 +43,7 @@ export async function creaMundo(lienzo, op = {}) {
 
   function arma() {
     const d = Math.min(devicePixelRatio || 1, cal > 1 ? 2 : cal ? 1.5 : 1) * (op.escala || 1); R.setPixelRatio(d); R.setSize(ancho, alto, false); const w = dos ? ancho / 2 : ancho, s = cal > 1 ? 4096 : cal ? 2048 : 1024; if (sol.shadow.mapSize.x !== s) { sol.shadow.mapSize.set(s, s); sol.shadow.map?.dispose(); sol.shadow.map = null; }
-    comp?.dispose(); const rt = new THREE.WebGLRenderTarget(w * d, alto * d, { type: THREE.HalfFloatType, samples: cal ? 4 : 2 }); comp = new EffectComposer(R, rt); comp.setPixelRatio(d); comp.setSize(w, alto); comp.addPass(comp.rp = new RenderPass(E, cam[0])); if (cal) comp.addPass(new UnrealBloomPass(new THREE.Vector2(w, alto), .16, .5, 1.25)); comp.addPass(comp.fin = new ShaderPass(REVELADO)); comp.fin.uniforms.expo.value = op.expo || 1.62;
+    comp?.dispose(); const rt = new THREE.WebGLRenderTarget(w * d, alto * d, { type: THREE.HalfFloatType, samples: cal ? 4 : 2 }); comp = new EffectComposer(R, rt); comp.setPixelRatio(d); comp.setSize(w, alto); comp.addPass(comp.rp = new RenderPass(E, cam[0])); if (cal) comp.addPass(new UnrealBloomPass(new THREE.Vector2(w, alto), .16, .5, 1.25)); comp.addPass(comp.fin = new ShaderPass(REVELADO)); comp.fin.uniforms.expo.value = op.expo || 1.8;
     for (const c of cam) { c.aspect = w / alto; c.updateProjectionMatrix(); }
   }
 
@@ -74,7 +74,7 @@ export async function creaMundo(lienzo, op = {}) {
   const mira = [V(0, 1, 0), V(0, 1, 0)], obj = V(0, 0, 0), ojo = V(0, 0, 0), sac = { k: 0 };
   function camaraJuego(i, a, dt, seco) {   // detrás del jugador i, como en la tele pero más abajo
     const f = i ? -1 : 1, p = a.j[i], c = cam[i], saca = (a.fase === "saque" || a.fase === "lanzada") && a.sacador === i, an = c.aspect < 1.25 ? 1.25 / c.aspect : 1, fov = mez(33, 50, lim(an - 1, 0, 1));
-    ojo.set(p.x * .5 + (saca ? f * .9 : 0), saca ? 3.7 : 4.15, f * (12.3 + Math.max(0, (p.z * f - 12.3) * .35) + 9.1)); if (p.z * f < 11) ojo.z = f * mez(21.4, 17.6, lim((11 - p.z * f) / 7, 0, 1)); obj.set(p.x * .36 + (a.b && a.fase === "juego" ? a.b.x * .1 : 0), saca ? .9 : .5, f * -2.5);
+    ojo.set(p.x * .5 + (saca ? f * .9 : 0), saca ? 3.7 : 4.15, f * (12.3 + Math.max(0, (p.z * f - 12.3) * .35) + 9.1)); if (p.z * f < 11) ojo.z = f * mez(21.4, 17.6, lim((11 - p.z * f) / 7, 0, 1)); obj.set(p.x * .36 + (a.b && a.fase === "juego" ? a.b.x * .1 : 0), saca ? .3 : -.5, f * -2.5);
     const k = seco ? 1 : 1 - Math.exp(-3.6 * dt); c.position.lerp(ojo, k); mira[i].lerp(obj, k); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); } c.lookAt(mira[i]);
     if (sac.k > .001) { c.position.x += Math.sin(tiempo * 71) * .02 * sac.k; c.position.y += Math.sin(tiempo * 83) * .02 * sac.k; }
   }
@@ -114,8 +114,8 @@ export async function creaMundo(lienzo, op = {}) {
     /* avanza a los jugadores sin dibujar (pruebas y portadas) */
     pasoSolo() { escena(ant, cur, 1, cur.t * DT, DT); for (let i = 0; i < 2; i++) camaraJuego(i, cur, DT); },
     /* `corrige`: cuando el rollback cambia el pasado (online) se salta la animación ya dada */
-    corrige(e) { ant = cur; cur = foto(e); },
-    dibuja(k, dt) { if (!cur) return; tiempo = (ant.t + (cur.t - ant.t) * k) * DT; escena(ant, cur, k, tiempo, dt); for (let i = 0; i < (dos ? 2 : 1); i++) camaraJuego(W.lado != null && !dos ? W.lado : i, cur, dt); if (W.lado && !dos) { cam[0].position.copy(cam[1].position); cam[0].quaternion.copy(cam[1].quaternion); cam[0].fov = cam[1].fov; cam[0].updateProjectionMatrix(); } pinta(dos ? 2 : 1, dt); },
+    corrige(e, nuevos) { cur = foto(e); if (!ant || Math.abs(ant.t - cur.t) > 2) ant = cur; for (const q of nuevos || []) for (const s of q.ev) if (s.t === "gesto" || s.t === "golpe" || s.t === "lanza") sucesos({ ...q.e, ev: [s] }, true); },
+    dibuja(k, dt) { if (!cur) return; tiempo = (ant.t + (cur.t - ant.t) * k) * DT; escena(ant, cur, k, tiempo, dt); for (let i = 0; i < (dos ? 2 : 1); i++) camaraJuego(W.lado && !dos ? 1 : i, cur, dt); if (W.lado && !dos) { cam[0].position.copy(cam[1].position); cam[0].quaternion.copy(cam[1].quaternion); cam[0].fov = cam[1].fov; cam[0].updateProjectionMatrix(); } pinta(dos ? 2 : 1, dt); },
     /* repetición del último punto: tomas = [{nombre, desde, hasta, vel, q}] en ticks */
     repite(tomas, fin) { rep = { tomas, i: -1, t: 0, fin }; W.sigue(); }, get enRepeticion() { return !!rep; }, corta() { if (rep) { const f = rep.fin; rep = null; if (cur) { reparte(cur); const d = dos; camaraJuego(W.lado || 0, cur, 0, true); } f?.(); } },
     sigue() { const T = rep.tomas[++rep.i]; if (!T) return W.corta(); rep.t = T.desde; rep.v = Math.floor(T.desde) - 24; const h = hist.find(x => x.t >= rep.v) || hist[0]; if (!h) return W.corta(); rep.v = h.t; reparte(h); rep.pre = true; },
@@ -123,7 +123,9 @@ export async function creaMundo(lienzo, op = {}) {
       if (rep.pre) { for (let n = rep.v; n < T.desde; n++) { const f = en(n); sucesos(f, true); escena(en(n - 1), f, 1, f.t * DT, DT); } rep.v = Math.floor(T.desde); rep.pre = false; }
       rep.t += dt * 60 * T.vel; while (rep.v <= Math.floor(rep.t)) sucesos(en(rep.v++), true); const n = Math.floor(rep.t), a = en(n), b = en(n + 1), k = rep.t - n; tiempo = rep.t * DT; escena(a, b, k, tiempo, dt * T.vel); apuntaCam(cam[0], TOMAS[T.nombre](b.b ? b : { ...b, b: pel.position }, T.q, cam[0], T)); pinta(1, dt); if (rep.t >= T.hasta) W.sigue(); },
     /* la portada del menú: la cámara pasea alrededor de los jugadores */
-    paseo(t, dt) { if (!cur) return; escena(cur, cur, 1, t, dt); const g = Math.sin(t * .11) * .55 + .5; cam[0].position.set(Math.sin(g) * 3.3, 1.35, 12.2 - Math.cos(g) * 4.1); obj.set(-.62, 1.0, 12.1); apuntaCam(cam[0], 30); pinta(1, dt); },
+    paseo(t, dt) { if (!cur) return; escena(cur, cur, 1, t, dt); const g = Math.sin(t * .11) * .55 + .5; cam[0].position.set(-.9 + Math.sin(g - .55) * 3.5, 1.25, 8.6 + Math.cos(g - .55) * 3.5); obj.set(-1.05, 1.06, 8.6); apuntaCam(cam[0], 33); pinta(1, dt); },
+    /* dónde se ve en la pantalla (px) el punto en que el jugador j le va a pegar, y cuánto falta (s) */
+    encuentro(j, e, k) { const p = e.j[j], c = p.cita; let P, t; if (e.fase === "lanzada" && e.sacador === j) { P = _n.set(e.b.x, 2.85, e.b.z); t = e.tf * DT + .93; } else if (c && e.fase === "juego" && e.ult !== j && !(p.libre > e.t)) { P = _n.set(c.x, c.y, c.z); t = c.t * DT; } else return null; const i = dos ? j : 0; P.project(cam[i]); if (P.z > 1) return null; const w = dos ? ancho / 2 : ancho; return { x: (P.x * .5 + .5) * w + (dos ? j * w : 0), y: (.5 - P.y * .5) * alto, falta: t - (e.t - 1 + k) * DT }; },
     libera() { comp?.dispose(); R.dispose(); }, historia: hist, foto(fn) { escena(cur, cur, 1, cur.t * DT, DT); fn(cam[0], obj); cam[0].updateProjectionMatrix(); cam[0].lookAt(obj); pinta(1, DT); },
   };
   W.piso(op.piso || "dura"); return W;

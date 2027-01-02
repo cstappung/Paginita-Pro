@@ -437,6 +437,47 @@
         }
       }
     },
+    "mandos": {
+      "$c": {
+        ".read": "$c.matches(/^[A-Za-z0-9_-]{22}$/) && data.exists()",
+        ".write": "auth != null && $c.matches(/^[A-Za-z0-9_-]{22}$/) && ((!data.exists() && newData.child('uid').val() === auth.uid && !root.child('vetados').child(auth.uid).exists()) || (!newData.exists() && (data.child('uid').val() === auth.uid || data.child('at').val() < now - 86400000)))",
+        ".validate": "newData.hasChildren(['uid', 'at'])",
+        "uid": { ".validate": "newData.isString() && newData.val().length <= 128" },
+        "at": { ".validate": "newData.isNumber() && newData.val() <= now && newData.val() > now - 86400000" },
+        "o": {
+          ".write": "auth != null && data.parent().child('uid').val() === auth.uid && newData.exists()",
+          ".validate": "newData.hasChildren(['p', 's'])",
+          "p": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{4,16}$/)" },
+          "s": { ".validate": "newData.isString() && newData.val().length <= 8000" },
+          "$x": { ".validate": "false" }
+        },
+        "p": {
+          ".write": "data.parent().child('uid').exists() && data.parent().child('at').val() > now - 43200000 && newData.exists()",
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{4,16}$/)"
+        },
+        "r": {
+          ".write": "data.parent().child('uid').exists() && data.parent().child('at').val() > now - 43200000 && newData.exists()",
+          ".validate": "newData.hasChildren(['p', 's'])",
+          "p": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{4,16}$/)" },
+          "s": { ".validate": "newData.isString() && newData.val().length <= 8000" },
+          "$x": { ".validate": "false" }
+        },
+        "g": {
+          ".write": "data.parent().child('uid').exists() && data.parent().child('at').val() > now - 43200000 && newData.exists()",
+          ".validate": "newData.hasChildren(['p', 'n', 'y', 'v'])",
+          "p": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{4,16}$/)" },
+          "y": { ".validate": "newData.val() === 'golpe'" },
+          "n": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000000" },
+          "v": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1" },
+          "e": { ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 1" },
+          "l": { ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 1" },
+          "a": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 6" },
+          "$x": { ".validate": "false" }
+        },
+        "$x": { ".validate": "false" }
+      }
+    },
+
     "vivo": {
       "$pid": {
         ".read": "auth != null",

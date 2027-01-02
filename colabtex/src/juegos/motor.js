@@ -226,6 +226,14 @@ export const JUEGOS = {
     cupo: 8,
     alta: "2026-10-12"
   },
+  tenis: {
+    nombre: "PRO TENIS",
+    lema: "Tenis de a dos con el celular de raqueta: míralo en el computador y pégale moviendo el brazo",
+    color: "#1f6fd6",
+    minimo: 2,
+    cupo: 2,
+    alta: "2027-01-02"
+  },
   haxball: {
     nombre: "HaxBall",
     lema: "Fútbol de discos en tiempo real: patea, pasa y mete la pelota en el arco rival",
@@ -1143,6 +1151,7 @@ export function reducir(p) {
   if (p.juego === "tulones") return { ...base, ...redTulones(p, js, listos) };
   if (p.juego === "hero") return { ...base, ...redHero(p, js, listos) };
   if (p.juego === "haxball") return { ...base, ...redHaxball(p, js, listos) };
+  if (p.juego === "tenis") return { ...base, ...redTenis(p, js, listos) };
   if (p.juego === "pinta") return { ...base, ...redPinta(p, js, listos) };
   if (p.juego === "bt3") return { ...base, ...redBt3(p, js) };
   if (p.juego === "memazo") return { ...base, ...redMemazo(p, js, listos) };
@@ -1253,6 +1262,7 @@ export function progreso(est, juego) {
   if (juego === "boxhead" && est.variante !== "versus") return c((est.caidos || []).length / Math.max(1, (est.jugadores || []).length));
   if (juego === "boxhead" && est.bajas) return c(Math.max(0, ...Object.values(est.bajas)) / (est.meta || BX_METAS[1]));
   /* En HaxBall, cuánto le falta al equipo que va ganando. */
+  if (juego === "tenis" && est.jue) return c(Math.max(...est.jue) / (est.meta || 2));
   if (juego === "haxball" && est.goles) return c(Math.max(0, ...Object.values(est.goles)) / (est.meta || 5));
   /* En La Pinta, las rondas jugadas y lo pintada que va la de ahora. */
   if (juego === "pinta" && est.pintados) return c((est.ronda + (est.variante === "mancha" ? est.pintados.length / Math.max(1, (est.jugadores || []).length) : 0.5)) / (est.rondas || 4));
@@ -8875,6 +8885,33 @@ function plEst(S, eq, listos) {
     en: S.mesa.b.filter(q => q.en && q.id !== 0).length,
     ganador: S.ganador, motivo: S.motivo
   };
+}
+
+/* ============================================================
+   PRO TENIS (1 contra 1)
+
+   El partido corre en los dos navegadores con el mismo motor determinista
+   (`juegos/club/tenis/motor.js`) y los golpes viajan por la malla WebRTC. Al
+   registro van solo:
+   - `{t:"listo", uid}`: ya conectó su celular y quiere partir.
+   - `{t:"go", uid, at}`: el asiento 0 da la partida, con los dos listos.
+   - `{t:"juego", uid, n}`: **`uid` perdió el juego número `n`**. Lo escribe
+     siempre quien pierde, así que nadie puede anotarse un juego a favor; `n`
+     tiene que ser el siguiente, y uno repetido no existe.
+   Gana quien llega primero a `juegos`. Si alguien abandona, gana el otro. */
+export const TN_PISOS = { dura: "Dura", arcilla: "Arcilla", pasto: "Pasto" };
+export const TN_JUEGOS = [1, 2, 3, 6];
+export function redTenis(p, js = jugadoresDe(p), listos = true) {
+  const ids = js.map(j => j.uid), meta = TN_JUEGOS.includes(Number(p && p.juegos)) ? Number(p.juegos) : 2, piso = tiene(TN_PISOS, p && p.piso) ? p.piso : "dura";
+  const jue = [0, 0], prep = {}, fuera = {}, hist = []; let go = 0, ganador = null, motivo = "";
+  for (const j of jugadasDe(p)) {
+    const s = ids.indexOf(j.uid); if (s < 0 || ganador !== null || fuera[j.uid]) continue;
+    if (j.t === "abandona") { fuera[j.uid] = true; hist.push({ e: "sale", uid: j.uid }); ganador = ids[1 - s] || ""; motivo = "abandono"; }
+    else if (j.t === "listo") prep[j.uid] = true;
+    else if (j.t === "go" && s === 0 && !go && ids.length === 2 && ids.every(u => prep[u]) && Number.isFinite(j.at) && j.at > 0) go = j.at;
+    else if (j.t === "juego" && go && j.n === jue[0] + jue[1] + 1) { const g = 1 - s; jue[g]++; hist.push({ e: "juego", uid: ids[g], n: j.n }); if (jue[g] >= meta) { ganador = ids[g]; motivo = "meta"; } }
+  }
+  return { fase: !listos ? "espera" : ganador !== null ? "fin" : "jugando", turno: "", meta, piso, go, preparados: prep, jue, puntos: Object.fromEntries(ids.map((u, i) => [u, jue[i] || 0])), fuera, hist, ganador, motivo };
 }
 
 /* ============================================================
