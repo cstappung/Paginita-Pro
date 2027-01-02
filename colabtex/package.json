@@ -69,6 +69,7 @@
   },
   "devDependencies": {
     "esbuild": "^0.28.1",
-    "puppeteer-core": "^25.3.0"
+    "puppeteer-core": "^25.3.0",
+    "three160": "npm:three@^0.160.0"
   }
 }
