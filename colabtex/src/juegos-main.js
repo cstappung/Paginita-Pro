@@ -4818,7 +4818,7 @@ function pintaFin(p, est) {
         <div class="jg-fin-cara">${CARA[clase]}</div>
         <div class="jg-fin-t">${escapeHtml(titulo)}</div>
         ${sub ? `<div class="jg-fin-sub">${escapeHtml(sub)}</div>` : ""}
-        <div class="jg-fin-m">${escapeHtml(razon(f.motivo))}</div>
+        <div class="jg-fin-m">${escapeHtml(p.juego === "tenis" && f.motivo === "meta" ? "Ganó los juegos que pedía el partido." : razon(f.motivo))}</div>
         ${expulsion ? `<div class="jg-fin-m jg-fin-exp">${escapeHtml(expulsion)}</div>` : ""}
         ${marca}
         <div class="jg-fin-btns">
