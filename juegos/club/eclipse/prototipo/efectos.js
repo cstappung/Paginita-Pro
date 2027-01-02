@@ -17,10 +17,10 @@ const SFX_RUTAS = globalThis.SFX_DATOS || (() => {
 })();
 // Qué suena para cada cosa del juego:  [archivos posibles, volumen, tono, cada cuántos segundos como mucho, duración máx]
 const SFX_USO = {
-  golpe:      [['impacto', 'hit'], 0.22, 1.1, 0.12, 0.2],
-  critico:    [['zas', 'espada'], 0.4, 1.05, 0.16, 0.35],
-  muerte:     [['muere', 'revienta', 'baja'], 0.28, 1.15, 0.1, 0.35],
-  muerteG:    [['bajaDiablo'], 0.6, 1, 0.2, 0.8],
+  // golpe normal: sin sonido (pasaba cientos de veces por minuto y era puro ruido)
+  critico:    [['hit'], 0.18, 1.3, 0.3, 0.15],
+  muerte:     [['pompa'], 0.13, 0.62, 0.22, 0.12],
+  muerteG:    [['hit'], 0.45, 0.8, 0.3, 0.3],
   jefeMuerto: [['explosion'], 0.9, 0.9, 0.3, 2.6],
   jefe:       [['jefe'], 0.8, 0.9, 1, 1.9],
   titan:      [['cuerno'], 0.75, 0.75, 2, 3.5],
@@ -50,9 +50,9 @@ const SFX_USO = {
   lanza:      [['lanza'], 0.3, 1.25, 0.3, 0.4],
   aspides:    [['acido'], 0.16, 1.6, 0.4, 0.3],
   arco:       [['arrow'], 0.22, 1.1, 0.3, 0.4],
-  campo:      [['rayo'], 0.1, 0.7, 0.9, 0.3],
-  chispas:    [['fuego'], 0.14, 1.8, 0.7, 0.3],
-  tormenta:   [['trueno'], 0.28, 1.6, 0.9, 0.8],
+  campo:      [['rayo'], 0.04, 0.7, 2, 0.2],
+  chispas:    [['pompa'], 0.06, 1.8, 1, 0.15],
+  tormenta:   [['trueno'], 0.14, 1.6, 1.5, 0.5],
   disco:      [['rebote'], 0.22, 0.9, 0.5, 0.45],
   minas:      [['pon'], 0.16, 1.2, 0.5, 0.35],
   torre:      [['rayo'], 0.2, 0.8, 0.8, 0.4],
@@ -97,9 +97,9 @@ const FX = (() => {
       if (!buffers[archivo]) return;
       limite[nombre] = ahora + espera;
       let f = tono * (0.93 + Math.random() * 0.14);             // nunca dos veces igual
-      if (nombre === 'gema') {
+      if (nombre === 'gema') {                                   // la gema va más aguda que la muerte: no se confunden
         cadena = ahora - ultimaGema < 0.5 ? (cadena + 1) % ESCALA.length : 0; ultimaGema = ahora;
-        f = 0.85 * 2 ** (ESCALA[cadena] / 12);
+        f = 1.1 * 2 ** (ESCALA[cadena] / 12);
       }
       const s = ctx.createBufferSource(), g = ctx.createGain();
       s.buffer = buffers[archivo]; s.playbackRate.value = f;
