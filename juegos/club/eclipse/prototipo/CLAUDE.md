@@ -4,6 +4,8 @@ Aparte del juego publicado y sin enlazar desde el salón. Sin récords ni moneda
 
 - `datos.js` héroes, armas, objetos, fusiones · `poderes.js` armas propias, zonas y
   especiales · `juego.js` bucle, cartas, menús y dibujo. Scripts clásicos, sin build.
+- `efectos.js`: sonidos **grabados** reutilizados de BoxHead, Yemas 2 y Pro Kingdoms (nada sintetizado).
+- `animaciones.js`: brillos, proyectiles, zonas, muertes y poses del héroe (filas de `heroes.webp`).
 - `variedad.js`: enemigos con truco (`CLASES`), encargos, reliquias y cambio de mapa.
 - Reglas del diseño: todo lo que pega se ve venir (aviso rojo o proyectil lento); suelo apagado; tope de 250 enemigos; armas propias solo para su héroe.
 - Usa `../heroes.webp` (8 héroes, 768 px de alto cada uno), `../rivales{0,1,2}.webp` y

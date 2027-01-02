@@ -23,6 +23,7 @@ for (const fin of ['pointerup', 'pointercancel']) addEventListener(fin, (e) => {
 // El navegador solo deja sonar después de un toque: ahí arranca la música del menú.
 let sonando = false;
 for (const toque of ['pointerdown', 'keydown']) addEventListener(toque, () => {
+  FX.preparar();                                              // carga las grabaciones
   if (sonando || !window.SON) return;
   sonando = true;
   if (!j || j.modo === 'menu') window.SON.menuMusical(); else window.SON.reactivar();
@@ -44,6 +45,7 @@ function elegirHeroe(h = j?.h ?? 0) {
   panel.style.backgroundImage = `url("${RUTAS['fondo' + mundo]}")`; // paisaje del mapa elegido
   mostrar('PRO HordaBonk', 'Muévete con WASD, flechas o el dedo: tus armas disparan solas. La horda no se acaba y cada vez es más brutal. Tu puntaje son las bajas: ¿cuántas aguantas?', []);
   const fila = (clase, botones) => { const d = document.createElement('div'); d.className = clase; d.append(...botones); caja.append(d); };
+  setTimeout(() => j?.modo === 'menu' && caja.append(Object.assign(document.createElement('div'), { className: 'credito', textContent: 'Algunos sonidos: elevenlabs.io · Freesound (CC0)' })));
   const boton = (texto, elegido, alClic) => {
     const b = document.createElement('button'); b.textContent = texto; b.onclick = alClic;
     if (elegido) b.className = 'elegido';

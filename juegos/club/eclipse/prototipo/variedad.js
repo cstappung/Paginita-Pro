@@ -79,7 +79,7 @@ function disparoEnemigo(x, y, ang, vel) {
 function moverTiros(dt) {
   for (const b of j.tiros) {
     b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt;
-    if (j.inv <= 0 && Math.hypot(b.x - j.x, b.y - j.y) < 13) { b.t = 0; dañar(golpeEnemigo(9)); }
+    if (j.inv <= 0 && Math.hypot(b.x - j.x, b.y - j.y) < 13) { b.t = 0; j.asesino = 'un disparo'; dañar(golpeEnemigo(9)); }
   }
   j.tiros = j.tiros.filter((b) => b.t > 0);
 }
@@ -107,6 +107,8 @@ const ENCARGOS = {
   ladron:    { n: 'Ladrón dorado', pista: '¡Atrápalo antes de que escape!', dura: 18 },
   frenesi:   { n: 'Frenesí', pista: 'Mata rápido', dura: 20 },
   luna:      { n: 'Luna roja', pista: 'Sobrevive: el doble de horda, el doble de gemas', dura: 25 },
+  campanas:  { n: 'Tres campanas', pista: 'Toca las tres antes de que se callen', dura: 24 },
+  maldito:   { n: 'Cofre maldito', pista: 'Acércate si te atreves: guardianes dorados', dura: 28 },
 };
 function empezarEncargo() {
   if (!j.bolsaEncargos.length) j.bolsaEncargos = Object.keys(ENCARGOS).sort(() => Math.random() - 0.5);
@@ -118,8 +120,10 @@ function empezarEncargo() {
     q.presa = crearEnemigo(3, a, 210, { vida: v, max: v, r: 17, vel: 72, daño: 0, xp: 60, dorado: true, elite: true, color: '#ffd54a' });
   }
   if (id === 'frenesi') Object.assign(q, { meta: 60 + Math.floor(j.t / 2), desde: j.bajas });
+  if (id === 'campanas') Object.assign(q, { meta: 3, x: j.x + Math.cos(a) * 200, y: j.y + Math.sin(a) * 200, r: 34 });
+  if (id === 'maldito') Object.assign(q, { x: j.x + Math.cos(a) * 200, y: j.y + Math.sin(a) * 200, r: 40, guardias: null });
   j.encargo = q;
-  anunciar('Encargo: ' + info.n, info.pista + ' · premio: RELIQUIA', 2.6);
+  anunciar('Encargo: ' + info.n, info.pista + ' · premio: a elegir', 2.6);
   suena('racha');
 }
 function seguirEncargo(dt) {
@@ -135,6 +139,19 @@ function seguirEncargo(dt) {
     if (perdido) q.presa.vida = 0;
   } else if (q.id === 'frenesi') {
     q.avance = j.bajas - q.desde; listo = q.avance >= q.meta; perdido = q.t <= 0;
+  } else if (q.id === 'campanas') {                             // cada campana aparece en otro lado
+    if (Math.hypot(j.x - q.x, j.y - q.y) < q.r) {
+      q.avance++; FX.toca('iman');
+      const a = Math.random() * 6.283; q.x = j.x + Math.cos(a) * 220; q.y = j.y + Math.sin(a) * 220;
+    }
+    listo = q.avance >= q.meta; perdido = q.t <= 0;
+  } else if (q.id === 'maldito') {                              // al tocarlo salen tres guardianes
+    if (!q.guardias && Math.hypot(j.x - q.x, j.y - q.y) < q.r) {
+      q.guardias = [0, 2.1, 4.2].map((a) => unoDe('embestidor', a, 190));
+      for (const e of q.guardias) Object.assign(e, { elite: true, vida: e.vida * 8, max: e.max * 8, xp: 20 });
+      q.t = Math.max(q.t, 20); anunciar('¡Despertaron!', 'Derrota a los tres guardianes', 1.6); suena('alarma');
+    }
+    listo = !!q.guardias && q.guardias.every((e) => e.vida <= 0); perdido = q.t <= 0 && !listo;
   } else {                                                      // luna roja: llegan extra
     if ((q.pulso = (q.pulso || 0) - dt) <= 0) {
       q.pulso = 1;
@@ -162,27 +179,37 @@ const RELIQUIAS = {
   reloj:   { i: 'bateria', n: 'Reloj de arena', t: 'Tu especial se carga el doble de rápido.' },
 };
 const tiene = (id) => j.reliquias.has(id);
+const nivelR = (id) => j.nivelReliquia[id] || 0;               // 1, 2 o 3
+// Tratos: nunca se acaban, siempre tienen un precio. Así el premio nunca es relleno.
+const TRATOS = {
+  furia:  { i: 'volcan',  n: 'Trato de furia',  t: '+30% de daño. La horda corre 6% más.', dar: () => { j.extraDaño += 0.3; j.prisa += 0.06; } },
+  sangre: { i: 'corazon', n: 'Trato de sangre', t: 'Curas toda la vida. La horda aguanta 12% más.', dar: () => { j.vida = vidaMax(); j.dureza *= 1.12; } },
+  codicia:{ i: 'iman',    n: 'Trato de codicia', t: '35% más enemigos (más bajas) y doble de dorados.', dar: () => { j.codicia += 0.35; j.elite = Math.min(j.elite, j.t + 8); } },
+};
 function elegirReliquia() {
-  const libres = Object.keys(RELIQUIAS).filter((k) => !tiene(k)).sort(() => Math.random() - 0.5).slice(0, 3);
-  if (!libres.length) { j.vida = vidaMax(); return; }
+  const azar = () => Math.random() - 0.5;
+  // Nuevas primero; luego subir de nivel las que ya tienes; y siempre un trato.
+  const libres = Object.keys(RELIQUIAS).filter((k) => !tiene(k)).sort(azar);
+  const subibles = [...j.reliquias].filter((k) => nivelR(k) < 3 && k !== 'pacto').sort(azar);
+  const opciones_ = [...libres.slice(0, 2), ...subibles.slice(0, libres.length >= 2 ? 0 : 2 - libres.length)];
+  const cartas = opciones_.map((id) => [RELIQUIAS[id].n + (tiene(id) ? ` · nivel ${nivelR(id) + 1}` : ''),
+    tiene(id) ? 'El mismo poder, mucho más fuerte. ' + RELIQUIAS[id].t : RELIQUIAS[id].t,
+    () => { j.reliquias.add(id); j.nivelReliquia[id] = nivelR(id) + 1; if (id === 'pacto') j.vida = Math.min(j.vida, vidaMax()); }, RELIQUIAS[id].i]);
+  for (const t of Object.values(TRATOS).sort(azar).slice(0, 3 - cartas.length)) cartas.push([t.n, t.t, t.dar, t.i]);
   j.modo = 'elegir'; window.SON?.detener();
   FX.toca('cofre');
-  mostrar('✦ Elige una reliquia', 'Te acompaña el resto de la partida.', libres.map((id, i) =>
-    [`${i + 1}. ${RELIQUIAS[id].n}`, RELIQUIAS[id].t, () => {
-      j.reliquias.add(id);
-      if (id === 'pacto') j.vida = Math.min(j.vida, vidaMax());
-      FX.toca('elegir'); seguir();
-    }, RELIQUIAS[id].i, 'mejora evolucion']));
+  mostrar('✦ Elige un premio', 'Te acompaña el resto de la partida.', cartas.map(([n, t, dar, i], k) =>
+    [`${k + 1}. ${n}`, t, () => { dar(); FX.toca('elegir'); seguir(); }, i, 'mejora evolucion']));
 }
 // Efectos de las reliquias que actúan solos en cada paso.
 function reliquiasEnMarcha(dt) {
   if (tiene('estela') && j.moviendo && (j.relojEstela -= dt) <= 0) {
-    j.relojEstela = 0.22; fuente = 'estela';
-    zona(j.x, j.y + 10, 20 * area(), 1.4, 6 + j.t / 12, { color: '#ff8a3c' });
+    j.relojEstela = 0.22 / nivelR('estela'); fuente = 'estela';
+    zona(j.x, j.y + 10, (14 + 6 * nivelR('estela')) * area(), 1.4, (6 + j.t / 12) * nivelR('estela'), { color: '#ff8a3c' });
   }
   if (tiene('escudo')) j.escudo -= dt;
   if (tiene('espiritu') && (j.relojEspiritu -= dt) <= 0) {
-    j.relojEspiritu = 0.55; fuente = 'espiritu';
+    j.relojEspiritu = 0.55 / nivelR('espiritu'); fuente = 'espiritu';
     for (const lado of [-1, 1]) {
       const x = j.x + lado * 34, y = j.y - 22, o = masCercano(x, y);
       if (o) bala(x, y, Math.atan2(o.y - y, o.x - x), 380, { tipo: 'flecha', daño: 9 + j.nivel, t: 0.8 });
@@ -191,8 +218,8 @@ function reliquiasEnMarcha(dt) {
 }
 // Lo que hacen las reliquias cuando algo muere.
 function reliquiasAlMatar(e) {
-  if (tiene('vampiro') && j.bajas % 40 === 0 && j.t >= j.sed) { j.sed = j.t + 5; j.vida = Math.min(vidaMax(), j.vida + vidaMax() * 0.06); } // máx. cada 5 s
-  if (tiene('cadena') && !e.jefe && Math.random() < 0.125) j.luego.push({ t: 0.05, f: () => estallar({ x: e.x, y: e.y, max: e.max }, false) });
+  if (tiene('vampiro') && j.bajas % 40 === 0 && j.t >= j.sed) { j.sed = j.t + 6 - nivelR('vampiro'); j.vida = Math.min(vidaMax(), j.vida + vidaMax() * 0.06); } // máx. cada 5 s
+  if (tiene('cadena') && !e.jefe && Math.random() < 0.07 + 0.05 * nivelR('cadena')) j.luego.push({ t: 0.05, f: () => estallar({ x: e.x, y: e.y, max: e.max }, false) });
 }
 
 // ---------- 4) Cambio de mapa al caer el titán ----------
@@ -206,13 +233,41 @@ function viajar() {
   j.premioPendiente++;                                          // derrotar al titán también da reliquia
 }
 
+// ---------- 5) Peligros: cada mapa pone su regla, y desde el minuto 5 se suman más ----------
+// El santuario es limpio; el jardín brota veneno; la ceniza llueve fuego.
+const PELIGROS = {
+  veneno:  { n: 'Raíces venenosas', cada: 3.5, f: () => { for (let i = 0; i < 2; i++) aviso_(j.x + (Math.random() - 0.5) * 360, j.y + (Math.random() - 0.5) * 260, 48, 1.4); } },
+  meteoro: { n: 'Lluvia de fuego',  cada: 2.2, f: () => aviso_(j.x + j.vx * 60 + (Math.random() - 0.5) * 120, j.y + j.vy * 60 + (Math.random() - 0.5) * 120, 55, 1.3) },
+  muro:    { n: 'Anillo de espinas', cada: 14, f: () => { for (let i = 0; i < 22; i++) if (i % 11 > 2) aviso_(j.x + Math.cos(i / 22 * 6.283) * 170, j.y + Math.sin(i / 22 * 6.283) * 170, 26, 1.8); } },
+  fuego:   { n: 'Cruz de cañones',  cada: 9, f: () => { for (let i = -4; i <= 4; i++) { aviso_(j.x + i * 70, j.y, 30, 1.5); aviso_(j.x, j.y + i * 70, 30, 2.1); } } },
+  salva:   { n: 'Salva espectral',  cada: 8, f: () => { const a = Math.random() * 6.283; for (let i = -4; i <= 4; i++) disparoEnemigo(j.x + Math.cos(a) * 340 - Math.sin(a) * i * 34, j.y + Math.sin(a) * 340 + Math.cos(a) * i * 34, a + 3.1416, 120); } },
+};
+const aviso_ = (x, y, r, t) => j.avisos.push({ x, y, r, t, total: t, daño: 12 });
+function peligros(dt) {
+  // Desde el minuto 5, cada 75 s se suma un peligro nuevo que ya no se va.
+  if (j.t >= j.proxMutador) {
+    const libres = ['muro', 'salva', 'fuego', 'veneno', 'meteoro'].filter((k) => !j.mutadores.includes(k));
+    j.proxMutador += 75;
+    if (libres.length) {
+      const k = libres[Math.floor(Math.random() * libres.length)];
+      j.mutadores.push(k); anunciar('La noche cambia', PELIGROS[k].n, 2.6); suena('alarma');
+    }
+  }
+  const activos = new Set(j.mutadores);
+  if (j.mundo === 1) activos.add('veneno');
+  if (j.mundo === 2) activos.add('meteoro');
+  for (const k of activos)
+    if ((j.relojPeligro[k] = (j.relojPeligro[k] ?? PELIGROS[k].cada) - dt) <= 0) { j.relojPeligro[k] = PELIGROS[k].cada; PELIGROS[k].f(); }
+}
+
 // Un paso de todo lo anterior (lo llama juego.js).
 function variedad(dt) {
   llegadaClases(dt);
   seguirEncargo(dt);
   moverTiros(dt);
   reliquiasEnMarcha(dt);
+  peligros(dt);
 }
 // El estado que estas piezas necesitan al empezar una partida.
 const variedadNueva = () => ({ tiros: [], vistas: new Set(), proxClase: 3, encargo: null, proxEncargo: 50, bolsaEncargos: [],
-  hechos: 0, premioPendiente: 0, reliquias: new Set(), sed: 0, escudo: 0, relojEstela: 0, relojEspiritu: 0 });
+  hechos: 0, premioPendiente: 0, reliquias: new Set(), nivelReliquia: {}, prisa: 0, dureza: 1, codicia: 0, mutadores: [], proxMutador: 300, relojPeligro: {}, sed: 0, escudo: 0, relojEstela: 0, relojEspiritu: 0 });

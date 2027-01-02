@@ -1,10 +1,79 @@
-// EFECTOS propios del prototipo (sintetizados, sin archivos).
-// POR QUÉ: el motor grande pone la música y los efectos "grandes"; aquí van las
-// recompensas y golpes, que necesitan variar (nunca dos veces igual) y oírse claro.
+// EFECTOS DE SONIDO grabados (no pitidos sintéticos).
+// QUÉ HACE: carga grabaciones que ya existen en el sitio (Pro BoxHead, Yemas 2 y
+// Pro Kingdoms), las iguala de volumen y las reproduce con pequeñas variaciones.
+// POR QUÉ ASÍ: una grabación suena mucho mejor que un oscilador; variar el tono y
+// limitar cuántas veces suena evita que se vuelva una pared de ruido.
 'use strict';
+// nombre del archivo → dónde está (al empaquetar en un solo HTML se reemplaza por los datos).
+const SFX_RUTAS = globalThis.SFX_DATOS || (() => {
+  const bh = (n) => `../../../boxhead/sfx/${n}-1.mp3`, pk = (n) => `../../../prokingdoms/sfx/${n}.mp3`, ye = (n) => `../../../yemas2/sonidos/${n}-1.mp3`;
+  return {
+    impacto: bh('impacto'), hit: pk('hit'), zas: ye('zas'), muere: bh('muere'), baja: bh('baja'), revienta: ye('revienta'), bajaDiablo: bh('bajaDiablo'),
+    explosion: ye('explosion'), boom: bh('boom'), jefe: bh('jefe'), pompa: ye('pompa'), magia: pk('magia'), recoge: bh('recoge'), mejora: bh('mejora'),
+    nivel: pk('level'), premio: bh('premio'), quest: pk('quest'), latido: ye('latido'), dolor: bh('dolor'), campana: pk('campana'), rayo: ye('rayo'),
+    trueno: ye('trueno'), fuego: pk('fuego'), rebote: bh('rebote'), pon: bh('pon'), lanza: bh('lanza'), acido: bh('acido'), arrow: pk('arrow'),
+    racha: bh('racha'), derrota: pk('derrota'), cuerno: pk('cuerno'), event: pk('event'), aviso: bh('avisoCombo'), espada: pk('espada'),
+  };
+})();
+// Qué suena para cada cosa del juego:  [archivos posibles, volumen, tono, cada cuántos segundos como mucho, duración máx]
+const SFX_USO = {
+  golpe:      [['impacto', 'hit'], 0.22, 1.1, 0.12, 0.2],
+  critico:    [['zas', 'espada'], 0.4, 1.05, 0.16, 0.35],
+  muerte:     [['muere', 'revienta', 'baja'], 0.28, 1.15, 0.1, 0.35],
+  muerteG:    [['bajaDiablo'], 0.6, 1, 0.2, 0.8],
+  jefeMuerto: [['explosion'], 0.9, 0.9, 0.3, 2.6],
+  jefe:       [['jefe'], 0.8, 0.9, 1, 1.9],
+  titan:      [['cuerno'], 0.75, 0.75, 2, 3.5],
+  gema:       [['pompa'], 0.3, 1, 0.05, 0.3],
+  nivel:      [['nivel'], 0.65, 1, 0.3, 1],
+  elegir:     [['mejora'], 0.5, 1.1, 0.1, 0.7],
+  cofre:      [['quest'], 0.7, 1, 0.5, 1.5],
+  premio:     [['premio'], 0.6, 1, 0.3, 0.7],
+  comer:      [['recoge'], 0.55, 1, 0.2, 0.7],
+  iman:       [['magia'], 0.55, 1.2, 0.3, 1.3],
+  bomba:      [['boom'], 0.9, 0.85, 0.2, 0.9],
+  estallido:  [['boom'], 0.35, 1.25, 0.18, 0.6],
+  latido:     [['latido'], 0.7, 1, 0.9, 0.7],
+  herida:     [['dolor'], 0.75, 1, 0.25, 0.2],
+  alarma:     [['aviso'], 0.4, 1, 1.5, 1.2],
+  aviso:      [['campana'], 0.35, 1.3, 1, 0.8],
+  listo:      [['premio'], 0.35, 1.5, 1, 0.5],
+  poder:      [['trueno'], 0.8, 1.1, 0.3, 1.8],
+  racha:      [['racha'], 0.5, 1, 0.5, 0.5],
+  record:     [['quest'], 0.75, 1.2, 1, 1.5],
+  // armas: la propia del héroe y las compartidas
+  rayo:       [['rayo'], 0.16, 1.35, 0.3, 0.25],
+  gravedad:   [['magia'], 0.18, 0.6, 0.6, 0.7],
+  arpegio:    [['campana'], 0.09, 2, 0.35, 0.25],
+  baston:     [['lanza'], 0.28, 0.85, 0.3, 0.4],
+  radio:      [['acido'], 0.14, 1.1, 0.6, 0.5],
+  lanza:      [['lanza'], 0.3, 1.25, 0.3, 0.4],
+  aspides:    [['acido'], 0.16, 1.6, 0.4, 0.3],
+  arco:       [['arrow'], 0.22, 1.1, 0.3, 0.4],
+  campo:      [['rayo'], 0.1, 0.7, 0.9, 0.3],
+  chispas:    [['fuego'], 0.14, 1.8, 0.7, 0.3],
+  tormenta:   [['trueno'], 0.28, 1.6, 0.9, 0.8],
+  disco:      [['rebote'], 0.22, 0.9, 0.5, 0.45],
+  minas:      [['pon'], 0.16, 1.2, 0.5, 0.35],
+  torre:      [['rayo'], 0.2, 0.8, 0.8, 0.4],
+  enjambre:   [['trueno'], 0.35, 1.3, 1, 1],
+  volcan:     [['boom'], 0.4, 0.7, 1, 0.8],
+};
 const FX = (() => {
-  let ctx = null, salida = null, ruido = null, vol = 0.8, cadena = 0, ultimaGema = 0;
-  const limite = {};                                           // cuándo puede volver a sonar cada cosa
+  let ctx = null, salida = null, vol = 0.8, cadena = 0, ultimaGema = 0;
+  const limite = {}, buffers = {}, ganancias = {};
+  const ESCALA = [0, 2, 4, 7, 9, 12, 14, 16];                  // las gemas seguidas suben y vuelven a empezar
+  async function cargar(nombre, ruta) {                        // descarga y decodifica una grabación
+    let datos;
+    if (ruta.startsWith('data:')) {                             // empaquetado: viene escrito en el HTML
+      const bin = atob(ruta.slice(ruta.indexOf(',') + 1));
+      datos = Uint8Array.from(bin, (c) => c.charCodeAt(0)).buffer;
+    } else datos = await (await fetch(ruta)).arrayBuffer();
+    const b = await ctx.decodeAudioData(datos);
+    let pico = 0.01;                                            // se mide el volumen para igualarlas todas
+    for (const v of b.getChannelData(0)) if (Math.abs(v) > pico) pico = Math.abs(v);
+    buffers[nombre] = b; ganancias[nombre] = 0.9 / pico;
+  }
   function listo() {                                           // crea el audio la primera vez
     if (!ctx) {
       const A = window.AudioContext || window.webkitAudioContext;
@@ -12,66 +81,31 @@ const FX = (() => {
       ctx = new A(); salida = ctx.createGain(); salida.gain.value = vol;
       const freno = ctx.createDynamicsCompressor();            // evita que se sature cuando suena mucho
       salida.connect(freno).connect(ctx.destination);
-      ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-      const d = ruido.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      for (const [n, r] of Object.entries(SFX_RUTAS)) cargar(n, r).catch(() => {}); // si una falla, solo queda muda
     }
     if (ctx.state === 'suspended') ctx.resume();
     return vol > 0;
   }
-  // Una nota que va de f1 a f2 en "dur" segundos.
-  function nota(f1, f2, dur, v, tipo = 'triangle', cuando = 0) {
-    const t = ctx.currentTime + cuando, o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = tipo; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(salida); o.start(t); o.stop(t + dur + 0.02);
-  }
-  // Un soplido de ruido filtrado: explosiones, cortes, chispazos.
-  function soplo(f1, f2, dur, v, cuando = 0) {
-    const t = ctx.currentTime + cuando, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    s.buffer = ruido; f.type = 'bandpass'; f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    s.connect(f).connect(g).connect(salida); s.start(t); s.stop(t + dur + 0.02);
-  }
-  const azar = (f) => f * (0.92 + Math.random() * 0.16);       // ±8 % de tono
-  const ESCALA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];     // las gemas seguidas suben por esta escala
-  const RECETAS = {
-    gema() {
-      const ahora = ctx.currentTime;
-      cadena = ahora - ultimaGema < 0.5 ? (cadena + 1) % ESCALA.length : 0; ultimaGema = ahora;
-      const f = 620 * 2 ** (ESCALA[cadena] / 12);
-      nota(f, f, 0.09, 0.22, 'sine'); nota(f * 2, f * 2, 0.07, 0.08, 'sine', 0.02);
-    },
-    golpe() {                                                  // tres variantes: no cansa tanto
-      const v = Math.floor(Math.random() * 3);
-      soplo(azar([1900, 1400, 2500][v]), 500, 0.05, 0.15); nota(azar([240, 190, 300][v]), 120, 0.05, 0.08, v ? 'triangle' : 'square');
-    },
-    critico() { soplo(azar(3200), 700, 0.09, 0.34); nota(azar(520), 160, 0.11, 0.2, 'square'); },
-    muerte(grande) { nota(azar(grande ? 260 : 420), 90, grande ? 0.16 : 0.09, grande ? 0.3 : 0.18); soplo(azar(900), 200, 0.08, 0.16); },
-    jefeMuerto() { soplo(2600, 90, 0.9, 0.6); nota(330, 45, 0.9, 0.5, 'sawtooth'); for (let i = 0; i < 4; i++) nota(392 * 2 ** ([0, 4, 7, 12][i] / 12), 392 * 2 ** ([0, 4, 7, 12][i] / 12), 0.35, 0.2, 'square', 0.35 + i * 0.09); },
-    bomba() { soplo(3000, 60, 0.7, 0.7); nota(300, 35, 0.6, 0.45, 'sawtooth'); },
-    iman() { nota(300, 1500, 0.45, 0.25, 'sawtooth'); nota(450, 2200, 0.45, 0.14, 'sine', 0.05); },
-    comer() { nota(330, 520, 0.1, 0.3); nota(520, 780, 0.14, 0.3, 'triangle', 0.11); },
-    elegir() { nota(660, 660, 0.08, 0.25, 'square'); nota(990, 990, 0.16, 0.2, 'square', 0.07); },
-    cofre() { [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => { const f = 523 * 2 ** (n / 12); nota(f, f, 0.3, 0.2, 'square', i * 0.07); }); },
-    latido() { nota(220, 110, 0.14, 0.4, 'sine'); nota(200, 100, 0.14, 0.3, 'sine', 0.17); },
-    estallido() { soplo(700, 150, 0.22, 0.3); nota(210, 70, 0.2, 0.25, 'square'); },
-    // Un sonido para cada arma secundaria.
-    bobinas() { soplo(2500, 2000, 0.04, 0.1); }, campo() { nota(azar(190), 300, 0.1, 0.1, 'sawtooth'); },
-    chispas() { nota(azar(900), 1500, 0.07, 0.09, 'square'); }, tormenta() { soplo(4500, 300, 0.25, 0.3); },
-    disco() { soplo(500, 1800, 0.22, 0.16); },
-    torre() { nota(110, 440, 0.3, 0.16, 'sawtooth'); soplo(2400, 900, 0.2, 0.12); },
-    enjambre() { soplo(5000, 400, 0.3, 0.24); nota(1200, 300, 0.2, 0.12, 'square'); },
-    volcan() { soplo(900, 80, 0.4, 0.4); nota(180, 50, 0.35, 0.3, 'sawtooth'); },
-    aviso() { nota(880, 880, 0.1, 0.22, 'square'); nota(880, 880, 0.1, 0.22, 'square', 0.16); }, minas() { nota(200, 320, 0.08, 0.14, 'square'); },
-  };
-  const ESPERA = { gema: 0.05, golpe: 0.14, critico: 0.14, muerte: 0.11, latido: 0.9, campo: 0.5, chispas: 0.5, volcan: 0.8, enjambre: 0.8, torre: 0.9 };
   return {
-    toca(nombre, extra) {                                      // pide un sonido (con límite para no amontonar)
-      if (!listo() || !RECETAS[nombre]) return;
-      if (ctx.currentTime < (limite[nombre] || 0)) return;
-      limite[nombre] = ctx.currentTime + (ESPERA[nombre] || 0.12);
-      RECETAS[nombre](extra);
+    preparar: listo,                                           // se llama con el primer toque: así ya están cargados
+    toca(nombre) {
+      const uso = SFX_USO[nombre];
+      if (!uso || !listo()) return;
+      const [archivos, volumen, tono, espera, max] = uso, ahora = ctx.currentTime;
+      if (ahora < (limite[nombre] || 0)) return;
+      const archivo = archivos[Math.floor(Math.random() * archivos.length)];
+      if (!buffers[archivo]) return;
+      limite[nombre] = ahora + espera;
+      let f = tono * (0.93 + Math.random() * 0.14);             // nunca dos veces igual
+      if (nombre === 'gema') {
+        cadena = ahora - ultimaGema < 0.5 ? (cadena + 1) % ESCALA.length : 0; ultimaGema = ahora;
+        f = 0.85 * 2 ** (ESCALA[cadena] / 12);
+      }
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = buffers[archivo]; s.playbackRate.value = f;
+      const v = volumen * ganancias[archivo];
+      g.gain.setValueAtTime(v, ahora); g.gain.setValueAtTime(v, ahora + max * 0.7); g.gain.linearRampToValueAtTime(0, ahora + max);
+      s.connect(g).connect(salida); s.start(ahora); s.stop(ahora + max + 0.05);
     },
     volumen(v) { vol = v; if (salida) salida.gain.value = v; },
   };
