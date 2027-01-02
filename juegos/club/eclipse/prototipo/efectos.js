@@ -98,7 +98,7 @@ const FX = (() => {
   let recientes = [];
   let ctx = null, salida = null, vol = 0.8, cadena = 0, ultimaGema = 0;
   const limite = {}, buffers = {}, ganancias = {}, inicios = {};
-  const IMPORTANTE = ['jefe', 'titan', 'cofre', 'nivel', 'jefeMuerto'];
+  const IMPORTANTE = ['herida', 'alarma', 'jefe', 'titan', 'cofre', 'nivel', 'jefeMuerto'];
   const ESCALA = [0, 2, 4, 7, 9, 12, 14, 16];                  // las gemas seguidas suben y vuelven a empezar
   async function cargar(nombre, ruta) {                        // descarga y decodifica una grabación
     let datos;

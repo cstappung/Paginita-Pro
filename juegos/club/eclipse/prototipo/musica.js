@@ -5,7 +5,7 @@
 const MUSICA = (() => {
   const NOMBRES = ['santuario', 'jardin', 'ceniza'];
   const ruta = (n) => (globalThis.MUSICA_DATOS || {})[n] || `sonidos/${n}.mp3`;  // en el HTML único van adentro
-  let ctx = null, total = null, capa = null, fuentes = [], mapa = -1, vol = 0.4, turno = 0;
+  let ctx = null, total = null, capa = null, fuentes = [], mapa = -1, vol = 0.4, turno = 0, peligro = null;
   const listos = {};                                                              // audios ya descomprimidos
   const cargar = (n) => (listos[n] ||= fetch(ruta(n)).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)));
   function despierta() {
@@ -17,7 +17,11 @@ const MUSICA = (() => {
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return true;
   }
-  function parar() { turno++; for (const f of fuentes) { try { f.stop(); } catch { /* ya paró */ } } fuentes = []; mapa = -1; }
+  function parar() {                                                              // baja en medio segundo y se detiene
+    turno++; peligro = null;                                                      // si no, los tambores no volvían
+    for (const f of fuentes) { try { f.salida.gain.setTargetAtTime(0, ctx.currentTime, 0.12); f.stop(ctx.currentTime + 0.6); } catch { /* ya paró */ } }
+    fuentes = []; mapa = -1;
+  }
   async function pon(m) {
     if (!despierta() || m === mapa) return;
     parar(); mapa = m; const yo = turno; capa.gain.value = 0;
@@ -27,10 +31,10 @@ const MUSICA = (() => {
     fuentes = dos.map((buf, i) => {
       const f = ctx.createBufferSource(); f.buffer = buf; f.loop = true;
       f.loopStart = 0.12; f.loopEnd = buf.duration - 0.12;                        // salta el colchón de los extremos
-      f.connect(i ? capa : total); f.start(cuando, 0.12); return f;
+      f.salida = ctx.createGain(); f.salida.gain.setValueAtTime(0, ctx.currentTime); f.salida.gain.linearRampToValueAtTime(1, cuando + 1);
+      f.connect(f.salida); f.salida.connect(i ? capa : total); f.start(cuando, 0.12); return f;
     });
   }
-  let peligro = null;
   return {
     pon, parar,
     intensa(si) { if (ctx && si !== peligro) { peligro = si; capa.gain.setTargetAtTime(si ? 1 : 0, ctx.currentTime, si ? 0.4 : 1.5); } },
