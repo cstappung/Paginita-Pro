@@ -11,8 +11,13 @@ Aparte del juego publicado y sin enlazar desde el salón. Sin récords ni moneda
 - `arsenal.js`: armas, fusiones y habilidades **propias de cada héroe** (según su historia). Ninguna se
   comparte; los objetos y reliquias sí. Arma nueva = `DISPARO[id]` + ficha en `propias()` + ícono.
 - `tabla.js`: clasificación top 10 por mapa (menú, final y en vivo). Hoy en `localStorage`; sin rivales inventados.
-- `eventos.js`: 2 eventos y 2 enemigos **exclusivos de cada mapa**.
-- `variedad.js`: enemigos con truco (`CLASES`), encargos, reliquias y cambio de mapa.
+- `eventos.js`: 2 eventos **exclusivos de cada mapa** (nunca encima de un jefe).
+- `bestiario.js`: especies **exclusivas de cada mapa** (movimiento, ataque, animación, muerte, tiros). Especie
+  nueva = ficha en `BESTIARIO[mapa]`; un campo que `mover` lea antes de escribirlo deja la posición en NaN
+  (enemigo invisible e inmortal: pasó con la rata y arruinó Ceniza).
+- `gestos.js`: cómo camina y ataca cada héroe (ninguno se mueve como otro).
+- `musica.js` + `componer.py` → `sonidos/`: una pieza por mapa con capa de tambores, y el golpe recibido.
+- `variedad.js`: encargos, reliquias y proyectiles.
 - Reglas del diseño: todo lo que pega se ve venir (aviso rojo o proyectil lento); suelo apagado; tope de 250 enemigos; cada arma es de un solo héroe.
 - Usa `../heroes.webp` (8 héroes, 768 px de alto cada uno), `../rivales{0,1,2}.webp` y
   `arte/` (recortes que genera `recortar-arte.py`).

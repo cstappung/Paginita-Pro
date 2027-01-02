@@ -12,7 +12,7 @@
 'use strict';
 
 // ---------- Ataques que usan varias especies (siempre avisan antes) ----------
-const circuloAviso = (x, y, r, t, daño = 11) => j.avisos.push({ x, y, r, t, total: t, daño });   // círculo rojo que luego golpea
+const circuloAviso = (x, y, r, t, daño = 8) => j.avisos.push({ x, y, r, t, total: t, daño });   // círculo rojo que luego golpea
 function tiro(x, y, ang, vel, forma, t = 4) { j.tiros.push({ x, y, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel, t, forma }); }
 // Embestida: se queda quieto marcando una línea y sale disparado por ella.
 function embestir(e, dt, h, { alcance = 210, espera = 0.65, dura = 0.55, vel = 340, cada = 3.2, rastro = false }) {
@@ -37,27 +37,27 @@ const lado_ = (e, h, fuerza, dt) => { e.x += -h.uy * fuerza * dt; e.y += h.ux * 
 const BESTIARIO = [
   { // ---------- SANTUARIO LUNAR ----------
     fuego:    { n: 'un fuego fatuo', fila: 17, base: 0, desde: 0, peso: 10, anim: 'flota', color: '#8fc8ff',
-      mover(e, dt, h) { lado_(e, h, Math.sin(j.t * 3 + e.nacido * 9) * 45, dt); return 1.05; } },
-    conejo:   { n: 'un conejo lunar', fila: 11, base: 1, desde: 0, peso: 6, anim: 'salta', color: '#ffc4dc',
-      mover(e, dt) { return saltar(e, dt, 0.3, 0.42, 2.3); } },
-    daruma:   { n: 'un daruma', fila: 15, base: 3, desde: 35, tope: 7, anim: 'rueda', color: '#ff6a5a', nombre: 'Daruma', pista: 'Marca una línea y sale rodando: hazte a un lado',
+      mover(e, dt, h) { lado_(e, h, Math.sin(j.t * 3 + e.nacido * 9) * 45, dt); return 1; } },
+    conejo:   { n: 'un conejo lunar', fila: 11, base: 1, desde: 80, peso: 4, anim: 'salta', color: '#ffc4dc',
+      mover(e, dt) { return saltar(e, dt, 0.32, 0.4, 1.75); } },
+    daruma:   { n: 'un daruma', fila: 15, base: 3, desde: 55, tope: 7, anim: 'rueda', color: '#ff6a5a', nombre: 'Daruma', pista: 'Marca una línea y sale rodando: hazte a un lado',
       mover(e, dt, h) { return embestir(e, dt, h, {}); } },
-    grulla:   { n: 'una grulla de papel', fila: 12, base: 1, desde: 65, peso: 4, anim: 'aletea', color: '#fff0f0', nombre: 'Grulla de papel', pista: 'Vuela en círculos y cae en picada',
+    grulla:   { n: 'una grulla de papel', fila: 12, base: 1, desde: 100, peso: 3, anim: 'aletea', color: '#fff0f0', nombre: 'Grulla de papel', pista: 'Vuela en círculos y cae en picada',
       mover(e, dt, h) {
         if (e.reloj <= 0) { e.reloj = 3; e.picada = 0.7; }
-        if ((e.picada -= dt) > 0) return 3;
+        if ((e.picada -= dt) > 0) return 2.2;
         if (h.d < 170) { lado_(e, h, 90, dt); return 0; }
         return 1.2;
       } },
-    espectro: { n: 'un espectro', fila: 32, base: 2, desde: 95, peso: 2, anim: 'flota', color: '#6ff0e0', nombre: 'Espectro', pista: 'De lejos es humo: solo se le pega de cerca o en la luz',
-      mover(e, dt, h) { e.humo = h.d > 120 && !j.luces.some((l) => Math.hypot(e.x - l.x, e.y - l.y) < l.r); return 1.1; } },
-    kasa:     { n: 'un paraguas kasa', fila: 8, base: 2, desde: 120, tope: 5, anim: 'gira', color: '#c9a6ff', nombre: 'Kasa', pista: 'Gira y suelta un anillo de pétalos: pasa entre dos',
+    espectro: { n: 'un espectro', fila: 32, base: 2, desde: 130, peso: 2, anim: 'flota', color: '#6ff0e0', nombre: 'Espectro', pista: 'De lejos es humo: solo se le pega de cerca o en la luz',
+      mover(e, dt, h) { e.humo = h.d > 120 && !j.luces.some((l) => Math.hypot(e.x - l.x, e.y - l.y) < l.r); return 0.95; } },
+    kasa:     { n: 'un paraguas kasa', fila: 8, base: 2, desde: 150, tope: 5, anim: 'gira', color: '#c9a6ff', nombre: 'Kasa', pista: 'Gira y suelta un anillo de pétalos: pasa entre dos',
       mover(e, dt, h) {
         if (e.reloj <= 0.6 && h.d < 330) e.gesto = 0.6;          // gira rápido antes de soltar
         if (e.reloj <= 0) { e.reloj = 3.6; if (h.d < 330) for (let i = 0; i < 7; i++) tiro(e.x, e.y, i * 0.898 + e.nacido, 85, 'petalo', 2.6); }
         return h.d > 170 ? 1 : 0.2;
       } },
-    arquero:  { n: 'un arquero fantasma', fila: 19, base: 2, desde: 150, tope: 4, anim: 'pesado', color: '#b8a2c8', nombre: 'Arquero fantasma', pista: 'Apunta con una línea y dispara muy rápido',
+    arquero:  { n: 'un arquero fantasma', fila: 19, base: 2, desde: 190, tope: 4, anim: 'pesado', color: '#b8a2c8', nombre: 'Arquero fantasma', pista: 'Apunta con una línea y dispara muy rápido',
       mover(e, dt, h) {
         if (e.apunta > 0) { e.apunta -= dt; if (e.apunta <= 0) tiro(e.x, e.y, Math.atan2(e.sy, e.sx), 330, 'flecha', 1.6); return 0; }
         if (e.reloj <= 0 && h.d < 350) { e.reloj = 3.4; e.apunta = 0.8; e.sx = h.ux; e.sy = h.uy; }
@@ -84,9 +84,9 @@ const BESTIARIO = [
     brote:    { n: 'un brote gelatinoso', fila: 28, base: 0, desde: 0, peso: 10, anim: 'salta', color: '#9ee65a',
       mover(e, dt) { return saltar(e, dt, 0.45, 0.35, 2.2); },
       muere(e) { if (!e.cria && j.t > 45 && j.enemigos.length < 200 && Math.random() < 0.35) for (const s of [-1, 1]) { const o = unoDe('brote', 0, 0); Object.assign(o, { x: e.x + s * 16, y: e.y, r: e.r * 0.65, cria: true, xp: 0 }); } } },
-    hormiga:  { n: 'una hormiga roja', fila: 23, base: 1, desde: 0, peso: 6, anim: 'corre', color: '#ff6a4a',
-      mover(e, dt) { e.fase = (e.fase ?? Math.random()) + dt * 1.6; return e.fase % 1 < 0.6 ? 1.6 : 0.15; } }, // corre a tirones
-    rana:     { n: 'una rana lengüetona', fila: 25, base: 3, desde: 40, tope: 6, anim: 'salta', color: '#5fe58c', nombre: 'Rana lengüetona', pista: 'Su lengua te arrastra: sal de la línea',
+    hormiga:  { n: 'una hormiga roja', fila: 23, base: 1, desde: 80, peso: 4, anim: 'corre', color: '#ff6a4a',
+      mover(e, dt) { e.fase = (e.fase ?? Math.random()) + dt * 1.6; return e.fase % 1 < 0.6 ? 1.3 : 0.15; } }, // corre a tirones
+    rana:     { n: 'una rana lengüetona', fila: 25, base: 3, desde: 70, tope: 6, anim: 'salta', color: '#5fe58c', nombre: 'Rana lengüetona', pista: 'Su lengua te arrastra: sal de la línea',
       mover(e, dt, h) {
         if (e.lengua > 0) {
           if ((e.lengua -= dt) <= 0) {                           // ¡latigazo! ¿estás en la línea?
@@ -100,9 +100,9 @@ const BESTIARIO = [
         if (e.reloj <= 0 && h.d < 160) { e.reloj = 3; e.lengua = 0.75; e.sx = h.ux; e.sy = h.uy; return 0; }
         return saltar(e, dt, 0.5, 0.4, 2.2);
       } },
-    avispa:   { n: 'una avispa', fila: 5, base: 1, desde: 55, peso: 4, anim: 'aletea', color: '#ffe15a', nombre: 'Avispa', pista: 'Zigzaguea y es muy rápida',
-      mover(e, dt, h) { lado_(e, h, Math.sin(j.t * 9 + e.nacido * 7) * 130, dt); return 1.6; } },
-    mono:     { n: 'un mono coquero', fila: 10, base: 2, desde: 80, tope: 5, anim: 'corre', color: '#d9a066', nombre: 'Mono coquero', pista: 'Tira cocos donde estás: no te quedes quieto',
+    avispa:   { n: 'una avispa', fila: 5, base: 1, desde: 110, peso: 3, anim: 'aletea', color: '#ffe15a', nombre: 'Avispa', pista: 'Zigzaguea y es muy rápida',
+      mover(e, dt, h) { lado_(e, h, Math.sin(j.t * 9 + e.nacido * 7) * 110, dt); return 1.25; } },
+    mono:     { n: 'un mono coquero', fila: 10, base: 2, desde: 110, tope: 5, anim: 'corre', color: '#d9a066', nombre: 'Mono coquero', pista: 'Tira cocos donde estás: no te quedes quieto',
       mover(e, dt, h) {
         if (e.reloj <= 0 && h.d < 340) {
           e.reloj = 3.2; e.gesto = 0.5;
@@ -114,7 +114,7 @@ const BESTIARIO = [
     hongo:    { n: 'un hongo venenoso', fila: 8, base: 2, desde: 110, peso: 2, anim: 'inflar', color: '#c58bff', nombre: 'Hongo venenoso', pista: 'Al morir deja esporas: no las pises',
       mover() { return 0.75; },
       muere(e) { j.brasas.push({ x: e.x, y: e.y, t: 3.5, r: 30, espora: true }); } },
-    planta:   { n: 'una planta carnívora', fila: 17, base: 4, desde: 150, tope: 4, anim: 'inflar', color: '#ff5d7a', nombre: 'Planta carnívora', pista: 'Se planta y muerde a su alrededor',
+    planta:   { n: 'una planta carnívora', fila: 17, base: 4, desde: 160, tope: 4, anim: 'inflar', color: '#ff5d7a', nombre: 'Planta carnívora', pista: 'Se planta y muerde a su alrededor',
       mover(e, dt, h) {
         if (e.boca > 0) { e.boca -= dt; return 0; }
         if (e.reloj <= 0 && h.d < 120) { e.reloj = 2.8; e.boca = 0.8; e.gesto = 0.8; circuloAviso(e.x, e.y, 72, 0.8, 13); return 0; }
@@ -122,36 +122,36 @@ const BESTIARIO = [
       } },
     pangolin: { n: 'un pangolín', fila: 47, base: 3, desde: 190, tope: 5, anim: 'rueda', color: '#6fd3d0', nombre: 'Pangolín', pista: 'Hecho bola, rebota dos veces hacia ti',
       mover(e, dt, h) {
-        const antes = e.salto > 0, m = embestir(e, dt, h, { vel: 300, dura: 0.5, espera: 0.6, cada: 3.6 });
+        const antes = e.salto > 0, m = embestir(e, dt, h, { vel: 250, dura: 0.5, espera: 0.6, cada: 3.6 });
         if (antes && e.salto <= 0 && (e.rebote = (e.rebote || 0) + 1) < 2) { e.sx = h.ux; e.sy = h.uy; e.salto = 0.45; } else if (e.carga_ > 0) e.rebote = 0;
         return m;
       } },
     rino:     { n: 'un rinoceronte de jade', fila: 31, base: 4, desde: 250, tope: 3, anim: 'pesado', color: '#b7c9a0', nombre: 'Rinoceronte de jade', pista: 'Su carga es larga: sal de la línea a tiempo',
-      mover(e, dt, h) { return embestir(e, dt, h, { alcance: 330, espera: 0.95, dura: 0.95, vel: 390, cada: 5 }); } },
+      mover(e, dt, h) { return embestir(e, dt, h, { alcance: 330, espera: 0.95, dura: 0.95, vel: 320, cada: 5 }); } },
   },
   { // ---------- MAR DE CENIZA ----------
     llama:    { n: 'una llamita', fila: 35, base: 0, desde: 0, peso: 10, anim: 'parpadea', color: '#ffb347',
-      mover(e, dt, h) { lado_(e, h, Math.sin(j.t * 13 + e.nacido * 5) * 70, dt); return 1.15; } },
-    rata:     { n: 'una rata de brasa', fila: 26, base: 1, desde: 0, peso: 6, anim: 'corre', color: '#ff8a4a',
-      mover(e, dt, h) { if (e.reloj <= 0) { e.reloj = 0.5 + Math.random() * 0.6; e.zig = (Math.random() - 0.5) * 2.2; } lado_(e, h, e.zig * 70, dt); return 1.2; } },
-    bomba:    { n: 'una bomba viviente', fila: 8, base: 0, desde: 40, tope: 7, anim: 'inflar', color: '#ffa033', nombre: 'Bomba viviente', pista: 'Explota... y se lleva a los suyos',
+      mover(e, dt, h) { lado_(e, h, Math.sin(j.t * 13 + e.nacido * 5) * 70, dt); return 1.05; } },
+    rata:     { n: 'una rata de brasa', fila: 26, base: 1, desde: 75, peso: 4, anim: 'corre', color: '#ff8a4a',
+      mover(e, dt, h) { if (e.reloj <= 0) { e.reloj = 0.5 + Math.random() * 0.6; e.zig = (Math.random() - 0.5) * 2.2; } lado_(e, h, (e.zig || 0) * 60, dt); return 0.95; } },
+    bomba:    { n: 'una bomba viviente', fila: 8, base: 0, desde: 100, tope: 7, anim: 'inflar', color: '#ffa033', nombre: 'Bomba viviente', pista: 'Explota... y se lleva a los suyos',
       mover(e, dt, h) {
         if (e.mecha > 0) { e.mecha -= dt; if (e.mecha <= 0) { e.vida = 0; estallar(e, true); } return 0; }
         if (h.d < 62) { e.mecha = 0.8; e.gesto = 0.8; circuloAviso(e.x, e.y, 70, 0.8, 0); }
-        return 1.9;
+        return 1.65;
       },
       muere(e) { estallar(e, false); } },
-    escorpion:{ n: 'un escorpión', fila: 9, base: 3, desde: 60, peso: 3, anim: 'repta', color: '#ff7b4a', nombre: 'Escorpión', pista: 'Deja fuego por donde pasa',
+    escorpion:{ n: 'un escorpión', fila: 9, base: 3, desde: 110, peso: 2, anim: 'repta', color: '#ff7b4a', nombre: 'Escorpión', pista: 'Deja fuego por donde pasa',
       mover(e) { if (e.reloj <= 0) { e.reloj = 0.7; j.brasas.push({ x: e.x, y: e.y, t: 2.5 }); } return 1.1; } },
-    diablillo:{ n: 'un diablillo arquero', fila: 18, base: 2, desde: 90, tope: 5, anim: 'aletea', color: '#ff5d5d', nombre: 'Diablillo', pista: 'Dispara tres bolas de fuego abiertas',
+    diablillo:{ n: 'un diablillo arquero', fila: 18, base: 2, desde: 115, tope: 5, anim: 'aletea', color: '#ff5d5d', nombre: 'Diablillo', pista: 'Dispara tres bolas de fuego abiertas',
       mover(e, dt, h) {
         if (e.reloj <= 0.5 && h.d < 330) e.gesto = e.reloj;
         if (e.reloj <= 0) { e.reloj = 3; if (h.d < 330) for (const s of [-0.32, 0, 0.32]) tiro(e.x, e.y, Math.atan2(h.dy, h.dx) + s, 130, 'fuego', 3); }
         return h.d > 220 ? 1 : h.d < 150 ? -0.7 : 0;
       } },
-    tortuga:  { n: 'una tortuga de magma', fila: 6, base: 4, desde: 120, peso: 1, anim: 'pesado', color: '#ffb07a', nombre: 'Tortuga de magma', pista: 'Su caparazón aguanta: pega fuerte o apártate',
+    tortuga:  { n: 'una tortuga de magma', fila: 6, base: 4, desde: 150, peso: 1, anim: 'pesado', color: '#ffb07a', nombre: 'Tortuga de magma', pista: 'Su caparazón aguanta: pega fuerte o apártate',
       mover() { return 0.7; } },
-    toro:     { n: 'un toro ardiente', fila: 4, base: 3, desde: 150, tope: 4, anim: 'pesado', color: '#ffcf4d', nombre: 'Toro ardiente', pista: 'Embiste y deja el suelo en llamas',
+    toro:     { n: 'un toro ardiente', fila: 4, base: 3, desde: 180, tope: 4, anim: 'pesado', color: '#ffcf4d', nombre: 'Toro ardiente', pista: 'Embiste y deja el suelo en llamas',
       mover(e, dt, h) { return embestir(e, dt, h, { alcance: 260, espera: 0.8, dura: 0.65, vel: 370, cada: 4, rastro: true }); } },
     medusa:   { n: 'una medusa ígnea', fila: 43, base: 2, desde: 180, tope: 5, anim: 'flota', color: '#ff9a4a', nombre: 'Medusa ígnea', pista: 'Flota y gotea fuego: no la sigas',
       mover(e, dt, h) { if (e.reloj <= 0) { e.reloj = 1.5; j.brasas.push({ x: e.x, y: e.y + 10, t: 3.5, r: 20 }); } lado_(e, h, 55, dt); return 0.8; } },
@@ -203,7 +203,7 @@ function llegadaClases(dt) {
   if (nueva_) {
     const [k, c] = nueva_, a = Math.random() * 6.283;
     j.vistas.add(k);
-    for (let i = 0; i < (c.tope ? 2 : 4); i++) unoDe(k, a + i * 0.25, 360);
+    for (let i = 0; i < (c.tope ? 1 : 3); i++) unoDe(k, a + i * 0.25, 360);
     anunciar('Nuevo: ' + c.nombre, c.pista, 2.4);
   }
   const atacan = vistas.filter(([, c]) => c.tope);
@@ -212,7 +212,7 @@ function llegadaClases(dt) {
   // "Tema" del minuto: una especie manda durante 50 s, así cada tramo se juega distinto.
   const tema = atacan[Math.floor(j.t / 50) % atacan.length];
   const [k, c] = Math.random() < 0.65 ? tema : atacan[Math.floor(Math.random() * atacan.length)];
-  if (j.enemigos.length < 240 && j.enemigos.filter((e) => e.clase === k).length < c.tope) unoDe(k, Math.random() * 6.283, 380);
+  if (j.enemigos.length < 240 && j.enemigos.filter((e) => e.clase === k).length < Math.min(c.tope, 1 + Math.floor((j.t - c.desde) / 45))) unoDe(k, Math.random() * 6.283, 380);
 }
 // ---------- Cómo se anima el dibujo de cada especie (se aplica antes de pintarlo) ----------
 function animarEspecie(e) {

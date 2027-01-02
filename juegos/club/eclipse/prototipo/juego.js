@@ -39,7 +39,7 @@ function nueva(h = 0) {                          // crea una partida con el hér
     armas: { [heroe.arma]: { nivel: 1, espera: 0 } },    // empiezas con tu arma propia
     objetos: {}, hab: {}, extraDaño: 0,          // objetos, pasivas y mejoras de daño
     enemigos: [], balas: [], gemas: [], textos: [], fx: [], avisos: [], cajas: [], premios: [],
-    ...variedadNueva(), ...mapaNuevo(), ...eventoNuevo(), brasas: [], proxJefe: 70, proxEvento: 28, meta: 500, racha: 0, rachaT: 0, sacude: 0, congela: 0, herida: 0, atacando: 0, lanzando: 0, brasero: 15, quitando: false, cartel: null, evento: 0, elite: 24, daños: {}, despierta: false, subida: 0,
+    ...variedadNueva(), ...mapaNuevo(), ...eventoNuevo(), brasas: [], proxJefe: 70, proxEvento: 28, meta: 500, racha: 0, rachaT: 0, sacude: 0, congela: 0, herida: 0, atacando: 0, gesto: -1, lanzando: 0, brasero: 15, quitando: false, cartel: null, evento: 0, elite: 24, daños: {}, despierta: false, subida: 0,
     nacer: 0, jefes: 0, reroll: 2, quitar: 2, vetados: new Set(), modo: 'juego', moviendo: false,
   };
   panel.hidden = true; panel.style.backgroundImage = ''; // esconde el menú y arranca
@@ -95,7 +95,7 @@ const TIPOS = [
 const frenesiFinal = (ritmo) => ritmo ** Math.max(0, j.t / 60 - 6.5);
 const aguante = () => (1 + j.t / 75 + (j.t / 210) ** 2.4) * frenesiFinal(1.22);
 // Ningún golpe quita más de un tercio de la vida: siempre hay tiempo de reaccionar.
-const golpeEnemigo = (d) => Math.round(Math.min(vidaMax() * 0.34, d * (1.2 + j.t / 260) * frenesiFinal(1.08)));  // y pegan cada vez más fuerte
+const golpeEnemigo = (d) => Math.round(Math.min(vidaMax() * 0.34, d * (0.82 + j.t / 260) * frenesiFinal(1.08)));  // y pegan cada vez más fuerte
 function crearEnemigo(tipo, ang, dist, extra = {}) {          // pone un enemigo en un círculo a tu alrededor
   const t = { ...TIPOS[tipo], fila: MUNDOS[j.mundo].filas[tipo] }, m = aguante();                   // con los minutos tienen más vida
   const e = { ...t, vel: t.vel * [1, 1.16, 0.85][j.mundo], vida: t.vida * m * j.dureza, max: t.vida * m * j.dureza, x: j.x + Math.cos(ang) * dist,
@@ -243,7 +243,7 @@ function disparar(dt) {                                       // cada arma revis
     fuente = id;
     fuente = id;                                              // para saber quién hizo el daño
     if (a.espera > 0) continue;                               // todavía no le toca
-    if (id === HEROES[j.h].arma) j.atacando = 0.26;             // anima al héroe atacando
+    if (id === HEROES[j.h].arma) { j.atacando = 0.26; if (!(j.gesto > -0.3)) j.gesto = DURA_GESTO; } // anima al héroe, con una pausa entre gestos
     if (id === HEROES[j.h].arma || ARMAS[id].fusion) FX.toca(id); // suenan tu arma y las fusiones
     a.espera = DISPARO[id](n, a);                             // cada arma sabe disparar (poderes.js y arsenal.js)
     if (tiene('eco') && a.espera > 0.3 && !a.eco && Math.random() < 0.18 + 0.1 * nivelR('eco')) { a.espera = 0.14; a.eco = true; } else a.eco = false;
@@ -298,7 +298,7 @@ function especial() {                                         // el poder propio
 // ---------- Un paso de la partida (dt = segundos desde el anterior) ----------
 function paso(dt) {
   if ((j.rachaT -= dt) <= 0) j.racha = 0;
-  j.sacude = Math.max(0, j.sacude - dt); j.herida -= dt; j.atacando -= dt; j.lanzando -= dt; j.subida -= dt;
+  j.sacude = Math.max(0, j.sacude - dt); j.herida -= dt; j.atacando -= dt; j.gesto -= dt; j.lanzando -= dt; j.subida -= dt;
   if (j.cartel && (j.cartel.t -= dt) <= 0) j.cartel = null;
   if (j.vida < vidaMax() * 0.3) FX.toca('latido');           // aviso de vida baja
   const lleno = j.carga >= 100;
@@ -387,7 +387,7 @@ function paso(dt) {
   separar();
   for (const v of j.avisos) {                                 // cuando el aviso llega a cero, golpea
     v.t -= dt;
-    if (v.t <= 0) { FX.toca('estallido'); j.asesino = 'un golpe avisado en el suelo'; j.sacude = Math.max(j.sacude, 0.2); if (j.inv <= 0 && Math.hypot(j.x - v.x, j.y - v.y) < v.r) dañar(golpeEnemigo(v.daño)); }
+    if (v.t <= 0) { FX.toca('estallido'); j.sacude = Math.max(j.sacude, 0.2); if (v.daño && j.inv <= 0 && Math.hypot(j.x - v.x, j.y - v.y) < v.r) { j.asesino = 'un golpe avisado en el suelo'; dañar(golpeEnemigo(v.daño * 0.75)); } }
   }
   j.avisos = j.avisos.filter((v) => v.t > 0);
   j.enemigos = j.enemigos.filter((e) => e.vida > 0);

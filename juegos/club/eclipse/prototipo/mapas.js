@@ -68,7 +68,7 @@ function mapaPaso(dt) {
       for (const e of j.enemigos) if (!e.jefe && !e.farol) { e.x += j.viento.x * 26 * dt; e.y += j.viento.y * 26 * dt; }
     }
     if ((j.relojGeiser -= dt) <= 0) {
-      j.relojGeiser = 2.6;
+      j.relojGeiser = 3.6;
       j.geiseres.push({ x: j.x + (Math.random() - 0.5) * 380, y: j.y + (Math.random() - 0.5) * 280, r: 52, t: 1.5 });
     }
     for (const q of j.geiseres) {
@@ -76,7 +76,7 @@ function mapaPaso(dt) {
       if (q.t <= 0) {                                          // estalla: arma de doble filo
         fuente = 'geiser';
         for (const e of cercanos(q.x, q.y, q.r)) herir(e, e.jefe ? 40 : 22 * aguante(), 120, 'geiser');
-        if (j.inv <= 0 && Math.hypot(j.x - q.x, j.y - q.y) < q.r) { j.asesino = 'un géiser'; dañar(golpeEnemigo(12)); }
+        if (j.inv <= 0 && Math.hypot(j.x - q.x, j.y - q.y) < q.r) { j.asesino = 'un géiser'; dañar(golpeEnemigo(8)); }
         j.fx.push({ estallido: q.r, x: q.x, y: q.y, t: 0.3, color: '#ff7a2e' }); FX.toca('estallido');
       }
     }

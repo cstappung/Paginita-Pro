@@ -213,16 +213,14 @@ function dibujar() {
   circulo(j.x, j.y + 14, 16, '#0007');
   aro(j.x, j.y + 14, 17, HEROES[j.h].color, 2);
   brillo(j.x, j.y, 46, HEROES[j.h].color, 0.28);               // luz propia: siempre se encuentra
-  const trote = j.moviendo ? Math.abs(Math.sin(j.t * 13)) : 0, respira = j.moviendo ? 0 : Math.sin(j.t * 3) * 0.035;
   if (j.moviendo) for (let i = 0; i < 3; i++) {                // polvito bajo los pies
     const f = (j.t * 2.6 + i / 3) % 1;
     circulo(j.x - j.mx * f * 26 + (i - 1) * 4, j.y + 17 - f * 6, 4 * (1 - f) + 1, `rgba(200,190,230,${0.35 * (1 - f)})`);
   }
-  g.save(); g.translate(j.x, j.y - trote * 6 + 18); if (j.lado < 0) g.scale(-1, 1);
-  if (j.moviendo) g.rotate(0.1 + Math.sin(j.t * 13) * 0.07);   // se inclina hacia donde corre
-  if (j.atacando > 0) g.translate(Math.sin((j.atacando / 0.26) * 3.14) * 6, 0); // embestida al atacar
-  g.scale(1 + (1 - trote) * (j.moviendo ? 0.08 : 0) - respira, 1 - (1 - trote) * (j.moviendo ? 0.08 : 0) + respira);
-  g.translate(0, -18);
+  const vivo = j.modo !== 'cayendo' && j.modo !== 'fin';
+  g.save(); g.translate(j.x, j.y);
+  if (vivo) cuerpoHeroe();                                     // cada héroe se mueve a su manera (gestos.js)
+  if (j.lado < 0) g.scale(-1, 1);
   if (j.inv > 0 && Math.floor(j.inv * 14) % 2) g.globalAlpha = 0.65; // parpadea al ser golpeado, sin desaparecer
   if (j.modo === 'cayendo' || j.modo === 'fin') {               // se desploma de lado
     const k = Math.min(1, (j.caida || 0) / 0.7);
@@ -230,6 +228,7 @@ function dibujar() {
   }
   dibujarHeroe();
   g.restore();
+  if (vivo) efectoHeroe();                                       // lo que solo hace él al atacar
   if (j.clones > 0) {                                         // clones de Wukong
     g.globalAlpha = 0.55;
     for (let i = 0; i < 3; i++) { const a = j.t * 3 + i * 2.094; g.save(); g.translate(j.x + Math.cos(a) * 80, j.y + Math.sin(a) * 80); dibujarHeroe(); g.restore(); }

@@ -78,7 +78,7 @@ const EVENTOS_MAPA = [
         const paso_ = (DURA_MAPA - v.t) / 5, ronda = Math.floor(paso_);
         if (ronda !== v.ronda) { v.ronda = ronda; v.dir = ronda % 2 ? -1 : 1; v.x0 = j.x - v.dir * 330; v.hy = j.y + (Math.random() - 0.5) * 190; v.pego = false; }
         v.x = v.x0 + v.dir * 660 * (paso_ - ronda);
-        if (!v.pego && Math.abs(j.x - v.x) < 22 && Math.abs(j.y - v.hy) > 48) { v.pego = true; j.asesino = 'el río de lava'; dañar(golpeEnemigo(14)); }
+        if (!v.pego && Math.abs(j.x - v.x) < 22 && Math.abs(j.y - v.hy) > 48) { v.pego = true; j.asesino = 'el río de lava'; dañar(golpeEnemigo(9)); }
         for (const e of cercanos(v.x, j.y, 26)) if (!e.jefe && Math.abs(e.y - v.hy) > 48 && !e.quemado) { e.quemado = true; herir(e, e.max * 0.5, 0, 'geiser'); }
       },
       pinta(v) {
@@ -92,14 +92,14 @@ const EVENTOS_MAPA = [
       empieza: (v) => { v.reloj = 0.3; },
       paso(v, dt) {
         if ((v.reloj -= dt) > 0) return;
-        v.reloj = 0.85;
+        v.reloj = 1.4;
         estrellazo(j.x, j.y, '#ffb347');
         estrellazo(j.x + (Math.random() - 0.5) * 300, j.y + (Math.random() - 0.5) * 240, '#ffb347');
       } } ],
 ];
 // Un impacto avisado: primero el círculo; al caer daña a la horda (y a ti si sigues dentro).
 function estrellazo(x, y, color) {
-  j.avisos.push({ x, y, r: 40, t: 0.9, total: 0.9, daño: 9 });
+  j.avisos.push({ x, y, r: 40, t: 0.9, total: 0.9, daño: 7 });
   j.luego.push({ t: 0.9, f: () => {
     for (const e of cercanos(x, y, 46)) herir(e, e.jefe ? 40 : 40 * aguante(), 120, 'geiser');
     j.fx.push({ caida: true, x, y, t: 0.18 }); j.fx.push({ estallido: 44, x, y, t: 0.25, color });
@@ -107,7 +107,7 @@ function estrellazo(x, y, color) {
 }
 function eventoPaso(dt) {
   if (!j.evento_) {
-    if (j.t >= j.proxEvento_ && !j.enemigos.some((e) => e.titan)) {
+    if (j.t >= j.proxEvento_ && j.proxJefe - j.t > 24 && !j.enemigos.some((e) => e.titan)) { // nunca encima de un jefe que llega
       const def = EVENTOS_MAPA[j.mundo][j.numEvento++ % 2];
       j.evento_ = { def, t: DURA_MAPA };
       def.empieza(j.evento_);
@@ -133,7 +133,7 @@ const eventoNuevo = () => ({ evento_: null, numEvento: 0, proxEvento_: 85 });
 function brasasPaso(dt) {
   for (const b of j.brasas) {
     b.t -= dt;
-    if (j.inv <= 0 && Math.hypot(j.x - b.x, j.y - b.y) < (b.r || 12)) { j.asesino = b.espora ? 'unas esporas' : 'un rastro de fuego'; dañar(golpeEnemigo(7)); }
+    if (j.inv <= 0 && Math.hypot(j.x - b.x, j.y - b.y) < (b.r || 12)) { j.asesino = b.espora ? 'unas esporas' : 'un rastro de fuego'; dañar(golpeEnemigo(4)); }
   }
   j.brasas = j.brasas.filter((b) => b.t > 0);
 }

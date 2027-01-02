@@ -12,7 +12,7 @@ function estallar(e, teDaña) {
   j.fx.push({ estallido: 70, x: e.x, y: e.y, t: 0.25, color: '#ffa033' });
   FX.toca('estallido');
   for (const o of cercanos(e.x, e.y, 70)) if (o !== e) herir(o, o.jefe ? 60 : e.max * 3, 160, 'explosion');
-  if (teDaña && j.inv <= 0 && Math.hypot(j.x - e.x, j.y - e.y) < 70) dañar(golpeEnemigo(16));
+  if (teDaña && j.inv <= 0 && Math.hypot(j.x - e.x, j.y - e.y) < 70) dañar(golpeEnemigo(11));
 }
 // Proyectiles enemigos: lentos y grandes, para que se puedan esquivar.
 function disparoEnemigo(x, y, ang, vel) {
@@ -21,7 +21,7 @@ function disparoEnemigo(x, y, ang, vel) {
 function moverTiros(dt) {
   for (const b of j.tiros) {
     b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt;
-    if (j.inv <= 0 && Math.hypot(b.x - j.x, b.y - j.y) < 13) { b.t = 0; j.asesino = 'un disparo'; dañar(golpeEnemigo(9)); }
+    if (j.inv <= 0 && Math.hypot(b.x - j.x, b.y - j.y) < 13) { b.t = 0; j.asesino = 'un disparo'; dañar(golpeEnemigo(6)); }
   }
   j.tiros = j.tiros.filter((b) => b.t > 0);
 }
