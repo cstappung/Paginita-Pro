@@ -19,6 +19,8 @@ const CLASES = {
 function especializar(e, clase) {
   const c = CLASES[clase];
   Object.assign(e, { clase, color: c.color, reloj: 1 + Math.random() * 2 });
+  if (c.fila !== undefined) e.fila = c.fila;
+  if (clase === 'tortuga') Object.assign(e, { r: e.r * 1.2 });
   if (clase === 'embestidor') Object.assign(e, { r: e.r * 1.15 });
   if (clase === 'partidor') Object.assign(e, { r: e.r * 1.35, vida: e.vida * 1.6, max: e.max * 1.6 });
   if (clase === 'chaman') Object.assign(e, { r: e.r * 1.25, vida: e.vida * 2, max: e.max * 2, xp: e.xp * 4 });
@@ -30,6 +32,8 @@ const unoDe = (clase, ang, dist) => especializar(crearEnemigo(CLASES[clase].base
 function conducta(e, dt) {
   const dx = j.x - e.x, dy = j.y - e.y, d = Math.hypot(dx, dy) || 1;
   e.reloj -= dt;
+  const propia = conductaMapa(e, dt);
+  if (propia !== null) return propia;
   if (e.clase === 'embestidor') {
     if (e.salto > 0) { e.salto -= dt; e.x += e.sx * 340 * dt; e.y += e.sy * 340 * dt; return 0; }
     if (e.carga_ > 0) { e.carga_ -= dt; if (e.carga_ <= 0) e.salto = 0.55; return 0; } // quieto, apuntando
@@ -85,7 +89,7 @@ function moverTiros(dt) {
 }
 // Cada cuánto entra una clase, cuándo se estrena y qué tan seguido sale.
 function llegadaClases(dt) {
-  const vistas = Object.keys(CLASES).filter((k) => j.t >= CLASES[k].desde);
+  const vistas = Object.keys(CLASES).filter((k) => j.t >= CLASES[k].desde && (CLASES[k].mapa ?? j.mundo) === j.mundo);
   const nueva_ = vistas.find((k) => !j.vistas.has(k));
   if (nueva_) {                                                 // estreno: un grupo y su explicación
     j.vistas.add(nueva_);
@@ -96,7 +100,7 @@ function llegadaClases(dt) {
   if (!vistas.length || (j.proxClase -= dt) > 0) return;
   j.proxClase = Math.max(1.4, 5 - j.t / 110);
   // "Tema" del minuto: una clase manda durante 50 s, así cada tramo se juega distinto.
-  const favoritas = vistas.filter((k) => MAPAS[j.mundo].clases.includes(k)); // las del mapa salen más
+  const favoritas = vistas.filter((k) => CLASES[k].mapa === j.mundo || MAPAS[j.mundo].clases.includes(k)); // las del mapa salen más
   const turno = Math.floor(j.t / 50);
   const tema = turno % 2 === 0 && favoritas.length ? favoritas[(turno / 2) % favoritas.length] : vistas[turno % vistas.length];
   const clase = Math.random() < 0.65 ? tema : vistas[Math.floor(Math.random() * vistas.length)];

@@ -93,6 +93,7 @@ function gema(q) {                                            // rombo: verde ch
 // Filas de cada hoja (por mapa) cuyo dibujo mira a la derecha. Revisado mirando cada imagen.
 const MIRAN_DERECHA = [[43], [49, 52], [35, 3, 48, 50]];
 function enemigo(e, cuadro) {
+  g.globalAlpha = e.humo ? 0.3 : 1;                             // espectro lejano: casi invisible
   const lado = e.titan ? e.r * 3.4 : e.jefe ? e.r * 3 : e.r * 2.7;
   circulo(e.x, e.y + e.r * 0.8, e.r * 0.7, '#0006');            // sombra
   const joven = j.t - e.nacido;
@@ -160,6 +161,8 @@ function dibujar() {
   const ancho = W / z, alto = H / z;
   suelo(ancho, alto);
   mapaSuelo(cx, cy, ancho, alto);                             // luces, rocas, agua o grietas
+  eventoSuelo();
+  brasasSuelo();
   g.save(); g.globalAlpha = 0.55; for (const zo of j.zonas) dibujarZona(zo); g.restore(); // tus charcos y pozos, tenues
   const fuera = (p, m) => Math.abs(p.x - cx) > ancho / 2 + m || Math.abs(p.y - cy) > alto / 2 + m; // no dibujar lo que no se ve
   for (const q of j.gemas) if (!fuera(q, 20)) gema(q);
@@ -188,6 +191,7 @@ function dibujar() {
   ataques();                                                  // tus armas van DEBAJO de los enemigos
   const orden = [...j.enemigos].sort((a, b) => (a.jefe ? 1 : 0) - (b.jefe ? 1 : 0) || a.y - b.y); // el jefe, encima de la horda
   for (const e of orden) if (!fuera(e, 90)) enemigo(e, cuadro);
+  g.globalAlpha = 1;
   for (const v of j.avisos) {                                 // avisos de daño: siempre arriba, magenta-rojo
     const lleno = Math.max(0, 1 - v.t / (v.total || 1.3));
     circulo(v.x, v.y, v.r, '#ff004c1f'); circulo(v.x, v.y, v.r * lleno, '#ff004c66'); // crece: al completarse, pega
@@ -237,6 +241,7 @@ function dibujar() {
     g.globalAlpha = Math.min(1, f.t * 4); g.strokeText(f.txt, f.x, f.y); g.fillStyle = f.critico ? '#ffd24d' : '#fff'; g.fillText(f.txt, f.x, f.y); g.globalAlpha = 1;
   }
   mapaCielo(cx, cy, ancho, alto);                             // lo que flota en el aire
+  eventoCielo(cx, cy, ancho, alto);
   marcador(W, H);
   if (j.modo === 'cayendo') {                                  // la pantalla se apaga
     g.fillStyle = `rgba(20,0,12,${Math.min(0.6, j.caida * 0.45)})`; g.fillRect(0, 0, W, H);

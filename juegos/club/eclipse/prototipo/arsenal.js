@@ -38,7 +38,7 @@ function linea(x, y, ang, largo, ancho, daño) {
 }
 const explota = (x, y, r, daño, color, empuje = 160) => {
   for (const e of cercanos(x, y, r)) herir(e, daño, empuje);
-  j.fx.push({ estallido: r, x, y, t: 0.28, color });
+  if (color) j.fx.push({ estallido: r, x, y, t: 0.28, color });
 };
 // Dibuja el ícono de un arma girado y con brillo: así cada ataque se ve como su objeto.
 function obra(id, x, y, lado, giro = 0, color = null) {
@@ -328,7 +328,7 @@ Object.assign(DISPARO, {
         if ((this.reloj -= dt) > 0) return;
         this.reloj = 0.5;
         for (const e of cercanos(this.x, this.y, r)) herir(e, 6 + 4 * n, 60);
-        if (Math.hypot(j.x - this.x, j.y - this.y) < r) j.vida = Math.min(vidaMax(), j.vida + 0.6 + n * 0.3);
+        if (Math.hypot(j.x - this.x, j.y - this.y) < r) j.vida = Math.min(vidaMax(), j.vida + 0.3 + n * 0.15);
       },
       pinta() {
         circulo(this.x, this.y, r, '#ffd06a1f'); aro(this.x, this.y, r, '#ffe27aaa', 2);
@@ -419,8 +419,8 @@ Object.assign(DISPARO, {
 
   // ---------- TOMOE GOZEN: naginata, abanico de guerra y lluvia de flechas ----------
   naginata(n) {                                                 // tajo en círculo completo, a lo samurái
-    const r = (58 + 7 * n) * area();
-    explota(j.x, j.y, r, 22 + 10 * n, '#92abff00', 210);
+    const r = (74 + 9 * n) * area();
+    explota(j.x, j.y, r, 22 + 10 * n, null, 210);        // el dibujo del tajo va aparte
     cosa({ t: 0.25, paso() {},
       pinta() {
         const an = (1 - this.t / 0.25) * 6.283;
@@ -473,9 +473,9 @@ const HABILIDADES = [
   [['Corriente alterna', 'Cada 4 s, +20% de daño por nivel durante 2 s', null, 0, 'alterna'], ['Jaula de Faraday', 'Un escudo que frena un golpe y se recarga', null, 0, 'faraday'], ['Sobrecarga', 'Al matar, a veces salta un rayo a los vecinos', null, 0, 'sobrecarga']],
   [['Relatividad', 'Lo que está cerca de ti va 12% más lento por nivel', null, 0, 'relatividad'], ['Masa crítica', '+25% de daño a los grandes por nivel', null, 0, 'masa'], ['Experimento mental', 'Cada tanto, el tiempo se detiene para la horda', null, 0, 'mental']],
   [['Allegro', '+10% de cadencia por nivel', 'cadencia', 0.1, 'allegro'], ['Ovación', 'Cada 120 bajas te cura y suena un acorde que empuja', null, 0, 'ovacion'], ['Fortissimo', 'Los golpes críticos hacen una onda de sonido', 'critico', 0.04, 'forte']],
-  [['Durazno inmortal', '+1 de vida por segundo por nivel', 'regen', 1, 'durazno'], ['Cuerpo de piedra', 'Recibes 9% menos de daño por nivel', null, 0, 'piedra'], ['Borrado del libro', 'Si mueres, revives (una vez por nivel, máximo 2)', null, 0, 'inmortal']],
+  [['Durazno inmortal', '+0,6 de vida por segundo por nivel', 'regen', 0.6, 'durazno'], ['Cuerpo de piedra', 'Recibes 9% menos de daño por nivel', null, 0, 'piedra'], ['Borrado del libro', 'Si mueres, revives (una vez por nivel, máximo 2)', null, 0, 'inmortal']],
   [['Vida media', '+12% de tamaño de áreas por nivel', 'area', 0.12, 'vidamedia'], ['Contaminación', 'Los que mueren dejan a veces un charco', null, 0, 'contagio'], ['Radiografía', 'Los casi muertos caen al instante', null, 0, 'radiografia']],
-  [['Fe', 'Con menos de media vida, +30% de daño por nivel', null, 0, 'fe'], ['Armadura', 'Recibes 10% menos de daño por nivel', null, 0, 'armadura'], ['Contraataque', 'Cada golpe que recibes suelta luz sagrada', null, 0, 'contra']],
+  [['Fe', 'Con menos de media vida, +30% de daño por nivel', null, 0, 'fe'], ['Armadura', 'Recibes 6% menos de daño por nivel', null, 0, 'armadura'], ['Contraataque', 'Cada golpe que recibes suelta luz sagrada', null, 0, 'contra']],
   [['Tributo', '+15% de experiencia y más alcance de gemas', 'xp', 0.15, 'tributo'], ['Veneno real', 'El veneno pega 40% más por nivel y se contagia', null, 0, 'veneno'], ['Encanto', 'A veces un golpe deja al enemigo embelesado', null, 0, 'encanto']],
   [['Ojo de halcón', '+20% de daño a los lejanos por nivel', null, 0, 'halcon'], ['Paso de luna', 'Sin recibir golpes 4 s, corres 12% más', null, 0, 'paso'], ['Bushido', 'Bajas sin recibir golpes: hasta +40% de daño', null, 0, 'bushido']],
 ];
@@ -510,7 +510,7 @@ function pasivaGolpeado(n) {
   j.sinGolpe = 0; j.tocado = j.t;
   if (pas('faraday') && !(j.faraday > j.t)) { j.faraday = j.t + 16 - 3 * pas('faraday'); j.fx.push({ anillo: 40, t: 0.3 }); return 0; }
   if (pas('contra')) explota(j.x, j.y, 110, 35 * pas('contra'), '#fff2c0', 240);
-  return n * (1 - 0.09 * pas('piedra')) * (1 - 0.1 * pas('armadura'));
+  return n * (1 - 0.09 * pas('piedra')) * (1 - 0.06 * pas('armadura'));
 }
 // Habilidades que actúan con el tiempo.
 function pasivasPaso(dt) {

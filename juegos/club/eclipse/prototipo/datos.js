@@ -5,21 +5,21 @@
 // Cada héroe: color, vida, velocidad, su arma propia, su especial y 3 habilidades.
 // Cada habilidad es [nombre, texto, qué estadística sube, cuánto por nivel].
 const HEROES = [
-  { nombre: 'Tesla', color: '#49eaff', vida: 100, vel: 108, arma: 'rayo', especial: 'Tríada',
+  { nombre: 'Tesla', color: '#49eaff', vida: 118, vel: 108, arma: 'rayo', especial: 'Tríada',
     hab: [['Corriente alterna', '+12% de daño', 'daño', 0.12], ['Repulsor', '+30% de empuje', 'empuje', 0.3], ['Genio', '+12% de experiencia', 'xp', 0.12]] },
   { nombre: 'Einstein', color: '#cb97ff', vida: 110, vel: 98, arma: 'gravedad', especial: 'Singularidad',
     hab: [['Relatividad', '+12% de tamaño de áreas', 'area', 0.12], ['E=mc²', '+12% de daño', 'daño', 0.12], ['Curiosidad', '+12% de experiencia', 'xp', 0.12]] },
   { nombre: 'Mozart', color: '#ff88bf', vida: 90, vel: 112, arma: 'arpegio', especial: 'Réquiem',
     hab: [['Allegro', '+10% de cadencia', 'cadencia', 0.1], ['Fortissimo', '+12% de golpe crítico', 'critico', 0.12], ['Virtuoso', '+12% de daño', 'daño', 0.12]] },
-  { nombre: 'Sun Wukong', color: '#ffc54e', vida: 130, vel: 118, arma: 'baston', especial: 'Espejismo',
+  { nombre: 'Sun Wukong', color: '#ffc54e', vida: 112, vel: 118, arma: 'baston', especial: 'Espejismo',
     hab: [['Nube veloz', '+10% de velocidad', 'vel', 0.1], ['Bastón gigante', '+12% de tamaño de áreas', 'area', 0.12], ['Durazno inmortal', '+1 de vida por segundo', 'regen', 1]] },
   { nombre: 'Marie Curie', color: '#c7fa63', vida: 100, vel: 108, arma: 'radio', especial: 'Fisión',
     hab: [['Vida media', '+12% de tamaño de áreas', 'area', 0.12], ['Polonio', '+12% de daño', 'daño', 0.12], ['Rayos X', '+35% de alcance de gemas', 'iman', 0.35]] },
-  { nombre: 'Juana de Arco', color: '#ff8262', vida: 150, vel: 94, arma: 'lanza', especial: 'Oriflama',
+  { nombre: 'Juana de Arco', color: '#ff8262', vida: 104, vel: 94, arma: 'lanza', especial: 'Oriflama',
     hab: [['Fe', '+1 de vida por segundo', 'regen', 1], ['Estandarte', '+30% de empuje', 'empuje', 0.3], ['Cruzada', '+12% de daño', 'daño', 0.12]] },
   { nombre: 'Cleopatra', color: '#4af3b2', vida: 100, vel: 104, arma: 'aspides', especial: 'Juicio del Nilo',
     hab: [['Veneno real', '+12% de daño', 'daño', 0.12], ['Tesoro', '+35% de alcance de gemas', 'iman', 0.35], ['Faraona', '+12% de experiencia', 'xp', 0.12]] },
-  { nombre: 'Tomoe Gozen', color: '#92abff', vida: 90, vel: 122, arma: 'arco', especial: 'Luna partida',
+  { nombre: 'Tomoe Gozen', color: '#92abff', vida: 118, vel: 122, arma: 'arco', especial: 'Luna partida',
     hab: [['Ojo de halcón', '+12% de golpe crítico', 'critico', 0.12], ['Paso de luna', '+10% de velocidad', 'vel', 0.1], ['Disciplina', '+10% de cadencia', 'cadencia', 0.1]] },
 ];
 

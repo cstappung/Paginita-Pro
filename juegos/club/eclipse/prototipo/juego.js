@@ -39,7 +39,7 @@ function nueva(h = 0) {                          // crea una partida con el hér
     armas: { [heroe.arma]: { nivel: 1, espera: 0 } },    // empiezas con tu arma propia
     objetos: {}, hab: {}, extraDaño: 0,          // objetos, pasivas y mejoras de daño
     enemigos: [], balas: [], gemas: [], textos: [], fx: [], avisos: [], cajas: [], premios: [],
-    ...variedadNueva(), ...mapaNuevo(), proxJefe: 70, proxEvento: 28, meta: 500, racha: 0, rachaT: 0, sacude: 0, congela: 0, herida: 0, atacando: 0, lanzando: 0, brasero: 15, quitando: false, cartel: null, evento: 0, elite: 40, daños: {}, despierta: false, subida: 0,
+    ...variedadNueva(), ...mapaNuevo(), ...eventoNuevo(), brasas: [], proxJefe: 70, proxEvento: 28, meta: 500, racha: 0, rachaT: 0, sacude: 0, congela: 0, herida: 0, atacando: 0, lanzando: 0, brasero: 15, quitando: false, cartel: null, evento: 0, elite: 24, daños: {}, despierta: false, subida: 0,
     nacer: 0, jefes: 0, reroll: 2, quitar: 2, vetados: new Set(), modo: 'juego', moviendo: false,
   };
   panel.hidden = true; panel.style.backgroundImage = ''; // esconde el menú y arranca
@@ -69,7 +69,7 @@ function suma(que) {
   return total;
 }
 const vidaMax = () => (HEROES[j.h].vida + suma('vida')) * (j.reliquias.has('pacto') ? 0.75 : 1);                                   // vida máxima actual
-const metaXp = () => Math.round(5 + j.nivel * 7 + j.nivel ** 1.9 + Math.max(0, j.nivel - 20) ** 2.3); // tarde se sube menos: menos interrupciones                      // xp para el próximo nivel
+const metaXp = () => Math.round(6 + j.nivel * 9.5 + j.nivel ** 1.95 + Math.max(0, j.nivel - 20) ** 2.3); // tarde se sube menos: menos interrupciones                      // xp para el próximo nivel
 const area = () => 1 + suma('area');                                                     // multiplicador de tamaño
 const daño = () => (1 + j.extraDaño + suma('daño')) * (j.reliquias.has('pacto') ? 1.45 : 1);                                       // multiplicador de daño
 
@@ -98,7 +98,7 @@ const aguante = () => (1 + j.t / 75 + (j.t / 210) ** 2.4) * frenesiFinal(1.22);
 const golpeEnemigo = (d) => Math.round(Math.min(vidaMax() * 0.34, d * (1.2 + j.t / 260) * frenesiFinal(1.08)));  // y pegan cada vez más fuerte
 function crearEnemigo(tipo, ang, dist, extra = {}) {          // pone un enemigo en un círculo a tu alrededor
   const t = { ...TIPOS[tipo], fila: MUNDOS[j.mundo].filas[tipo] }, m = aguante();                   // con los minutos tienen más vida
-  const e = { ...t, vida: t.vida * m * j.dureza, max: t.vida * m * j.dureza, x: j.x + Math.cos(ang) * dist,
+  const e = { ...t, vel: t.vel * [1, 1.16, 0.85][j.mundo], vida: t.vida * m * j.dureza, max: t.vida * m * j.dureza, x: j.x + Math.cos(ang) * dist,
     y: j.y + Math.sin(ang) * dist, ex: 0, ey: 0, flash: 0, golpes: {}, jefe: false, nacido: j.t, ...extra };
   j.enemigos.push(e);
   return e;
@@ -162,7 +162,8 @@ function aparecer(dt) {                                       // decide cuándo 
 
 // ---------- Daño ----------
 function herir(e, base, empuje = 60, origen = fuente) {       // le quita vida a un enemigo
-  if (e.vida <= 0) return;                                    // ya estaba muerto
+  if (e.vida <= 0 || e.humo) return;                          // muerto, o un espectro hecho humo
+  if (e.clase === 'tortuga') base *= 0.6;
   const critico = Math.random() < 0.05 + suma('critico');
   const n = Math.round(base * poderMapa() * daño() * (1 + 0.25 * (j.armas[origen]?.roto || 0)) * (critico ? 2 : 1) * (j.despierta && origen === HEROES[j.h].arma ? 1.7 : 1) * pasivaDaño(e));
   if (origen !== 'bomba' && (critico || e.jefe || e.elite)) FX.toca(critico ? 'critico' : 'golpe'); // solo los golpes que importan
@@ -207,6 +208,7 @@ function morir(e) {                                           // premio por mata
   FX.toca(e.jefe ? 'jefeMuerto' : e.elite ? 'muerteG' : 'muerte');
   reliquiasAlMatar(e);
   alMorirClase(e);
+  alMorirMapa(e);
   pasivaMorir(e);
   if (e.titan) j.luego.push({ t: 1.2, f: titanCaido });          // cae el titán: mapa nuevo
   if (e.jefe) { j.congela = 0.14; j.fx.push({ destello: true, t: 0.2 }); }
@@ -324,6 +326,8 @@ function paso(dt) {
   aparecer(dt);
   variedad(dt);                                               // clases, encargos, proyectiles y reliquias
   mapaPaso(dt);                                               // la regla propia del mapa
+  eventoPaso(dt);                                             // el evento de este mapa
+  brasasPaso(dt);
   disparar(dt);
   moverBalas(dt);
   moverCosas(dt);

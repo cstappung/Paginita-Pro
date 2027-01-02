@@ -16,7 +16,7 @@ function terreno(cx, cy) {
   const s = azarFijo(cx, cy, 11);
   if ((cx === 0 || cx === -1) && (cy === 0 || cy === -1)) return null; // el punto de partida queda libre
   const x = (cx + 0.25 + azarFijo(cx, cy, 12) * 0.5) * CASILLA, y = (cy + 0.25 + azarFijo(cx, cy, 13) * 0.5) * CASILLA;
-  return s < 0.28 ? { tipo: 'roca', x, y, r: 26 + azarFijo(cx, cy, 14) * 18 } : s < 0.5 ? { tipo: 'agua', x, y, r: 60 + azarFijo(cx, cy, 14) * 45 } : null;
+  return s < 0.18 ? { tipo: 'roca', x, y, r: 26 + azarFijo(cx, cy, 14) * 18 } : s < 0.36 ? { tipo: 'agua', x, y, r: 60 + azarFijo(cx, cy, 14) * 45 } : null;
 }
 function* cercaDe(x, y) {                                      // piezas de terreno de las casillas vecinas
   const cx = Math.floor(x / CASILLA), cy = Math.floor(y / CASILLA);
@@ -25,7 +25,7 @@ function* cercaDe(x, y) {                                      // piezas de terr
 // ¿Cuánto se camina en este punto? (el agua frena)
 function velTerreno(x, y) {
   if (j.mundo !== 1) return 1;
-  for (const t of cercaDe(x, y)) if (t.tipo === 'agua' && Math.hypot(x - t.x, y - t.y) < t.r) return 0.55;
+  for (const t of cercaDe(x, y)) if (t.tipo === 'agua' && Math.hypot(x - t.x, y - t.y) < t.r) return 0.72;
   return 1;
 }
 // Si algo se metió en una roca, se lo saca por el borde.
@@ -75,7 +75,7 @@ function mapaPaso(dt) {
       q.t -= dt;
       if (q.t <= 0) {                                          // estalla: arma de doble filo
         fuente = 'geiser';
-        for (const e of cercanos(q.x, q.y, q.r)) herir(e, e.jefe ? 60 : 60 * aguante(), 120, 'geiser');
+        for (const e of cercanos(q.x, q.y, q.r)) herir(e, e.jefe ? 40 : 22 * aguante(), 120, 'geiser');
         if (j.inv <= 0 && Math.hypot(j.x - q.x, j.y - q.y) < q.r) { j.asesino = 'un géiser'; dañar(golpeEnemigo(12)); }
         j.fx.push({ estallido: q.r, x: q.x, y: q.y, t: 0.3, color: '#ff7a2e' }); FX.toca('estallido');
       }
