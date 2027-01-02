@@ -509,7 +509,7 @@ function pasivaMorir(e) {
 function pasivaGolpeado(n) {
   j.sinGolpe = 0; j.tocado = j.t;
   if (pas('faraday') && !(j.faraday > j.t)) { j.faraday = j.t + 16 - 3 * pas('faraday'); j.fx.push({ anillo: 40, t: 0.3 }); return 0; }
-  if (pas('contra')) explota(j.x, j.y, 110, 35 * pas('contra'), '#fff2c0', 240);
+  if (pas('contra')) explota(j.x, j.y, 100, 30 * pas('contra'), '#fff2c0', 110);
   return n * (1 - 0.09 * pas('piedra')) * (1 - 0.06 * pas('armadura'));
 }
 // Habilidades que actúan con el tiempo.

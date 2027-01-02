@@ -15,7 +15,7 @@ const EVENTOS_MAPA = [
         v.a += (Math.random() - 0.5) * dt * 2;                  // la luz pasea, nunca muy lejos de ti
         v.x += Math.cos(v.a) * 42 * dt; v.y += Math.sin(v.a) * 42 * dt;
         if (Math.hypot(v.x - j.x, v.y - j.y) > 220) v.a = Math.atan2(j.y - v.y, j.x - v.x);
-        if ((v.reloj -= dt) <= 0) { v.reloj = 1; if (Math.hypot(v.x - j.x, v.y - j.y) > 105 && v.t < DURA_MAPA - 2) { j.asesino = 'el eclipse'; dañar(golpeEnemigo(7)); } }
+        if ((v.reloj -= dt) <= 0) { v.reloj = 1; if (Math.hypot(v.x - j.x, v.y - j.y) > 105 && v.t < DURA_MAPA - 2) { j.asesino = 'el eclipse'; dañar(golpeEnemigo(5)); } }
       },
       cielo(v, cx, cy, ancho, alto) {                           // todo oscuro menos el círculo de luz
         const d = g.createRadialGradient(v.x, v.y, 95, v.x, v.y, 175);
