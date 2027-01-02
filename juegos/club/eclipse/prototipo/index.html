@@ -105,8 +105,28 @@
     /* Respeta la muesca y los bordes redondeados. */
     #barra{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
     #especial{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}
+    /* Tabla de posiciones: al lado de la ventana; con el celular de pie, debajo. */
+    #panel{gap:10px}
+    #tabla{flex:none;width:300px;max-height:100%;overflow:auto;box-sizing:border-box;padding:10px;border:3px solid #b98a3c;border-radius:14px;background:linear-gradient(#221c36f2,#151a2cf2)}
+    #tabla[hidden]{display:none}
+    #tabla h3{margin:0 0 6px;text-align:center;color:#ffe27a;font:400 18px Umbra,system-ui}
+    #tabla ol{list-style:none;margin:6px 0 0;padding:0}
+    #tabla li{display:flex;align-items:center;gap:6px;height:30px;padding:0 6px;border-radius:6px;margin:2px 0;background:#ffffff0d}
+    #tabla li i{width:18px;font:400 14px Umbra,system-ui;text-align:center;color:#9fb0d8}
+    #tabla .p1 i{color:#ffd54a}#tabla .p2 i{color:#dfe6f2}#tabla .p3 i{color:#e39a5b}
+    #tabla .p1{background:#ffd54a26}
+    #tabla .mia{background:#6a4a10;box-shadow:0 0 0 2px #ffd54a}
+    #tabla .vacia{opacity:.35}
+    #tabla .cara{width:26px;height:26px}
+    #tabla span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    #tabla small{opacity:.6;font-size:11px}
+    #tabla b{font:400 14px Umbra,system-ui}
+    .quien{display:block;text-align:center;font-size:12px;opacity:.85}
+    .nombre{width:120px;background:#10172a;color:#eef;border:2px solid #51648c;border-radius:6px;padding:3px 6px;font:inherit;user-select:text}
+    @media (max-width:760px) and (orientation:landscape){#tabla{width:230px;padding:6px}#tabla small{display:none}#tabla li{height:24px;gap:4px}#tabla .cara{width:20px;height:20px}}
+    @media (orientation:portrait){#caja .jugar{position:sticky;bottom:-10px;z-index:2}#panel{flex-direction:column}#caja{flex:0 1 auto;min-height:0}#tabla{width:min(520px,100%);flex:0 0 auto;max-height:26%}}
     /* Pantallas grandes: todo lo que es botón o ventana crece (--esc lo calcula interfaz.js). */
-    #caja,#barra,#especial{zoom:var(--esc,1)}
+    #caja,#tabla,#barra,#especial{zoom:var(--esc,1)}
     /* Celular de pie: volumen y pausa bajan a la esquina inferior izquierda, lejos de la vida. */
     @media (max-width:600px) and (orientation:portrait){#barra{top:auto;right:auto;left:8px;bottom:max(10px,env(safe-area-inset-bottom))}}
     /* Celular acostado: poco alto, así que todo compacto y las cartas en dos columnas. */
@@ -140,7 +160,7 @@
     <button id="pausa" aria-label="Pausar">⏸</button>
   </div>
   <button id="especial">Tríada</button>
-  <div id="panel"><div id="caja"></div></div>
+  <div id="panel"><div id="caja"></div><aside id="tabla" hidden></aside></div>
   <!-- Aviso para celular de pie: misma animación que PRO HERO. -->
   <div id="gira" hidden>
     <i class="gira-cel"></i><span class="telefono-flecha">↺</span><b>Gira tu celular</b><span>PRO HordaBonk se juega mucho mejor acostado</span>
@@ -153,6 +173,7 @@
   <script src="variedad.js"></script>
   <script src="mapas.js"></script>
   <script src="arsenal.js"></script>
+  <script src="tabla.js"></script>
   <script src="dibujo.js"></script>
   <script src="animaciones.js"></script>
   <script src="interfaz.js"></script>

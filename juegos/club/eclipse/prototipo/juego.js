@@ -46,6 +46,7 @@ function nueva(h = 0) {                          // crea una partida con el hér
   j.record = leerRecord(j.mundo);                             // la marca a batir en este mapa
   j.curva = [];                                              // bajas cada 15 s de esta partida
   j.fantasma = leerMarca(j.mundo).curva || [];
+  j.tabla = leerTabla(j.mundo);                               // rivales a pasar en este mapa
   ponerMusica();
   anunciar(MUNDOS[mundo].n, j.record ? `Récord a batir: ${j.record} bajas` : 'Mata todo lo que puedas');
 }
@@ -555,6 +556,7 @@ function abrirCofre() {                                       // cofre de jefe: 
 
 // ---------- Menús ----------
 function mostrar(titulo, texto, botones) {                    // llena la ventana central
+  cajaTabla.hidden = true;                                    // la tabla solo la encienden menú y final
   caja.innerHTML = `<h2></h2><p></p>`;
   caja.querySelector('h2').textContent = titulo;
   caja.querySelector('p').textContent = texto;
@@ -592,13 +594,15 @@ function terminar() {
   j.modo = 'fin';
   window.SON?.partituraEscena('fin', j.mundo, 4, j.h); mezcla();
   const record = leerRecord(j.mundo), nuevo = j.bajas > record;
+  const puesto = anotar(j.mundo, { n: j.bajas, h: j.h, nombre: miNombre(), s: Math.floor(j.t) });
   if (nuevo) guardarRecord(j.mundo, j.bajas, j.h, j.curva);
   const siguiente = [1500, 4000, 8000, 25000, 60000].find((m) => m > Math.max(record, j.bajas));
   const pica = nuevo ? `¡NUEVO RÉCORD de ${MUNDOS[j.mundo].n}!` : `Te faltaron ${record - j.bajas + 1} bajas para el récord de ${MUNDOS[j.mundo].n}.`;
   const total = Object.values(j.daños).reduce((a, b) => a + b, 0) || 1;
   const filas = Object.entries(j.daños).sort((a, b) => b[1] - a[1]).map(([id, n]) =>
     [ARMAS[id]?.n || { bomba: 'Bombas', explosion: 'Explosiones', estela: 'Rastro de fuego', espiritu: 'Espíritus', especial: 'Especial' }[id] || id, `${Math.round(n).toLocaleString('es-CL')} de daño · ${Math.round((100 * n) / total)}%`, null, ARMAS[id] ? id : 'heroe' + j.h, 'barra', Math.round((100 * n) / total)]);
-  mostrar(`☠ ${j.bajas.toLocaleString('es-CL')} bajas`, `${pica} Te tumbó ${j.asesino || 'la horda'} (golpe de ${j.golpeFinal?.[0] ?? '?'} con ${j.golpeFinal?.[1] ?? '?'} de vida). ${HEROES[j.h].nombre} · ${reloj()} · Nivel ${j.nivel}.` + (siguiente ? ` Próxima medalla a las ${siguiente}.` : ''),
+  mostrar(`☠ ${j.bajas.toLocaleString('es-CL')} bajas`, `${puesto ? `Quedaste en el puesto #${puesto}. ` : ''}${pica} Te tumbó ${j.asesino || 'la horda'} (golpe de ${j.golpeFinal?.[0] ?? '?'} con ${j.golpeFinal?.[1] ?? '?'} de vida). ${HEROES[j.h].nombre} · ${reloj()} · Nivel ${j.nivel}.` + (siguiente ? ` Próxima medalla a las ${siguiente}.` : ''),
     [[conDedo ? 'Otra vez' : 'Otra vez (Enter)', '', () => nueva(j.h), null, 'jugar'], ['Cambiar de héroe', '', () => elegirHeroe()], ...filas]);
+  pintarTabla(j.mundo, puesto);
 }
 const reloj = () => `${Math.floor(j.t / 60)}:${String(Math.floor(j.t % 60)).padStart(2, '0')}`;

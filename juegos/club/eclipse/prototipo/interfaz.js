@@ -1,6 +1,7 @@
 // INTERFAZ: teclado, dedo, botones, pantalla de elegir y el bucle que lo mueve todo.
 'use strict';
 addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return; // escribiendo tu nombre
   const k = e.key.toLowerCase(); teclas.add(k);
   if (k === ' ') { e.preventDefault(); especial(); }
   if (k === 'escape' || k === 'p') pausar();
@@ -68,6 +69,7 @@ function elegirHeroe(h = j?.h ?? 0) {
   const jugar = boton('¡Jugar!', false, () => { panel.style.backgroundImage = ''; acostar(); nueva(h); });
   jugar.className = 'carta jugar';
   caja.append(ficha, jugar);
+  pintarTabla(mundo);                                         // la clasificación, siempre a la vista
 }
 
 // ---------- Celular de pie: recomendar girar ----------
@@ -124,4 +126,4 @@ try {
 } catch { /* ajustes dañados: se usan los de siempre */ }
 addEventListener('input', guardaAjustes); addEventListener('click', guardaAjustes);
 // Enter en el menú empieza la partida.
-addEventListener('keydown', (e) => { if (e.key === 'Enter' && j?.modo === 'menu' || e.key === 'Enter' && !j) { e.preventDefault(); caja.querySelector('.jugar, button.carta:last-of-type')?.click(); } });
+addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' && e.target.type === 'text') return; if (e.key === 'Enter' && j?.modo === 'menu' || e.key === 'Enter' && !j) { e.preventDefault(); caja.querySelector('.jugar, button.carta:last-of-type')?.click(); } });

@@ -288,6 +288,17 @@ function marcador(W, H) {                                     // lo fijo en pant
     texto(`${dif >= 0 ? '▲ +' : '▼ '}${dif} vs tu récord`, w / 2, alto + 52, 12, dif >= 0 ? '#7dffa8' : '#ff9aa8', 'center');
   }
   if (j.racha >= 25 && j.racha < j.bajas * 0.9) texto(`racha ×${j.racha}`, w / 2, alto + 36, 13 + Math.min(8, j.racha / 60), '#ffb347', 'center');
+  if (j.tabla.length) {                                        // mini tabla en vivo, como en Megabonk
+    const x = w - 176, y0 = innerHeight > innerWidth ? 150 : 74;
+    vecinosEnVivo().forEach((f, i) => {
+      const y = y0 + i * 24;
+      g.fillStyle = f.yo ? '#6a4a10e6' : '#0d1422b3'; g.fillRect(x, y, 168, 22);
+      texto(`${f.puesto}`, x + 13, y + 16, 12, f.yo ? '#ffe27a' : '#9fb0d8', 'center');
+      g.drawImage(IMG.retratos, f.h * 128, 0, 128, 128, x + 25, y + 1, 20, 20);
+      texto(f.nombre.slice(0, 7), x + 49, y + 16, 11, f.yo ? '#fff' : '#cfd8ff');
+      texto(f.n.toLocaleString('es-CL'), x + 163, y + 16, 12, f.yo ? '#ffe27a' : '#fff', 'right');
+    });
+  }
   const jefe = j.enemigos.find((e) => e.titan) || j.enemigos.find((e) => e.jefe);
   if (jefe) {                                                  // barra grande del jefe
     const ancho = Math.min(320, w - 260), x = (w - ancho) / 2, y = h - 14;

@@ -10,6 +10,7 @@ Aparte del juego publicado y sin enlazar desde el salón. Sin récords ni moneda
   de mapa en la partida: el récord, las medallas y la marca fantasma son **por mapa**.
 - `arsenal.js`: armas, fusiones y habilidades **propias de cada héroe** (según su historia). Ninguna se
   comparte; los objetos y reliquias sí. Arma nueva = `DISPARO[id]` + ficha en `propias()` + ícono.
+- `tabla.js`: clasificación top 10 por mapa (menú, final y en vivo). Hoy en `localStorage`; sin rivales inventados.
 - `variedad.js`: enemigos con truco (`CLASES`), encargos, reliquias y cambio de mapa.
 - Reglas del diseño: todo lo que pega se ve venir (aviso rojo o proyectil lento); suelo apagado; tope de 250 enemigos; cada arma es de un solo héroe.
 - Usa `../heroes.webp` (8 héroes, 768 px de alto cada uno), `../rivales{0,1,2}.webp` y
