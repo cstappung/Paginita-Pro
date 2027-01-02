@@ -51,13 +51,13 @@
     { nombre: 'Perdiz', r: 27, puntos: 4 },
     { nombre: 'Paloma', r: 34, puntos: 7 },
     { nombre: 'Gallina', r: 42, puntos: 11 },
-    { nombre: 'Araucana', r: 53, puntos: 16 },
-    { nombre: 'Pato', r: 64, puntos: 23 },
-    { nombre: 'Emú', r: 77, puntos: 32 },
-    { nombre: 'Avestruz', r: 91, puntos: 44 },
-    { nombre: 'Dinosaurio', r: 106, puntos: 60 },
-    { nombre: 'Dragón', r: 123, puntos: 80 },
-    { nombre: 'Huevo de oro', r: 142, puntos: 120 }
+    { nombre: 'Araucana', r: 54, puntos: 16 },
+    { nombre: 'Pato', r: 66, puntos: 23 },
+    { nombre: 'Emú', r: 80, puntos: 32 },
+    { nombre: 'Avestruz', r: 95, puntos: 44 },
+    { nombre: 'Dinosaurio', r: 110, puntos: 60 },
+    { nombre: 'Dragón', r: 128, puntos: 80 },
+    { nombre: 'Huevo de oro', r: 148, puntos: 120 }
   ];
   const BONO_ORO = 400;         // juntar dos huevos de oro: desaparecen y dan esto
 
