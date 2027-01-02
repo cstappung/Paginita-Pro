@@ -221,7 +221,7 @@ function dibujar() {
   g.save(); g.translate(j.x, j.y);
   if (vivo) cuerpoHeroe();                                     // cada héroe se mueve a su manera (gestos.js)
   if (j.lado < 0) g.scale(-1, 1);
-  if (j.inv > 0 && Math.floor(j.inv * 14) % 2) g.globalAlpha = 0.65; // parpadea al ser golpeado, sin desaparecer
+  if (j.inv > 0 && Math.floor(j.inv * 14) % 2) g.globalAlpha = 0.88; // parpadea al ser golpeado, sin desaparecer
   if (j.modo === 'cayendo' || j.modo === 'fin') {               // se desploma de lado
     const k = Math.min(1, (j.caida || 0) / 0.7);
     g.translate(0, 18); g.rotate(-k * k * 1.5); g.translate(0, -18); g.globalAlpha = 1 - k * 0.35;
