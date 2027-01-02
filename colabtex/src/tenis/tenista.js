@@ -23,7 +23,7 @@ const GOLPES = {
   saque: [K(-1, [-.44, 1.2, -.14], [-.2, .95, .1], [.2, 0, 1], -.95, .16), K(-.45, [-.34, 1.4, -.2], [.15, -.9, -.4], [-.9, 0, .2], -.7, .1), K(0, [-.2, 1.84, .2], [.04, .98, .16], [.05, -.15, 1], .1, -.02), K(.4, [-.02, 1.28, .56], [.1, .05, 1], [.2, -1, .1], .45, .1), K(1, [.26, .82, .28], [.55, -.6, -.45], [.4, -.3, -.8], .7, .16)],
 };
 GOLPES.remate = GOLPES.saque;
-const LISTA = K(0, [-.13, .93, .36], [.5, .68, .5], [.75, 0, -.3], 0, .15);
+const LISTA = K(0, [-.31, .9, .3], [-.5, .66, .55], [.75, .2, .5], 0, .15);
 const _a = V(), _b = V(), _c = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const TH = .95;   // ángulo entre los dedos y el mango, en la toma de «dar la mano»
 
@@ -39,9 +39,9 @@ export class Tenista {
   constructor(look, colores = []) {
     if (!listo) { makeTextures(); listo = true; }
     const R = this.R = new Rocker(look, "tenis"); viste(R); this.fem = R.fem;
-    R.head.scale.setScalar(1.07); R.handB.forEach(h => h.scale.setScalar(1.04)); R.legs.forEach(l => l.foot.scale.setScalar(1.02)); R.root.scale.setScalar(ESCALA); R.root.add(...R.tgt);
+    R.head.scale.setScalar(1.07); R.handB.forEach(h => h.scale.setScalar(1.18)); R.legs.forEach(l => l.foot.scale.setScalar(1.1)); R.root.scale.setScalar(ESCALA); R.root.add(...R.tgt);
     R.poleMk[1].position.set(-R.b.sw - .35, .1, -.35); R.poleMk[0].position.set(R.b.sw + .35, .05, -.3); R.simHairTodo = R.simHair;
-    this.raq = creaRaqueta(...colores); R.root.add(this.raq); this.pos = { w: LISTA.w.clone(), a: LISTA.a.clone(), n: LISTA.n.clone(), g: 0, h: .15 }; this.meta = { w: V(), a: V(), n: V(), g: 0, h: 0 };
+    this.raq = creaRaqueta(...colores); this.raq.scale.setScalar(1.12); R.root.add(this.raq); this.pos = { w: LISTA.w.clone(), a: LISTA.a.clone(), n: LISTA.n.clone(), g: 0, h: .15 }; this.meta = { w: V(), a: V(), n: V(), g: 0, h: 0 };
     this.P = { ...R.p }; this.fase = 0; this.vel = 0; this.golpe = null; this.brinco = 0; this.humor = 0; this.humorT = 0; this.izq = V(.13, .98, .42); this.giro = 0; this.ant = null;
     /* la mano sigue a la raqueta: `solve` orienta los huesos en el espacio del tronco, que recién ahí se conoce */
     const mio = this, base = R.solve; R.st.ori = [{ w: 0, f: V(0, 0, 1), p: V(0, -1, 0) }, { w: 1, f: V(0, 0, 1), p: V(1, 0, 0) }];
@@ -97,7 +97,8 @@ export class Tenista {
     if (corre > .5) { const a = Math.cos(f), b = -a, la = Math.max(0, -Math.sin(f)), lb = Math.max(0, Math.sin(f)); P.fwdL = a * zan * dz; P.fwdR = b * zan * dz; P.xL = a * zan * dx - .06; P.xR = -b * zan * dx - .06; P.liftL = la * .19; P.liftR = lb * .19; P.pitL = Math.max(0, -a) * .5; P.pitR = Math.max(0, -b) * .5; } else P.fwdL = P.fwdR = P.liftL = P.liftR = P.pitL = P.pitR = P.xL = P.xR = 0;
     this.brinco = Math.max(0, this.brinco - dt * 3.2); const br = Math.sin(Math.PI * this.brinco);
     P.stance = mez(.07, .0, corre) + (G && w > .5 ? .05 : 0); if (corre < .5 && G && w > .3) { const d = G.tipo === "reves" ? 1 : -1; P.fwdL = (d < 0 ? .16 : -.12) * w; P.fwdR = -P.fwdL; }
-    P.rootY = br * .07 + corre * Math.abs(Math.sin(f)) * .045 + (this.salto || 0); P.hipDrop = O.h * .75 + .02 - br * .03; P.lean = mez(.16, .2, corre) + dz * .12 * corre + (G && s > 0 ? .1 * w : 0); P.torsoRoll = -dx * .1 * corre; P.bodyRoll = -dx * .05 * corre;
+    const atento = this.atento = am(this.atento ?? 1, G || this.humorT > 0 ? 0 : 1 - corre, 7, dt); P.stance += .045 * atento;   // esperando: como un tenista, no como un maniquí
+    P.rootY = br * .07 + corre * Math.abs(Math.sin(f)) * .045 + (this.salto || 0); P.hipDrop = O.h * .75 + .02 - br * .03 + .06 * atento; P.lean = mez(.16, .2, corre) + .08 * atento + dz * .12 * corre + (G && s > 0 ? .1 * w : 0); P.torsoRoll = -dx * .1 * corre; P.bodyRoll = -dx * .05 * corre;
     const giroMov = lim(dx * 1.05, -1.1, 1.1) * corre * (G && G.tc - t < .28 ? .25 : 1); this.giro = am(this.giro, giroMov, 9, dt);
     P.rootYaw = this.giro; P.bodyYaw = O.g * .42; P.torsoYaw = O.g * .62 - this.giro * .35; P.hipX = 0; P.hipZ = G ? .05 * Math.max(0, s) : 0;
     if (G?.tipo === "saque" && G.dado) P.rootY += .1 * Math.exp(-((t - G.tc) ** 2) / .012);

@@ -35,9 +35,9 @@ export async function creaMundo(lienzo, op = {}) {
   const sombraPel = sombraContacto(.24, .24, .7); sombraPel.visible = false; E.add(sombraPel);   // dice dónde va a picar
   const pies = jug.map(() => { const s = sombraContacto(1.15, .95, .55); s.visible = false; E.add(s); return s; });   // sombra bajo cada jugador
   // la estela: una cinta que mira a la cámara
-  const NE = 14, gE = new THREE.BufferGeometry(), pE = new Float32Array(NE * 6), aE = new Float32Array(NE * 2), iE = []; for (let i = 0; i < NE - 1; i++) iE.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); for (let i = 0; i < NE; i++) aE[i * 2] = aE[i * 2 + 1] = 1 - i / (NE - 1);
+  const NE = 9, gE = new THREE.BufferGeometry(), pE = new Float32Array(NE * 6), aE = new Float32Array(NE * 2), iE = []; for (let i = 0; i < NE - 1; i++) iE.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); for (let i = 0; i < NE; i++) aE[i * 2] = aE[i * 2 + 1] = 1 - i / (NE - 1);
   gE.setAttribute("position", new THREE.BufferAttribute(pE, 3)); gE.setAttribute("a", new THREE.BufferAttribute(aE, 1)); gE.setIndex(iE); const uE = { c: { value: new THREE.Color(.9, 1, .35) }, k: { value: 0 } };
-  const estela = new THREE.Mesh(gE, new THREE.ShaderMaterial({ uniforms: uE, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: "attribute float a; varying float v; void main(){ v=a; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: "varying float v; uniform vec3 c; uniform float k; void main(){ gl_FragColor=vec4(c,v*(.35+.65*v)*.8*k); }" })); estela.frustumCulled = false; E.add(estela); const rastro = [];
+  const estela = new THREE.Mesh(gE, new THREE.ShaderMaterial({ uniforms: uE, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: "attribute float a; varying float v; void main(){ v=a; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: "varying float v; uniform vec3 c; uniform float k; void main(){ gl_FragColor=vec4(c,v*v*.6*k); }" })); estela.frustumCulled = false; E.add(estela); const rastro = [];
   // polvo del bote
   const NP = 60, gP = new THREE.BufferGeometry(), pP = new Float32Array(NP * 3).fill(-9), sP = new Float32Array(NP), polvo = []; gP.setAttribute("position", new THREE.BufferAttribute(pP, 3)); gP.setAttribute("s", new THREE.BufferAttribute(sP, 1)); const uP = { c: { value: new THREE.Color(.7, .7, .7) } };
   const nube = new THREE.Points(gP, new THREE.ShaderMaterial({ uniforms: uP, transparent: true, depthWrite: false, vertexShader: "attribute float s; varying float v; void main(){ v=s; vec4 p=modelViewMatrix*vec4(position,1.); gl_PointSize=(26.+70.*(1.-s))/max(1.,-p.z)*6.*.16; gl_Position=projectionMatrix*p; }", fragmentShader: "varying float v; uniform vec3 c; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(c,smoothstep(.5,.05,d)*v*.34); }" })); nube.frustumCulled = false; E.add(nube); let pi = 0;
@@ -75,9 +75,9 @@ export async function creaMundo(lienzo, op = {}) {
   /* ---------- cámaras ---------- */
   const mira = [V(0, 1, 0), V(0, 1, 0)], obj = V(0, 0, 0), ojo = V(0, 0, 0), sac = { k: 0 };
   function camaraJuego(i, a, dt, seco) {   // detrás del jugador i, como en la tele pero más abajo
-    const f = i ? -1 : 1, p = a.j[a.atiende ? a.atiende[i] : i], c = cam[i], saca = (a.fase === "saque" || a.fase === "lanzada") && a.sacador === i, an = c.aspect < 1.25 ? 1.25 / c.aspect : 1, fov = mez(32.8, 50, lim(an - 1, 0, 1));
+    const f = i ? -1 : 1, p = a.j[a.atiende ? a.atiende[i] : i], c = cam[i], saca = (a.fase === "saque" || a.fase === "lanzada") && a.sacador === i, an = c.aspect < 1.6 ? 1.6 / c.aspect : 1, fov = mez(32.8, 50, lim(an - 1, 0, 1));
     // en 1 contra 1 sigue algo al jugador; en dobles queda al centro (hay dos que mirar) y solo acompaña la pelota
-    const lado = (a.dobles ? 0 : p.x * .3) + (a.b && a.fase === "juego" ? a.b.x * .1 : 0) + (saca ? p.x * (a.dobles ? .25 : .2) + f * .5 : 0);
+    const lado = (a.dobles ? 0 : p.x * .3) + (a.b && a.fase === "juego" ? a.b.x * .1 : 0) + (saca ? p.x * (a.dobles ? .25 : .2) + f * .5 : 0) + Math.sign(p.x) * Math.max(0, Math.abs(p.x) - 2) * (a.dobles ? .95 : .5);   // tu jugador no se sale del cuadro
     ojo.set(lado, saca ? 4.1 : 4.7, f * (21.2 + (a.dobles ? 0 : Math.max(0, p.z * f - 12.3) * .35))); obj.set(lado * .75, saca ? .2 : -.35, f * -2.2);
     const k = seco ? 1 : 1 - Math.exp(-3.6 * dt); c.position.lerp(ojo, k); mira[i].lerp(obj, k); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); } c.lookAt(mira[i]);
     if (sac.k > .001) { c.position.x += Math.sin(tiempo * 71) * .02 * sac.k; c.position.y += Math.sin(tiempo * 83) * .02 * sac.k; }

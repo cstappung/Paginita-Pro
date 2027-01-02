@@ -15,9 +15,9 @@ export function cuerpoCine(b, fem) {
 
 export function caraCine(F, cuerpo) {
   const m = cuerpo === "m";
-  F.eyeSize = acerca(F.eyeSize, 1.42, m ? 1.13 : 1.24, .4); F.eyeGap = acerca(F.eyeGap, .95, m ? 1.0 : .97, .5);
+  F.eyeSize = acerca(F.eyeSize, 1.42, m ? 1.3 : 1.42, .4); F.eyeGap = acerca(F.eyeGap, .95, m ? 1.0 : .97, .5);
   F.faceW = acerca(F.faceW ?? 1, 1, m ? 1.04 : 1.03, .6); F.faceLong = acerca(F.faceLong ?? 1, 1, .9, .5);   // cara corta y redonda: larga parecía un cajón
-  F.jaw = acerca(F.jaw, m ? 1 : .25, m ? .94 : .52, .8); F.mouthW *= m ? 1.18 : 1.1; F.chin = (F.chin ?? 1) * .75; F.cheek = (F.cheek ?? 0) * .6 + .45;
+  F.jaw = acerca(F.jaw, m ? 1 : .25, m ? .94 : .52, .8); F.mouthW *= m ? 1.3 : 1.2; F.chin = (F.chin ?? 1) * .75; F.cheek = (F.cheek ?? 0) * .6 + .45;
   return F;
 }
 

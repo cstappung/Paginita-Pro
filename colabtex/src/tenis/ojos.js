@@ -41,7 +41,7 @@ function globo(U, lado) {
 function ceja(R, s, e, r, F) {
   const hs = R.hsrc, n = 14, pts = [], largo = (F.browLen ?? 1), arco = .0035 + .006 * F.browArch * (1 - (F.browStraight ?? 0)), y0 = e.y + r * 1.34 - (F.browDrop ?? 0) * .6;
   for (let i = 0; i <= n; i++) { const t = i / n, x = e.x + mez(-.95, 1.12 * largo, t) * r, y = y0 + arco * Math.sin(Math.PI * Math.pow(t, 1.35)) - .003 * t * t; pts.push(V(s * x, y, hs.frontZ(s * Math.min(x, .088), y) + .0012)); }
-  const curva = new THREE.CatmullRomCurve3(pts), seg = 26, rad = 10, P = [], I = [], gr = (R.fem ? .0031 : .0047) * F.browThick;
+  const curva = new THREE.CatmullRomCurve3(pts), seg = 26, rad = 10, P = [], I = [], gr = (R.fem ? .0042 : .0062) * F.browThick;
   for (let i = 0; i <= seg; i++) {
     const t = i / seg, c = curva.getPoint(t), d = curva.getTangent(t), up = V(0, 1, 0).addScaledVector(d, -d.y).normalize(), fr = V().crossVectors(d, up).multiplyScalar(s > 0 ? 1 : 1).normalize(); if (fr.z < 0) fr.negate();
     const w = gr * Math.pow(Math.min(1, t / .1 + .12), .5) * mez(1, .28, Math.max(0, (t - .45) / .55) ** 1.4) * (i === seg ? .05 : 1) * (i === 0 ? .3 : 1), tajo = F.browSlit && Math.abs(t - .66) < .03 ? .12 : 1;

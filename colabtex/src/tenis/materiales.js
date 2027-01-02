@@ -105,8 +105,8 @@ const CAPAS = {
 };
 /* valores de cada categoría */
 const VAL = {
-  piel: { roughness: .52, sheen: .35, sheenRoughness: .45, sheenColor: new THREE.Color(1, .72, .6), specularIntensity: .7 },
-  cara: { roughness: .5, sheen: .35, sheenRoughness: .45, sheenColor: new THREE.Color(1, .72, .6), specularIntensity: .7 },
+  piel: { roughness: .64, sheen: .35, sheenRoughness: .45, sheenColor: new THREE.Color(1, .72, .6), specularIntensity: .42 },
+  cara: { roughness: .64, sheen: .35, sheenRoughness: .45, sheenColor: new THREE.Color(1, .72, .6), specularIntensity: .4 },
   tela: { roughness: .86, sheen: .55, sheenRoughness: .55, specularIntensity: .5 },
   cuero: { roughness: .44, clearcoat: .25, clearcoatRoughness: .35 },
   pelo: { roughness: .58, specularIntensity: .5 },

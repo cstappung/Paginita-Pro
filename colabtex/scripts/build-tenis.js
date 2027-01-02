@@ -36,6 +36,9 @@ function taller() {
   // las proporciones de película (src/tenis/forma.js): piernas y brazos más cortos, torso sin embudo, cara simple
   cambia("const L_UP = 0.33, L_FO = 0.31, L_TH = 0.5, L_SH = 0.47;", "const KL = " + KL + ", KA = " + KA + ", L_UP = 0.33 * KA, L_FO = 0.31 * KA, L_TH = 0.5 * KL, L_SH = 0.47 * KL, largoB = s => s > -0.6 ? s * (0.64 * KA - 0.04) / 0.6 : s + 0.64 - 0.64 * KA;");
   cambia("mano.borde(s + L_UP + L_FO,", "mano.borde(s + 0.64,");
+  // piernas y antebrazos con más cuerpo: a la luz real se veían como palos
+  cambia("const [s, r0] = lRows[r]; const rad = Math.max(0.0005, r0 *", "const [s, r0] = lRows[r]; const rad = Math.max(0.0005, r0 * (1.07 + 0.13 * smooth(clamp((-s - 0.25) / 0.3, 0, 1))) *");
+  cambia("return Math.max(0.0005, r0 * fk * (1 + mus", "return Math.max(0.0005, r0 * fk * (1 + 0.15 * smooth(clamp((-s - 0.18) / 0.15, 0, 1))) * (1 + mus");
   cambia("GB.vert(x, Sy + s, z, j / NB, s,", "GB.vert(x, Sy + largoB(s), z, j / NB, s,");
   cambia("GB.vert(x, Jy + s, z, j / 24, s,", "GB.vert(x, Jy + s * KL, z, j / 24, s,");
   cambia("s0: -0.98, s1: 0.1, z: s => piernaZ(s, 0), rad: s => enTabla(lRows, s) * (fem ? lerp(1, 0.92, smooth(clamp((-s - 0.25)", "s0: -0.98 * KL, s1: 0.1 * KL, z: s => piernaZ(s / KL, 0), rad: s => enTabla(lRows, s / KL) * (fem ? lerp(1, 0.92, smooth(clamp((-s / KL - 0.25)");
