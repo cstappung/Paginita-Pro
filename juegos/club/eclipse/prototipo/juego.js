@@ -263,7 +263,7 @@ function moverBalas(dt) {
     for (const e of cercanos(b.x, b.y, b.grande || 6)) {
       if (b.dado.has(e)) continue;                            // no golpea dos veces al mismo
       b.dado.add(e);
-      if (b.veneno) { e.veneno = 3; e.dosis = b.veneno; }     // deja envenenado
+      if (b.veneno) { e.veneno = 3; e.dosis = b.veneno; e.venenoDe = b.fuente; }     // deja envenenado
       herir(e, b.daño * (b.lejos ? 1 + Math.min(1, Math.hypot(e.x - j.x, e.y - j.y) / 250) : 1), 60, b.fuente);
       if (b.tipo === 'chispa' || b.tipo === 'aspid') b.t = 0; // se gastan al morder
       if (b.tipo === 'rayo') {                                // el rayo salta a otro
@@ -336,14 +336,14 @@ function paso(dt) {
     for (let i = 0; i < 3; i++) {
       const a = j.t * 3 + i * 2.094;
       for (const e of cercanos(j.x + Math.cos(a) * 80, j.y + Math.sin(a) * 80, 24))
-        if (!(e.golpes.clon > j.t)) { e.golpes.clon = j.t + 0.3; herir(e, 45, 120); }
+        if (!(e.golpes.clon > j.t)) { e.golpes.clon = j.t + 0.3; herir(e, 45, 120, 'especial'); }
     }
   }
   for (const e of j.enemigos) {
     e.flash -= dt;
     if (e.veneno > 0) {                                        // el veneno quita vida dos veces por segundo
       e.veneno -= dt;
-      if ((e.pulso = (e.pulso || 0) - dt) <= 0) { e.pulso = 0.5; herir(e, e.dosis * (1 + 0.4 * pas('veneno')), 0); }
+      if ((e.pulso = (e.pulso || 0) - dt) <= 0) { e.pulso = 0.5; herir(e, e.dosis * (1 + 0.4 * pas('veneno')), 0, e.venenoDe); }
     }
     const a = Math.atan2(j.y - e.y, j.x - e.x);
     // Cada minuto corren un 11% más, sin tope: tarde o temprano te alcanzan.

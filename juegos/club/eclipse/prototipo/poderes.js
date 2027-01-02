@@ -103,8 +103,8 @@ const ESPECIAL = [
   () => zona(j.x + j.vx * 110, j.y + j.vy * 110, 90, 3, 10, { tira: 5, final: 400, color: '#cb97ff' }),
   () => { for (let i = 0; i < 8; i++) j.luego.push({ t: i * 0.3, f: () => { for (const e of cercanos(j.x, j.y, 100 + i * 25)) herir(e, 60, 160); j.fx.push({ estallido: 100 + i * 25, x: j.x, y: j.y, t: 0.25, color: '#ff88bf' }); } }); },
   () => { j.clones = 8; },
-  () => { for (const e of cercanos(j.x, j.y, 320)) { e.veneno = 5; e.dosis = 60; } zona(j.x, j.y, 170, 4, 30, { color: '#c7fa63', final: 200 }); },
+  () => { for (const e of cercanos(j.x, j.y, 320)) { e.veneno = 5; e.dosis = 60; e.venenoDe = 'especial'; } zona(j.x, j.y, 170, 4, 30, { color: '#c7fa63', final: 200 }); },
   () => { j.inv = 5; j.vida = Math.min(vidaMax(), j.vida + 40); for (const e of cercanos(j.x, j.y, 400)) if (Math.abs(e.x - j.x) < 45 || Math.abs(e.y - j.y) < 45) herir(e, 400, 200); j.fx.push({ cruz: true, t: 0.5 }); },
-  () => { for (const e of cercanos(j.x, j.y, 450)) { e.veneno = 4; e.dosis = 90; } },
+  () => { for (const e of cercanos(j.x, j.y, 450)) { e.veneno = 4; e.dosis = 90; e.venenoDe = 'especial'; } },
   () => { for (let i = 0; i < 8; i++) bala(j.x, j.y, i * 0.785, 340, { tipo: 'disco', daño: 150, t: 2.2, grande: 20 }); },
 ];

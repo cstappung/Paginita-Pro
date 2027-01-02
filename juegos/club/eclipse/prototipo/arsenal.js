@@ -503,7 +503,7 @@ function pasivaMorir(e) {
     for (const o of cercanos(e.x, e.y, 90).slice(0, 3)) { j.fx.push({ caida: true, x: o.x, y: o.y, t: 0.15 }); herir(o, 30, 30, 'rayo'); }
   if (pas('contagio') && Math.random() < 0.06 * pas('contagio')) { const f = fuente; fuente = 'radio'; zona(e.x, e.y, 24, 2, 8, { color: '#c7fa63' }); fuente = f; }
   if (pas('ovacion') && j.bajas % 120 === 0) { j.vida = Math.min(vidaMax(), j.vida + 5 * pas('ovacion')); explota(j.x, j.y, 150, 25 * pas('ovacion'), '#ff88bf', 260); }
-  if (pas('veneno') && e.veneno > 0) for (const o of cercanos(e.x, e.y, 45).slice(0, 2)) { o.veneno = 3; o.dosis = e.dosis; }
+  if (pas('veneno') && e.veneno > 0) for (const o of cercanos(e.x, e.y, 45).slice(0, 2)) { o.veneno = 3; o.dosis = e.dosis; o.venenoDe = e.venenoDe; }
 }
 // Te pegan: devuelve cuánto daño entra de verdad.
 function pasivaGolpeado(n) {
