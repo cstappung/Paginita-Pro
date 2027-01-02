@@ -119,16 +119,63 @@ export async function creaEstadio(base, op = {}) {
   const piso = new THREE.Mesh(new THREE.PlaneGeometry(2 * MX + .1, 2 * MY + .1).rotateX(-Math.PI / 2), mp); piso.receiveShadow = true; g.add(piso);
 
   // ---- red: malla de verdad, que cuelga al centro
-  const M = THREE.MeshPhysicalMaterial, alto = x => .914 + .0311 * Math.min(Math.abs(x), 5.03), PZ = 5.03, seg = 60, N = new THREE.PlaneGeometry(2 * PZ, 1, seg, 8); { const a = N.attributes.position, uv = N.attributes.uv; for (let i = 0; i < a.count; i++) { const x = a.getX(i), k = a.getY(i) + .5, y = .03 + k * (alto(x) - .075); a.setY(i, y); a.setZ(i, .018 * Math.sin(x * 1.7) * Math.sin(k * 3.14)); uv.setXY(i, x, y); } N.computeVertexNormals(); }
-  const uRed = { golpe: { value: new THREE.Vector4(0, 0, 0, 0) } }, mr = new M({ color: 0x0c0e10, roughness: .85, side: THREE.DoubleSide, transparent: true });
+  /* Alto de la cinta: 1,07 m hacia los postes y .914 al centro. Cuelga en una curva (como un cable) y la tira
+     del centro le da un pellizco chico. El motor usa dos rectas; la diferencia es de un par de centímetros. */
+  const M = THREE.MeshPhysicalMaterial, alto = x => .925 + .145 * Math.pow(Math.min(Math.abs(x), 5.03) / 5.03, 1.4) - .011 * Math.exp(-x * x / .12);
+  /* La red llega hasta los postes de dobles (6,4 m del centro), que es hasta donde el motor la hace chocar. */
+  const PZ = 6.4, seg = 128, N = new THREE.PlaneGeometry(2 * PZ, 1, seg, 8); { const a = N.attributes.position, uv = N.attributes.uv; for (let i = 0; i < a.count; i++) { const x = a.getX(i), k = a.getY(i) + .5, y = .04 + k * (alto(x) - .08); a.setY(i, y); a.setZ(i, .012 * Math.sin(x * 1.7) * Math.sin(k * 3.14)); uv.setXY(i, x, k * .91); } N.computeVertexNormals(); }   // uv.y = k: los hilos horizontales siguen la curva de la cinta, como en una red colgada de verdad
+  const uRed = { golpe: { value: new THREE.Vector4(0, 0, 0, 0) } }, mr = new M({ color: 0x15171a, roughness: .7, sheen: .3, sheenColor: new THREE.Color(0x555a60), side: THREE.DoubleSide, transparent: true, depthWrite: false });
   const mueve = s => { Object.assign(s.uniforms, uRed); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vr; uniform vec4 golpe;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvr=uv; { vec2 q=vec2(position.x,position.y)-golpe.xy; transformed.z+=golpe.z*exp(-dot(q,q)*3.); }"); };
-  mr.onBeforeCompile = s => { mueve(s); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vr;").replace("#include <alphamap_fragment>", `{ vec2 q=vr/.0445, f=abs(fract(q)-.5), w=fwidth(q); float gr=.045; vec2 l=vec2(1.)-smoothstep(vec2(gr)-w*.5,vec2(gr)+w*.5,f); l=mix(l,vec2(gr*2.),smoothstep(vec2(.35),vec2(.8),w)); diffuseColor.a*=1.-(1.-l.x)*(1.-l.y); diffuseColor.a*=vr.y>.72?1.25:1.; }`); };
+  /* La malla se dibuja en el sombreador: huecos de 4,45 cm, cordel con grosor, un nudo en cada cruce y las filas de
+     arriba dobles. De lejos (cuando un hueco ya no cabe en un píxel) pasa a un velo parejo, sin dientes ni muaré. */
+  mr.onBeforeCompile = s => { mueve(s); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vr;").replace("#include <alphamap_fragment>", `{ vec2 q=vr/.0445; q+=.035*sin(vr.yx*vec2(31.,17.));
+      vec2 f=abs(fract(q)-.5), d=.5-f, w=max(fwidth(q),vec2(1e-4));
+      float doble=smoothstep(.64,.67,vr.y), g=mix(.056,.1,doble);
+      vec2 l=clamp((vec2(g)-d)/w+.5,0.,1.);                                   // un hilo a lo ancho y otro a lo alto
+      float nudo=clamp((g*1.9-length(d))/max(w.x,w.y)+.5,0.,1.);              // el nudo del cruce
+      float a=max(max(l.x,l.y),nudo), lejos=smoothstep(.25,.6,max(w.x,w.y));
+      diffuseColor.a*=mix(a*.94, clamp(g*6.5,0.,.68), lejos); }`); };
   const malla = new THREE.Mesh(N, mr); malla.renderOrder = 2; const mdp = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: .5 }); mdp.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <alphatest_fragment>", "if(fract(gl_FragCoord.x*.5+gl_FragCoord.y*.37)>.3) discard;"); }; malla.customDepthMaterial = mdp; malla.castShadow = true; g.add(malla);
-  const faz = new THREE.BoxGeometry(2 * PZ, .066, .012, seg, 2, 1); { const a = faz.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), t = a.getY(i) > .01 ? .6 : a.getY(i) < -.01 ? 1 : 1.25; a.setY(i, a.getY(i) + alto(x) - .033); a.setZ(i, a.getZ(i) * t); } faz.computeVertexNormals(); }
-  const tela = new M({ color: 0xf3f3ef, roughness: .8, sheen: .4 }), met = new M({ color: 0x0e3b2c, roughness: .35, metalness: .35, clearcoat: .6 }), ne = new M({ color: 0x17181b, roughness: .55 }), bl = new M({ color: 0xf2f4f6, roughness: .4, clearcoat: .5 }), az = new M({ color: 0x123a7a, roughness: .45, clearcoat: .4 }), ma = new M({ color: 0x8a5a33, roughness: .5, clearcoat: .3 });
+
+  /* La lona blanca de la cinta y de la tira: con sombra hacia abajo y dos costuras pintadas. */
+  const lonaRed = (ancho, alt, vertical) => { const c = document.createElement("canvas"); c.width = vertical ? 64 : 256; c.height = vertical ? 256 : 64; const x = c.getContext("2d"), gr = vertical ? x.createLinearGradient(0, 0, 64, 0) : x.createLinearGradient(0, 0, 0, 64);
+    gr.addColorStop(0, "#ffffff"); gr.addColorStop(.55, "#f3f3ee"); gr.addColorStop(1, "#cfd0ca"); x.fillStyle = gr; x.fillRect(0, 0, c.width, c.height);
+    x.strokeStyle = "rgba(90,92,88,.6)"; x.lineWidth = 2.5; x.setLineDash([11, 7]); for (const k of [.17, .83]) { x.beginPath(); if (vertical) { x.moveTo(64 * k, 0); x.lineTo(64 * k, 256); } else { x.moveTo(0, 64 * k); x.lineTo(256, 64 * k); } x.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(ancho, alt); t.anisotropy = 8; return new M({ map: t, roughness: .93, sheen: .2, emissive: 0x1a1b19 }); };
+  const ne = new M({ color: 0x17181b, roughness: .55 }), hierro = new M({ color: 0x9aa0a6, roughness: .35, metalness: .85 });
+  const verde = new M({ color: 0x15523f, roughness: .3, metalness: .4, clearcoat: .8, clearcoatRoughness: .2 });
+  const pieza = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  /* La cinta: 7 cm de lona doblada sobre el cable, más gorda y redonda arriba. */
+  const CINTA = .062, faz = new THREE.BoxGeometry(2 * PZ, CINTA, .016, seg, 4, 1); { const a = faz.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), k = y / CINTA + .5, grueso = k > .99 ? .5 : k > .7 ? 1.05 : .8; a.setY(i, y + alto(x) - CINTA / 2 + .0015 * Math.sin(x * 23) * Math.sin(x * 7.1)); a.setZ(i, a.getZ(i) * grueso); } faz.computeVertexNormals(); }
+  pieza(faz, lonaRed(40, 1));
+  /* La tira del centro: 5 cm, del mismo blanco, baja hasta el suelo y abraza la cinta por arriba. */
+  const lonaTira = lonaRed(1, 4, true), h0 = alto(0);
+  pieza(new THREE.BoxGeometry(.05, h0 - CINTA - .012, .004), lonaTira, 0, (h0 - CINTA) / 2 + .006, 0);                 // plana, como una correa
+  pieza(new THREE.BoxGeometry(.05, CINTA, .018), lonaTira, 0, h0 - CINTA / 2 - .001, 0);                           // y pasa por encima de la cinta sin sobresalir
+  pieza(new THREE.CylinderGeometry(.034, .04, .012, 20), hierro, 0, .006, 0);                                       // la placa en el suelo
+  pieza(new THREE.TorusGeometry(.014, .0045, 8, 18), hierro, 0, .022, 0);                                           // y el gancho que la sujeta
+  /* El dobladillo de abajo: una cuerda con un poco de onda, para que la malla no termine como cortada. */
+  pieza(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 65 }, (_, i) => { const x = -PZ + i * PZ / 32; return new THREE.Vector3(x, .042 + .006 * Math.sin(x * 5.3) + .003 * Math.sin(x * 13.7), .012 * Math.sin(x * 1.7) * .1); })), 192, .012, 8), ne);
+  /* Los postes de dobles: 10 cm de metal verde, con tapa, polea, placa, la manivela en uno y los amarres de la malla. */
+  for (const s of [-1, 1]) { const px = s * (PZ + .062);
+    pieza(new THREE.CylinderGeometry(.006, .006, .07, 10).rotateZ(Math.PI / 2), hierro, s * (PZ + .012), 1.052, 0);    // el cable que entra al poste
+    pieza(new THREE.CylinderGeometry(.062, .062, 1.085, 32), verde, px, .542, 0);
+    pieza(new THREE.SphereGeometry(.066, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), hierro, px, 1.085, 0);
+    pieza(new THREE.CylinderGeometry(.115, .13, .025, 28), ne, px, .012, 0);
+    pieza(new THREE.CylinderGeometry(.022, .022, .03, 18).rotateX(Math.PI / 2), hierro, px - s * .045, 1.05, 0);     // la polea del cable
+    pieza(new THREE.BoxGeometry(.022, .92, .014), ne, s * (PZ - .006), .51, 0);                                    // el ribete del borde
+    for (let k = 0; k < 6; k++) pieza(new THREE.BoxGeometry(.06, .012, .016), ne, s * (PZ + .012), .12 + k * .165, 0);   // los amarres
+    const sombra = sombraContacto(.5, .5, .55); sombra.position.x = px; g.add(sombra);
+  }
+  pieza(new THREE.CylinderGeometry(.045, .045, .06, 20).rotateZ(Math.PI / 2), ne, PZ + .12, .74, 0);                // la caja de la manivela
+  pieza(new THREE.BoxGeometry(.016, .15, .022), hierro, PZ + .16, .69, 0);
+  pieza(new THREE.CylinderGeometry(.015, .015, .07, 14).rotateZ(Math.PI / 2), ne, PZ + .2, .625, 0);
+  /* La sombra suave que la red deja en el suelo, a lo largo. */
+  { const c = document.createElement("canvas"); c.width = 4; c.height = 64; const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(.5, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gr; x.fillRect(0, 0, 4, 64);
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(2 * PZ, .46).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: .42, depthWrite: false })); s.position.y = .006; s.renderOrder = 1; g.add(s); }
+
+  const bl = new M({ color: 0xf2f4f6, roughness: .4, clearcoat: .5 }), az = new M({ color: 0x123a7a, roughness: .45, clearcoat: .4 }), ma = new M({ color: 0x8a5a33, roughness: .5, clearcoat: .3 });
   const pon = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-  pon(faz, tela); pon(new THREE.BoxGeometry(.05, .9, .014), tela, 0, .45, 0);
-  for (const s of [-1, 1]) { pon(new THREE.CylinderGeometry(.038, .038, 1.07, 24), met, s * (PZ + .04), .535, 0); pon(new THREE.SphereGeometry(.041, 20, 12), met, s * (PZ + .04), 1.07, 0); pon(new THREE.CylinderGeometry(.06, .07, .02, 24), met, s * (PZ + .04), .01, 0); } pon(new THREE.CylinderGeometry(.018, .018, .1, 14).rotateZ(Math.PI / 2), ne, PZ + .11, .72, 0);
   // ---- silla del juez, bancos y bolsos: lo que hay al lado de toda cancha
   const tubo = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), o = pon(new THREE.CylinderGeometry(r, r, d.length(), 10), m); o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o; }, v = (x, y, z) => new THREE.Vector3(x, y, z), SX = -7.1;
   for (const z of [-.42, .42]) { tubo(v(SX + .55, 0, z * 1.15), v(SX + .2, 1.85, z * .75), .022, bl); tubo(v(SX - .65, 0, z * 1.15), v(SX - .28, 1.85, z * .75), .022, bl); } for (let i = 1; i < 6; i++) { const k = i / 6; tubo(v(SX + .55 - .35 * k, 1.85 * k, -.48 + .17 * k), v(SX + .55 - .35 * k, 1.85 * k, .48 - .17 * k), .017, bl); }

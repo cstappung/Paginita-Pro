@@ -256,6 +256,15 @@ const SALA = {
     { id: "limite", n: "Al límite", d: "Gana con un solo Pokémon en pie.", i: "🫀", x: c => c.gano && c.est.motivo === "ko" && pkDe(c).vivos === 1 },
     { id: "impecable", n: "Impecable", d: "Gana sin que se debilite ninguno de tus Pokémon.", i: "👑", x: c => c.gano && c.est.motivo === "ko" && pkDe(c).perdidos === 0 }
   ],
+  /* PRO TENIS en línea (`redTenis`): en `hist` va quién ganó cada juego. */
+  tenis: [
+    { id: "estreno", n: "Juego, set y partido", d: "Gana un partido en línea.", i: "🎾", x: c => c.gano && c.est.motivo === "meta" },
+    { id: "blanco", n: "Sin conceder", d: "Gana un partido a dos juegos o más sin que el rival gane ninguno.", i: "🧹", x: c => c.gano && c.est.motivo === "meta" && c.est.meta >= 2 && !c.hist.some(h => h.e === "juego" && h.uid !== c.me) },
+    { id: "remonta", n: "Remontada", d: "Gana un partido después de perder el primer juego.", i: "🔄", x: c => c.gano && c.est.motivo === "meta" && (c.hist.find(h => h.e === "juego") || {}).uid !== c.me },
+    { id: "maraton", n: "Maratón", d: "Gana un partido a seis juegos.", i: "⏱️", x: c => c.gano && c.est.motivo === "meta" && c.est.meta === 6 },
+    { id: "pareja", n: "Dobles", d: "Gana un partido en línea de dos contra dos.", i: "🤝", x: c => c.gano && c.est.motivo === "meta" && !!c.est.dobles },
+    { id: "arcilla", n: "Polvo de ladrillo", d: "Gana un partido en arcilla.", i: "🧱", x: c => c.gano && c.est.motivo === "meta" && c.est.piso === "arcilla" }
+  ],
   pool: [
     { id: "ocho", n: "Ocho cantado", d: "Gana metiendo la 8 en la tronera que cantaste.", i: "🎱", x: c => c.gano && c.est.motivo === "ocho" },
     { id: "paliza", n: "Paliza", d: "Gana sin que el rival haya embolsado una sola bola.", i: "🧹", x: c => c.gano && c.est.motivo === "ocho" && !c.hist.some(h => h.t === 1 - plBando(c) && h.id !== 8) },
@@ -648,6 +657,21 @@ const SOLO = {
     { id: "fortaleza15", n: "Asedio", d: "Llega a la ronda 15 en la Fortaleza.", i: "🏰", m: "Mapas", s: d => cat(/^club-boxhead-fortaleza$/)(d) && d.puntos >= 15 },
     { id: "laberinto20", n: "Sin salida", d: "Llega a la ronda 20 en el Laberinto.", i: "🌀", m: "Mapas", s: d => cat(/^club-boxhead-laberinto$/)(d) && d.puntos >= 20 }
   ],
+  /* PRO TENIS en el Solo Club. La Copa suma 100 por rival vencido más la
+     diferencia de puntos (1 contra 1 y dobles, tablas aparte) y el peloteo
+     cuenta golpes seguidos. Seis de Copa, tres de peloteo y uno de dobles. */
+  tenisclub: [
+    { id: "c1", n: "Primer saque", d: "Gana tu primer rival de la Copa.", i: "🎾", m: "Copa", s: d => cat(/^club-tenis-(copa|dobles)$/)(d) && d.puntos >= 100 },
+    { id: "c3", n: "Tres al hilo", d: "Vence a tres rivales seguidos en una Copa.", i: "🥉", m: "Copa", s: d => cat(/^club-tenis-(copa|dobles)$/)(d) && d.puntos >= 300 },
+    { id: "c5", n: "Media copa", d: "Vence a cinco rivales seguidos en una Copa.", i: "🥈", m: "Copa", s: d => cat(/^club-tenis-(copa|dobles)$/)(d) && d.puntos >= 500 },
+    { id: "c7", n: "Semifinal", d: "Vence a siete rivales seguidos en una Copa.", i: "🏅", m: "Copa", s: d => cat(/^club-tenis-(copa|dobles)$/)(d) && d.puntos >= 750 },
+    { id: "c10", n: "Campeón Paginita", d: "Vence a los diez rivales de la Copa.", i: "🏆", m: "Copa", s: d => cat(/^club-tenis-(copa|dobles)$/)(d) && d.puntos >= 1100 },
+    { id: "c15", n: "La Máquina cayó", d: "Vence a quince rivales seguidos en una Copa.", i: "🤖", m: "Copa", s: d => cat(/^club-tenis-(copa|dobles)$/)(d) && d.puntos >= 1650 },
+    { id: "p20", n: "Buen peloteo", d: "Junta 20 golpes en el peloteo.", i: "🔁", m: "Peloteo", s: d => cat(/^club-tenis-peloteo$/)(d) && d.puntos >= 20 },
+    { id: "p50", n: "Muro humano", d: "Junta 50 golpes en el peloteo.", i: "🧱", m: "Peloteo", s: d => cat(/^club-tenis-peloteo$/)(d) && d.puntos >= 50 },
+    { id: "p100", n: "Cien golpes", d: "Junta 100 golpes en el peloteo.", i: "💯", m: "Peloteo", s: d => cat(/^club-tenis-peloteo$/)(d) && d.puntos >= 100 },
+    { id: "d3", n: "Pareja de oro", d: "Vence a tres rivales en la Copa de dobles.", i: "🤝", m: "Dobles", s: d => cat(/^club-tenis-dobles$/)(d) && d.puntos >= 300 }
+  ],
   /* Ajedrez Club. Cuatro por ganarle a cada bot (club-ajedrez-bot<n>, una
      fila es una victoria), dos por ganarle pensando poco, y cuatro por las
      estrellas de los puzles (club-ajedrez-puzles; hay 60 puzles, 180 ★). */
@@ -806,7 +830,7 @@ export const LOGROS = Object.fromEntries([
   ...Object.entries(SOLO)
 ]);
 /* Qué categorías de `soloRanks` alimentan cada juego individual. */
-export const SOLO_PREFIJO = { pokelike: "club-pokelike-", minas: "club-minas-", snake: "club-snake-", snaketd: "club-snaketd-", filo: "club-filo-", tetrisclub: "club-tetris-", boxheadclub: "club-boxhead-", ajedrezclub: "club-ajedrez-", sortem: "club-sortem-", bbtan: "club-bbtan-", sopa: "club-sopa-", electro: "club-electro-", integral: "club-integral-", frontera: "club-frontera-", sudoku: "club-sudoku-", fanal: "club-fanal-", atasco: "club-atasco-", aleteo: "club-aleteo-", dosmil: "club-dosmil-", trigon: "club-trigon-", typeraceclub: "club-typerace-", prodefender: "club-prodefender-", propac: "club-propac-", protiles: "club-protiles-", metrorush: "club-metrorush-", hero: "club-hero-" };
+export const SOLO_PREFIJO = { tenisclub: "club-tenis-", pokelike: "club-pokelike-", minas: "club-minas-", snake: "club-snake-", snaketd: "club-snaketd-", filo: "club-filo-", tetrisclub: "club-tetris-", boxheadclub: "club-boxhead-", ajedrezclub: "club-ajedrez-", sortem: "club-sortem-", bbtan: "club-bbtan-", sopa: "club-sopa-", electro: "club-electro-", integral: "club-integral-", frontera: "club-frontera-", sudoku: "club-sudoku-", fanal: "club-fanal-", atasco: "club-atasco-", aleteo: "club-aleteo-", dosmil: "club-dosmil-", trigon: "club-trigon-", typeraceclub: "club-typerace-", prodefender: "club-prodefender-", propac: "club-propac-", protiles: "club-protiles-", metrorush: "club-metrorush-", hero: "club-hero-" };
 
 /* Los logros de partida que `uid` tiene ya en esta, según lo que se ve. */
 export function detecta(p, est, uid) {

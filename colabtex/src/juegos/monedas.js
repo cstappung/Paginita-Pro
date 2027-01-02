@@ -81,7 +81,7 @@ export const TARIFA = { partida: 20, victoria: 40, empate: 20 };
 export const PESO = {
   escondite: 1, gato: 1, cartas: 1, cuadritos: 1, cadena: 1, tetris: 1, reversi: 1.2, orbita: 1.2,
   yemas: 1.3, yemas2: 1.8, spicy: 1.4, flip7: 1.5, cacho: 1.5, uno: 1.5, ajedrez: 1.6,
-  boxhead: 1.3, trastienda: 1.8, haxball: 1.2, pinta: 1.3, bt3: 1.5, mkw: 1.5, tulones: 1.6, hero: 1.2, memazo: 1.4, basta: 1.4, garabato: 1.4, pool: 1.6, tapitas: 1.3, typerace: 1, topo: 2, worms: 1.8, presidente: 1.8, pokemon: 1.8, cantapollo: 1.8, minigolf: 1.6, clue: 2.5, catan: 3
+  tenis: 1.3, boxhead: 1.3, trastienda: 1.8, haxball: 1.2, pinta: 1.3, bt3: 1.5, mkw: 1.5, tulones: 1.6, hero: 1.2, memazo: 1.4, basta: 1.4, garabato: 1.4, pool: 1.6, tapitas: 1.3, typerace: 1, topo: 2, worms: 1.8, presidente: 1.8, pokemon: 1.8, cantapollo: 1.8, minigolf: 1.6, clue: 2.5, catan: 3
 };
 
 /* Lo que vale un logro según su nivel: 1 fácil … 4 legendario. */
@@ -94,7 +94,7 @@ const F = "1322";
 export const NIVEL = {
   orbita: F + "212233", escondite: F + "322311", cartas: F + "222132",
   cuadritos: F + "123233", reversi: F + "331324", gato: F + "132331", ajedrez: F + "132233",
-  pokemon: F + "112323", pool: F + "232132", tapitas: F + "123334",
+  pokemon: F + "112323", pool: F + "232132", tenis: F + "133222", tapitas: F + "123334",
   cadena: F + "132232", worms: F + "132323", flip7: F + "221232",
   cacho: F + "212132", uno: F + "121223", catan: F + "122213",
   presidente: F + "113322", spicy: F + "122113", tetris: F + "131332",
@@ -137,6 +137,8 @@ export const NIVEL = {
   snaketd: "1231232234",
   /* FILO, en el orden de LOGROS.filo: n1 n2 n3 n4 · p · o1 o2 o3 o4 · x1. */
   filo: "1122223334",
+  /* PRO TENIS (Club), en el orden de LOGROS.tenisclub: c1 c3 c5 c7 c10 c15 · p20 p50 p100 · d3. */
+  tenisclub: "1122341232",
   /* Ajedrez Club, en el orden de LOGROS.ajedrezclub: b1 b2 b3 b4 r1 r4
      e30 e60 e120 e180. */
   ajedrezclub: "1234241234",
@@ -168,7 +170,7 @@ export const valorLogro = (juego, id) => VALOR_NIVEL[nivelDe(juego, id)] || 0;
 
 /* Récords del club: lo que paga tener marca en una modalidad, y el extra
    que sale de la marca misma donde la marca es la dificultad. */
-export const RECORD = { minas: 60, snake: 20, snaketd: 20, tetrisclub: 50, boxheadclub: 40, ajedrezclub: 40, sortem: 50, bbtan: 50, sopa: 30, electro: 30, integral: 30, frontera: 40, sudoku: 40, fanal: 40, atasco: 40, aleteo: 30, dosmil: 30, trigon: 30, typeraceclub: 30, protiles: 20, pokelike: 40, metrorush: 40, propac: 30 };
+export const RECORD = { tenisclub: 30, minas: 60, snake: 20, snaketd: 20, tetrisclub: 50, boxheadclub: 40, ajedrezclub: 40, sortem: 50, bbtan: 50, sopa: 30, electro: 30, integral: 30, frontera: 40, sudoku: 40, fanal: 40, atasco: 40, aleteo: 30, dosmil: 30, trigon: 30, typeraceclub: 30, protiles: 20, pokelike: 40, metrorush: 40, propac: 30 };
 /* BBTAN: cada ronda n paga ⌊n/4⌋, acumulado hasta la ronda del récord
    (1 a 3 no pagan, 4 y 5 pagan 1 cada una: llegar a la 5 da 2). Lo que
    paga cada ronda deja de crecer en la 450 (112 por ronda desde ahí) y
@@ -275,6 +277,9 @@ function extraRecord(cat, f) {
      150 y 400), y cada estrella de los puzles 4 (las 180 son 720). */
   { const b = /^club-ajedrez-bot([1-4])$/.exec(cat); if (b) return [0, 20, 60, 150, 400][+b[1]]; }
   if (cat === "club-ajedrez-puzles") return 4 * Math.min(f.puntos || 0, 600);
+  // PRO TENIS: la Copa paga 1 por cada 20 puntos (unas 5 por rival, tope 150) y el peloteo 1 por cada 10 golpes (tope 100).
+  if (/^club-tenis-(copa|dobles)$/.test(cat)) return Math.floor(Math.min(f.puntos || 0, 3000) / 20);
+  if (cat === "club-tenis-peloteo") return Math.floor(Math.min(f.puntos || 0, 1000) / 10);
   // Pro BoxHead: 2 por nivel alcanzado en cada mapa (cinco tablas), tope en el nivel 150.
   if (/^club-boxhead-/.test(cat)) return 2 * Math.min(f.puntos || 0, 150);
   // PRO TILES: 1 por cada 50 puntos en cada tabla (catorce: 13 canciones y la mezcla), tope en 3000.
@@ -337,10 +342,10 @@ export function registraMarea(prev, dia, partida) {
    sortEm es un minuto, una Sopa libre o un Tetris maratón son varios.
    BBTAN se queda donde estaba (8, y 10 al día): su récord ya paga cada
    ronda y es lo que no se puede repetir. Las mismas cuentas que la regla: */
-export const PAGO_CLUB = { minas: 20, snake: 15, snaketd: 15, tetrisclub: 25, boxheadclub: 15, ajedrezclub: 15, sortem: 15, bbtan: 8, sopa: 25, electro: 20, integral: 20, frontera: 20, sudoku: 20, fanal: 20, atasco: 15, aleteo: 10, dosmil: 15, trigon: 15, typeraceclub: 10, protiles: 15, pokelike: 25, metrorush: 20, hero: 50, propac: 15 };
+export const PAGO_CLUB = { tenisclub: 15, minas: 20, snake: 15, snaketd: 15, tetrisclub: 25, boxheadclub: 15, ajedrezclub: 15, sortem: 15, bbtan: 8, sopa: 25, electro: 20, integral: 20, frontera: 20, sudoku: 20, fanal: 20, atasco: 15, aleteo: 10, dosmil: 15, trigon: 15, typeraceclub: 10, protiles: 15, pokelike: 25, metrorush: 20, hero: 50, propac: 15 };
 export const TOPE_CLUB_DIA = 15, TOPE_BBTAN_DIA = 10;
 export const topeClub = juego => (juego === "bbtan" ? TOPE_BBTAN_DIA : TOPE_CLUB_DIA);
-export const JUEGOS_CLUB = ["minas", "snake", "snaketd", "tetrisclub", "boxheadclub", "sortem", "bbtan", "sopa", "electro", "integral", "frontera", "sudoku", "fanal", "atasco", "aleteo", "dosmil", "trigon", "typeraceclub", "protiles", "pokelike", "metrorush", "hero", "propac", "ajedrezclub"];
+export const JUEGOS_CLUB = ["tenisclub", "minas", "snake", "snaketd", "tetrisclub", "boxheadclub", "sortem", "bbtan", "sopa", "electro", "integral", "frontera", "sudoku", "fanal", "atasco", "aleteo", "dosmil", "trigon", "typeraceclub", "protiles", "pokelike", "metrorush", "hero", "propac", "ajedrezclub"];
 export function registraJugadaClub(prev, dia, juego) {
   if (!prev || !Number.isInteger(prev.dia)) return { dia, hoy: 1, total: 1 };
   if (dia < prev.dia) return null;

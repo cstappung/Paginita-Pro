@@ -71,6 +71,8 @@ export const CONTROLES = {
   "spicy": {"movil":true,"pc":true,"pide":"","por":"escucha clics"},
   "sudoku": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
   "tapitas": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
+  "tenis": {"movil":true,"pc":true,"pide":"","por":"@controles: raton teclado tactil"},
+  "tenisclub": {"movil":true,"pc":true,"pide":"","por":"@controles: raton teclado tactil"},
   "tetris": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "tetrisclub": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "topo": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},

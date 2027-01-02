@@ -145,7 +145,7 @@ export const FONDOS = [
   { id: "nochebuena", n: "Nochebuena", oscuro: true, anim: true, nv: true, req: { coleccion: 13, t: "nv" }, css: () => "radial-gradient(ellipse at 50% 100%, #fbbf2444, transparent 60%), linear-gradient(180deg, #06051c 0%, #1a1046 55%, #3b1a3f 100%)" }
 ];
 
-const NOMBRES_EXTRA = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", prodefender: "PRO DEFENDER", propac: "PRO PACMAN", eclipse: "PRO HordaBonk" };
+const NOMBRES_EXTRA = { tenisclub: "PRO TENIS", minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", prodefender: "PRO DEFENDER", propac: "PRO PACMAN", eclipse: "PRO HordaBonk" };
 export const nombreJuego = j => (JUEGOS[j] && JUEGOS[j].nombre) || NOMBRES_EXTRA[j] || j;
 
 /* Las partes de una categoría del club, para decirla en palabras. */
@@ -173,6 +173,7 @@ export function nombreCategoria(c) {
   // Antes que nada: sin esto se veía «club-eclipse-luna» en pantalla.
   const mapa = mapaHordaBonk(c);
   if (mapa) return `${nombreJuego("eclipse")} · ${mapa}`;
+  if (String(c).startsWith("club-tenis-")) return `PRO TENIS · ${({ copa: "Copa 1 vs 1", dobles: "Copa 2 vs 2", peloteo: "Peloteo" })[String(c).slice(11)] || c}`;
   const j = juegoDeCategoria(c);
   if (!j) return String(c);
   if (j === "filo") { const n = nivelDeCategoriaFilo(c); return `FILO · ${n ? n.nombre : c}`; }
@@ -198,6 +199,7 @@ export function valorMarca(c, f) {
   if (!f) return "";
   if (porTiempo(c)) return `${((f.tiempo || 0) / 1000).toFixed(2)} s`;
   if (String(c).startsWith("club-filo-")) return marcaFilo(String(c), f);
+  if (String(c) === "club-tenis-peloteo") return `${f.puntos || 0} golpes`;
   // PRO HordaBonk cuenta enemigos derrotados, no puntos.
   if (mapaHordaBonk(c)) return `${(f.puntos || 0).toLocaleString("es-CL")} ${f.puntos === 1 ? "baja" : "bajas"}`;
   if (String(c).startsWith("club-bbtan-")) return `ronda ${f.puntos || 0}`;

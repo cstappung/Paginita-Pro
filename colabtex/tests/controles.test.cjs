@@ -34,7 +34,7 @@ test('@controles en el código del juego manda sobre la lectura',()=>{
    necesita estar aquí; si se prueba y la lectura falla, se corrige con
    `@controles:` en su código y se añade a esta lista. */
 const PROBADOS={
- movil:['orbita','escondite','cartas','cuadritos','worms','reversi','cadena','flip7','cacho','uno','catan','presidente','spicy','tetris','clue','ajedrez','pokemon',
+ movil:['tenis','tenisclub','orbita','escondite','cartas','cuadritos','worms','reversi','cadena','flip7','cacho','uno','catan','presidente','spicy','tetris','clue','ajedrez','pokemon',
   'minas','snake','tetrisclub','bbtan','sopa','electro','sudoku','fanal','atasco','aleteo','dosmil','trigon','protiles','pokelike','frontera','bots-worms','bots-clue','mascotas','prokingdoms','hero','heroclub','prodefender','propac','snaketd','filo','typerace','typeraceclub','boxhead','boxheadclub','ajedrezclub','yemas2','bots-yemas2','cantapollo','bots-cantapollo','minigolf','bots-minigolf','pinta','bots-pinta'],
  teclado:['sortem'],
  tecladoYRaton:['yemas','bots-yemas','tulones','tulonesclub']

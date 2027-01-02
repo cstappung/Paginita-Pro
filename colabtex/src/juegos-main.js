@@ -91,6 +91,7 @@ import { crearHeroSala } from "./juegos/hero-sala.js";
 import { crearClue } from "./juegos/clue.js";
 import { crearCantapollo } from "./juegos/cantapollo.js";
 import { crearMinigolf } from "./juegos/minigolf.js";
+import { crearTenis, fijaPropiasTenis, rockeroDe } from "./juegos/tenis.js";
 import { abreReglas, tieneReglas } from "./juegos/reglas.js";
 import { fotoPortada, fotoBanner, archivosPortada } from "./juegos/portadas-foto.js";
 import { animaPortadas, repasaVideos } from "./juegos/portadas-video.js";
@@ -163,13 +164,14 @@ const FABRICAS = {
   cadena: crearCadena, flip7: crearFlip7, cacho: crearCacho, uno: crearOno, catan: crearCatan,
   presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, yemas2: crearYemas2, clue: crearClue, cantapollo: crearCantapollo, minigolf: crearMinigolf,
   ajedrez: crearAjedrez, pokemon: crearPokemon, boxhead: crearBoxhead, trastienda: crearTrastienda, gato: crearGato, tulones: crearTulones, hero: crearHeroSala, haxball: crearHaxball, pinta: crearPinta, bt3: crearBt3, memazo: crearMemazo, mkw: crearMkw, pool: crearPool, typerace: crearTyperace, topo: crearTopo, basta: crearBasta, garabato: crearGarabato,
-  tapitas: c => crearTapitas({ ...c, salidaFx })
+  tapitas: c => crearTapitas({ ...c, salidaFx }),
+  tenis: crearTenis
 };
 
-const ICONO = { minigolf: "⛳", trastienda: "🚪", basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", yemas2: "🐔", clue: "🕵️", cantapollo: "🐥", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", pinta: "🐒", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️", tapitas: "🥅" };
+const ICONO = { tenis: "🎾", minigolf: "⛳", trastienda: "🚪", basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", yemas2: "🐔", clue: "🕵️", cantapollo: "🐥", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", pinta: "🐒", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️", tapitas: "🥅" };
 /* Los clubes de un jugador, con sus claves de la clasificación y los
    mismos signos que llevan en su tarjeta del vestíbulo. */
-const ICONO_TODOS = { ...ICONO, mascotas: "🐣", prokingdoms: "👑", general: "★", minas: "✦", snake: "ϟ", snaketd: "◆", filo: "🗡️", tetrisclub: "▤", sortem: "↔", bbtan: "●", sopa: "🔤", electro: "⚡", integral: "∫", frontera: "🏰", sudoku: "🔢", fanal: "🪔", atasco: "🚗", aleteo: "🐦", dosmil: "🟨", trigon: "🔺", typeraceclub: "⌨️", boxheadclub: "🧟", ajedrezclub: "♞", protiles: "🎹", pokelike: "◓", metrorush: "🚇", tulones: "🩲", hero: "🎸", prodefender: "🛡️", eclipse: "🌘", propac: "🟡", yzombis: "🧟" };
+const ICONO_TODOS = { ...ICONO, mascotas: "🐣", prokingdoms: "👑", general: "★", minas: "✦", snake: "ϟ", snaketd: "◆", filo: "🗡️", tetrisclub: "▤", sortem: "↔", bbtan: "●", sopa: "🔤", electro: "⚡", integral: "∫", frontera: "🏰", sudoku: "🔢", fanal: "🪔", atasco: "🚗", aleteo: "🐦", dosmil: "🟨", trigon: "🔺", typeraceclub: "⌨️", boxheadclub: "🧟", ajedrezclub: "♞", protiles: "🎹", pokelike: "◓", metrorush: "🚇", tulones: "🩲", hero: "🎸", prodefender: "🛡️", eclipse: "🌘", propac: "🟡", tenisclub: "🎾", yzombis: "🧟" };
 
 /* Lo que puede elegir quien abre la sala, por juego. Vive aquí y no en
    `motor.js` porque son controles y no reglas: el motor ya recorta lo
@@ -195,6 +197,13 @@ const cupos = k => Array.from({ length: JUEGOS[k].cupo - cupoMin(k) + 1 },
    `avanzada` la pliega en «Más ajustes»; `enRapidas` no la pinta, porque
    las rápidas ya son esa misma lista (sigue siendo una opción de la sala). */
 const OPCIONES = {
+  /* PRO TENIS: 1 contra 1 o dobles (cada persona mueve a los dos de su lado),
+     cuántos juegos hay que ganar y en qué cancha. */
+  tenis: [
+    { clave: "dobles", etiqueta: "Cancha", por: 0, valores: [{ v: 0, t: "1 contra 1", c: "1 vs 1" }, { v: 1, t: "Dobles: 2 contra 2", c: "2 vs 2" }] },
+    { clave: "juegos", etiqueta: "Partido a", por: 2, valores: [1, 2, 3, 6].map(v => ({ v, t: v + (v > 1 ? " juegos" : " juego"), c: String(v) })) },
+    { clave: "piso", etiqueta: "Superficie", por: "dura", valores: [{ v: "dura", t: "Cancha dura", c: "Dura" }, { v: "arcilla", t: "Arcilla" }, { v: "pasto", t: "Pasto" }] }
+  ],
   /* En el ajedrez lo único que se elige es el color de quien abre; «al
      azar» lo decide la semilla de la sala, que nadie controla. */
   ajedrez: [
@@ -569,7 +578,7 @@ const RAPIDAS = {
 };
 
 /* La pestaña del manual que abre cada sala: la de su variante. */
-const modoReglas = (juego, o) => juego === "cacho" ? (Number(o.sicil) || 0)
+const modoReglas = (juego, o) => juego === "tenis" ? "normal" : juego === "cacho" ? (Number(o.sicil) || 0)
   : juego === "catan" ? (o.exp === "mar" ? "mar" : "base")
   : juego === "yemas" ? (o.variante || "todos")
   : juego === "boxhead" ? (o.variante || "coop")
@@ -605,7 +614,7 @@ function leePopular() {
 }
 /* Los de un jugador, con su clave de popularidad. Cuentan como juegos en
    la marquesina: el «18» fijo de antes se quedó atrás con cada club. */
-const CLUBES = ["club-minas", "club-snake", "club-snaketd", "club-filo", "club-tetris", "club-sortem", "club-bbtan", "club-sopa", "club-electro", "club-integral", "club-frontera", "club-sudoku", "club-fanal", "club-atasco", "club-aleteo", "club-dosmil", "club-trigon", "club-typerace", "club-protiles", "club-pokelike", "club-metrorush", "club-tulones", "club-hero", "club-prodefender", "club-eclipse", "club-propac", "club-boxhead", "club-ajedrez"];
+const CLUBES = ["club-tenis", "club-minas", "club-snake", "club-snaketd", "club-filo", "club-tetris", "club-sortem", "club-bbtan", "club-sopa", "club-electro", "club-integral", "club-frontera", "club-sudoku", "club-fanal", "club-atasco", "club-aleteo", "club-dosmil", "club-trigon", "club-typerace", "club-protiles", "club-pokelike", "club-metrorush", "club-tulones", "club-hero", "club-prodefender", "club-eclipse", "club-propac", "club-boxhead", "club-ajedrez"];
 function ordenPopular(claves) {
   const n = state.popular, pos = Object.fromEntries(claves.map((k, i) => [k, i]));
   return claves.slice().sort((a, b) => (n[b] || 0) - (n[a] || 0) || pos[a] - pos[b]);
@@ -1365,7 +1374,7 @@ const marcaInvitado = d => valorMarca(d.categoria, d);
 /* La ruta del club (`tetris`) y la clave de sus logros, monedas y nombre
    (`tetrisclub`) son lo mismo salvo en el Tetris. */
 // (Type Race igual: la sala se llama `typerace`, el club `typeraceclub`; y el ajedrez, `ajedrez` y `ajedrezclub`.)
-const CLAVE_CLUB = { tetris: "tetrisclub", typerace: "typeraceclub", boxhead: "boxheadclub", ajedrez: "ajedrezclub" };
+const CLAVE_CLUB = { tenis: "tenisclub", tetris: "tetrisclub", typerace: "typeraceclub", boxhead: "boxheadclub", ajedrez: "ajedrezclub" };
 const claveClub = juego => CLAVE_CLUB[juego] || juego;
 /* Los destacados que además se llevan la partida a medias o el avance. */
 const AVANCE_INVITADO = new Set(["bbtan", "fanal", "trigon", "dosmil"]);
@@ -2297,7 +2306,7 @@ function celebra(juego, id) {
    barra de direcciones. */
 function leerRuta() {
   const h = (location.hash || "").replace(/^#/, "");
-  if (/^solo\/(minas|snake|snaketd|filo|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|trigon|typerace|protiles|metrorush|tulones|pokelike|hero|prodefender|eclipse|propac|boxhead|ajedrez|bt3|mkw)$/.test(h)) return { vista: "solo-" + h.slice(5), pid: "" };
+  if (/^solo\/(minas|snake|snaketd|filo|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|trigon|typerace|protiles|metrorush|tulones|pokelike|hero|prodefender|eclipse|propac|boxhead|ajedrez|tenis|bt3|mkw)$/.test(h)) return { vista: "solo-" + h.slice(5), pid: "" };
   if (h === "ranks") return { vista: "ranks", pid: "" };
   if (h === "logros") return { vista: "logros", pid: "" };
   if (h === "monedas") return { vista: "monedas", pid: "" };
@@ -3135,6 +3144,7 @@ function armazon() {
       partida: u ? { leer: () => fb.leerPartidaClub(u.uid, juego), guardar: (d, at) => fb.guardarPartidaClub(u.uid, juego, d, at),
         guardarSi: (d, at, w, base, forzar) => fb.guardarPartidaClubSi(u.uid, juego, d, at, w, base, forzar) } : null,
       /* El fantasma de Metro Rush: la tabla de la categoría y la prueba de su n.º 1, por clave (solo/club.js). */
+      rockero: u ? () => rockeroDe(u.uid) : null,   // PRO TENIS: sales con tu rockero de la Batalla de Rock
       fantasma: u ? { leerTabla: cat => fb.leerSolo(cat), leerPrueba: (cat, uid, p) => fb.leerPruebaSolo(cat, uid, p) } : null,
       /* Un logro que el juego detecta en vivo (Metro Rush: «Cazafantasmas»): una vez, como los de sala. */
       logro: u ? id => misLogros(clave, u.uid).then(ya => { if (ya.has(id)) return; ya.add(id);
@@ -3192,7 +3202,7 @@ function armazon() {
     logrosVista = crearLogros({ uid: state.user.uid, watchLogros: fb.watchLogros, perfil: perfilDe, icono: ICONO_TODOS,
       orden: () => ordenPopular([...Object.keys(JUEGOS), ...CLUBES]).filter(k => k !== "bt3" || bt3Visible()).filter(k => !enPrueba(k.replace(/^club-/, ""))),
       ocultos: () => [...(bt3Visible() ? [] : ["bt3", "mkw"]), ...EN_PRUEBA]
-        .map(k => ({ "club-minas": "minas", "club-snake": "snake", "club-snaketd": "snaketd", "club-filo": "filo", "club-tetris": "tetrisclub", "club-sortem": "sortem", "club-bbtan": "bbtan", "club-sopa": "sopa", "club-electro": "electro", "club-integral": "integral", "club-frontera": "frontera", "club-sudoku": "sudoku", "club-fanal": "fanal", "club-atasco": "atasco", "club-aleteo": "aleteo", "club-dosmil": "dosmil", "club-trigon": "trigon", "club-typerace": "typeraceclub", "club-protiles": "protiles", "club-pokelike": "pokelike", "club-metrorush": "metrorush", "club-tulones": "tulones", "club-hero": "hero", "club-prodefender": "prodefender", "club-eclipse": "eclipse", "club-propac": "propac", "club-boxhead": "boxheadclub", "club-ajedrez": "ajedrezclub" })[k] || k) });
+        .map(k => ({ "club-tenis": "tenisclub", "club-minas": "minas", "club-snake": "snake", "club-snaketd": "snaketd", "club-filo": "filo", "club-tetris": "tetrisclub", "club-sortem": "sortem", "club-bbtan": "bbtan", "club-sopa": "sopa", "club-electro": "electro", "club-integral": "integral", "club-frontera": "frontera", "club-sudoku": "sudoku", "club-fanal": "fanal", "club-atasco": "atasco", "club-aleteo": "aleteo", "club-dosmil": "dosmil", "club-trigon": "trigon", "club-typerace": "typeraceclub", "club-protiles": "protiles", "club-pokelike": "pokelike", "club-metrorush": "metrorush", "club-tulones": "tulones", "club-hero": "hero", "club-prodefender": "prodefender", "club-eclipse": "eclipse", "club-propac": "propac", "club-boxhead": "boxheadclub", "club-ajedrez": "ajedrezclub" })[k] || k) });
     logrosVista.montar(h);
     return;
   }
@@ -4750,7 +4760,7 @@ const FANFARRIA = { gano: "victoria", perdi: "derrota", empate: "empate", mirand
    En cartas es el choque entero (`CHOQUE`, 2,6 s): la ronda que gana
    el trío se enseña igual que las demás. Worms no pone fanfarria — el
    marco tiene su propio audio y su propio final. */
-const PAUSA_FIN = { minigolf: 1200, trastienda: 2500, cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1800, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, yemas2: 4500, clue: 1800, cantapollo: 900, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, pinta: 2200, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900, tapitas: 700 };
+const PAUSA_FIN = { tenis: 3500, minigolf: 1200, trastienda: 2500, cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1800, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, yemas2: 4500, clue: 1800, cantapollo: 900, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, pinta: 2200, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900, tapitas: 700 };
 
 function pintaFin(p, est) {
   const caja = $("jgFin");

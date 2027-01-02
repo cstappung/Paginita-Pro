@@ -62,9 +62,10 @@ const series = {
   metrorush: ["Recoge monedas en las vías", "Corre sobre los trenes", "Salta de vagón en vagón"],
   boxhead: ["Abre paso entre los zombis", "Resiste una ronda más", "¡Detona los barriles!"],
   snaketd: ["Cruza los portales", "Salta por la fruta alada", "Esquiva los muros"],
+  tenisclub: ["Tu celular es la raqueta", "Saca y sube a la red", "Arcilla, pasto o cancha dura"],
   snake: ["¿Cabe un giro más?", "Crece con cada manzana", "Escapa de tu propia cola"]
 };
-const equivalencias = { boxheadclub: "boxhead", tetris: "tetrisclub", tulones: "tulonesclub", typerace: "typeraceclub", futbol: "desafios" };
+const equivalencias = { tenis: "tenisclub", boxheadclub: "boxhead", tetris: "tetrisclub", tulones: "tulonesclub", typerace: "typeraceclub", futbol: "desafios" };
 export function serieDe(id) {
   const clave = equivalencias[id] || id;
   return Object.hasOwn(series, clave) ? clave : "";

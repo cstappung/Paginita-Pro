@@ -10,7 +10,7 @@ import { FOTOS } from "./portadas-datos.js";
 
 /* Los que muestran la partida de otro: la sala es el mismo juego que su
    versión del Club, o la novedad ya tiene la suya. */
-const MISMA = { futbol: "desafios", tetris: "tetrisclub", tulones: "tulonesclub", typerace: "typeraceclub" }, ANCHA = { futbol: "desafios", tetris: "tetrisclub", prokingdoms: "mareas" };
+const MISMA = { tenis: "tenisclub", futbol: "desafios", tetris: "tetrisclub", tulones: "tulonesclub", typerace: "typeraceclub" }, ANCHA = { futbol: "desafios", tetris: "tetrisclub", prokingdoms: "mareas" };
 const RUTA = "juegos/portadas/";
 /* Cambia sola al rehacer una foto (la huella va en los datos): si no, el
    navegador seguiría mostrando la vieja. */

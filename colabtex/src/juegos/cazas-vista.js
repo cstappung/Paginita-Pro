@@ -34,7 +34,7 @@ const fmt = n => Math.round(n || 0).toLocaleString("es-CL");
 
 const TOP = 5;
 /* La ruta del juego de una categoría (`#solo/<juego>`). */
-const RUTA = { tetrisclub: "tetris", typeraceclub: "typerace", boxheadclub: "boxhead", ajedrezclub: "ajedrez" };
+const RUTA = { tenisclub: "tenis", tetrisclub: "tetris", typeraceclub: "typerace", boxheadclub: "boxhead", ajedrezclub: "ajedrez" };
 export const rutaDeCategoria = c => { const j = juegoDeCategoria(c); return j ? "#solo/" + (RUTA[j] || j) : "#"; };
 /* Los avisos grandes (el cartel del buscado, el del cobro, el anuncio de
    arriba) salen como mucho `VECES_MAX` veces a cada cuenta, y nunca uno de

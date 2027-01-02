@@ -546,6 +546,16 @@ export const pollo=etapa=>{
  return svg(nombre,c);
 };
 /* PRO GOLFITO: 0 la honda, 1 el molino, 2 el hoyo que escupe. */
+/* PRO TENIS: la cancha vista desde atrás. 0 el celular como raqueta, 1 cuándo pegar, 2 el saque. */
+export const tenis=etapa=>{
+ const nombre=['El celular se toma como el mango de una raqueta','Pegar antes, justo o después manda la pelota a un lado distinto','La pelota se lanza y se le pega en el punto más alto'][etapa];
+ const cancha=`<path d="M120 70H360L430 225H50Z" fill="#2563c9" stroke="#fff" stroke-width="3"/>`+line(86,147,394,147,'#fff',4)+line(240,90,240,195,'#ffffff99',2),pelota=(x,y)=>circle(x,y,8,'#d9f23a','#17243b');
+ let c='';
+ if(etapa===0)c=rect(190,30,100,190,'#0d1b33','#d9f23a',18)+rect(202,48,76,140,'#17305c','#465773',8)+circle(240,205,8,'#273650','#d9f23a')+txt(240,124,'🎾',34,'#fff','middle')+`<path d="M130 150Q100 90 160 55" stroke="${C.oro}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M146 48l18 4l-8 17Z" fill="${C.oro}"/>`+txt(240,242,'mueve el brazo',15,'#e6edf9','middle');
+ else if(etapa===1)c=cancha+pelota(240,196)+line(240,190,150,95,C.oro,4)+line(240,190,240,88,C.verde,4)+line(240,190,330,95,C.violeta,4)+txt(110,60,'antes',17,C.oro,'middle')+txt(240,50,'justo',17,C.verde,'middle')+txt(370,60,'tarde',17,C.violeta,'middle');
+ else c=cancha+`<path d="M200 200Q206 20 240 38Q274 20 280 120" stroke="#d9f23a" stroke-width="3" stroke-dasharray="6 7" fill="none"/>`+pelota(240,36)+txt(300,45,'¡aquí!',20,C.oro)+persona(200,190,'#e6edf9','#d8232a');
+ return svg(nombre,c);
+};
 export const minigolf=etapa=>{
  const nombre=['El dedo tira hacia abajo y la flecha apunta hacia arriba','La bola espera frente a un molino cuyo túnel está abierto','Una bola lenta cae en el hoyo y una rápida pasa de largo'][etapa];
  const pista=(x,y,w,h)=>rect(x-7,y-7,w+14,h+14,'#f3e3bd','#a9743f',16)+rect(x,y,w,h,'#3fae55','#2c7f3d',11);

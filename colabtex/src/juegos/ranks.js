@@ -37,7 +37,7 @@ const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c =>
 /* Los tres metales, en el orden del puesto. */
 const METAL = ["oro", "plata", "bronce"];
 const TITULO = ["Campeón", "Subcampeón", "Tercer puesto"];
-const EXTRA = { yzombis: { nombre: "Yemas zombis", color: "#7bd34a", sala: true }, yzombis2: { nombre: "Yemas 2 · rondas", color: "#e0862a", sala: true }, minas: { nombre: "Mina Club", color: "#eeb765" }, snake: { nombre: "Snake Club", color: "#4be9bc" }, snaketd: { nombre: "Snake Club 3D", color: "#35b6ff" }, filo: { nombre: "FILO", color: "#ff4f8b" }, boxheadclub: { nombre: "Pro BoxHead", color: "#c9733a" }, ajedrezclub: { nombre: "Ajedrez Club", color: "#e3b44f" }, tetrisclub: { nombre: "Tetris Club", color: "#b04ee8" }, sortem: { nombre: "sortEm", color: "#ff006e" }, bbtan: { nombre: "BBTAN", color: "#c4f568" }, sopa: { nombre: "Sopa de letras", color: "#5b8cff" }, electro: { nombre: "Electrodle", color: "#f5a524" }, integral: { nombre: "Integrodle", color: "#2c5aa8" }, frontera: { nombre: "Frontera Batalla", color: "#e0743a" }, sudoku: { nombre: "Sudoku Arcade", color: "#ff2fb4" }, fanal: { nombre: "FANAL", color: "#d9a85b" }, atasco: { nombre: "Atasco", color: "#e8322f" }, aleteo: { nombre: "ALETEO", color: "#3fb6f5" }, dosmil: { nombre: "2048", color: "#edc22e" }, trigon: { nombre: "Trigon", color: "#f6d23c" }, typeraceclub: { nombre: "Type Race", color: "#e2b714" }, protiles: { nombre: "PRO TILES", color: "#ff5a36" }, pokelike: { nombre: "Pokelike", color: "#e3350d" }, metrorush: { nombre: "Metro Rush", color: "#ff6a3d" } , hero: { nombre: "PRO HERO", color: "#ffb21e" }, prodefender: { nombre: "PRO DEFENDER", color: "#ffcf4d" }, eclipse: { nombre: "PRO HordaBonk", color: "#b696ff" }, propac: { nombre: "PRO PACMAN", color: "#ffe14d" }};
+const EXTRA = { yzombis: { nombre: "Yemas zombis", color: "#7bd34a", sala: true }, yzombis2: { nombre: "Yemas 2 · rondas", color: "#e0862a", sala: true }, minas: { nombre: "Mina Club", color: "#eeb765" }, snake: { nombre: "Snake Club", color: "#4be9bc" }, snaketd: { nombre: "Snake Club 3D", color: "#35b6ff" }, filo: { nombre: "FILO", color: "#ff4f8b" }, boxheadclub: { nombre: "Pro BoxHead", color: "#c9733a" }, ajedrezclub: { nombre: "Ajedrez Club", color: "#e3b44f" }, tetrisclub: { nombre: "Tetris Club", color: "#b04ee8" }, sortem: { nombre: "sortEm", color: "#ff006e" }, bbtan: { nombre: "BBTAN", color: "#c4f568" }, sopa: { nombre: "Sopa de letras", color: "#5b8cff" }, electro: { nombre: "Electrodle", color: "#f5a524" }, integral: { nombre: "Integrodle", color: "#2c5aa8" }, frontera: { nombre: "Frontera Batalla", color: "#e0743a" }, sudoku: { nombre: "Sudoku Arcade", color: "#ff2fb4" }, fanal: { nombre: "FANAL", color: "#d9a85b" }, atasco: { nombre: "Atasco", color: "#e8322f" }, aleteo: { nombre: "ALETEO", color: "#3fb6f5" }, dosmil: { nombre: "2048", color: "#edc22e" }, trigon: { nombre: "Trigon", color: "#f6d23c" }, typeraceclub: { nombre: "Type Race", color: "#e2b714" }, protiles: { nombre: "PRO TILES", color: "#ff5a36" }, pokelike: { nombre: "Pokelike", color: "#e3350d" }, metrorush: { nombre: "Metro Rush", color: "#ff6a3d" } , hero: { nombre: "PRO HERO", color: "#ffb21e" }, prodefender: { nombre: "PRO DEFENDER", color: "#ffcf4d" }, eclipse: { nombre: "PRO HordaBonk", color: "#b696ff" }, propac: { nombre: "PRO PACMAN", color: "#ffe14d" }, tenisclub: { nombre: "PRO TENIS", color: "#1f6fd6" }};
 
 /* Las categorías de los juegos individuales, como botones y no como un
    desplegable: son pocas, se leen de un vistazo y cambiar de una a otra
@@ -52,6 +52,8 @@ const SOLO = {
   yzombis2: { filas: [{ k: "n", t: "Mapa", ops: Object.entries(Y2_MAPAS) }], cat: s => `yemas-zombis-${s.n}` },
   minas: { filas: [{ k: "n", t: "Dificultad", ops: [["easy", "Fácil"], ["medium", "Medio"], ["hard", "Difícil"]] }],
     cat: s => `club-minas-${s.n}` },
+  tenisclub: { filas: [{ k: "n", t: "Tabla", ops: [["copa", "Copa 1 vs 1"], ["dobles", "Copa 2 vs 2"], ["peloteo", "Peloteo"]] }],
+    cat: s => `club-tenis-${s.n}` },
   tetrisclub: { filas: [{ k: "n", t: "Modo", ops: [["maraton", "Maratón"], ["sprint", "Sprint 40"], ["ultra", "Ultra 2 min"], ["elo", "Batalla ELO"]] }],
     cat: s => `club-tetris-${s.n}` },
   sortem: { filas: [{ k: "n", t: "Números", ops: [["10", "Del 1 al 10"], ["20", "Del 1 al 20"]] }],
@@ -532,6 +534,8 @@ export function crearRanks(ctx) {
       return { valor: f => f.puntos || 0, txt: v => `${Number(v).toLocaleString("es-CL")} m`, unidad: "", menor: false };
     if (solo && categoriaSolo.startsWith("club-filo-"))
       return { valor: f => (f.tiempo || 0) / 1000, txt: v => relojFilo(Math.round(v * 1000)), unidad: "", menor: true };
+    if (solo && categoriaSolo === "club-tenis-peloteo")
+      return { valor: f => f.puntos || 0, txt: v => `${v} golpes`, unidad: "", menor: false };
     /* BBTAN se mide en rondas alcanzadas, no en puntos. */
     if (solo && (categoriaSolo.startsWith("club-bbtan-") || categoriaSolo.startsWith("yemas-zombis-") || categoriaSolo.startsWith("club-prodefender-") || categoriaSolo.startsWith("club-boxhead-")))
       return { valor: f => f.puntos || 0, txt: v => `ronda ${v}`, unidad: "", menor: false };
@@ -608,6 +612,7 @@ export function crearRanks(ctx) {
       if (solo && categoriaSolo === "club-hero-estrellas") return plural(n, "estrella dorada", "estrellas doradas");
       if (mkwRec()) return plural(n, "récord", "récords");
       if (solo && categoriaSolo.startsWith("club-eclipse-")) return plural(n, "baja", "bajas");
+      if (solo && categoriaSolo === "club-tenis-peloteo") return plural(n, "golpe", "golpes");
       if (solo && categoriaSolo === "club-filo-sinfin") return plural(n, "metro", "metros");
       return solo || juego === "general" ? plural(n, "punto", "puntos") : `${plural(n, "punto", "puntos")} (${plural(victorias(n), "victoria", "victorias")})`;
     };

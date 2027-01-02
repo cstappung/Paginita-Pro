@@ -1,4 +1,4 @@
-import {eclipse,cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, tapitas, typerace, basta, garabato, filo, saltos, trastienda, minigolf, pollo, pinta} from './reglas-ilustraciones.js';
+import {eclipse,cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, tapitas, typerace, basta, garabato, filo, saltos, trastienda, minigolf, pollo, pinta, tenis} from './reglas-ilustraciones.js';
 const p=(titulo,texto,imagen)=>({titulo,texto,imagen});
 const e=(id,titulo,...pasos)=>({id,titulo,pasos});
 const fichas=(titulo,...cs)=>cart([titulo,cs]);
@@ -33,6 +33,10 @@ export const EJEMPLOS={
  cuadritos:[e('caja','Cerrar una caja y volver a jugar',
   p('Tres lados todavía no puntúan','Una raya une puntos vecinos. Si trazas el tercer lado y no cierras otra caja, dejas una oportunidad al siguiente jugador.',cajas(false)),
   p('El cuarto lado es tuyo','La raya dorada cierra la caja: sumas uno y repites turno. Si tu siguiente raya cierra otra, puedes seguir encadenando cajas.',cajas(true)))],
+ tenis:[e('raqueta','El celular es tu raqueta',
+  p('Tómalo como un mango','Escanea el código del computador con la cámara del teléfono y sujétalo como el mango de una raqueta de verdad.',tenis(0)),
+  p('El momento decide el lado','Si pegas antes de que llegue, la pelota sale cruzada; justo a tiempo va recta; si pegas tarde, se abre al otro lado.',tenis(1)),
+  p('Sacar fuerte','Lanza la pelota y espera: si le pegas cuando está arriba del todo sale el saque más rápido de todos.',tenis(2)))],
  minigolf:[e('honda','Apuntar como con una honda',
   p('Arrastra hacia atrás','Pones el dedo en cualquier parte y tiras hacia abajo: la flecha sale hacia arriba. El aro alrededor de la bola se llena con la fuerza.',minigolf(0)),
   p('Suelta en el momento justo','Las aspas tapan el túnel cada cierto rato. Los puntos llegan al otro lado solo cuando está abierto.',minigolf(1)),

@@ -26,6 +26,9 @@ const PAGES = [
   { html: "juegos/trastienda/index.html", bundle: "trastienda.js", css: "estilo.css" },
   /* FILO: el juego entero (motor, niveles y pantalla) en un paquete. */
   { html: "juegos/club/filo/index.html", bundle: "filo.js" },
+  /* PRO TENIS: la pantalla (con su hoja) y la página del celular. */
+  { html: "juegos/club/tenis/index.html", bundle: "tenis.js", css: "estilo.css" },
+  { html: "juegos/club/tenis/control.html", bundle: "control.js" },
   /* Los motores de las herramientas .dc no pasan por esbuild, pero el
      problema de la caché es el mismo: la página se sirve fresca (trae la
      opción nueva) y el navegador reutiliza el motor viejo, que no la

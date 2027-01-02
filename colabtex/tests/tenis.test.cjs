@@ -42,3 +42,17 @@ test("dobles: cuatro cuerpos, un control por equipo, y los partidos terminan", (
 test("dobles: una persona sola mueve a los dos de su equipo y el registro lo rehace", () => {
   const g = [], h = persona(0, .14, 3), op = { semilla: 8, ia: [null, .04], juegos: 1, dobles: true }; const { e, ev } = corre(op, x => { const q = h(x); g.push(...q); return q; });
   assert.equal(e.fase, "fin"); assert.equal(new Set(ev.filter(x => x.t === "golpe" && x.j === 0).map(x => x.k)).size, 2); const r = M.rejuega(op, g); assert.deepEqual([r.gano, r.t], [e.gano, e.t]); });
+
+test('Escalera Pro: el nivel sube al ganar, baja al perder y el rival lo sigue', () => {
+  // escalera.js es un módulo ES: esbuild lo pasa a CommonJS para poder cargarlo aquí
+  const codigo = require('esbuild').buildSync({ entryPoints: [require('node:path').join(__dirname, '../src/tenis/escalera.js')], bundle: true, format: 'cjs', write: false }).outputFiles[0].text;
+  const m = { exports: {} }; new Function('module', 'exports', codigo)(m, m.exports);
+  const E = m.exports, M = require('../../juegos/club/tenis/motor.js');
+  assert.ok(E.sube(500, true, 4) > 500); assert.ok(E.sube(500, false, -4) < 500);
+  assert.ok(E.sube(500, true, 12) > E.sube(500, true, 1), 'una paliza sube más');
+  assert.equal(E.sube(0, false, -20), 0); assert.equal(E.sube(E.TOPE, true, 20), E.TOPE);
+  assert.ok(E.rivalDe(1200, M.COPA).ia > E.rivalDe(100, M.COPA).ia);
+  assert.equal(E.rivalDe(0, M.COPA).nombre, M.COPA[0][0]);
+  let n = 0, partidos = 0; while (n < E.PRO) { n = E.sube(n, true, 6); partidos++; }
+  assert.ok(partidos >= 8 && partidos <= 20, 'ganando siempre, ' + partidos + ' partidos hasta Pro');
+});

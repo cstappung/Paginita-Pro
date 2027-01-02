@@ -1295,6 +1295,28 @@ const REGLAS = {
       ["Para jugar solo", "Desde la ficha se entra directo contra la horda, sin sala ni cuenta; esa partida no va a la tabla. Una sala para uno sí cuenta: ábrela y aprieta Empezar."]
     ]
   },
+  tenis: {
+    lema: "Tenis con tu celular de raqueta: la cancha se ve en el computador y le pegas moviendo el brazo.",
+    secciones: [
+      ["El objetivo", "Gana el punto quien hace que el otro no la devuelva, o la mande fuera o a la red. Un <b>juego</b> se cuenta 15, 30, 40 y juego; con 40 iguales hay que sacar dos puntos seguidos (ventaja). Correr no hace falta: tu jugador se mueve solo, tú decides <b>cuándo</b> y <b>cómo</b> pegar."],
+      ["El celular como raqueta", lista([
+        "Toca <b>Conectar celular</b> y escanea el código con la cámara del teléfono. No se instala nada.",
+        "Agarra el celular como el mango de la raqueta y <b>haz el movimiento del golpe</b> cuando llegue la pelota.",
+        "<b>Antes de tiempo</b> la pelota sale cruzada; <b>justo</b>, recta; <b>tarde</b>, al otro lado.",
+        "Giro de la muñeca hacia arriba da efecto que baja de golpe; hacia abajo, un golpe cortado y lento."
+      ])],
+      ["El saque", "Toca (o mueve el celular) para lanzar la pelota y pégale cuando esté <b>arriba del todo</b>: ahí sale el saque más fuerte."],
+      ["Sin celular", "Con ratón o dedo: clic o toque para pegar; arrastrar rápido pega más fuerte. Con teclado: <b>Espacio</b> pega, <b>P</b> pausa."],
+      ["Maneras de jugar", lista([
+        "<b>Copa Paginita</b>: rivales cada vez más duros, en 1 contra 1 o en dobles. Suma 100 por rival más la diferencia de puntos.",
+        "<b>Escalera Pro</b>: sin conexión, contra el computador. Tu nivel sube al ganar y baja al perder, y el rival cambia con él; con 1000 eres <b>Pro</b>. El nivel se guarda en este navegador.",
+        "<b>Exhibición</b>: un partido suelto; eliges 1 contra 1 o dobles, rival, cancha y largo.",
+        "<b>Peloteo</b>: mantén viva la pelota; tres vidas.",
+        "<b>Dos jugadores</b>: dos celulares y la pantalla partida.",
+        "<b>En línea</b>: abre una sala y juega contra alguien desde su propia casa."
+      ])]
+    ]
+  },
   minigolf: {
     lema: "Minigolf: mete la bola con menos golpes que nadie, en 54 mapas de seis mundos.",
     secciones: [
@@ -2320,7 +2342,7 @@ const REGLAS = {
   }
 };
 
-const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", eclipse: "PRO HordaBonk", propac: "PRO PACMAN" };
+const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", eclipse: "PRO HordaBonk", propac: "PRO PACMAN", tenisclub: "PRO TENIS" };
 
 export const tieneReglas = juego => Object.prototype.hasOwnProperty.call(REGLAS, juego);
 

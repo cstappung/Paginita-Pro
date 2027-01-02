@@ -117,6 +117,7 @@ Solo Club games (read `juegos/club/CLAUDE.md` too):
 | Game | Read |
 |---|---|
 | sortEm | `juegos/club/sortem/CLAUDE.md` |
+| PRO TENIS (tenis tipo Wii, celular de raqueta, Copa, Escalera Pro, en línea) | `juegos/club/tenis/CLAUDE.md` |
 | BBTAN | `juegos/club/bbtan/CLAUDE.md` |
 | Sopa de letras | `juegos/club/sopa/CLAUDE.md` |
 | Electrodle | `juegos/club/electro/CLAUDE.md` |

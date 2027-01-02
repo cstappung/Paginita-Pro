@@ -84,7 +84,7 @@
      su alto sea el de la ventana (crece en un monitor grande, achica con el
      celular apaisado), como el ajuste de las salas
      (colabtex/src/juegos/ajuste-pantalla.js). */
-  const PLENO_PROPIO=/\/(tetris|metrorush|protiles|prodefender|snake|tulones|boxhead|hero|eclipse|filo|tenis)\//;
+  const PLENO_PROPIO=/\/(tetris|metrorush|protiles|prodefender|snake|tulones|boxhead|hero|eclipse|tenis|filo)\//;
   let pleno=false,plenoApi=false,plenoBtn=null,zPropio=false,zMotor=null;
   const pantallaApi=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
   const zShell=()=>document.querySelector('.site-shell,.shell');
