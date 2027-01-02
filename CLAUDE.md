@@ -244,8 +244,8 @@ must be bundled first): steps in `docs/claude/firebase.md`.
   Every new node is written assuming a stranger with a console. Full model and invariants: `docs/claude/firebase.md`.
 - **i18n** (`i18n.js`, every page): anything that paints what a person wrote
   carries `translate="no"`; never compare against a UI string you wrote
-  earlier (it may be translated by then); a new page needs the `i18n.js`
-  `<script>`. Details: `docs/claude/i18n.md`.
+  earlier (it may be translated by then); a new page needs the
+  `tactil.js` (first) and `i18n.js` `<script>`s. Details: `docs/claude/i18n.md`.
 - **Every game must offer a mute and a volume control** visible where it is
   played (room, Solo Club iframe, fullscreen). Details in
   `colabtex/src/juegos/CLAUDE.md`.
@@ -262,4 +262,4 @@ Plain `.html` files (`colabtex.html`, `index.html`) are ordinary pages.
 `Inicio.dc.html` (the landing): Juegos is the big card on top; its
 thumbnails are the lobby's covers, `juegos/portadas/*.webp`. The game count is «más de 50» on purpose. The i18n selector is moved to the header by CSS (`.i18n-flota`).
 
-`ColabTeX.dc.html` at the root is **dead** (unlinked). The live editor is `colabtex.html`; edit that one.
+`ColabTeX.dc.html` is **dead** (unlinked): edit `colabtex.html`.

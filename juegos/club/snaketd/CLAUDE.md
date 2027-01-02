@@ -40,7 +40,8 @@ speed**. Do not add a speed selector or a third mode without asking her.
 - Two cameras (`C` / 🎥): from above, where arrows are map directions, and
   behind the head, where left/right turn relative to the snake and ▲ jumps.
   The engine always receives map directions.
-- Touch: swipe turns, tap jumps, plus the bottom strip. The page lays itself
+- Touch: swipe turns, tap jumps, plus the bottom pad: a cross when upright,
+  and the thumb can slide from one arrow to the next without lifting. The page lays itself
   out in fullscreen (`data-pleno-ajuste="no"`, `html.club-pleno`) and in phone
   mode (`html.club-inm`).
 - **Music**: `snaketd-isla`, `snaketd-locura` (loops) and `snaketd-fin`. Both

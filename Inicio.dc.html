@@ -2,7 +2,8 @@
 <html>
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202701010040"></script>
+<script src="tactil.js?v=202701020259"></script>
+<script src="i18n.js?v=202701020259"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paginita Pro</title>
 <link rel="icon" type="image/png" sizes="32x32" href="marca/favicon-32.png">
@@ -47,7 +48,7 @@
     /* El modo Navidad (el de Juegos, colabtex/src/juegos/navidad.js, con las
        mismas fotos): guirnalda en la cabecera y el pueblo de noche al fondo.
        Las capas existen solo en temporada (`navidad` de renderVals). */
-    .pp-raiz{position:relative;isolation:isolate}
+    .pp-raiz{position:relative;isolation:isolate;overflow-x:clip}
     .pp-raiz:has(.pp-nav-fondo) .pp-cab{position:relative;background:linear-gradient(#103828,#0a231b);border-bottom:0}
     .pp-raiz:has(.pp-nav-fondo) .pp-main{padding-top:48px}
     .pp-raiz:has(.pp-nav-fondo) :is(.pp-main>p,.pp-sub){color:#c3d0e2!important}

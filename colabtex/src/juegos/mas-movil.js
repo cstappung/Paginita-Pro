@@ -17,6 +17,9 @@
      queda solo la burbuja del chat, que en el celular abre esta misma hoja
      sin las secciones (`abre(true)`), con el chat y el ⚑ juntos.
 
+   - Abajo, lo de la cabecera que en 360 px no cabe (modo oscuro, panel,
+     «Salir»): también copian el botón original y llaman a su `click()`.
+
    En el PC nada cambia: «Más» no se ve y los botones flotan como siempre.
    Lo único que tiene que saber de afuera: cómo abrir el chat y el
    formulario de informes. */
@@ -40,7 +43,8 @@ export function crearMas(ctx) {
       <button type="button" data-mas="bug"><span class="jg-mas-ic">⚠</span><span><b>Contar un fallo</b><small>Algo no funciona como debería.</small></span></button>
       <button type="button" data-mas="idea"><span class="jg-mas-ic">💡</span><span><b>Sugerir una mejora</b><small>Algo que falta o se puede hacer mejor.</small></span></button>
       <a href="${ctx.urlInformes || "informes.html"}" target="_blank" rel="noopener">📋 Ver todos los informes</a>
-    </div>`;
+    </div>
+    <div class="jg-mas-cuenta"><button type="button" data-de="btnTema"></button><button type="button" data-de="btnAdmin">🛡️ Panel</button><button type="button" data-de="btnLogout">Cerrar sesión</button></div>`;
   document.body.append(fondo, hoja);
 
   const secc = hoja.querySelector(".jg-mas-secc");
@@ -65,6 +69,16 @@ export function crearMas(ctx) {
     return { b, orig };
   });
 
+  const cuenta = [...hoja.querySelectorAll(".jg-mas-cuenta button")].map(b => {
+    const orig = document.getElementById(b.dataset.de);
+    b.onclick = () => { if (b.dataset.de !== "btnTema") cierra(); orig.click(); pintaCuenta(); };
+    return { b, orig };
+  });
+  function pintaCuenta() {
+    for (const { b, orig } of cuenta) b.hidden = orig.style.display === "none"; // el estilo lo pone mostrar()
+    cuenta[0].b.textContent = document.documentElement.dataset.tema === "oscuro" ? "☀ Modo claro" : "☾ Modo oscuro";
+  }
+
   let abierta = false;
   function abre(soloAyuda) {
     // El candado y la sección en curso se copian al abrir: los pone pintaTabs.
@@ -73,6 +87,7 @@ export function crearMas(ctx) {
       f.b.classList.toggle("on", f.orig.classList.contains("on"));
       if (f.orig.title) f.b.title = f.orig.title; else f.b.removeAttribute("title");
     }
+    pintaCuenta();
     abierta = true;
     const h = document.documentElement;
     h.classList.toggle("jg-mas-solo", !!soloAyuda);

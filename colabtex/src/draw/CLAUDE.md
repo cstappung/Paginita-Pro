@@ -192,6 +192,12 @@ Modules in [colabtex/src/draw/](colabtex/src/draw/):
   clearing the inline style hands control back to the sheet, where `.dw-sb` is
   born `display:none`, so the bar would never appear at all.
 
+## Phones
+
+One panel at a time with a bottom bar (`../editor-movil.js`, shared with
+ColabTeX; see `docs/claude/colabtex.md`, «Phones»). `#canvasHost` needs
+`touch-action:none`, or the browser scrolls instead of drawing.
+
 ## More detail: `CLAUDE-DETALLE.md` (not auto-loaded)
 
 These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the context small. Never Read it whole: `grep -n` a word from the list, then Read just that part with `offset`/`limit`. New delivery notes and long explanations go there; this file keeps only what every edit needs.

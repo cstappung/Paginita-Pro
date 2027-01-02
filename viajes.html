@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202701010040"></script>
+<script src="tactil.js?v=202701020259"></script>
+<script src="i18n.js?v=202701020259"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b2540">
 <title>Viajes — Paginita Pro</title>
@@ -117,8 +118,8 @@
   @keyframes sube{from{opacity:0;transform:translateY(-10px)}}
 
   /* ---------- login ---------- */
-  #viewLogin{min-height:calc(100vh - 54px);display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 20% 10%,#e0f2fe 0,transparent 45%),radial-gradient(circle at 85% 90%,#fce7f3 0,transparent 40%)}
-  .login-card{width:430px;max-width:100%;background:#fff;border:1px solid var(--ln);border-radius:20px;padding:34px 30px;text-align:center;box-shadow:var(--sombra2)}
+  #viewLogin{min-height:calc(100vh - 54px);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px;background:radial-gradient(circle at 20% 10%,#e0f2fe 0,transparent 45%),radial-gradient(circle at 85% 90%,#fce7f3 0,transparent 40%)}
+  .login-card{box-sizing:border-box;width:min(430px,100%);min-width:0;background:#fff;border:1px solid var(--ln);border-radius:20px;padding:34px 30px;text-align:center;box-shadow:var(--sombra2)}
   .login-emoji{font-size:44px;letter-spacing:4px;margin-bottom:6px}
   .login-card h2{font-size:22px;margin-bottom:8px}
   .login-card p{color:var(--tx2);line-height:1.6;margin:0 0 20px}
@@ -620,6 +621,6 @@
 
   <div id="avisos"></div>
   <main id="main" style="display:none"></main>
-<script src="viajes-app.js?v=202701010040"></script>
+<script src="viajes-app.js?v=202701020259"></script>
 </body>
 </html>

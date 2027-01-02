@@ -264,6 +264,12 @@ Key modules in [colabtex/src/](colabtex/src/):
   genuinely dead link (deleted project, revoked token) still fails, and now
   says so in the log.
 
+## Phones (≤760 px)
+
+`src/editor-movil.js` shows one editor panel at a time with a bottom bar
+(`.em-barra`, `html[data-panel]`), here and in ColabDraw; the project list is
+stacked. Each app passes its panels. Above 760 px it does nothing.
+
 ## Collaborative document model
 
 The document is a single `Y.Doc` holding three maps: `files` (path→text),

@@ -381,7 +381,7 @@
       e.preventDefault(); SND.inicia();
       toque.id = e.pointerId; toque.ox = e.clientX; toque.oy = e.clientY; toque.x = toque.y = 0;
       try { zona.setPointerCapture(e.pointerId); } catch {}
-      palo.style.left = e.clientX + 'px'; palo.style.top = e.clientY + 'px'; palo.hidden = false; bola.style.transform = '';
+      palo.style.left = e.clientX + 'px'; palo.style.top = e.clientY + 'px'; palo.style.bottom = 'auto'; palo.classList.remove('quieto'); bola.style.transform = '';
     });
     zona.addEventListener('pointermove', e => {
       if (e.pointerId !== toque.id) return;
@@ -391,7 +391,10 @@
       toque.x = dx / RT; toque.y = dy / RT;
       bola.style.transform = 'translate(' + dx.toFixed(0) + 'px,' + dy.toFixed(0) + 'px)';
     });
-    const suelta = e => { if (e.pointerId !== toque.id) return; toque.id = null; toque.x = toque.y = 0; palo.hidden = true; };
+    const suelta = e => { if (e.pointerId !== toque.id) return; toque.id = null; toque.x = toque.y = 0; reposo(); };
+    // Sin dedo encima se queda tenue en su esquina: antes desaparecía y no se sabía cómo caminar.
+    function reposo() { palo.style.cssText = ''; bola.style.transform = ''; palo.classList.add('quieto'); }
+    reposo();
     zona.addEventListener('pointerup', suelta); zona.addEventListener('pointercancel', suelta);
     for (const b of document.querySelectorAll('#tBotones [data-t]')) {
       const k = b.dataset.t;

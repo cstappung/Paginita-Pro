@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="../../i18n.js?v=202701010040"></script>
+<script src="../../tactil.js?v=202701020259"></script>
+<script src="../../i18n.js?v=202701020259"></script>
 <script src="../audio/mando.js?v=mando-2"></script>
 <script src="../audio/volumen.js?v=vol-2"></script>
 <!-- En el Solo Club (solo/club.js abre este archivo con ?club=1): el puente con la página y su tabla. -->
@@ -146,7 +147,8 @@ html.tactil .el-carta kbd{display:none}
 html:not(.tactil) #tactil{display:none}
 #tZona{position:absolute;left:0;bottom:0;width:50%;height:62%;pointer-events:auto;touch-action:none}
 #tPalo{position:fixed;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.18);pointer-events:none}
-#tPalo[hidden]{display:none}
+#tPalo.quieto{left:calc(92px + env(safe-area-inset-left));top:auto;bottom:34px;opacity:.5}
+html.tactil body:has(#hud:not([hidden])) .i18n-flota{display:none!important}
 #tPalo i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(242,193,78,.55);border:2px solid rgba(0,0,0,.4)}
 #tBotones{position:absolute;right:10px;bottom:64px;display:grid;grid-template-columns:repeat(3,58px);gap:8px;pointer-events:auto;touch-action:none}
 #tBotones button{height:52px;border-radius:12px;border:2px solid rgba(255,255,255,.3);background:rgba(20,17,13,.6);color:var(--txt);font-size:11px;font-weight:800;padding:0;touch-action:none}
@@ -286,7 +288,7 @@ html.tactil .capa{touch-action:pan-y;overscroll-behavior:contain}
   <p id="ayuda" class="panel"><span><kbd>WASD</kbd>/<kbd>flechas</kbd> moverte · <kbd>Shift</kbd> fijar hacia dónde miras · <kbd>Espacio</kbd> disparar · <kbd>Q</kbd>/<kbd>E</kbd> o <kbd>1</kbd>–<kbd>8</kbd> arma · <kbd>X</kbd> detonar cargas · <kbd>F</kbd> poner muro reforzado · en la tienda <kbd>$</kbd>: clic, o <kbd>B</kbd> munición, <kbd>R</kbd> armadura, <kbd>H</kbd> botiquín, <kbd>G</kbd> potencia, <kbd>M</kbd> muro reforzado, <kbd>U</kbd> mejorar el arma · <kbd>Esc</kbd> pausa</span><button type="button" id="ayudaX" title="Ocultar la ayuda" aria-label="Ocultar la ayuda">×</button><button type="button" id="ayudaVer">? Controles</button></p>
   <div id="tactil">
     <div id="tZona"></div>
-    <div id="tPalo" hidden><i></i></div>
+    <div id="tPalo" class="quieto"><i></i></div>
     <div id="tBotones">
       <button type="button" data-t="ant">◀ Arma</button><button type="button" data-t="sig">Arma ▶</button><button type="button" data-t="pausa">❚❚</button>
       <button type="button" data-t="fija">Fijar</button><button type="button" data-t="disp" class="disp">Disparar</button>
@@ -338,10 +340,10 @@ html.tactil .capa{touch-action:pan-y;overscroll-behavior:contain}
   </div>
 </div>
 
-<script src="js/datos.js?v=boxhead-34"></script>
-<script src="js/grafico.js?v=boxhead-34"></script>
-<script src="js/audio.js?v=boxhead-34"></script>
-<script src="js/juego.js?v=boxhead-34"></script>
+<script src="js/datos.js?v=boxhead-35"></script>
+<script src="js/grafico.js?v=boxhead-35"></script>
+<script src="js/audio.js?v=boxhead-35"></script>
+<script src="js/juego.js?v=boxhead-35"></script>
 <script src="../gira.js?v=2" data-juego="Pro BoxHead" data-cuando="#hud:not([hidden]):not(:has(~#fin:not([hidden])))"></script>
 </body>
 </html>

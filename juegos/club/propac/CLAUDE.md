@@ -36,8 +36,9 @@ everyone) and **Glitch**, a fifth ghost from level 3 that teleports. Three
   the arcade's straight-line rule: with it, eyes beside the house bounced
   between two tiles forever (seen in a bot game).
 - **Phone**: swipe anywhere (18 px picks a direction, and the origin resets
-  so one gesture can turn twice) or the bottom strip `⚡ ◀ ▲ ▼ ▶ ◎`
-  (`html.tactil`, buttons ≥ 48 px, act on `pointerdown`). Immersive on
+  so one gesture can turn twice) or the bottom pad `⚡ ◀ ▲ ▼ ▶ ◎`
+  (`html.tactil`, act on `pointerdown`; upright it is a real cross, and the
+  thumb can slide from one arrow to the next without lifting). Immersive on
   «Jugar», off on pause and end. The HUD bands stick to the canvas edges so
   a tall phone's spare height sits around the maze.
 

@@ -292,6 +292,20 @@
     b.addEventListener('pointerup', suelta); b.addEventListener('pointercancel', suelta); b.addEventListener('pointerleave', suelta);
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
+  /* La cruceta también se arrastra: pasar el pulgar de una flecha a otra gira sin levantarlo. */
+  {
+    const cruz = document.querySelector('#mandos .m-cruz'), dedos = new Map();
+    const deja = e => { const b = dedos.get(e.pointerId); if (b) b.classList.remove('pulsado'); dedos.delete(e.pointerId); };
+    cruz.addEventListener('pointerdown', e => dedos.set(e.pointerId, e.target.closest('button')));
+    cruz.addEventListener('pointermove', e => {
+      if (!dedos.has(e.pointerId)) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest('.m-cruz button'), antes = dedos.get(e.pointerId);
+      if (!b || b === antes) return;
+      if (antes) antes.classList.remove('pulsado');
+      b.classList.add('pulsado'); dedos.set(e.pointerId, b); pide(+b.dataset.c, e);
+    });
+    cruz.addEventListener('pointerup', deja); cruz.addEventListener('pointercancel', deja);
+  }
 
   const inmersivo = v => { if (Club && Club.inmersivo) Club.inmersivo(v, { apaisado: true }); };
   $('btnJugar').addEventListener('click', () => empieza());
