@@ -244,7 +244,7 @@ function dibujar() {
 }
 function marcador(W, H) {                                     // lo fijo en pantalla
   // El marcador se mide en píxeles de la página (no del dibujo) para que en celular no quede diminuto.
-  const u = (W / innerWidth) * Math.max(innerWidth > innerHeight ? 1.02 : 0.9, Math.min(1.6, innerWidth / 900, innerHeight / 560)), w = W / u, h = H / u;
+  const u = (W / innerWidth) * Math.max(innerWidth > innerHeight ? 1.02 : 0.9, Math.min(3.6, innerWidth / 900, innerHeight / 560)), w = W / u, h = H / u;
   g.setTransform(u, 0, 0, u, 0, 0);
   g.imageSmoothingEnabled = true;
   const texto = (t, x, y, tam, color = '#fff', al = 'left') => { g.font = `${tam}px Umbra, system-ui`; g.textAlign = al; g.lineWidth = 4; g.strokeStyle = '#000c'; g.strokeText(t, x, y); g.fillStyle = color; g.fillText(t, x, y); };

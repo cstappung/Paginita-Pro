@@ -94,7 +94,10 @@ const ajustar = () => {                                         // el lienzo usa
   const d = Math.min(real, tope) * nitidez;
   lienzo.width = Math.round(innerWidth * d); lienzo.height = Math.round(innerHeight * d);
 };
+// En pantallas grandes (2K, 4K) los menús y botones crecen en la misma proporción.
+const escalar = () => document.documentElement.style.setProperty('--esc', Math.max(1, Math.min(innerWidth / 1280, innerHeight / 720)));
 addEventListener('resize', ajustar); ajustar();
+addEventListener('resize', escalar); escalar();
 let antes = performance.now();
 function cuadro(ahora) {                                      // se llama unas 60 veces por segundo
   const dt = Math.min(0.05, (ahora - antes) / 1000); antes = ahora; // tope para evitar saltos

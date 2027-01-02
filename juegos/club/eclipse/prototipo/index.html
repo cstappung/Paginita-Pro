@@ -105,6 +105,10 @@
     /* Respeta la muesca y los bordes redondeados. */
     #barra{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
     #especial{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}
+    /* Pantallas grandes: todo lo que es botón o ventana crece (--esc lo calcula interfaz.js). */
+    #caja,#barra,#especial{zoom:var(--esc,1)}
+    /* Celular de pie: volumen y pausa bajan a la esquina inferior izquierda, lejos de la vida. */
+    @media (max-width:600px) and (orientation:portrait){#barra{top:auto;right:auto;left:8px;bottom:max(10px,env(safe-area-inset-bottom))}}
     /* Celular acostado: poco alto, así que todo compacto y las cartas en dos columnas. */
     @media (max-height:520px){
       #panel{padding:6px}

@@ -60,7 +60,7 @@ function mapaPaso(dt) {
       else {
         const a = Math.floor(Math.random() * 4) * 1.5708;
         j.viento = { x: Math.cos(a), y: Math.sin(a) }; j.relojViento = 8;
-        anunciar('¡Viento!', ['Sopla al este', 'Sopla al sur', 'Sopla al oeste', 'Sopla al norte'][Math.round(a / 1.5708)], 1.6);
+        if (!j.vientoVisto) { j.vientoVisto = true; anunciar('¡Viento!', 'Te arrastra: mira las rayas', 2); } // se explica solo la primera vez
       }
     }
     if (j.viento) {                                            // arrastra a todos (a ti menos)
