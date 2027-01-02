@@ -89,8 +89,8 @@ const TIPOS = [
 ];
 // Cuánta vida extra tienen los enemigos. Crece cada vez más rápido y no tiene tope:
 // por eso ninguna partida es eterna y el marcador (bajas) siempre se puede superar.
-// Desde el minuto 5 se multiplica además un 30% por minuto: ninguna combinación de poderes lo aguanta siempre.
-const frenesiFinal = (ritmo) => ritmo ** Math.max(0, j.t / 60 - 5);
+// Desde el minuto 6,5 se multiplica además un 30% por minuto: ninguna combinación de poderes lo aguanta siempre.
+const frenesiFinal = (ritmo) => ritmo ** Math.max(0, j.t / 60 - 6.5);
 const aguante = () => (1 + j.t / 75 + (j.t / 210) ** 2.4) * frenesiFinal(1.22);
 // Ningún golpe quita más de un tercio de la vida: siempre hay tiempo de reaccionar.
 const golpeEnemigo = (d) => Math.round(Math.min(vidaMax() * 0.34, d * (1.2 + j.t / 260) * frenesiFinal(1.08)));  // y pegan cada vez más fuerte
@@ -117,10 +117,10 @@ function aparecer(dt) {                                       // decide cuándo 
   }
   if (j.t >= j.proxJefe) {                                    // un jefe cada 100 s; cada tercero es el titán
     const numero = ++j.jefes, titan = numero % 3 === 0;
-    const vida = (titan ? (numero === 3 ? 2400 : 4200) : numero === 1 ? 500 : 900) * aguante() ** 0.85; // el primero, más blando: enseña
+    const vida = (titan ? (numero === 3 ? 1500 : 4200) : numero === 1 ? 500 : 900) * aguante() ** 0.85; // el primero, más blando: enseña
     const filas = MUNDOS[j.mundo].jefes;
     crearEnemigo(4, Math.random() * 6.283, 380, { jefe: true, titan, fila: filas[(numero - 1) % 3],
-      vida, max: vida, r: titan ? 46 : 34, vel: 36 + numero * 2, daño: numero === 1 ? 14 : numero === 3 ? 16 : 20, xp: 40 + numero * 5, ataque: 3 });
+      vida, max: vida, r: titan ? 46 : 34, vel: numero === 3 ? 26 : 30 + numero * 2, daño: numero === 1 ? 14 : numero === 3 ? 12 : 20, xp: 40 + numero * 5, ataque: 3 });
     j.proxJefe += numero === 2 ? 130 : CICLO / 3;               // 70 s, 170 s y el titán justo al minuto 5
     if (titan) {                                              // su entrada empuja y limpia lo que tenías encima
       for (const o of j.enemigos) if (!o.jefe && Math.hypot(o.x - j.x, o.y - j.y) < 240) o.vida = 0;
@@ -388,7 +388,11 @@ function paso(dt) {
     e.ex *= 0.86; e.ey *= 0.86;                               // el empujón se va frenando
     if (e.daño && j.inv <= 0 && (e.x - j.x) ** 2 + (e.y - j.y) ** 2 < (e.r + 9) ** 2) {
       j.asesino = e.jefe ? (e.titan ? 'el titán' : 'un jefe') : e.clase ? 'un ' + CLASES[e.clase].n.toLowerCase() : e.elite ? 'un dorado' : 'la horda';
-      dañar(golpeEnemigo(e.daño));
+      dañar(golpeEnemigo(e.daño) * (e.jefe ? 0.8 : 1));
+      if (e.jefe) {                                           // el jefe te lanza lejos y tienes un respiro
+        const u = Math.hypot(j.x - e.x, j.y - e.y) || 1;
+        j.x += ((j.x - e.x) / u) * 70; j.y += ((j.y - e.y) / u) * 70; j.inv = 1.2;
+      }
     }
     if (e.jefe && (e.ataque -= dt) <= 0) atacarJefe(e);
     if (e.carga > 0) {                                        // embestida: avisa y sale disparado
