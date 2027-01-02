@@ -30,6 +30,22 @@
     .rejilla canvas{width:100%;height:auto;image-rendering:pixelated}
     .elegido{border-color:#6ee7ff;background:#31486a}
     #panel{background:#0009 center/cover}
+    /* La ventana y las cartas entran con un saltito. */
+    #caja{animation:entra .22s ease-out;box-shadow:0 20px 60px #000a}
+    @keyframes entra{from{transform:scale(.92);opacity:0}}
+    #caja h2{color:#ffe27a;text-align:center;font-size:24px}
+    .carta{transition:transform .08s}
+    .carta:hover{transform:translateY(-2px);background:#31486a}
+    .jugar{background:#e8a93a;border-color:#ffd56b;color:#1b1206;text-align:center;font-size:18px}
+    .jugar b{color:#1b1206}
+    .jugar:hover{background:#ffc04d}
+    .ficha{display:flex;gap:8px;align-items:center}
+    .ficha p{margin:6px 0}
+    #especial{font-weight:900;border-width:4px;text-shadow:0 1px 3px #000}
+    #especial.listo{animation:late .7s infinite alternate}
+    @keyframes late{to{transform:scale(1.1);box-shadow:0 0 24px #fff8}}
+    #barra button,#volumen{opacity:.85}
+    @media (max-width:600px){#mira{display:none}#volumen{width:56px}.rejilla button{font-size:10px}}
     #caja{background:#1c2537ee}
     .carta small{display:block;opacity:.8}
     .fila{display:flex;gap:6px;flex-wrap:wrap}
@@ -50,5 +66,8 @@
   <script src="datos.js"></script>
   <script src="poderes.js"></script>
   <script src="juego.js"></script>
+  <script src="dibujo.js"></script>
+  <script src="interfaz.js"></script>
+  <script type="module" src="sonido-puente.mjs"></script>
 </body>
 </html>

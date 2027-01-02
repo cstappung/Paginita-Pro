@@ -6,12 +6,13 @@
 
 // Crea una zona. daño = cuánto quita; cada = cada cuántos segundos golpea.
 function zona(x, y, r, t, daño, extra) {
-  j.zonas.push({ x, y, r, t, daño, cada: 0.4, reloj: 0, color: '#6ee7ff', ...extra });
+  j.zonas.push({ fuente, x, y, r, t, daño, cada: 0.4, reloj: 0, color: '#6ee7ff', ...extra });
 }
 // Actualiza las zonas: atraen, golpean, explotan y desaparecen.
 function moverZonas(dt) {
   for (const z of j.zonas) {
     z.t -= dt; z.reloj -= dt;
+    fuente = z.fuente;                                          // el daño cuenta para su arma
     if (z.sigue) { z.x = j.x; z.y = j.y; }                      // zonas pegadas a ti
     if (z.tira) for (const e of cercanos(z.x, z.y, z.r * 2.2))  // atraer hacia el centro
       if (!e.jefe) { e.x += (z.x - e.x) * dt * z.tira; e.y += (z.y - e.y) * dt * z.tira; }
@@ -44,8 +45,9 @@ const DISPARO = {
   },
   gravedad(n) {                                                 // Einstein: pozo sobre el más cercano
     const o = masCercano(j.x, j.y);
-    if (o) zona(o.x, o.y, (38 + 5 * n) * area(), 1.6, 5 + 3 * n, { tira: 2.5, color: '#cb97ff' });
-    return 1.5;
+    if (o) zona(o.x, o.y, (50 + 6 * n) * area(), 1.8, 9 + 4 * n, { tira: 2.5, color: '#cb97ff' });
+    if (n >= 3) zona(j.x - j.vx * 70, j.y - j.vy * 70, (40 + 5 * n) * area(), 1.4, 7 + 3 * n, { tira: 2.5, color: '#cb97ff' }); // otro cubre tu espalda
+    return 1.1;
   },
   arpegio(n, a) {                                               // Mozart: abanico de notas
     a.acorde = (a.acorde || 0) + 1;
@@ -58,7 +60,7 @@ const DISPARO = {
   baston(n) {                                                   // Wukong: barrido en arco
     // Barre hacia el enemigo más cercano: si barriera hacia donde caminas, al huir no pegaría nunca.
     const o = masCercano(j.x, j.y);
-    const base = o ? Math.atan2(o.y - j.y, o.x - j.x) : Math.atan2(j.vy, j.vx), r = (62 + 6 * n) * area();
+    const base = o ? Math.atan2(o.y - j.y, o.x - j.x) : Math.atan2(j.vy, j.vx), r = (95 + 8 * n) * area();
     for (const e of cercanos(j.x, j.y, r)) {
       const dif = Math.atan2(Math.sin(Math.atan2(e.y - j.y, e.x - j.x) - base), Math.cos(Math.atan2(e.y - j.y, e.x - j.x) - base));
       if (Math.abs(dif) < 1.5 || n >= 7) herir(e, 16 + 6 * n, 150); // a nivel 7 gira completo

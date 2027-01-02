@@ -1,0 +1,80 @@
+// INTERFAZ: teclado, dedo, botones, pantalla de elegir y el bucle que lo mueve todo.
+'use strict';
+addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase(); teclas.add(k);
+  if (k === ' ') { e.preventDefault(); especial(); }
+  if (k === 'escape' || k === 'p') pausar();
+  if (j?.modo === 'elegir' && '1234'.includes(k)) caja.querySelectorAll('.carta')[k - 1]?.click();
+});
+addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
+addEventListener('blur', () => { teclas.clear(); if (j?.modo === 'juego') pausar(); }); // cambiar de pestaña pausa
+addEventListener('pointermove', (e) => {
+  raton = { x: e.clientX, y: e.clientY };
+  if (palanca && e.pointerId === palanca.id) {                // joystick: distancia desde donde tocaste
+    palanca.dx = Math.max(-1, Math.min(1, (e.clientX - palanca.x) / 40));
+    palanca.dy = Math.max(-1, Math.min(1, (e.clientY - palanca.y) / 40));
+  }
+});
+lienzo.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse') palanca = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+});
+for (const fin of ['pointerup', 'pointercancel']) addEventListener(fin, (e) => { if (palanca?.id === e.pointerId) palanca = null; });
+// El navegador solo deja sonar después de un toque: ahí arranca la música del menú.
+let sonando = false;
+for (const toque of ['pointerdown', 'keydown']) addEventListener(toque, () => {
+  if (sonando || !window.SON) return;
+  sonando = true;
+  if (!j || j.modo === 'menu') window.SON.menuMusical(); else window.SON.reactivar();
+  mezcla();
+});
+$('#volumen').oninput = (e) => { volumen = e.target.value / 100; mezcla(); };
+$('#mudo').onclick = (e) => { mudo = !mudo; e.target.textContent = mudo ? '🔇' : '🔊'; mezcla(); };
+$('#mira').onclick = (e) => { miraRaton = !miraRaton; e.target.textContent = miraRaton ? 'Mira: ratón' : 'Mira: pasos'; e.target.blur(); };
+$('#pausa').onclick = (e) => { pausar(); e.target.blur(); };
+$('#especial').onclick = (e) => { especial(); e.target.blur(); };
+
+// ---------- Pantalla para escoger mapa y héroe ----------
+function elegirHeroe(h = j?.h ?? 0) {
+  const veniaDeJugar = j && j.modo !== 'menu';
+  if (j) j.modo = 'menu';
+  if (veniaDeJugar) { window.SON?.menuMusical(); mezcla(); }
+  panel.style.backgroundImage = `url("${RUTAS['fondo' + mundo]}")`; // paisaje del mapa elegido
+  mostrar('PRO HordaBonk', 'Muévete con WASD, flechas o el dedo: tus armas disparan solas. Recoge gemas, elige mejoras y derrota al titán del minuto 9.', []);
+  const fila = (clase, botones) => { const d = document.createElement('div'); d.className = clase; d.append(...botones); caja.append(d); };
+  const boton = (texto, elegido, alClic) => {
+    const b = document.createElement('button'); b.textContent = texto; b.onclick = alClic;
+    if (elegido) b.className = 'elegido';
+    return b;
+  };
+  fila('fila', MUNDOS.map((m, i) => boton(m.n, i === mundo, () => { mundo = i; elegirHeroe(h); })));
+  fila('rejilla', HEROES.map((x, i) => {
+    const b = boton(x.nombre, i === h, () => elegirHeroe(i));
+    b.prepend(dibujoIcono('heroe' + i));
+    b.firstChild.className = '';
+    return b;
+  }));
+  const x = HEROES[h], ficha = document.createElement('div');
+  ficha.className = 'ficha';
+  const texto = document.createElement('p');
+  let record = 0;
+  try { record = +localStorage.getItem('hordabonk-proto-' + h) || 0; } catch { /* sin almacenamiento */ }
+  texto.textContent = `${ARMAS[x.arma].n}: ${ARMAS[x.arma].t} Especial (Espacio): ${x.especial}. Vida ${x.vida} · Velocidad ${x.vel}.` +
+    (record ? ` Tu mejor tiempo: ${Math.floor(record / 60)}:${String(record % 60).padStart(2, '0')}.` : '');
+  ficha.append(dibujoIcono(x.arma), texto);
+  const jugar = boton('¡Jugar!', false, () => { panel.style.backgroundImage = ''; nueva(h); });
+  jugar.className = 'carta jugar';
+  caja.append(ficha, jugar);
+}
+
+// ---------- Bucle principal ----------
+const ajustar = () => { const d = Math.min(1.5, devicePixelRatio || 1); lienzo.width = innerWidth * d; lienzo.height = innerHeight * d; };
+addEventListener('resize', ajustar); ajustar();
+let antes = performance.now();
+function cuadro(ahora) {                                      // se llama unas 60 veces por segundo
+  const dt = Math.min(0.05, (ahora - antes) / 1000); antes = ahora; // tope para evitar saltos
+  if (j?.modo === 'juego') paso(dt);
+  dibujar();
+  requestAnimationFrame(cuadro);
+}
+requestAnimationFrame(cuadro);
+elegirHeroe();

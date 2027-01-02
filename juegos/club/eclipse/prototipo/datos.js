@@ -65,3 +65,6 @@ const MUNDOS = [
 const ICONOS = ['rayo', 'gravedad', 'arpegio', 'baston', 'radio', 'lanza', 'aspides', 'arco',
   'bobinas', 'campo', 'chispas', 'tormenta', 'disco', 'minas', 'torre', 'enjambre', 'volcan',
   'iman', 'botas', 'corazon', 'dinamo', 'lente', 'bateria', 'extra'];
+
+// Oleadas especiales: [segundo, tipo, cuántos enemigos].
+const EVENTOS = [[75, 'estampida', 18], [200, 'cerco', 36], [260, 'estampida', 30], [360, 'cerco', 48], [405, 'estampida', 40], [500, 'cerco', 60]];
