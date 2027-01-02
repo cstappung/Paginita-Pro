@@ -14,7 +14,7 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:var(--noche);color:var(--tiza);font:500 18px/1.45 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 #toca{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(26px,env(safe-area-inset-top)) 24px max(22px,env(safe-area-inset-bottom));gap:14px}
-#quien{color:var(--suave);min-height:1.4em}
+#quien{color:var(--suave);min-height:1.4em}#red{font-size:15px;color:#8ef08a}#red[data-n=regular]{color:#ffd36b}#red[data-n=mal]{color:#ff8f7a}
 h1{font:800 clamp(42px,13vw,64px)/.92 "Barlow Condensed",sans-serif;margin:0}#sub{margin:0;color:var(--suave);max-width:24em}
 /* las cuerdas: se tensan con cada golpe y se llenan según la fuerza */
 .cuerdas{flex:1;min-height:0;display:grid;place-items:center}.cuerdas svg{height:100%;max-height:52vh;max-width:78vw}
@@ -41,6 +41,7 @@ body{background:radial-gradient(120% 80% at 50% 0,#12418f 0,var(--noche) 62%) fi
 <body data-ve="inicio">
 <div id="toca">
   <div id="quien" translate="no">PRO TENIS</div>
+  <div id="red" hidden></div>
   <h1 id="titulo"></h1>
   <p id="sub" role="status"></p>
   <ol id="pasos"><li><span>Abre <b translate="no">PRO TENIS</b> en el computador</span></li><li><span>Toca «Conectar celular»</span></li><li><span>Escanea el código con la cámara de este teléfono</span></li></ol>
@@ -50,6 +51,6 @@ body{background:radial-gradient(120% 80% at 50% 0,#12418f 0,var(--noche) 62%) fi
   <details><summary>Ajustes de la raqueta</summary><label>Sensibilidad <input type="range" id="sens" min=".6" max="1.7" step=".05"></label><label>Vibrar al pegarle <input type="checkbox" id="vibra"></label><label>Sonido en el celular <input type="checkbox" id="suena"></label></details>
   <button type="button" id="pausa" class="b">Pausa</button>
 </div>
-<script src="control.js?v=202701020544"></script>
+<script src="control.js?v=202701020554"></script>
 </body>
 </html>

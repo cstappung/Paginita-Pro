@@ -56,3 +56,21 @@ test('Escalera Pro: el nivel sube al ganar, baja al perder y el rival lo sigue',
   let n = 0, partidos = 0; while (n < E.PRO) { n = E.sube(n, true, 6); partidos++; }
   assert.ok(partidos >= 8 && partidos <= 20, 'ganando siempre, ' + partidos + ' partidos hasta Pro');
 });
+
+test("celular: avisa al empezar el movimiento, antes del golpe, y el golpe sale dentro de 45 ms más una lectura", async () => {
+  const { creaGesto } = await carga("tenis/gesto.js"); let ini = null, fin = null, ahora = 0; const g = creaGesto(() => { fin ??= ahora; }, { alInicio: () => { ini ??= ahora; } });
+  for (ahora = 0; ahora < 900; ahora += 16) { const k = Math.max(0, Math.min(1, (ahora - 300) / 200)), a = [30 * k, 0, 0]; g.lee({ t: ahora, a, g: [a[0], 9.8, 0], r: [0, 900 * k, 0] }); }   // un giro que sigue subiendo
+  assert.ok(ini !== null && fin !== null); assert.ok(fin > ini); assert.ok(fin - ini <= 64, String(fin - ini));
+});
+test("enlace: el golpe viaja por los dos canales y el computador lo cuenta una sola vez; el ping vuelve como eco", async () => {
+  const { ladoPC, ladoCelular } = await carga("tenis/enlace.js");
+  const canal = () => ({ readyState: "open", bufferedAmount: 0, send(t) { this.otro?.onmessage?.({ data: t }); } }); const pcs = [];
+  class RTC { constructor() { this.ch = []; this.iceGatheringState = "complete"; this.signalingState = "have-local-offer"; pcs.push(this); } createDataChannel() { const c = canal(); this.ch.push(c); return c; } async createOffer() { return {}; } async createAnswer() { return {}; } async setLocalDescription() { this.localDescription = { sdp: "x" }; } async setRemoteDescription() {} addEventListener() {} close() {} }
+  const carta = {}, oyen = []; const buzon = { pon(d) { Object.assign(carta, d); queueMicrotask(() => oyen.forEach(f => f({ ...carta }))); }, escucha(f) { oyen.push(f); return () => {}; } };
+  const llegan = []; const pc = ladoPC({ buzon, alDato: x => llegan.push(x), RTC }); const cel = ladoCelular({ buzon, RTC });
+  await new Promise(s => setTimeout(s, 30)); assert.equal(pcs.length, 2);
+  for (let i = 0; i < 2; i++) { const a = pcs[0].ch[i], b = pcs[1].ch[i]; a.otro = b; b.otro = a; } for (const p of pcs) for (const c of p.ch) c.onopen?.();
+  cel.golpe({ y: "golpe", v: .7 }); await new Promise(s => setTimeout(s, 30)); assert.equal(llegan.filter(x => x.y === "golpe").length, 1);
+  cel.golpe({ y: "golpe", v: .5 }); await new Promise(s => setTimeout(s, 600)); assert.equal(llegan.filter(x => x.y === "golpe").length, 2);
+  assert.ok(cel.ms !== null && cel.ms < 50); assert.ok(!llegan.some(x => x.y === "ping")); cel.cierra(); pc.cierra();
+});

@@ -22,3 +22,14 @@ que carga esta misma página con `?modo=online`).
   de la Escalera vive en este navegador (`localStorage`), sin tabla.
 - Los jugadores no tienen que ser fotorrealistas; el estadio sí. Nada de MakeHuman.
 - Cada cambio visual se compara a ciegas (actual contra nuevo) antes de entrar.
+
+## Retraso del celular (no lo subas)
+
+- `gesto.js` avisa dos veces: `alInicio` en la primera lectura del movimiento (mensaje `ini`:
+  el PC mueve la raqueta con `W.amaga`) y `alGolpe` a los 45 ms como mucho. No alargar esa espera.
+- El golpe va por los dos canales y dos veces por el que no reenvía; `n` quita las copias.
+  Un canal seguro solo hace esperar a todo cuando el wifi pierde un paquete.
+- El celular mide el viaje (`ping`/`eco`), lo muestra y lo manda en `ida`; el PC lo suma a `a`
+  (tope 6 pasos = 100 ms) para juzgar el golpe cuando se hizo y no cuando llegó.
+- La postura va en cada lectura (~60/s): mueve la raqueta entre golpes y mantiene despierto el wifi.
+- Sin conexión directa los golpes van por la base («Conectado por internet»): es lento, no hay arreglo aquí.

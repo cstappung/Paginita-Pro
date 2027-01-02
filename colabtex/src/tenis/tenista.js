@@ -13,6 +13,7 @@ import { viste } from "./materiales.js";
 import { creaRaqueta, DULCE } from "./raqueta.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lim = (x, a, b) => Math.max(a, Math.min(b, x)), mez = (a, b, k) => a + (b - a) * k, am = (a, b, l, dt) => mez(a, b, 1 - Math.exp(-l * dt));
+const EJE_X = new THREE.Vector3(1, 0, 0), EJE_Z = new THREE.Vector3(0, 0, 1);
 export const ESCALA = 1.1;
 /* [s, muñeca, hacia dónde apunta la raqueta, hacia dónde mira la palma, giro del tronco, flexión] */
 const K = (s, w, a, n, g, h = .1) => ({ s, w: V(...w), a: V(...a).normalize(), n: V(...n).normalize(), g, h });
@@ -58,6 +59,8 @@ export class Tenista {
   prepara(tipo, tc, punto, e = 0) { this.golpe = { tipo, tc, punto: punto ? punto.clone() : null, e, dado: false, amp: tipo === "volea" ? .42 : 1 }; }
   pegale(tc, punto, e = 0, tipo, mano) { const t = tipo === "remate" || tipo === "saque" ? "saque" : mano < 0 ? "reves" : "drive"; if (!this.golpe || this.golpe.tipo !== t) this.prepara(t, tc, punto, e); Object.assign(this.golpe, { tc, e, dado: true, amp: tipo === "volea" ? .42 : 1 }); this.golpe.punto = punto ? punto.clone() : null; }
   latigazo(t, mano = 1) { if (this.golpe?.dado) return; this.golpe = null; this.pegale(t + .08, null, 0, "drive", mano); }
+  /* el celular avisó que la mano partió: la raqueta sale ya; el contacto exacto llega unos ms después y la corrige */
+  amaga(t) { const g = this.golpe; if (g?.dado) return; if (g) { g.tc = t + .12; g.dado = true; } else this.latigazo(t, 1); }
   suelta() { if (this.golpe && !this.golpe.dado) this.golpe = null; }
   siente(h, seg = 2.2) { this.humor = h; this.humorT = seg; }
 
@@ -80,7 +83,9 @@ export class Tenista {
     const O = this.pos, L = LISTA, bal = Math.sin(t * 2.6 + R.seed) * .012, kS = G?.dado ? (G.tc > t ? Math.min(1, 2.4 * dt / (G.tc - t + 1e-3)) : 1) : 1 - Math.exp(-14 * dt);
     if (!G) { M.w.copy(L.w); M.a.copy(L.a); M.n.copy(L.n); M.g = 0; M.h = L.h; } else if (w < 1) { M.w.lerp(L.w, 1 - w); M.a.lerp(L.a, 1 - w).normalize(); M.n.lerp(L.n, 1 - w); M.n.addScaledVector(M.a, -M.n.dot(M.a)).normalize(); M.g *= w; M.h = mez(L.h, M.h, w); }
     if (!G || w < 1) M.w.y += bal; if (this.humorT > 0) this.gesticula(M, t);
-    O.w.lerp(M.w, kS); O.a.lerp(M.a, kS).normalize(); O.n.lerp(M.n, kS); O.n.addScaledVector(O.a, -O.n.dot(O.a)).normalize(); O.g = mez(O.g, M.g, kS); O.h = mez(O.h, M.h, kS);
+    // entre golpes la raqueta copia cómo está tomado el celular: adelante/atrás (p) y ladeo (r)
+    let kG = kS; const md = v.mando; if (md && (!G || (!G.dado && w < 1))) { const k = G ? 1 - w : 1; M.a.applyAxisAngle(EJE_X, md.p * 1.5 * k).applyAxisAngle(EJE_Z, -md.r * 1.4 * k); M.n.applyAxisAngle(EJE_X, md.p * 1.5 * k).applyAxisAngle(EJE_Z, -md.r * 1.4 * k); if (!G) kG = 1 - Math.exp(-28 * dt); }   // menos suavizado: responde al tiro
+    O.w.lerp(M.w, kS); O.a.lerp(M.a, kG).normalize(); O.n.lerp(M.n, kG); O.n.addScaledVector(O.a, -O.n.dot(O.a)).normalize(); O.g = mez(O.g, M.g, kS); O.h = mez(O.h, M.h, kS);
     R.tgt[1].position.copy(O.w);
     // ---- mano izquierda: en la garganta de la raqueta, acompaña el revés, lanza la pelota o equilibra
     const dos = G && G.tipo === "reves" && w > .5 && s < .55; this.dosManos = !!dos; this.palmaW = am(this.palmaW || 0, v.lanza ? 1 : 0, 12, dt); this.manoIzq = v.lanza || this.humorT > 0 && this.humor > 0 ? "palma" : "medio";
