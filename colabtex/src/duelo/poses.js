@@ -7,7 +7,7 @@ export const CAMPOS = ["inc", "gir", "lad", "cab", "cay", "rot", "yaw", "rol",
   "ba0", "ba1", "ba2", "ba3", "bt0", "bt1", "bt2", "bt3", "pa0", "pa1", "pa2", "pa3", "pt0", "pt1", "pt2", "pt3",
   "fa", "ft", "px", "py", "hip", "pla", "ea", "et", "da", "dt"];
 const N = CAMPOS.length, IX = Object.fromEntries(CAMPOS.map((k, i) => [k, i]));
-const BASE = { pla: 1, ea: 1, et: 1, yaw: -32 };
+const BASE = { hip: .9, pla: 1, ea: 1, et: 1, yaw: -32 };
 function P(o, de) {
   const r = de ? de.slice() : new Array(N).fill(0); if (!de) for (const k in BASE) r[IX[k]] = BASE[k];
   for (const k in o) {
