@@ -22,6 +22,15 @@
     #caja h2{margin:0 0 8px}
     .carta{display:block;width:100%;text-align:left;margin:6px 0}
     .carta b{color:#6ee7ff}
+    .carta{overflow:hidden}
+    .icono{float:left;width:44px;height:44px;margin-right:10px}
+    /* Los 8 héroes en cuadrícula de 4 y los mapas en fila. */
+    .rejilla{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+    .rejilla button{padding:4px;font-size:12px}
+    .rejilla canvas{width:100%;height:auto;image-rendering:pixelated}
+    .elegido{border-color:#6ee7ff;background:#31486a}
+    #panel{background:#0009 center/cover}
+    #caja{background:#1c2537ee}
     .carta small{display:block;opacity:.8}
     .fila{display:flex;gap:6px;flex-wrap:wrap}
     /* Botón del especial, grande para el pulgar. */
@@ -38,6 +47,8 @@
   </div>
   <button id="especial">Tríada</button>
   <div id="panel"><div id="caja"></div></div>
+  <script src="datos.js"></script>
+  <script src="poderes.js"></script>
   <script src="juego.js"></script>
 </body>
 </html>
