@@ -8,6 +8,7 @@
 const SFX_RUTAS = globalThis.SFX_DATOS || (() => {
   const bh = (n) => `../../../boxhead/sfx/${n}-1.mp3`, pk = (n) => `../../../prokingdoms/sfx/${n}.mp3`, ye = (n) => `../../../yemas2/sonidos/${n}-1.mp3`;
   return {
+    golpeRecibido: 'sonidos/golpe-recibido.mp3',
     impacto: bh('impacto'), hit: pk('hit'), zas: ye('zas'), muere: bh('muere'), baja: bh('baja'), revienta: ye('revienta'), bajaDiablo: bh('bajaDiablo'),
     explosion: ye('explosion'), boom: bh('boom'), jefe: bh('jefe'), pompa: ye('pompa'), magia: pk('magia'), recoge: bh('recoge'), mejora: bh('mejora'),
     nivel: pk('level'), premio: bh('premio'), quest: pk('quest'), latido: ye('latido'), dolor: bh('dolor'), campana: pk('campana'), rayo: ye('rayo'),
@@ -34,7 +35,7 @@ const SFX_USO = {
   bomba:      [['boom'], 0.9, 0.85, 0.2, 0.9],
   estallido:  [['boom'], 0.35, 1.25, 0.18, 0.6],
   latido:     [['latido'], 0.7, 1, 0.9, 0.7],
-  herida:     [['dolor'], 0.75, 1, 0.25, 0.2],
+  herida:     [['golpeRecibido'], 0.5, 1, 0.7, 0.2],
   alarma:     [['aviso'], 0.4, 1, 1.5, 1.2],
   aviso:      [['campana'], 0.35, 1.3, 1, 0.8],
   listo:      [['premio'], 0.35, 1.5, 1, 0.5],
@@ -148,7 +149,7 @@ const FX = (() => {
       g.gain.setValueAtTime(v, ahora); g.gain.setValueAtTime(v, ahora + max * 0.7); g.gain.linearRampToValueAtTime(0, ahora + max);
       s.connect(g).connect(salida); s.start(ahora, inicios[archivo]); s.stop(ahora + max + 0.05);
       if (IMPORTANTE.includes(nombre) && !mudo) {               // la música baja un momento y vuelve
-        window.SON?.mezclar(0, musicaVol * 0.35);
+        MUSICA.agacha(); window.SON?.mezclar(0, musicaVol * 0.35);
         clearTimeout(this.vuelve); this.vuelve = setTimeout(() => mezcla(), 700);
       }
     },

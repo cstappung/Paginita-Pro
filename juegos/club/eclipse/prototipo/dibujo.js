@@ -4,6 +4,13 @@
 // "Azar" que depende solo de la casilla: cada lugar se ve siempre igual sin guardar nada.
 const azarFijo = (x, y, k) => { const s = Math.sin(x * 12.9898 + y * 78.233 + k) * 43758.5453; return s - Math.floor(s); };
 let patron = null, patronDe = -1;                              // el piso repetido, y de qué mundo es
+// Bomba redonda negra con mecha encendida: no se parece a ningún arma.
+function dibujarBomba(x, y) {
+  circulo(x, y + 2, 11, '#1d1b26'); aro(x, y + 2, 11, '#fff', 1.5); circulo(x - 4, y - 2, 3, '#8f8aa8');
+  g.fillStyle = '#6a6478'; g.fillRect(x + 3, y - 12, 7, 6);
+  g.strokeStyle = '#d9b06a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x + 7, y - 11); g.quadraticCurveTo(x + 10, y - 20, x + 16, y - 16); g.stroke();
+  const r = 3 + Math.sin(j.t * 22) * 1.6; circulo(x + 16, y - 16, r + 2, '#ff7a33'); circulo(x + 16, y - 16, r, '#fff2a8');
+}
 const siluetas = new Map();                                    // copias de un solo color de cada hoja
 function silueta(img, color) {                                 // se fabrica una vez y se reutiliza
   const clave = img.src.length + img.src.slice(-40) + color;
@@ -175,7 +182,8 @@ function dibujar() {
       g.fillStyle = '#1f3b2a'; g.fillRect(p.x - 6, p.y + 2, 12, 8);
       g.fillStyle = '#5fe58c'; g.fillRect(p.x + 9, p.y - 14, 3, 11); g.fillRect(p.x + 5, p.y - 10, 11, 3); // cruz verde: cura
     }
-    else icono(p.clase === 'iman' ? 'iman' : 'masa', p.x, p.y, 28);
+    else if (p.clase === 'iman') icono('iman', p.x, p.y, 28);
+    else dibujarBomba(p.x, p.y);
     g.restore();
   }
   for (const c of j.cajas) { g.fillStyle = '#0008'; g.beginPath(); g.ellipse(c.x, c.y + 14, 18, 5, 0, 0, 6.284); g.fill(); aro(c.x, c.y, 24 + Math.sin(j.t * 6) * 3, '#ffd56b', 2); g.drawImage(IMG.cofre, c.x - 20, c.y - 20, 40, 35); }

@@ -26,7 +26,7 @@ for (const toque of ['pointerdown', 'keydown']) addEventListener(toque, () => {
   FX.preparar();                                              // carga las grabaciones
   if (sonando || !window.SON) return;
   sonando = true;
-  if (!j || j.modo === 'menu') window.SON.menuMusical(); else window.SON.reactivar();
+  if (!j || j.modo === 'menu') window.SON.menuMusical(); else MUSICA.sigue();
   mezcla();
 });
 $('#volumen').oninput = (e) => { volumen = e.target.value / 100; mezcla(); };
@@ -41,7 +41,7 @@ $('#especial').onclick = (e) => { if (!e.detail) especial(); e.target.blur(); };
 function elegirHeroe(h = j?.h ?? 0) {
   const veniaDeJugar = j && j.modo !== 'menu';
   if (j) j.modo = 'menu';
-  if (veniaDeJugar) { window.SON?.menuMusical(); mezcla(); }
+  if (veniaDeJugar) { MUSICA.parar(); window.SON?.menuMusical(); mezcla(); }
   panel.style.backgroundImage = `url("${RUTAS['fondo' + mundo]}")`; // paisaje del mapa elegido
   mostrar('PRO HordaBonk', (conDedo ? 'Arrastra el dedo para moverte' : 'Muévete con WASD o las flechas') + ': tus armas disparan solas. La horda no se acaba. Tu puntaje son las bajas: ¿cuántas aguantas?', []);
   const fila = (clase, botones) => { const d = document.createElement('div'); d.className = clase; d.append(...botones); caja.append(d); };

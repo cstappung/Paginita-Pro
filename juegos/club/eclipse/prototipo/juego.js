@@ -77,8 +77,8 @@ const daño = () => (1 + j.extraDaño + suma('daño')) * (j.reliquias.has('pacto
 let volumen = 0.8, musicaVol = 0.5, mudo = false;                          // efectos, música y silencio
 // Los avisos del juego se traducen a una grabación.
 const suena = (n) => FX.toca({ baja: 'muerte', cristal: 'gema', evolucion: 'nivel', legendaria: 'record', mini: 'jefe', guardian: 'titan' }[n] || n);
-const mezcla = () => { window.SON?.mezclar(0, mudo ? 0 : musicaVol * 0.8); window.SON?.mezclar(1, mudo ? 0 : volumen); FX.volumen(mudo ? 0 : volumen); };
-const ponerMusica = () => { window.SON?.iniciar(j.mundo); mezcla(); };     // música del mundo elegido
+const mezcla = () => { window.SON?.mezclar(0, mudo ? 0 : musicaVol * 0.8); window.SON?.mezclar(1, mudo ? 0 : volumen); FX.volumen(mudo ? 0 : volumen); MUSICA.volumen(mudo ? 0 : musicaVol * 0.75); };
+const ponerMusica = () => { window.SON?.detener(); MUSICA.pon(j.mundo); MUSICA.sigue(); mezcla(); }; // música propia del mapa
 
 // ---------- Enemigos ----------
 // Cada tipo: fila en la hoja de dibujos, vida, velocidad, daño, tamaño, xp.
@@ -305,7 +305,7 @@ function paso(dt) {
   if (j.t >= (j.curva.length + 1) * 15) j.curva.push(j.bajas);   // anota la marca para la próxima vez
   j.carga = Math.min(100, j.carga + dt * 1.6 * (1 + (j.nivelReliquia.reloj || 0)));
   if (!lleno && j.carga >= 100) suena('listo');
-  window.SON?.musica({ t: Math.round(j.t * 30), monolito: 0, racha: j.enemigos.length > 130 ? 99 : 0 }, j.enemigos.some((e) => e.jefe), false);
+  MUSICA.intensa(j.enemigos.length > 130 || j.enemigos.some((e) => e.jefe) || !!j.evento_); // tambores si hay peligro
   // 1) Moverte: teclado o joystick táctil.
   let dx = (teclas.has('d') || teclas.has('arrowright')) - (teclas.has('a') || teclas.has('arrowleft'));
   let dy = (teclas.has('s') || teclas.has('arrowdown')) - (teclas.has('w') || teclas.has('arrowup'));
@@ -539,7 +539,7 @@ function subirNivel(repetir) {
 }
 function abrirCofre() {                                       // cofre de jefe: fusión, despertar o mejoras
   j.modo = 'elegir';
-  window.SON?.partituraEscena('cofre', j.mundo, 2); mezcla(); // fanfarria
+  MUSICA.pausa(); window.SON?.partituraEscena('cofre', j.mundo, 2); mezcla(); // fanfarria
   const a = j.armas;
   const continuar = () => { FX.toca('elegir'); seguir(); ponerMusica(); };
   const [evo] = evoluciones();                                // 1) fusión o despertar, si hay
@@ -575,12 +575,12 @@ function mostrar(titulo, texto, botones) {                    // llena la ventan
   }
   panel.hidden = false;
 }
-function seguir() { j.modo = 'juego'; panel.hidden = true; teclas.clear(); palanca = null; window.SON?.reactivar(); }
+function seguir() { j.modo = 'juego'; panel.hidden = true; teclas.clear(); palanca = null; window.SON?.detener(); MUSICA.sigue(); }
 function pausar() {
   if (!j || (j.modo !== 'juego' && j.modo !== 'pausa')) return;
   if (j.modo === 'pausa') return seguir();
   j.modo = 'pausa';
-  window.SON?.detener();
+  window.SON?.detener(); MUSICA.pausa();
   const armas = Object.entries(j.armas).map(([id, a]) => [ARMAS[id].n, `Nivel ${a.nivel}${j.despierta && id === HEROES[j.h].arma ? ' · despertada' : ''}. ${ARMAS[id].t}`, null, id]);
   const objetos = Object.entries(j.objetos).map(([id, n]) => [OBJETOS[id][0], `${n}/${OBJETOS[id][2]}. ${OBJETOS[id][1]}`, null, id]);
   const fus = Object.values(ARMAS).find((a) => a.fusion && a.de === j.h); // la fusión de ESTE héroe
@@ -597,7 +597,7 @@ function caer(dt) {                                            // el mundo casi 
 function terminar() {
   if (j.modo === 'fin') return;
   j.modo = 'fin';
-  window.SON?.partituraEscena('fin', j.mundo, 4, j.h); mezcla();
+  MUSICA.parar(); window.SON?.partituraEscena('fin', j.mundo, 4, j.h); mezcla();
   const record = leerRecord(j.mundo), nuevo = j.bajas > record;
   const puesto = anotar(j.mundo, { n: j.bajas, h: j.h, nombre: miNombre(), s: Math.floor(j.t) });
   if (nuevo) guardarRecord(j.mundo, j.bajas, j.h, j.curva);
