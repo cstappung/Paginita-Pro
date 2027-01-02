@@ -10,18 +10,22 @@
 const DURA_MAPA = 20;
 const EVENTOS_MAPA = [
   [ { n: 'Eclipse', pista: 'La oscuridad muerde: quédate en la luz que se mueve',
-      empieza: (v) => { v.x = j.x; v.y = j.y; v.a = Math.random() * 6.283; v.reloj = 1.5; },
+      empieza: (v) => { v.x = j.x; v.y = j.y; v.a = Math.random() * 6.283; v.reloj = 4; },
       paso(v, dt) {
         v.a += (Math.random() - 0.5) * dt * 2;                  // la luz pasea, nunca muy lejos de ti
-        v.x += Math.cos(v.a) * 42 * dt; v.y += Math.sin(v.a) * 42 * dt;
+        v.x += Math.cos(v.a) * 30 * dt; v.y += Math.sin(v.a) * 30 * dt;
         if (Math.hypot(v.x - j.x, v.y - j.y) > 220) v.a = Math.atan2(j.y - v.y, j.x - v.x);
-        if ((v.reloj -= dt) <= 0) { v.reloj = 1; if (Math.hypot(v.x - j.x, v.y - j.y) > 105 && v.t < DURA_MAPA - 2) { j.asesino = 'el eclipse'; dañar(golpeEnemigo(5)); } }
+        if ((v.reloj -= dt) <= 0) { v.reloj = 1; if (Math.hypot(v.x - j.x, v.y - j.y) > 130 && v.t < DURA_MAPA - 4) { j.asesino = 'el eclipse'; dañar(golpeEnemigo(3)); } }
       },
       cielo(v, cx, cy, ancho, alto) {                           // todo oscuro menos el círculo de luz
-        const d = g.createRadialGradient(v.x, v.y, 95, v.x, v.y, 175);
+        const d = g.createRadialGradient(v.x, v.y, 120, v.x, v.y, 210);
         d.addColorStop(0, '#05021000'); d.addColorStop(1, '#050210d8');
         g.fillStyle = d; g.fillRect(cx - ancho / 2, cy - alto / 2, ancho, alto);
-        aro(v.x, v.y, 105, '#dfe9ffcc', 3); circulo(j.x, j.y - 4, 2.5, '#fff');
+        aro(v.x, v.y, 130, '#dfe9ffcc', 3); circulo(j.x, j.y - 4, 2.5, '#fff');
+        if (Math.hypot(v.x - j.x, v.y - j.y) > 130) {           // fuera de la luz: flecha hacia ella
+          g.save(); g.translate(j.x, j.y); g.rotate(Math.atan2(v.y - j.y, v.x - j.x));
+          g.fillStyle = '#fff2a8'; g.beginPath(); g.moveTo(54, 0); g.lineTo(34, -11); g.lineTo(34, 11); g.fill(); g.restore();
+        }
       } },
     { n: 'Lluvia de estrellas', pista: 'Esquiva los avisos: también aplastan a la horda',
       empieza: (v) => { v.reloj = 0.5; },

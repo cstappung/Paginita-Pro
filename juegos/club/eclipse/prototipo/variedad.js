@@ -225,7 +225,13 @@ function reliquiasEnMarcha(dt) {
 // Lo que hacen las reliquias cuando algo muere.
 function reliquiasAlMatar(e) {
   if (tiene('vampiro') && j.bajas % 40 === 0 && j.t >= j.sed) { j.sed = j.t + 6 - nivelR('vampiro'); j.vida = Math.min(vidaMax(), j.vida + vidaMax() * 0.06); } // máx. cada 5 s
-  if (tiene('cadena') && !e.jefe && Math.random() < 0.07 + 0.05 * nivelR('cadena')) j.luego.push({ t: 0.05, f: () => estallar({ x: e.x, y: e.y, max: e.max }, false) });
+  if (tiene('cadena') && !e.jefe && fuente !== 'polvora' && j.t >= (j.polvora || 0) && Math.random() < 0.07 + 0.05 * nivelR('cadena')) {
+    j.polvora = j.t + 0.9 - 0.15 * nivelR('cadena');            // una explosión cada tanto, no una por baja
+    j.luego.push({ t: 0.05, f: () => {
+      fuente = 'polvora';                                       // lo que mate no vuelve a explotar
+      explota(e.x, e.y, 70, 60 + 30 * nivelR('cadena') + j.t / 3, '#ffa033'); FX.toca('estallido');
+    } });
+  }
 }
 
 // ---------- 4) Al caer el titán, la noche se intensifica (sin salir de tu mapa) ----------

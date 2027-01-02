@@ -75,7 +75,7 @@ Object.assign(DISPARO, {
           const d = Math.hypot(e.x - j.x, e.y - j.y) || 1;
           if (d > 60) { e.x += ((j.x - e.x) / d) * 130 * dt; e.y += ((j.y - e.y) / d) * 130 * dt; }
         }
-        if (this.t <= 0) explota(j.x, j.y, r * 0.75, 20 + 9 * n, '#ffb347', 220);
+        if (this.t <= 0) explota(j.x, j.y, r * 0.85, 34 + 16 * n, '#ffb347', 220);
       },
       pinta() {
         obra('motor', j.x, j.y - 40, 30, j.t * 10, '#ffb347');
@@ -123,7 +123,7 @@ Object.assign(DISPARO, {
   foton(n) {                                                    // rayo de luz instantáneo que atraviesa todo
     const a = haciaEnemigo(), rayos = n >= 4 ? [a, a + Math.PI] : [a];
     for (const ang of rayos) {
-      linea(j.x, j.y, ang, 420, 9 + 2 * n, 34 + 15 * n);
+      linea(j.x, j.y, ang, 420, 14 + 2 * n, 48 + 21 * n);
       cosa({ t: 0.22, paso() {}, pinta() { rayoLuz(j.x, j.y, ang, 420, 6 + n, '#ffe27a', this.t / 0.22); } });
     }
     obra('foton', j.x, j.y - 34, 22);
@@ -135,7 +135,7 @@ Object.assign(DISPARO, {
       paso(dt) {
         const dentro = cercanos(this.x, this.y, r);
         for (const e of dentro) e.lento = Math.max(e.lento || 0, 0.15);
-        if ((this.reloj -= dt) <= 0) { this.reloj = 0.5; for (const e of dentro) herir(e, 6 + 3 * n, 0); }
+        if ((this.reloj -= dt) <= 0) { this.reloj = 0.5; for (const e of dentro) herir(e, 12 + 7 * n, 0); }
       },
       pinta() {
         circulo(this.x, this.y, r, '#cb97ff1c'); aro(this.x, this.y, r, '#e3c6ff99', 2);
@@ -150,7 +150,7 @@ Object.assign(DISPARO, {
       paso(dt) {
         this.x += Math.cos(a) * 130 * dt; this.y += Math.sin(a) * 130 * dt;
         if (this.t <= 0 || cercanos(this.x, this.y, 12).length) {
-          this.t = 0; explota(this.x, this.y, (70 + 10 * n) * area(), 45 + 22 * n, '#fff2a8', 260); j.sacude = Math.max(j.sacude, 0.15);
+          this.t = 0; explota(this.x, this.y, (70 + 10 * n) * area(), 70 + 34 * n, '#fff2a8', 260); j.sacude = Math.max(j.sacude, 0.15);
         }
       },
       pinta() { obra('masa', this.x, this.y, 26 + Math.sin(j.t * 18) * 3, j.t * 4, '#fff2a8'); } });
@@ -188,7 +188,7 @@ Object.assign(DISPARO, {
   arpa(n) {                                                     // acorde que sale, se curva y VUELVE
     const base = haciaEnemigo();
     for (let i = 0; i < 1 + Math.floor(n / 2); i++)
-      bala(j.x, j.y, base + (i - Math.floor(n / 2) / 2) * 0.7, 300, { tipo: 'obra', img: 'arpa', vuelve: true, daño: 12 + 5 * n, t: 1.7, grande: 13 * area() });
+      bala(j.x, j.y, base + (i - Math.floor(n / 2) / 2) * 0.7, 300, { tipo: 'obra', img: 'arpa', vuelve: true, daño: 20 + 9 * n, t: 1.7, grande: 13 * area() });
     return 2;
   },
   campanas(n) {                                                 // campanitas que caen y dejan a todos bailando quietos
@@ -380,7 +380,7 @@ Object.assign(DISPARO, {
           const o = masCercano(this.x, this.y);
           if (o) this.ang = Math.atan2(o.y - this.y, o.x - this.x) + Math.sin(j.t * 9 + this.x) * 0.6;
           this.x += Math.cos(this.ang) * 125 * dt; this.y += Math.sin(this.ang) * 125 * dt;
-          if ((this.reloj -= dt) <= 0) { this.reloj = 0.4; for (const e of cercanos(this.x, this.y, 8)) herir(e, 7 + 4 * n, 0); }
+          if ((this.reloj -= dt) <= 0) { this.reloj = 0.4; for (const e of cercanos(this.x, this.y, 8)) herir(e, 13 + 7 * n, 0); }
         },
         pinta() { obra('escarabajo', this.x, this.y, 20, this.ang + 1.571, '#4af3b2'); } });
     }
@@ -432,7 +432,7 @@ Object.assign(DISPARO, {
   tessen(n) {                                                   // abanico de hierro: va y vuelve cortando
     const base = haciaEnemigo();
     for (let i = 0; i < 1 + Math.floor(n / 3); i++)
-      bala(j.x, j.y, base + i * 3.1416, 360, { tipo: 'obra', img: 'tessen', vuelve: true, gira: 16, daño: 16 + 7 * n, t: 1.7, grande: 15 * area() });
+      bala(j.x, j.y, base + i * 3.1416, 360, { tipo: 'obra', img: 'tessen', vuelve: true, gira: 16, daño: 26 + 12 * n, t: 1.7, grande: 15 * area() });
     return 2.1;
   },
   lluvia(n) {                                                   // sus arqueros: flechas que llueven sobre el montón
