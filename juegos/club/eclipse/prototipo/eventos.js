@@ -15,7 +15,7 @@ const EVENTOS_MAPA = [
         v.a += (Math.random() - 0.5) * dt * 2;                  // la luz pasea, nunca muy lejos de ti
         v.x += Math.cos(v.a) * 30 * dt; v.y += Math.sin(v.a) * 30 * dt;
         if (Math.hypot(v.x - j.x, v.y - j.y) > 220) v.a = Math.atan2(j.y - v.y, j.x - v.x);
-        if ((v.reloj -= dt) <= 0) { v.reloj = 1; if (Math.hypot(v.x - j.x, v.y - j.y) > 130 && v.t < DURA_MAPA - 4) { j.asesino = 'el eclipse'; dañar(golpeEnemigo(3)); } }
+        if ((v.reloj -= dt) <= 0) { v.reloj = 1; if (Math.hypot(v.x - j.x, v.y - j.y) > 130 && v.t < DURA_MAPA - 4) { j.asesino = 'el eclipse'; dañar(golpeEnemigo(2)); } }
       },
       cielo(v, cx, cy, ancho, alto) {                           // todo oscuro menos el círculo de luz
         const d = g.createRadialGradient(v.x, v.y, 120, v.x, v.y, 210);
@@ -43,7 +43,7 @@ const EVENTOS_MAPA = [
         v.r = 250 - 235 * k;
         const d = Math.hypot(j.x - v.x, j.y - v.y), a = Math.atan2(j.y - v.y, j.x - v.x);
         const enHueco = Math.abs(Math.atan2(Math.sin(a - v.hueco), Math.cos(a - v.hueco))) < 0.6;
-        if (!v.pego && Math.abs(d - v.r) < 12 && !enHueco) { v.pego = true; j.asesino = 'la muralla de bambú'; dañar(golpeEnemigo(24)); }
+        if (!v.pego && Math.abs(d - v.r) < 12 && !enHueco) { v.pego = true; j.asesino = 'la muralla de bambú'; dañar(golpeEnemigo(18)); }
       },
       pinta(v) {
         for (let i = 0; i < 44; i++) {

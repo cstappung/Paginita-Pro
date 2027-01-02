@@ -164,7 +164,7 @@ function dibujar() {
   mapaSuelo(cx, cy, ancho, alto);                             // luces, rocas, agua o grietas
   eventoSuelo();
   brasasSuelo();
-  g.save(); g.globalAlpha = 0.55; for (const zo of j.zonas) dibujarZona(zo); g.restore(); // tus charcos y pozos, tenues
+  g.save(); g.globalAlpha = 0.4; for (const zo of j.zonas) dibujarZona(zo); g.restore(); // tus charcos y pozos, tenues
   const fuera = (p, m) => Math.abs(p.x - cx) > ancho / 2 + m || Math.abs(p.y - cy) > alto / 2 + m; // no dibujar lo que no se ve
   for (const q of j.gemas) if (!fuera(q, 20)) gema(q);
   for (const p of j.premios) {                                 // premios con halo que late

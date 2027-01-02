@@ -154,7 +154,7 @@ Object.assign(DISPARO, {
         }
       },
       pinta() { obra('masa', this.x, this.y, 26 + Math.sin(j.t * 18) * 3, j.t * 4, '#fff2a8'); } });
-    return 2.6;
+    return 3;
   },
   supernova() {                                                 // FUSIÓN: una estrella que gira disparando luz y revienta
     cosa({ x: j.x, y: j.y - 10, t: 3, reloj: 0, ang: 0,
@@ -207,7 +207,7 @@ Object.assign(DISPARO, {
     return 2.2;
   },
   lacrimosa() {                                                 // FUSIÓN: lluvia de campanas y anillos a la vez
-    DISPARO.diapason(6); DISPARO.campanas(8); DISPARO.campanas(8);
+    DISPARO.diapason(6); DISPARO.campanas(8);
     return 1.5;
   },
 
@@ -368,8 +368,8 @@ Object.assign(DISPARO, {
     return 2;
   },
   orleans() {                                                   // FUSIÓN: el milagro de Orleans
-    DISPARO.estandarte(8); DISPARO.voces(10); DISPARO.voces(10);
-    return 2.6;
+    DISPARO.estandarte(6); DISPARO.voces(8);
+    return 3;
   },
 
   // ---------- CLEOPATRA: escarabajos, el espejo del sol y la tormenta de arena ----------
@@ -384,7 +384,7 @@ Object.assign(DISPARO, {
         },
         pinta() { obra('escarabajo', this.x, this.y, 20, this.ang + 1.571, '#4af3b2'); } });
     }
-    return 2.6;
+    return 3;
   },
   espejo(n) {                                                   // refleja a Ra: un rayo de sol que barre de lado a lado
     const centro = haciaEnemigo(), largo = (230 + 14 * n) * area();
@@ -414,7 +414,7 @@ Object.assign(DISPARO, {
   },
   plaga() {                                                     // FUSIÓN: la plaga de Egipto
     DISPARO.escarabajo(12); DISPARO.arena(7); fuente = 'plaga'; DISPARO.espejo(7);
-    return 2.6;
+    return 3;
   },
 
   // ---------- TOMOE GOZEN: naginata, abanico de guerra y lluvia de flechas ----------
