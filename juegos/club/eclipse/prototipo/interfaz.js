@@ -48,22 +48,22 @@ function elegirHeroe(h = j?.h ?? 0) {
     if (elegido) b.className = 'elegido';
     return b;
   };
-  fila('fila', MUNDOS.map((m, i) => boton(m.n, i === mundo, () => { mundo = i; elegirHeroe(h); })));
+  fila('fila', MUNDOS.map((m, i) => {
+    const marca = leerMarca(i), b = boton(m.n, i === mundo, () => { mundo = i; elegirHeroe(h); });
+    b.append(Object.assign(document.createElement('div'), { className: 'marca', textContent: marca.n ? `${medalla(marca.n)}☠ ${marca.n.toLocaleString('es-CL')} · ${HEROES[marca.h].nombre}` : 'sin récord' }));
+    return b;
+  }));
+  caja.append(Object.assign(document.createElement('p'), { className: 'regla', textContent: MAPAS[mundo].regla }));
   fila('rejilla', HEROES.map((x, i) => {
     const b = boton(x.nombre, i === h, () => elegirHeroe(i));
     b.prepend(dibujoIcono('heroe' + i));
-    const r = leerRecord(i);                                   // récord bajo cada héroe
-    if (r) b.append(Object.assign(document.createElement('div'), { textContent: `${medalla(r)}☠${r}` }));
     b.firstChild.className = '';
     return b;
   }));
   const x = HEROES[h], ficha = document.createElement('div');
   ficha.className = 'ficha';
   const texto = document.createElement('p');
-  let record = 0;
-  record = leerRecord(h);
-  texto.textContent = `${ARMAS[x.arma].n}: ${ARMAS[x.arma].t} Especial (Espacio): ${x.especial}. Vida ${x.vida} · Velocidad ${x.vel}.` +
-    (record ? ` Tu récord: ${record} bajas ${medalla(record)}` : '');
+    texto.textContent = `${ARMAS[x.arma].n}: ${ARMAS[x.arma].t} Especial (Espacio): ${x.especial}. Vida ${x.vida} · Velocidad ${x.vel}.`;
   ficha.append(dibujoIcono(x.arma), texto);
   const jugar = boton('¡Jugar!', false, () => { panel.style.backgroundImage = ''; acostar(); nueva(h); });
   jugar.className = 'carta jugar';

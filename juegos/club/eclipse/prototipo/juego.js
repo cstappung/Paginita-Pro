@@ -39,20 +39,21 @@ function nueva(h = 0) {                          // crea una partida con el hér
     armas: { [heroe.arma]: { nivel: 1, espera: 0 } },    // empiezas con tu arma propia
     objetos: {}, hab: {}, extraDaño: 0,          // objetos, pasivas y mejoras de daño
     enemigos: [], balas: [], gemas: [], textos: [], fx: [], avisos: [], cajas: [], premios: [],
-    ...variedadNueva(), proxJefe: 70, proxEvento: 28, meta: 500, racha: 0, rachaT: 0, sacude: 0, congela: 0, herida: 0, atacando: 0, lanzando: 0, brasero: 15, quitando: false, cartel: null, evento: 0, elite: 40, daños: {}, despierta: false, subida: 0,
+    ...variedadNueva(), ...mapaNuevo(), proxJefe: 70, proxEvento: 28, meta: 500, racha: 0, rachaT: 0, sacude: 0, congela: 0, herida: 0, atacando: 0, lanzando: 0, brasero: 15, quitando: false, cartel: null, evento: 0, elite: 40, daños: {}, despierta: false, subida: 0,
     nacer: 0, jefes: 0, reroll: 2, quitar: 2, vetados: new Set(), modo: 'juego', moviendo: false,
   };
   panel.hidden = true; panel.style.backgroundImage = ''; // esconde el menú y arranca
-  j.record = leerRecord(h);                                  // tu marca a batir con este héroe
+  j.record = leerRecord(j.mundo);                             // la marca a batir en este mapa
   j.curva = [];                                              // bajas cada 15 s de esta partida
-  try { j.fantasma = JSON.parse(localStorage.getItem('hordabonk-curva-' + h)) || []; } catch { j.fantasma = []; }
+  j.fantasma = leerMarca(j.mundo).curva || [];
   ponerMusica();
   anunciar(MUNDOS[mundo].n, j.record ? `Récord a batir: ${j.record} bajas` : 'Mata todo lo que puedas');
 }
 // El récord (más bajas) de cada héroe se guarda en este navegador.
-const leerRecord = (h) => { try { return +localStorage.getItem('hordabonk-bajas-' + h) || 0; } catch { return 0; } };
-const guardarRecord = (h, n) => { try { localStorage.setItem('hordabonk-bajas-' + h, n); } catch { /* sin almacenamiento */ } };
-// Medallas por héroe: son solo honor (no dan poder, para que el marcador sea justo).
+const leerMarca = (m) => { try { return JSON.parse(localStorage.getItem('hordabonk-mapa-' + m)) || { n: 0 }; } catch { return { n: 0 }; } };
+const leerRecord = (m) => leerMarca(m).n;                     // más bajas en ese mapa
+const guardarRecord = (m, n, h, curva) => { try { localStorage.setItem('hordabonk-mapa-' + m, JSON.stringify({ n, h, curva })); } catch { /* sin almacenamiento */ } };
+// Medallas por mapa: son solo honor (no dan poder, para que el marcador sea justo).
 const medalla = (n) => n >= 60000 ? '👑' : n >= 25000 ? '💎' : n >= 8000 ? '🥇' : n >= 4000 ? '🥈' : n >= 1500 ? '🥉' : '';
 function anunciar(titulo, sub = '', dur = 2, urgente = false) {
   // Si hay un letrero recién puesto, el nuevo espera su turno (se descarta si no es importante).
@@ -162,7 +163,7 @@ function aparecer(dt) {                                       // decide cuándo 
 function herir(e, base, empuje = 60, origen = fuente) {       // le quita vida a un enemigo
   if (e.vida <= 0) return;                                    // ya estaba muerto
   const critico = Math.random() < 0.05 + suma('critico');
-  const n = Math.round(base * daño() * (1 + 0.25 * (j.armas[origen]?.roto || 0)) * (critico ? 2 : 1) * (j.despierta && origen === HEROES[j.h].arma ? 1.7 : 1));
+  const n = Math.round(base * poderMapa() * daño() * (1 + 0.25 * (j.armas[origen]?.roto || 0)) * (critico ? 2 : 1) * (j.despierta && origen === HEROES[j.h].arma ? 1.7 : 1));
   if (origen !== 'bomba') FX.toca(critico ? 'critico' : 'golpe');
   if (critico && (e.elite || e.jefe)) j.congela = Math.max(j.congela, 0.04); // golpe seco
   j.daños[origen] = (j.daños[origen] || 0) + Math.min(n, e.vida); // para el resumen final
@@ -204,7 +205,7 @@ function morir(e) {                                           // premio por mata
   FX.toca(e.jefe ? 'jefeMuerto' : e.elite ? 'muerteG' : 'muerte');
   reliquiasAlMatar(e);
   alMorirClase(e);
-  if (e.titan) j.luego.push({ t: 1.2, f: () => viajar() });          // cae el titán: mapa nuevo
+  if (e.titan) j.luego.push({ t: 1.2, f: titanCaido });          // cae el titán: mapa nuevo
   if (e.jefe) { j.congela = 0.14; j.fx.push({ destello: true, t: 0.2 }); }
 }
 function tomarPremio(p) {                                     // qué hace cada premio del suelo
@@ -342,8 +343,9 @@ function paso(dt) {
   const largo = Math.hypot(dx, dy);
   j.moviendo = largo > 0.15;
   if (j.moviendo) {
-    const vel = HEROES[j.h].vel * (1 + suma('vel'));
+    const vel = HEROES[j.h].vel * (1 + suma('vel')) * velTerreno(j.x, j.y);
     j.x += (dx / largo) * vel * dt; j.y += (dy / largo) * vel * dt;
+    chocar(j, 9);                                             // las rocas no se atraviesan
     j.mx = dx / largo; j.my = dy / largo;                   // hacia dónde caminas
   }
   const blanco = masCercano(j.x, j.y);                        // las armas apuntan solas al más cercano
@@ -351,6 +353,7 @@ function paso(dt) {
   // 2) Enemigos: llegan, caminan hacia ti y dañan al tocarte.
   aparecer(dt);
   variedad(dt);                                               // clases, encargos, proyectiles y reliquias
+  mapaPaso(dt);                                               // la regla propia del mapa
   disparar(dt);
   moverBalas(dt);
   moverZonas(dt);
@@ -378,13 +381,14 @@ function paso(dt) {
     if (e.clase) vel *= conducta(e, dt);                       // cada clase decide cómo moverse
     if (e.dorado) vel = Math.hypot(j.x - e.x, j.y - e.y) < 260 ? -e.vel * 1.45 : 0; // el ladrón huye
     if (e.lento > 0) vel *= 0.72 - 0.12 * nivelR('hielo');
-    vel *= 1 + j.prisa;
+    vel *= (1 + j.prisa) * (e.jefe ? 1 : velTerreno(e.x, e.y));
     if (e.recto > 0) {                                        // los de la estampida no te persiguen
       e.recto -= dt; e.x += (e.rx + e.ex) * dt; e.y += (e.ry + e.ey) * dt;
       if (e.recto <= 0) e.vida = 0;                           // se van sin dar premio
     } else { e.x += (Math.cos(a) * vel + e.ex) * dt; e.y += (Math.sin(a) * vel + e.ey) * dt; }
     // El que quedó muy atrás reaparece por delante: huir en línea recta no vacía el mapa.
     if (!e.recto && !e.dorado && Math.hypot(e.x - j.x, e.y - j.y) > 620) { e.x = j.x + j.mx * 480 + (Math.random() - 0.5) * 300; e.y = j.y + j.my * 480 + (Math.random() - 0.5) * 300; }
+    if (!e.jefe && !e.recto) chocar(e, e.r * 0.7);
     e.ex *= 0.86; e.ey *= 0.86;                               // el empujón se va frenando
     if (e.daño && j.inv <= 0 && (e.x - j.x) ** 2 + (e.y - j.y) ** 2 < (e.r + 9) ** 2) {
       j.asesino = e.jefe ? (e.titan ? 'el titán' : 'un jefe') : e.clase ? 'un ' + CLASES[e.clase].n.toLowerCase() : e.elite ? 'un dorado' : 'la horda';
@@ -440,7 +444,7 @@ function paso(dt) {
 }
 // Cada jefe alterna ataques, y todos se anuncian en rojo antes de pegar.
 function atacarJefe(e) {
-  const clase = (e.turno = (e.turno || 0) + 1) % 4, aviso = (x, y, r, t) => j.avisos.push({ x, y, r, t, total: t, daño: e.daño });
+  const clase = MAPAS[j.mundo].jefe[(e.turno = (e.turno || 0) + 1) % 4], aviso = (x, y, r, t) => j.avisos.push({ x, y, r, t, total: t, daño: e.daño });
   if (clase === 0) {                                          // 1) golpe donde estás y dos a los lados
     aviso(j.x, j.y, 60, 1.2); aviso(j.x + 110, j.y, 45, 1.5); aviso(j.x - 110, j.y, 45, 1.5);
   } else if (clase === 1) {                                   // 2) embestida en línea
@@ -610,13 +614,10 @@ function terminar() {
   if (j.modo === 'fin') return;
   j.modo = 'fin';
   window.SON?.partituraEscena('fin', j.mundo, 4, j.h); mezcla();
-  const record = leerRecord(j.h), nuevo = j.bajas > record;
-  if (nuevo) {
-    guardarRecord(j.h, j.bajas);
-    try { localStorage.setItem('hordabonk-curva-' + j.h, JSON.stringify(j.curva)); } catch { /* sin almacenamiento */ }
-  }
+  const record = leerRecord(j.mundo), nuevo = j.bajas > record;
+  if (nuevo) guardarRecord(j.mundo, j.bajas, j.h, j.curva);
   const siguiente = [1500, 4000, 8000, 25000, 60000].find((m) => m > Math.max(record, j.bajas));
-  const pica = nuevo ? '¡NUEVO RÉCORD!' : `Te faltaron ${record - j.bajas + 1} bajas para tu récord.`;
+  const pica = nuevo ? `¡NUEVO RÉCORD de ${MUNDOS[j.mundo].n}!` : `Te faltaron ${record - j.bajas + 1} bajas para el récord de ${MUNDOS[j.mundo].n}.`;
   const total = Object.values(j.daños).reduce((a, b) => a + b, 0) || 1;
   const filas = Object.entries(j.daños).sort((a, b) => b[1] - a[1]).map(([id, n]) =>
     [ARMAS[id]?.n || { bomba: 'Bombas', explosion: 'Explosiones', estela: 'Rastro de fuego', espiritu: 'Espíritus', especial: 'Especial' }[id] || id, `${Math.round(n).toLocaleString('es-CL')} de daño · ${Math.round((100 * n) / total)}%`, null, ARMAS[id] ? id : 'heroe' + j.h, 'barra', Math.round((100 * n) / total)]);

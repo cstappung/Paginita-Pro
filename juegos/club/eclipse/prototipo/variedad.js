@@ -96,7 +96,9 @@ function llegadaClases(dt) {
   if (!vistas.length || (j.proxClase -= dt) > 0) return;
   j.proxClase = Math.max(1.4, 5 - j.t / 110);
   // "Tema" del minuto: una clase manda durante 50 s, así cada tramo se juega distinto.
-  const tema = vistas[Math.floor(j.t / 50) % vistas.length];
+  const favoritas = vistas.filter((k) => MAPAS[j.mundo].clases.includes(k)); // las del mapa salen más
+  const turno = Math.floor(j.t / 50);
+  const tema = turno % 2 === 0 && favoritas.length ? favoritas[(turno / 2) % favoritas.length] : vistas[turno % vistas.length];
   const clase = Math.random() < 0.65 ? tema : vistas[Math.floor(Math.random() * vistas.length)];
   if (j.enemigos.length < 240) unoDe(clase, Math.random() * 6.283, 380);
 }
@@ -111,7 +113,7 @@ const ENCARGOS = {
   maldito:   { n: 'Cofre maldito', pista: 'Acércate si te atreves: guardianes dorados', dura: 28 },
 };
 function empezarEncargo() {
-  if (!j.bolsaEncargos.length) j.bolsaEncargos = Object.keys(ENCARGOS).sort(() => Math.random() - 0.5);
+  if (!j.bolsaEncargos.length) j.bolsaEncargos = [...MAPAS[j.mundo].encargos].sort(() => Math.random() - 0.5);
   const id = j.bolsaEncargos.pop(), info = ENCARGOS[id], q = { id, t: info.dura, avance: 0 };
   const a = Math.random() * 6.283;
   if (id === 'santuario') Object.assign(q, { x: j.x + Math.cos(a) * 230, y: j.y + Math.sin(a) * 230, r: 62, meta: 6 });
@@ -222,16 +224,14 @@ function reliquiasAlMatar(e) {
   if (tiene('cadena') && !e.jefe && Math.random() < 0.07 + 0.05 * nivelR('cadena')) j.luego.push({ t: 0.05, f: () => estallar({ x: e.x, y: e.y, max: e.max }, false) });
 }
 
-// ---------- 4) Cambio de mapa al caer el titán ----------
-function viajar(porTitan = true) {
-  j.proxViaje = j.t + 240;
-  j.mundo = (j.mundo + 1) % MUNDOS.length;
+// ---------- 4) Al caer el titán, la noche se intensifica (sin salir de tu mapa) ----------
+function titanCaido() {
   for (const e of j.enemigos) if (!e.jefe) e.vida = 0;          // se limpia la pantalla (sin contar bajas)
   j.tiros = []; j.avisos = []; j.zonas = [];
   j.fx.push({ destello: true, t: 0.5 });
-  anunciar(MUNDOS[j.mundo].n, 'Nuevas tierras, horda más brutal', 2.6);
-  ponerMusica();
-  if (porTitan) j.premioPendiente++;                           // derrotar al titán también da reliquia
+  anunciar('¡Titán derribado!', 'La noche se vuelve más brutal', 2.6, true);
+  j.premioPendiente++;                                          // el titán da reliquia
+  j.proxMutador = Math.min(j.proxMutador, j.t + 12);            // y pronto llega un peligro nuevo
 }
 
 // ---------- 5) Peligros: cada mapa pone su regla, y desde el minuto 5 se suman más ----------
@@ -255,8 +255,8 @@ function peligros(dt) {
     }
   }
   const activos = new Set(j.mutadores);
-  if (j.mundo === 1) activos.add('veneno');
-  if (j.mundo === 2) activos.add('meteoro');
+  if (j.mundo === 1 && j.t > 150) activos.add('veneno');
+  if (j.mundo === 2 && j.t > 150) activos.add('meteoro');
   for (const k of activos)
     if ((j.relojPeligro[k] = (j.relojPeligro[k] ?? PELIGROS[k].cada) - dt) <= 0) { j.relojPeligro[k] = PELIGROS[k].cada; PELIGROS[k].f(); }
 }
@@ -268,8 +268,7 @@ function variedad(dt) {
   moverTiros(dt);
   reliquiasEnMarcha(dt);
   peligros(dt);
-  if (j.t >= j.proxViaje && !j.enemigos.some((e) => e.jefe)) viajar(false); // cada 4 min, tierras nuevas
 }
 // El estado que estas piezas necesitan al empezar una partida.
 const variedadNueva = () => ({ tiros: [], vistas: new Set(), proxClase: 3, encargo: null, proxEncargo: 50, bolsaEncargos: [],
-  hechos: 0, premioPendiente: 0, reliquias: new Set(), proxViaje: 240, avisado: -1, nivelReliquia: {}, prisa: 0, dureza: 1, codicia: 0, mutadores: [], proxMutador: 300, relojPeligro: {}, sed: 0, escudo: 0, relojEstela: 0, relojEspiritu: 0 });
+  hechos: 0, premioPendiente: 0, reliquias: new Set(), avisado: -1, nivelReliquia: {}, prisa: 0, dureza: 1, codicia: 0, mutadores: [], proxMutador: 300, relojPeligro: {}, sed: 0, escudo: 0, relojEstela: 0, relojEspiritu: 0 });

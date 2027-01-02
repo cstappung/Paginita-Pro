@@ -89,6 +89,8 @@ function gema(q) {                                            // rombo: verde ch
   if (q.atraida) { g.strokeStyle = g.fillStyle = '#9fe8ff88'; g.lineWidth = 2; g.beginPath(); g.moveTo(q.x, y); g.lineTo(q.x - (j.x - q.x) * 0.18, y - (j.y - y) * 0.18); g.stroke(); }
 
 }
+// Filas de cada hoja (por mapa) cuyo dibujo mira a la derecha. Revisado mirando cada imagen.
+const MIRAN_DERECHA = [[43], [49, 52], [35, 3, 48, 50]];
 function enemigo(e, cuadro) {
   const lado = e.titan ? e.r * 3.4 : e.jefe ? e.r * 3 : e.r * 2.7;
   circulo(e.x, e.y + e.r * 0.8, e.r * 0.7, '#0006');            // sombra
@@ -125,7 +127,9 @@ function enemigo(e, cuadro) {
     const k = 1 - Math.max(0, e.ataque) / 0.7;
     g.translate(Math.sin(j.t * 70) * 3 * k, 0); g.scale(1 + k * 0.22, 1 - k * 0.18);
   }
-  if (e.x > j.x) g.scale(-1, 1);                                // miran hacia ti
+  // Casi todos vienen dibujados mirando a la IZQUIERDA; estos pocos miran a la derecha.
+  const miraDerecha = !e.titan && MIRAN_DERECHA[j.mundo].includes(e.fila);
+  if (miraDerecha ? e.x > j.x : e.x < j.x) g.scale(-1, 1);     // se voltean para mirarte siempre
   if (e.titan) {
     g.drawImage(IMG.titanes, j.mundo * 300, 0, 300, 300, -lado / 2, -lado / 2 - 10, lado, lado);
     if (e.flash > 0) { g.globalAlpha = 0.35; g.globalCompositeOperation = 'lighter'; g.drawImage(IMG.titanes, j.mundo * 300, 0, 300, 300, -lado / 2, -lado / 2 - 10, lado, lado); }
@@ -157,6 +161,7 @@ function dibujar() {
   g.imageSmoothingEnabled = false;
   const ancho = W / z, alto = H / z;
   suelo(ancho, alto);
+  mapaSuelo(cx, cy, ancho, alto);                             // luces, rocas, agua o grietas
   g.save(); g.globalAlpha = 0.55; for (const zo of j.zonas) dibujarZona(zo); g.restore(); // tus charcos y pozos, tenues
   const fuera = (p, m) => Math.abs(p.x - cx) > ancho / 2 + m || Math.abs(p.y - cy) > alto / 2 + m; // no dibujar lo que no se ve
   for (const q of j.gemas) if (!fuera(q, 20)) gema(q);
@@ -233,6 +238,7 @@ function dibujar() {
     g.font = `900 ${f.critico ? 11 : 8}px system-ui`; g.lineWidth = 3; g.strokeStyle = '#000b';
     g.globalAlpha = Math.min(1, f.t * 4); g.strokeText(f.txt, f.x, f.y); g.fillStyle = f.critico ? '#ffd24d' : '#fff'; g.fillText(f.txt, f.x, f.y); g.globalAlpha = 1;
   }
+  mapaCielo(cx, cy, ancho, alto);                             // lo que flota en el aire
   marcador(W, H);
   if (j.modo === 'cayendo') {                                  // la pantalla se apaga
     g.fillStyle = `rgba(20,0,12,${Math.min(0.6, j.caida * 0.45)})`; g.fillRect(0, 0, W, H);
@@ -277,7 +283,7 @@ function marcador(W, H) {                                     // lo fijo en pant
   // El puntaje (bajas) es lo más grande de la pantalla; el reloj va debajo.
   const alto = w < 520 ? 108 : 40;
   texto(`☠ ${j.bajas.toLocaleString('es-CL')}`, w / 2, alto, 28, j.record && j.bajas > j.record ? '#ffe27a' : '#fff', 'center');
-  texto(reloj() + (j.record && j.bajas <= j.record ? ` · récord ${j.record}` : ''), w / 2, alto + 18, 13, '#cfd8ff', 'center');
+  texto(reloj() + (enLuz() ? ' · ☾ +60%' : '') + (j.record && j.bajas <= j.record ? ` · récord ${j.record}` : ''), w / 2, alto + 18, 13, '#cfd8ff', 'center');
   const paso15 = Math.floor(j.t / 15) - 1, antes = j.fantasma[paso15];
   if (antes !== undefined) {                                   // "fantasma": tu mejor partida a esta altura
     const dif = j.curva[paso15] - antes;
