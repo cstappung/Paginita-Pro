@@ -272,12 +272,12 @@ function marcador(W, H) {                                     // lo fijo en pant
   texto(`Nv ${j.nivel}`, 72, 58, 15, '#ffe27a');
   // Armas y objetos que llevas, con su nivel.
   const fichas = (lista, y) => lista.forEach(([id, n], i) => {
-    const x = 22 + i * 30;
-    g.fillStyle = '#0d1422d9'; g.fillRect(x - 14, y - 14, 28, 28);
-    icono(id, x, y, 24); texto(String(n), x + 12, y + 13, 10, '#ffe27a', 'right');
+    const x = 24 + i * 35;
+    g.fillStyle = '#0d1422d9'; g.fillRect(x - 16, y - 16, 33, 33);
+    icono(id, x, y, 30); texto(String(n), x + 15, y + 16, 12, '#ffe27a', 'right');
   });
-  fichas(Object.entries(j.armas).map(([id, a]) => [id, a.nivel]), 92);
-  fichas(Object.entries(j.objetos), 124);
+  fichas(Object.entries(j.armas).map(([id, a]) => [id, a.nivel]), 94);
+  fichas(Object.entries(j.objetos), 130);
   [...j.reliquias].forEach((id, i) => {                        // reliquias: rombos dorados
     const x = 22 + i * 27, y = 156;
     g.fillStyle = '#3a2c10e6'; g.beginPath(); g.moveTo(x, y - 15); g.lineTo(x + 15, y); g.lineTo(x, y + 15); g.lineTo(x - 15, y); g.fill();
@@ -306,13 +306,13 @@ function marcador(W, H) {                                     // lo fijo en pant
   }
   const jefe = j.enemigos.find((e) => e.titan) || j.enemigos.find((e) => e.jefe);
   if (jefe) {                                                  // barra grande del jefe
-    const ancho = Math.min(320, w - 260), x = (w - ancho) / 2, y = h - 14;
+    const ancho = Math.min(320, w - 260), x = (w - ancho) / 2, y = h - (h > w ? 96 : 14);
     g.fillStyle = '#000a'; g.fillRect(x, y, ancho, 8);
     g.fillStyle = '#ff4d63'; g.fillRect(x + 1, y + 1, (ancho - 2) * Math.max(0, jefe.vida / jefe.max), 6);
     texto(jefe.titan ? 'TITÁN' : 'JEFE', w / 2, y - 5, 12, '#ffb3bd', 'center');
   }
   if (j.encargo) {                                             // estado del encargo en curso
-    const q = j.encargo, y = h - (jefe ? 52 : 30);
+    const q = j.encargo, y = h - (jefe ? 52 : 30) - (h > w ? 82 : 0);
     const avance = q.id === 'santuario' ? ` ${Math.floor(q.avance)}/${q.meta} s` : q.id === 'frenesi' || q.id === 'campanas' ? ` ${q.avance}/${q.meta}` : '';
     texto(`✦ ${ENCARGOS[q.id].n}${avance} · ${Math.ceil(q.t)} s`, w / 2, y, 14, '#ffe27a', 'center');
   }

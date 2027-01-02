@@ -18,14 +18,13 @@ const SFX_RUTAS = globalThis.SFX_DATOS || (() => {
 // Qué suena para cada cosa del juego:  [archivos posibles, volumen, tono, cada cuántos segundos como mucho, duración máx]
 const SFX_USO = {
   // golpe normal: sin sonido (pasaba cientos de veces por minuto y era puro ruido)
-  golpe:      [['rebote'], 0.1, 0.75, 0.125, 0.09],
   critico:    [['hit'], 0.18, 1.3, 0.3, 0.15],
-  muerte:     [['pompa', 'pon', 'rebote'], 0.2, 0.62, 0.16, 0.12],
+  muerte:     [['pompa'], 0.08, 0.62, 0.5, 0.1],
   muerteG:    [['hit'], 0.45, 0.8, 0.3, 0.3],
   jefeMuerto: [['explosion'], 0.9, 0.9, 0.3, 2.6],
   jefe:       [['jefe'], 0.8, 0.9, 1, 1.9],
   titan:      [['cuerno'], 0.75, 0.75, 2, 3.5],
-  gema:       [['pompa'], 0.2, 1, 0.08, 0.3],
+  gema:       [['pon'], 0.09, 1, 0.17, 0.12],
   nivel:      [['nivel'], 0.65, 1, 0.3, 1],
   elegir:     [['mejora'], 0.5, 1.1, 0.1, 0.7],
   cofre:      [['quest'], 0.7, 1, 0.5, 1.5],
@@ -94,9 +93,11 @@ const SFX_USO = {
   danza:      [['espada', 'arrow'], 0.25, 0.9, 0.8, 0.6],
 };
 const FX = (() => {
+  const ADORNO = (n) => n === 'muerte' || n === 'gema' || n === 'critico' || (typeof ARMAS !== 'undefined' && n in ARMAS); // sonidos que pueden faltar sin que se note
+  let recientes = [];
   let ctx = null, salida = null, vol = 0.8, cadena = 0, ultimaGema = 0;
   const limite = {}, buffers = {}, ganancias = {}, inicios = {};
-  const IMPORTANTE = ['alarma', 'jefe', 'titan', 'cofre', 'nivel', 'jefeMuerto'];
+  const IMPORTANTE = ['jefe', 'titan', 'cofre', 'nivel', 'jefeMuerto'];
   const ESCALA = [0, 2, 4, 7, 9, 12, 14, 16];                  // las gemas seguidas suben y vuelven a empezar
   async function cargar(nombre, ruta) {                        // descarga y decodifica una grabación
     let datos;
@@ -132,6 +133,9 @@ const FX = (() => {
       if (ahora < (limite[nombre] || 0)) return;
       const archivo = archivos[Math.floor(Math.random() * archivos.length)];
       if (!buffers[archivo]) return;
+      recientes = recientes.filter((t) => ahora - t < 1);       // cuántos sonaron en el último segundo
+      if (ADORNO(nombre) && recientes.length >= 6) return;  // tope: así se oye lo que importa
+      recientes.push(ahora);
       limite[nombre] = ahora + espera;
       let f = tono * (0.93 + Math.random() * 0.14);             // nunca dos veces igual
       if (nombre === 'gema') {                                   // la gema va más aguda que la muerte: no se confunden

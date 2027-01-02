@@ -166,7 +166,7 @@ function herir(e, base, empuje = 60, origen = fuente) {       // le quita vida a
   if (e.clase === 'tortuga') base *= 0.6;
   const critico = Math.random() < 0.05 + suma('critico');
   const n = Math.round(base * poderMapa() * daño() * (1 + 0.25 * (j.armas[origen]?.roto || 0)) * (critico ? 2 : 1) * (j.despierta && origen === HEROES[j.h].arma ? 1.7 : 1) * pasivaDaño(e));
-  if (origen !== 'bomba' && (critico || e.jefe || e.elite)) FX.toca(critico ? 'critico' : 'golpe'); // solo los golpes que importan
+  if (critico && (e.jefe || e.elite)) FX.toca('critico');      // solo suenan los críticos a los grandes
   if (critico && (e.elite || e.jefe)) j.congela = Math.max(j.congela, 0.04); // golpe seco
   j.daños[origen] = (j.daños[origen] || 0) + Math.min(n, e.vida); // para el resumen final
   if (tiene('hielo')) e.lento = 1.2;
@@ -243,7 +243,7 @@ function disparar(dt) {                                       // cada arma revis
     fuente = id;                                              // para saber quién hizo el daño
     if (a.espera > 0) continue;                               // todavía no le toca
     if (id === HEROES[j.h].arma) j.atacando = 0.26;             // anima al héroe atacando
-    FX.toca(id);
+    if (id === HEROES[j.h].arma || ARMAS[id].fusion) FX.toca(id); // suenan tu arma y las fusiones
     a.espera = DISPARO[id](n, a);                             // cada arma sabe disparar (poderes.js y arsenal.js)
     if (tiene('eco') && a.espera > 0.3 && !a.eco && Math.random() < 0.18 + 0.1 * nivelR('eco')) { a.espera = 0.14; a.eco = true; } else a.eco = false;
   }
@@ -583,7 +583,8 @@ function pausar() {
   window.SON?.detener();
   const armas = Object.entries(j.armas).map(([id, a]) => [ARMAS[id].n, `Nivel ${a.nivel}${j.despierta && id === HEROES[j.h].arma ? ' · despertada' : ''}. ${ARMAS[id].t}`, null, id]);
   const objetos = Object.entries(j.objetos).map(([id, n]) => [OBJETOS[id][0], `${n}/${OBJETOS[id][2]}. ${OBJETOS[id][1]}`, null, id]);
-  mostrar('Pausa', `Con dos armas al ${NIVEL_ARMA} aparece la fusión: Bobinas+Campo, Chispas+Tormenta o Disco+Minas.`,
+  const fus = Object.values(ARMAS).find((a) => a.fusion && a.de === j.h); // la fusión de ESTE héroe
+  mostrar('Pausa', `Sube ${fus.fusion.map((id) => ARMAS[id].n).join(' y ')} a nivel ${NIVEL_ARMA} para fusionarlas en ${fus.n}.`,
     [['Seguir', '', seguir], ...armas, ...objetos,
      ...[...j.reliquias].map((id) => [RELIQUIAS[id].n, RELIQUIAS[id].t, null, RELIQUIAS[id].i]), ['Reiniciar', '', () => nueva(j.h)], ['Cambiar de héroe', '', () => elegirHeroe()]]);
 }
@@ -604,7 +605,7 @@ function terminar() {
   const pica = nuevo ? `¡NUEVO RÉCORD de ${MUNDOS[j.mundo].n}!` : `Te faltaron ${record - j.bajas + 1} bajas para el récord de ${MUNDOS[j.mundo].n}.`;
   const total = Object.values(j.daños).reduce((a, b) => a + b, 0) || 1;
   const filas = Object.entries(j.daños).sort((a, b) => b[1] - a[1]).map(([id, n]) =>
-    [ARMAS[id]?.n || { bomba: 'Bombas', explosion: 'Explosiones', estela: 'Rastro de fuego', espiritu: 'Espíritus', especial: 'Especial' }[id] || id, `${Math.round(n).toLocaleString('es-CL')} de daño · ${Math.round((100 * n) / total)}%`, null, ARMAS[id] ? id : 'heroe' + j.h, 'barra', Math.round((100 * n) / total)]);
+    [ARMAS[id]?.n || { bomba: 'Bombas', explosion: 'Explosiones', estela: 'Rastro de fuego', espiritu: 'Espíritus', geiser: 'Géiseres y estrellas', especial: 'Especial' }[id] || id, `${Math.round(n).toLocaleString('es-CL')} de daño · ${Math.round((100 * n) / total)}%`, null, ARMAS[id] ? id : 'heroe' + j.h, 'barra', Math.round((100 * n) / total)]);
   mostrar(`☠ ${j.bajas.toLocaleString('es-CL')} bajas`, `${puesto ? `Quedaste en el puesto #${puesto}. ` : ''}${pica} Te tumbó ${j.asesino || 'la horda'} (golpe de ${j.golpeFinal?.[0] ?? '?'} con ${j.golpeFinal?.[1] ?? '?'} de vida). ${HEROES[j.h].nombre} · ${reloj()} · Nivel ${j.nivel}.` + (siguiente ? ` Próxima medalla a las ${siguiente}.` : ''),
     [[conDedo ? 'Otra vez' : 'Otra vez (Enter)', '', () => nueva(j.h), null, 'jugar'], ['Cambiar de héroe', '', () => elegirHeroe()], ...filas]);
   pintarTabla(j.mundo, puesto);
