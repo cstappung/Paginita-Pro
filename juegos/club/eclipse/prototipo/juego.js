@@ -123,6 +123,7 @@ function aparecer(dt) {                                       // decide cuándo 
   }
   if (j.t >= j.elite) {                                       // cada 45 s llega un enemigo dorado
     j.elite += 45;
+    FX.toca('aviso');
     const tipo = Math.min(4, Math.floor(j.t / 90)), t = TIPOS[tipo], v = t.vida * aguante() * 7;
     crearEnemigo(tipo, Math.random() * 6.283, 420, { elite: true, vida: v, max: v, r: t.r * 1.5, xp: t.xp * 10 });
   }
@@ -436,6 +437,7 @@ function dañar(n) {                                           // te pegan
   }
   j.vida -= n; j.inv = 0.55; j.herida = 0.35; j.congela = Math.max(j.congela, 0.07); j.sacude = Math.max(j.sacude, 0.25);
   suena('herida');
+  if (!mudo) navigator.vibrate?.(40);                        // el celular tiembla un poco
 }
 function separar() {                                          // evita que los enemigos se apilen
   const celdas = new Map();                                   // los agrupa en casillas de 32 px
@@ -518,9 +520,9 @@ function subirNivel(repetir) {
 }
 function abrirCofre() {                                       // cofre de jefe: fusión, despertar o mejoras
   j.modo = 'elegir';
-  FX.toca('cofre');
+  window.SON?.partituraEscena('cofre', j.mundo, 2); mezcla(); // fanfarria
   const a = j.armas;
-  const continuar = () => { FX.toca('elegir'); seguir(); };
+  const continuar = () => { FX.toca('elegir'); seguir(); ponerMusica(); };
   const [evo] = evoluciones();                                // 1) fusión o despertar, si hay
   if (evo) return mostrar('★ ¡Cofre especial!', '', [[evo.titulo, evo.nota, () => { evo.dar(); continuar(); }, evo.icono]]);
   const mejorables = Object.entries(a).filter(([id, x]) => !ARMAS[id].fusion && x.nivel < NIVEL_ARMA);

@@ -38,11 +38,14 @@ const FX = (() => {
   const RECETAS = {
     gema() {
       const ahora = ctx.currentTime;
-      cadena = ahora - ultimaGema < 0.5 ? Math.min(ESCALA.length - 1, cadena + 1) : 0; ultimaGema = ahora;
+      cadena = ahora - ultimaGema < 0.5 ? (cadena + 1) % ESCALA.length : 0; ultimaGema = ahora;
       const f = 620 * 2 ** (ESCALA[cadena] / 12);
       nota(f, f, 0.09, 0.22, 'sine'); nota(f * 2, f * 2, 0.07, 0.08, 'sine', 0.02);
     },
-    golpe() { soplo(azar(1900), 500, 0.05, 0.22); nota(azar(240), 120, 0.05, 0.12, 'square'); },
+    golpe() {                                                  // tres variantes: no cansa tanto
+      const v = Math.floor(Math.random() * 3);
+      soplo(azar([1900, 1400, 2500][v]), 500, 0.05, 0.15); nota(azar([240, 190, 300][v]), 120, 0.05, 0.08, v ? 'triangle' : 'square');
+    },
     critico() { soplo(azar(3200), 700, 0.09, 0.34); nota(azar(520), 160, 0.11, 0.2, 'square'); },
     muerte(grande) { nota(azar(grande ? 260 : 420), 90, grande ? 0.16 : 0.09, grande ? 0.3 : 0.18); soplo(azar(900), 200, 0.08, 0.16); },
     jefeMuerto() { soplo(2600, 90, 0.9, 0.6); nota(330, 45, 0.9, 0.5, 'sawtooth'); for (let i = 0; i < 4; i++) nota(392 * 2 ** ([0, 4, 7, 12][i] / 12), 392 * 2 ** ([0, 4, 7, 12][i] / 12), 0.35, 0.2, 'square', 0.35 + i * 0.09); },
@@ -56,9 +59,13 @@ const FX = (() => {
     // Un sonido para cada arma secundaria.
     bobinas() { soplo(2500, 2000, 0.04, 0.1); }, campo() { nota(azar(190), 300, 0.1, 0.1, 'sawtooth'); },
     chispas() { nota(azar(900), 1500, 0.07, 0.09, 'square'); }, tormenta() { soplo(4500, 300, 0.25, 0.3); },
-    disco() { soplo(500, 1800, 0.22, 0.16); }, minas() { nota(200, 320, 0.08, 0.14, 'square'); },
+    disco() { soplo(500, 1800, 0.22, 0.16); },
+    torre() { nota(110, 440, 0.3, 0.16, 'sawtooth'); soplo(2400, 900, 0.2, 0.12); },
+    enjambre() { soplo(5000, 400, 0.3, 0.24); nota(1200, 300, 0.2, 0.12, 'square'); },
+    volcan() { soplo(900, 80, 0.4, 0.4); nota(180, 50, 0.35, 0.3, 'sawtooth'); },
+    aviso() { nota(880, 880, 0.1, 0.22, 'square'); nota(880, 880, 0.1, 0.22, 'square', 0.16); }, minas() { nota(200, 320, 0.08, 0.14, 'square'); },
   };
-  const ESPERA = { gema: 0.04, golpe: 0.07, critico: 0.09, muerte: 0.08, latido: 0.9, bobinas: 0.25 };
+  const ESPERA = { gema: 0.05, golpe: 0.14, critico: 0.14, muerte: 0.11, latido: 0.9, campo: 0.5, chispas: 0.5, volcan: 0.8, enjambre: 0.8, torre: 0.9 };
   return {
     toca(nombre, extra) {                                      // pide un sonido (con límite para no amontonar)
       if (!listo() || !RECETAS[nombre]) return;
