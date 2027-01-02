@@ -10,14 +10,14 @@ const acerca = (x, b, n, k) => n + (x - b) * k;
 export function cuerpoCine(b, fem) {
   if (fem) Object.assign(b, { sw: acerca(b.sw, .176, .17, .3), chest: acerca(b.chest, .136, .138, .3), waist: acerca(b.waist, .104, .118, .3), hip: acerca(b.hip, .168, .158, .3), bust: (b.bust ?? 1) * .6 });
   else Object.assign(b, { sw: acerca(b.sw, .214, .212, .22), chest: acerca(b.chest, .2, .182, .25), waist: acerca(b.waist, .14, .15, .35), hip: acerca(b.hip, .16, .156, .4), arm: acerca(b.arm ?? 1, 1, 1.04, .4) });
-  b.neck = (b.neck ?? 0) - .012; return b;
+  b.neck = (b.neck ?? 0) - .022; return b;
 }
 
 export function caraCine(F, cuerpo) {
   const m = cuerpo === "m";
-  F.eyeSize = acerca(F.eyeSize, 1.42, m ? 1.04 : 1.14, .4); F.eyeGap = acerca(F.eyeGap, .95, m ? 1.0 : .97, .5);
-  F.faceW = acerca(F.faceW ?? 1, 1, 1, .6); F.faceLong = acerca(F.faceLong ?? 1, 1, .98, .5);
-  F.jaw = acerca(F.jaw, m ? 1 : .25, m ? .94 : .52, .8); F.mouthW *= m ? 1.06 : 1; F.chin = (F.chin ?? 1) * .75; F.cheek = (F.cheek ?? 0) * .6 + .45;
+  F.eyeSize = acerca(F.eyeSize, 1.42, m ? 1.13 : 1.24, .4); F.eyeGap = acerca(F.eyeGap, .95, m ? 1.0 : .97, .5);
+  F.faceW = acerca(F.faceW ?? 1, 1, m ? 1.04 : 1.03, .6); F.faceLong = acerca(F.faceLong ?? 1, 1, .9, .5);   // cara corta y redonda: larga parecía un cajón
+  F.jaw = acerca(F.jaw, m ? 1 : .25, m ? .94 : .52, .8); F.mouthW *= m ? 1.18 : 1.1; F.chin = (F.chin ?? 1) * .75; F.cheek = (F.cheek ?? 0) * .6 + .45;
   return F;
 }
 

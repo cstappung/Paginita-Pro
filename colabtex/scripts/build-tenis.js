@@ -44,6 +44,11 @@ function taller() {
   cambia("const b = this.b = { ...BASE_BUILD[cfg.body], ...(cfg.build || {}) };", "const b = this.b = cuerpoCine({ ...BASE_BUILD[cfg.body], ...(cfg.build || {}) }, fem);");
   cambia("  F.irisStyle = IRIS_I[face.eyeStyle] ?? 0;\n  return F;", "  F.irisStyle = IRIS_I[face.eyeStyle] ?? 0;\n  return caraCine(F, body);");
   cambia("  const front = (X, Y, sock) => {", "  const front = (X, Y, sock) => {\n    return frenteCine(X, Y, { F, fem, eyeX, eyeY, er, vm, tY, mw });");
+  // cabeza redonda: sin el frente plano ni el mentón en punta del dibujo, que con luz real se ven como un cajón
+  cambia("const e = fem ? 0.86 : 0.8; X =", "const e = fem ? 0.98 : 0.94; X =");
+  cambia("Math.min(1, Math.abs(X) / W), 1 / 0.8)", "Math.min(1, Math.abs(X) / W), 1 / (fem ? 0.98 : 0.94))");
+  cambia("[0.42, 0.91], [0.56, 0.805], [0.7, 0.655], [0.82, 0.5], [0.91, 0.365], [0.97, 0.225]", "[0.42, 0.935], [0.56, 0.865], [0.7, 0.755], [0.82, 0.62], [0.91, 0.475], [0.97, 0.305]");   // mujer
+  cambia("[0.42, 0.9], [0.56, 0.82], [0.7, 0.715], [0.82, 0.585], [0.91, 0.43], [0.97, 0.235]", "[0.42, 0.93], [0.56, 0.875], [0.7, 0.79], [0.82, 0.675], [0.91, 0.53], [0.97, 0.33]");   // hombre
   cambia("wK = (fem ? 0.8 : 0.8) *", "wK = (fem ? 0.9 : 0.9) *");
   // los ojos, cejas y pestañas ya no van pintados: son piezas (src/tenis/ojos.js). Y las sombras a mano, con sol de verdad, parecían mugre
   cambia("vec3 c2 = faceEye(col, P, -1.0, uLid.x, uLid.z, uGaze.xy, uBrow.x, uBrow.z, aa);", "vec3 c2 = col;");

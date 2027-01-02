@@ -153,5 +153,17 @@ export function viste(R) {
   });
   for (const o of fuera) o.removeFromParent();
   ponOjos(R, m => { vesti(m, "piel"); return m; });
+  const hechos = new Set(); R.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.isMeshPhysicalMaterial && !hechos.has(m)) { hechos.add(m); rellena(m); } });
   return R;
+}
+
+/* Luz de relleno solo para los jugadores, como la de un fotógrafo: el sol les da
+   de atrás o de costado y las caras quedaban grises y sin vida. Es una luz
+   cálida que sale desde la cámara; no proyecta sombra ni toca el estadio. */
+const RELLENO = "outgoingLight += diffuseColor.rgb * vec3(1.0, 0.91, 0.83) * 0.2 * (0.25 + 0.75 * saturate(dot(normal, normalize(vec3(0.35, 0.45, 0.82)))));\n#include <opaque_fragment>";
+function rellena(m) {
+  if (m.userData.relleno) return; m.userData.relleno = true;
+  const antes = m.onBeforeCompile, k = llave(m);
+  m.onBeforeCompile = (sh, r) => { antes.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", RELLENO); };
+  m.customProgramCacheKey = () => k + "|relleno";
 }

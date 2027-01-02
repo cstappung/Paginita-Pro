@@ -17,7 +17,7 @@ def limpia():
     return e
 
 
-def a_b(v):                                   # MakeHuman/three (y arriba) → Blender (z arriba)
+def a_b(v):                                   # three (y arriba) → Blender (z arriba)
     v = np.asarray(v, float)
     return np.stack([v[..., 0], -v[..., 2], v[..., 1]], -1)
 

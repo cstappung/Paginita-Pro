@@ -29,7 +29,7 @@ export async function creaMundo(lienzo, op = {}) {
   const E = new THREE.Scene(), cam = [new THREE.PerspectiveCamera(40, 1, .1, 260), new THREE.PerspectiveCamera(40, 1, .1, 260)];
   let cal = op.calidad ?? 2, comp = null, ancho = 2, alto = 2, dos = false;
   const est = await creaEstadio(op.base || "", { piso: op.piso }); E.add(est.grupo); E.environment = ambiente(R, est);
-  const sol = new THREE.DirectionalLight(new THREE.Color(1, .93, .83), 4.2); sol.position.copy(SOL).multiplyScalar(40); sol.castShadow = true; Object.assign(sol.shadow.camera, { left: -8.5, right: 8.5, top: 15, bottom: -15, near: 15, far: 65 }); sol.shadow.bias = -.0003; sol.shadow.normalBias = .02; sol.shadow.radius = 2.2; E.add(sol, sol.target);
+  const sol = new THREE.DirectionalLight(new THREE.Color(1, .93, .83), 4.2); sol.position.copy(SOL).multiplyScalar(40); sol.castShadow = true; Object.assign(sol.shadow.camera, { left: -8.5, right: 8.5, top: 15, bottom: -15, near: 15, far: 65 }); sol.shadow.bias = -.0003; sol.shadow.normalBias = .04; sol.shadow.radius = 2.2; E.add(sol, sol.target);
 
   const pel = creaPelota(), jug = [null, null, null, null]; E.add(pel); pel.visible = false;
   // la estela: una cinta que mira a la cámara
