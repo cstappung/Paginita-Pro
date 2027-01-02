@@ -6,9 +6,9 @@
 // POR QUÉ ASÍ: cada regla te pide moverte de otra manera (buscar, rodear, calcular).
 'use strict';
 const MAPAS = [
-  { regla: 'Quédate en la luz de luna: +60% de daño', clases: ['tirador', 'chaman'], encargos: ['santuario', 'campanas', 'ladron'], jefe: [3, 0, 3, 2] },
-  { regla: 'Las rocas bloquean y el agua frena a todos', clases: ['partidor', 'embestidor'], encargos: ['maldito', 'ladron', 'frenesi'], jefe: [2, 0, 2, 1] },
-  { regla: 'El viento te arrastra; los géiseres queman a todos', clases: ['bomba', 'embestidor'], encargos: ['luna', 'frenesi', 'maldito'], jefe: [1, 0, 1, 3] },
+  { regla: 'Quédate en la luz de luna: +60% de daño', encargos: ['santuario', 'campanas', 'ladron'], jefe: [3, 0, 3, 2] },
+  { regla: 'Las rocas bloquean y el agua frena a todos', encargos: ['maldito', 'ladron', 'frenesi'], jefe: [2, 0, 2, 1] },
+  { regla: 'El viento te arrastra; los géiseres queman a todos', encargos: ['luna', 'frenesi', 'maldito'], jefe: [1, 0, 1, 3] },
 ];
 // El terreno del jardín sale de una cuadrícula: cada casilla siempre tiene lo mismo, sin guardar nada.
 const CASILLA = 260;

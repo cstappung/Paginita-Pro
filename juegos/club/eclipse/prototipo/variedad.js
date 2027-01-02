@@ -6,59 +6,6 @@
 // te hace elegir algo: a quién matar primero, si arriesgarte por el premio o qué reliquia.
 'use strict';
 
-// ---------- 1) Enemigos con truco ----------
-// desde = segundo en que aparece por primera vez; fila = tipo base del que hereda dibujo y vida.
-const CLASES = {
-  embestidor: { desde: 35,  base: 3, color: '#ff5d5d', n: 'Embestidor', pista: 'Se detiene y sale disparado: hazte a un lado' },
-  tirador:    { desde: 75,  base: 1, color: '#ff9cf5', n: 'Tirador',    pista: 'Dispara de lejos: ve por él' },
-  bomba:      { desde: 120, base: 0, color: '#ffa033', n: 'Kamikaze',   pista: 'Explota... y se lleva a los suyos' },
-  partidor:   { desde: 175, base: 2, color: '#6dffb0', n: 'Partidor',   pista: 'Al morir se divide' },
-  chaman:     { desde: 240, base: 2, color: '#7ab8ff', n: 'Chamán',     pista: 'Cura a los demás: mátalo primero' },
-};
-// Le pone el truco a un enemigo recién creado.
-function especializar(e, clase) {
-  const c = CLASES[clase];
-  Object.assign(e, { clase, color: c.color, reloj: 1 + Math.random() * 2 });
-  if (c.fila !== undefined) e.fila = c.fila;
-  if (clase === 'tortuga') Object.assign(e, { r: e.r * 1.2 });
-  if (clase === 'embestidor') Object.assign(e, { r: e.r * 1.15 });
-  if (clase === 'partidor') Object.assign(e, { r: e.r * 1.35, vida: e.vida * 1.6, max: e.max * 1.6 });
-  if (clase === 'chaman') Object.assign(e, { r: e.r * 1.25, vida: e.vida * 2, max: e.max * 2, xp: e.xp * 4 });
-  return e;
-}
-const unoDe = (clase, ang, dist) => especializar(crearEnemigo(CLASES[clase].base, ang, dist), clase);
-
-// Cómo se mueve cada clase. Devuelve cuánto multiplicar su velocidad normal.
-function conducta(e, dt) {
-  const dx = j.x - e.x, dy = j.y - e.y, d = Math.hypot(dx, dy) || 1;
-  e.reloj -= dt;
-  const propia = conductaMapa(e, dt);
-  if (propia !== null) return propia;
-  if (e.clase === 'embestidor') {
-    if (e.salto > 0) { e.salto -= dt; e.x += e.sx * 340 * dt; e.y += e.sy * 340 * dt; return 0; }
-    if (e.carga_ > 0) { e.carga_ -= dt; if (e.carga_ <= 0) e.salto = 0.55; return 0; } // quieto, apuntando
-    if (d < 210 && e.reloj <= 0) { e.sx = dx / d; e.sy = dy / d; e.carga_ = 0.65; e.reloj = 3.2; return 0; }
-    return 1;
-  }
-  if (e.clase === 'tirador') {
-    if (e.reloj <= 0 && d < 330) { e.reloj = 2.4; disparoEnemigo(e.x, e.y, Math.atan2(dy, dx), 125); }
-    return d > 210 ? 1 : d < 150 ? -0.7 : 0;                    // mantiene la distancia
-  }
-  if (e.clase === 'bomba') {
-    if (e.mecha > 0) { e.mecha -= dt; if (e.mecha <= 0) { e.vida = 0; estallar(e, true); } return 0; }
-    if (d < 62) { e.mecha = 0.8; j.avisos.push({ x: e.x, y: e.y, r: 70, t: 0.8, total: 0.8, daño: 0 }); }
-    return 1.9;
-  }
-  if (e.clase === 'chaman') {
-    if (e.reloj <= 0) {                                         // cura a sus vecinos cada 2 s
-      e.reloj = 2;
-      for (const o of cercanos(e.x, e.y, 120)) if (o !== e && !o.jefe) o.vida = Math.min(o.max, o.vida + o.max * 0.35);
-      j.fx.push({ estallido: 120, x: e.x, y: e.y, t: 0.3, color: '#7ab8ff' });
-    }
-    return d < 230 ? -0.5 : 1;
-  }
-  return 1;
-}
 // Explosión de kamikaze: daña a los enemigos cercanos y, si "teDaña", también a ti.
 function estallar(e, teDaña) {
   fuente = 'explosion';
@@ -66,15 +13,6 @@ function estallar(e, teDaña) {
   FX.toca('estallido');
   for (const o of cercanos(e.x, e.y, 70)) if (o !== e) herir(o, o.jefe ? 60 : e.max * 3, 160, 'explosion');
   if (teDaña && j.inv <= 0 && Math.hypot(j.x - e.x, j.y - e.y) < 70) dañar(golpeEnemigo(16));
-}
-// Lo que pasa al morir un enemigo con truco.
-function alMorirClase(e) {
-  if (e.clase === 'bomba') estallar(e, false);                  // matarlo a tiempo = arma tuya
-  if (e.clase === 'partidor')
-    for (let i = 0; i < 3; i++) {
-      const o = crearEnemigo(1, 0, 0);
-      Object.assign(o, { x: e.x + Math.cos(i * 2.1) * 22, y: e.y + Math.sin(i * 2.1) * 22, vel: 70, r: 9, color: '#6dffb0' });
-    }
 }
 // Proyectiles enemigos: lentos y grandes, para que se puedan esquivar.
 function disparoEnemigo(x, y, ang, vel) {
@@ -87,26 +25,6 @@ function moverTiros(dt) {
   }
   j.tiros = j.tiros.filter((b) => b.t > 0);
 }
-// Cada cuánto entra una clase, cuándo se estrena y qué tan seguido sale.
-function llegadaClases(dt) {
-  const vistas = Object.keys(CLASES).filter((k) => j.t >= CLASES[k].desde && (CLASES[k].mapa ?? j.mundo) === j.mundo);
-  const nueva_ = vistas.find((k) => !j.vistas.has(k));
-  if (nueva_) {                                                 // estreno: un grupo y su explicación
-    j.vistas.add(nueva_);
-    const a = Math.random() * 6.283;
-    for (let i = 0; i < (nueva_ === 'chaman' ? 2 : 4); i++) unoDe(nueva_, a + i * 0.25, 360);
-    anunciar('Nuevo: ' + CLASES[nueva_].n, CLASES[nueva_].pista, 2.4);
-  }
-  if (!vistas.length || (j.proxClase -= dt) > 0) return;
-  j.proxClase = Math.max(1.4, 5 - j.t / 110);
-  // "Tema" del minuto: una clase manda durante 50 s, así cada tramo se juega distinto.
-  const favoritas = vistas.filter((k) => CLASES[k].mapa === j.mundo || MAPAS[j.mundo].clases.includes(k)); // las del mapa salen más
-  const turno = Math.floor(j.t / 50);
-  const tema = turno % 2 === 0 && favoritas.length ? favoritas[(turno / 2) % favoritas.length] : vistas[turno % vistas.length];
-  const clase = Math.random() < 0.65 ? tema : vistas[Math.floor(Math.random() * vistas.length)];
-  if (j.enemigos.length < 240) unoDe(clase, Math.random() * 6.283, 380);
-}
-
 // ---------- 2) Encargos ----------
 const ENCARGOS = {
   santuario: { n: 'Santuario', pista: 'Quédate dentro del círculo', dura: 25 },
@@ -123,7 +41,8 @@ function empezarEncargo() {
   if (id === 'santuario') Object.assign(q, { x: j.x + Math.cos(a) * 230, y: j.y + Math.sin(a) * 230, r: 62, meta: 6 });
   if (id === 'ladron') {
     const v = 260 * aguante();
-    q.presa = crearEnemigo(3, a, 210, { vida: v, max: v, r: 17, vel: 72, daño: 0, xp: 60, dorado: true, elite: true, color: '#ffd54a' });
+    q.presa = crearEnemigo(3, a, 210, { especie: ROLES[j.mundo].estampida, vida: v, max: v, r: 17, vel: 72, daño: 0, xp: 60, dorado: true, elite: true, color: '#ffd54a' });
+    q.presa.fila = ROLES[j.mundo].ladron;                      // el ladrón de cada mapa es distinto
   }
   if (id === 'frenesi') Object.assign(q, { meta: 60 + Math.floor(j.t / 2), desde: j.bajas });
   if (id === 'campanas') Object.assign(q, { meta: 3, x: j.x + Math.cos(a) * 200, y: j.y + Math.sin(a) * 200, r: 34 });
@@ -153,7 +72,7 @@ function seguirEncargo(dt) {
     listo = q.avance >= q.meta; perdido = q.t <= 0;
   } else if (q.id === 'maldito') {                              // al tocarlo salen tres guardianes
     if (!q.guardias && Math.hypot(j.x - q.x, j.y - q.y) < q.r) {
-      q.guardias = [0, 2.1, 4.2].map((a) => unoDe('embestidor', a, 190));
+      q.guardias = [0, 2.1, 4.2].map((a) => unoDe(ROLES[j.mundo].guardia, a, 190));
       for (const e of q.guardias) Object.assign(e, { elite: true, vida: e.vida * 8, max: e.max * 8, xp: 20 });
       q.t = Math.max(q.t, 20); anunciar('¡Despertaron!', 'Derrota a los tres guardianes', 1.6); suena('alarma');
     }

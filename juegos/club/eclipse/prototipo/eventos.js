@@ -129,35 +129,6 @@ const eventoSuelo = () => { if (j.evento_?.def.pinta) j.evento_.def.pinta(j.even
 const eventoCielo = (cx, cy, ancho, alto) => { if (j.evento_?.def.cielo) j.evento_.def.cielo(j.evento_, cx, cy, ancho, alto); };
 const eventoNuevo = () => ({ evento_: null, numEvento: 0, proxEvento_: 85 });
 
-// ---------- Enemigos que solo existen en un mapa ----------
-// fila = dibujo en la hoja de ese mapa; base = de quién hereda vida y fuerza.
-Object.assign(CLASES, {
-  polilla:    { mapa: 0, fila: 14, desde: 50,  base: 1, color: '#d6b8ff', n: 'Polilla lunar', pista: 'Te rodea y cae en picada' },
-  espectro:   { mapa: 0, fila: 32, desde: 100, base: 2, color: '#cfe6ff', n: 'Espectro', pista: 'De lejos es humo: solo se le pega de cerca o en la luz' },
-  avispa:     { mapa: 1, fila: 5,  desde: 50,  base: 1, color: '#ffe15a', n: 'Avispa', pista: 'Zigzaguea y es muy rápida' },
-  hongo:      { mapa: 1, fila: 8,  desde: 100, base: 2, color: '#c58bff', n: 'Hongo', pista: 'Al morir deja esporas: no las pises' },
-  tortuga:    { mapa: 2, fila: 6,  desde: 100, base: 4, color: '#ffb07a', n: 'Tortuga de magma', pista: 'Su caparazón aguanta: pega fuerte o apártate' },
-  escorpion:  { mapa: 2, fila: 9,  desde: 50,  base: 3, color: '#ff7b4a', n: 'Escorpión', pista: 'Deja fuego por donde pasa' },
-});
-// Cómo se mueve cada uno; devuelve el multiplicador de velocidad (o null si no es de aquí).
-function conductaMapa(e, dt) {
-  const dx = j.x - e.x, dy = j.y - e.y, d = Math.hypot(dx, dy) || 1;
-  if (e.clase === 'polilla') {
-    if (e.reloj <= 0) { e.reloj = 3; e.picada = 0.7; }
-    if ((e.picada -= dt) > 0) return 3;
-    if (d < 170) { e.x += (-dy / d) * 90 * dt; e.y += (dx / d) * 90 * dt; return 0; } // da vueltas
-    return 1.2;
-  }
-  if (e.clase === 'espectro') { e.humo = d > 120 && !j.luces.some((l) => Math.hypot(e.x - l.x, e.y - l.y) < l.r); return 1.1; }
-  if (e.clase === 'avispa') { const z = Math.sin(j.t * 9 + e.nacido * 7) * 130 * dt; e.x += (-dy / d) * z; e.y += (dx / d) * z; return 1.7; }
-  if (e.clase === 'tortuga') return 0.7;
-  if (e.clase === 'escorpion') {
-    if (e.reloj <= 0) { e.reloj = 0.7; j.brasas.push({ x: e.x, y: e.y, t: 2.5 }); }
-    return 1.15;
-  }
-  return null;
-}
-function alMorirMapa(e) { if (e.clase === 'hongo') j.brasas.push({ x: e.x, y: e.y, t: 3.5, r: 30, espora: true }); }
 // Charcos de fuego o esporas que dejan los enemigos: te queman si los pisas.
 function brasasPaso(dt) {
   for (const b of j.brasas) {

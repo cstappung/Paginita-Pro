@@ -104,6 +104,11 @@ function dibujarZona(z) {
 // ---------- Efectos de un instante ----------
 function dibujarEfecto(f) {
   if (f.muerte !== undefined) return;
+  if (f.coco) {                                                 // el coco del mono vuela en arco hasta el aviso
+    const k = 1 - f.t / 1.1, x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k - Math.sin(k * 3.14) * 90;
+    circulo(x, y, 9, '#6b4226'); aro(x, y, 9, '#fff', 1.2); circulo(x - 3, y - 2, 2, '#2d1a0e'); circulo(x + 2, y - 3, 2, '#2d1a0e');
+    return;
+  }
   const a = Math.min(1, f.t * 4);
   g.globalAlpha = a;
   if (f.anillo) {                                               // campo eléctrico: anillo con descargas
@@ -143,11 +148,15 @@ function dibujarEfecto(f) {
 function dibujarMuerte(f) {
   const k = 1 - f.t / 0.16, lado = f.lado;
   g.save(); g.translate(f.x, f.y);
-  g.scale(1 + k * 0.5, Math.max(0.1, 1 - k * 0.9));
+  if (f.anim === 'aletea' || f.anim === 'flota') { g.translate(0, k * 30); g.rotate(k * 3 * (f.x % 2 > 1 ? 1 : -1)); g.scale(1 - k * 0.6, 1 - k * 0.6); } // cae girando
+  else if (f.anim === 'rueda' || f.anim === 'corre') { g.translate((f.x % 2 > 1 ? 1 : -1) * k * 40, -Math.sin(k * 3.14) * 24); g.rotate(k * 7); }  // sale volando
+  else if (f.anim === 'parpadea' || f.anim === 'gira') { g.translate(0, -k * 34); g.scale(Math.max(0.1, 1 - k), 1 + k * 0.8); }                   // se esfuma hacia arriba
+  else if (f.anim === 'inflar') g.scale(1 + k * 0.7, 1 + k * 0.7);                                                                              // revienta
+  else g.scale(1 + k * 0.5, Math.max(0.1, 1 - k * 0.9));                                                                                        // se aplasta
   g.globalAlpha = (1 - k) * 0.8;
   g.drawImage(IMG['rivales' + j.mundo], 0, f.muerte * 80, 80, 80, -lado / 2, -lado / 2, lado, lado);
   g.restore(); g.globalAlpha = 1;
-  for (let i = 0; i < 5; i++) { const a = i * 1.257 + f.x; circulo(f.x + Math.cos(a) * k * lado * 0.6, f.y + Math.sin(a) * k * lado * 0.6, 3 * (1 - k), j.mundo === 2 ? '#ff9a4a' : j.mundo === 1 ? '#9ee65a' : '#c9a6ff'); }
+  for (let i = 0; i < 5; i++) { const a = i * 1.257 + f.x; circulo(f.x + Math.cos(a) * k * lado * 0.6, f.y + Math.sin(a) * k * lado * 0.6, 3 * (1 - k), f.color || '#c9a6ff'); }
 }
 // ---------- El héroe: la pose que corresponde ----------
 // Filas de la hoja: 0 quieto · 1 caminar · 2 atacar · 3 invocar · 4 esquivar · 5 herido.

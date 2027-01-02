@@ -113,25 +113,19 @@ function enemigo(e, cuadro) {
   }
   if (e.jefe && e.ataque < 0.7) brillo(e.x, e.y, e.r * 2.4, '#ff1e5e', 1 - Math.max(0, e.ataque) / 0.7);
   if (e.elite) { circulo(e.x, e.y, e.r * 1.5, '#ffcf4d30'); aro(e.x, e.y, e.r * 1.35, '#ffcf4d', 2); }
-  if (e.color) {                                               // anillo de color: dice qué truco tiene
-    circulo(e.x, e.y + e.r * 0.8, e.r * 0.95, e.color + '55'); aro(e.x, e.y + e.r * 0.8, e.r * 0.95, e.color, 2);
-  }
-  if (e.carga_ > 0) { g.strokeStyle = '#ff4455aa'; g.lineWidth = 5; g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(e.x + e.sx * 185, e.y + e.sy * 185); g.stroke(); }
+  marcasEspecie(e);                                            // líneas de carga, flecha o lengua
   if (e.mecha > 0 && Math.floor(e.mecha * 14) % 2) circulo(e.x, e.y, e.r * 1.3, '#fff');
   if (e.veneno > 0) circulo(e.x, e.y, e.r * 1.1, '#8dff5a40');
   g.save();
   const edad = j.t - e.nacido, entra = e.jefe ? 0.8 : 0.3;
-  g.translate(e.x, e.y + Math.sin(j.t * 9 + e.x * 0.05) * 1.2); // pasito
+  g.translate(e.x, e.y);
   if (edad < entra) {                                          // aparece creciendo (los jefes caen del cielo)
     const k = Math.max(0.05, edad / entra);
     if (e.jefe) g.translate(0, -(1 - k * k) * 260);
     else { g.scale(k, k * (2 - k)); g.globalAlpha = k; }
   }
   if (e.flash > 0) g.scale(1.18, 0.86);                        // aplastón al recibir el golpe
-  const paso_ = j.t * (e.vel > 45 ? 14 : 9) + e.nacido * 7, salto = Math.abs(Math.sin(paso_));
-  g.translate(0, -salto * e.r * 0.35);                          // avanzan a saltitos
-  g.rotate(Math.sin(paso_) * 0.13);                             // y se bambolean
-  g.scale(1 + (1 - salto) * 0.1, 1 - (1 - salto) * 0.1);
+  animarEspecie(e);                                             // cada especie se mueve a su manera
   if (e.jefe && e.ataque < 0.7) {                               // anticipación: se encoge y tiembla antes de atacar
     const k = 1 - Math.max(0, e.ataque) / 0.7;
     g.translate(Math.sin(j.t * 70) * 3 * k, 0); g.scale(1 + k * 0.22, 1 - k * 0.18);
@@ -206,7 +200,7 @@ function dibujar() {
     aro(v.x, v.y, v.r, '#30000c', 6); aro(v.x, v.y, v.r, lleno > 0.75 && Math.floor(j.t * 14) % 2 ? '#fff' : '#ff1e5e', 3.5);
   }
   luzDeNivel();
-  for (const b of j.tiros) { for (let i = 3; i > 0; i--) brillo(b.x - b.vx * i * 0.045, b.y - b.vy * i * 0.045, 9 - i * 2, '#ff2d6a', 0.6); brillo(b.x, b.y, 15, '#ff2d6a'); circulo(b.x, b.y, 5, '#fff'); aro(b.x, b.y, 7, '#a0003c', 2); } // proyectiles enemigos
+  for (const b of j.tiros) dibujarTiro(b);                     // proyectiles enemigos
   if (j.reliquias.has('espiritu')) for (const l of [-1, 1]) { circulo(j.x + l * 34, j.y - 22, 7, '#8fd8ff55'); circulo(j.x + l * 34, j.y - 22, 3, '#fff'); }
   if (j.reliquias.has('escudo') && j.escudo <= 0) aro(j.x, j.y, 27, '#9fe8ffcc', 2);
   const meta = j.encargo?.presa || (j.encargo?.guardias ? j.encargo.guardias.find((e) => e.vida > 0) : j.encargo?.x !== undefined && j.encargo) || j.cajas[0]; // flecha hacia el objetivo

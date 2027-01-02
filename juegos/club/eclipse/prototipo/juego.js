@@ -100,6 +100,7 @@ function crearEnemigo(tipo, ang, dist, extra = {}) {          // pone un enemigo
   const t = { ...TIPOS[tipo], fila: MUNDOS[j.mundo].filas[tipo] }, m = aguante();                   // con los minutos tienen más vida
   const e = { ...t, vel: t.vel * [1, 1.16, 0.85][j.mundo], vida: t.vida * m * j.dureza, max: t.vida * m * j.dureza, x: j.x + Math.cos(ang) * dist,
     y: j.y + Math.sin(ang) * dist, ex: 0, ey: 0, flash: 0, golpes: {}, jefe: false, nacido: j.t, ...extra };
+  if (!e.jefe && !e.farol) especializar(e, extra.especie || porTipo(tipo)); // criatura propia de este mapa
   j.enemigos.push(e);
   return e;
 }
@@ -107,11 +108,11 @@ function aparecer(dt) {                                       // decide cuándo 
   j.nacer -= dt;
   if (j.nacer <= 0 && j.enemigos.length < Math.min(230, MAX_ENEMIGOS + j.t / 5)) {
     const min = j.t / 60;                                     // minutos jugados
-    const disponibles = Math.min(TIPOS.length, 1 + Math.floor(min / 1.8)); // cada 1,8 min entra un tipo nuevo
     const grupo = Math.round((5 + Math.floor(min * 2)) * (1 + j.codicia));                     // los grupos crecen sin parar
     const lado = Math.random() * 6.283;                       // vienen juntos desde un mismo lado
+    const especie = deRelleno();                                // el grupo es casi todo de la misma criatura
     for (let i = 0; i < grupo; i++)
-      crearEnemigo(Math.floor(Math.random() * disponibles), lado + Math.random() - 0.5, (j.t < 20 ? 330 : 430) + Math.random() * 60);
+      unoDe(i % 4 === 3 ? deRelleno() : especie, lado + Math.random() - 0.5, (j.t < 20 ? 330 : 430) + Math.random() * 60);
     j.nacer = Math.max(0.35, 0.9 - min * 0.09);               // cada vez más seguido
   }
   if (j.jefes % 3 === 2 && j.avisado !== j.jefes && j.t >= j.proxJefe - 6) { // aviso previo del titán
@@ -193,7 +194,7 @@ function morir(e) {                                           // premio por mata
   }
   if (j.record && j.bajas === j.record + 1) { anunciar('¡NUEVO RÉCORD!', 'Cada baja cuenta', 2.4); suena('legendaria'); }
   j.carga = Math.min(100, j.carga + (e.elite || e.jefe ? 20 : 0.12));
-  if (j.fx.length < 220) j.fx.push({ muerte: e.fila, titan: e.titan, x: e.x, y: e.y, lado: e.r * 2.7, t: 0.16 }); // "pop"
+  if (j.fx.length < 220) j.fx.push({ muerte: e.fila, titan: e.titan, x: e.x, y: e.y, lado: e.r * 2.7, anim: e.clase && CLASES[e.clase].anim, color: e.color, t: 0.16 }); // "pop"
   if (j.fx.length < 260) j.fx.push({ alma: true, x: e.x, y: e.y, t: 0.5, color: e.color || '#8fd8ff' });
   for (let i = 0; i < (e.jefe || e.elite ? 26 : 3) && j.fx.length < 300; i++)   // chispitas de explosión
     j.fx.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 260, vy: (Math.random() - 0.5) * 260, t: 0.35 });
@@ -208,7 +209,7 @@ function morir(e) {                                           // premio por mata
   FX.toca(e.jefe ? 'jefeMuerto' : e.elite ? 'muerteG' : 'muerte');
   reliquiasAlMatar(e);
   alMorirClase(e);
-  alMorirMapa(e);
+  
   pasivaMorir(e);
   if (e.titan) j.luego.push({ t: 1.2, f: titanCaido });          // cae el titán: mapa nuevo
   if (e.jefe) { j.congela = 0.14; j.fx.push({ destello: true, t: 0.2 }); }
@@ -370,7 +371,7 @@ function paso(dt) {
     if (!e.jefe && !e.recto) chocar(e, e.r * 0.7);
     e.ex *= 0.86; e.ey *= 0.86;                               // el empujón se va frenando
     if (e.daño && j.inv <= 0 && (e.x - j.x) ** 2 + (e.y - j.y) ** 2 < (e.r + 9) ** 2) {
-      j.asesino = e.jefe ? (e.titan ? 'el titán' : 'un jefe') : e.clase ? 'un ' + CLASES[e.clase].n.toLowerCase() : e.elite ? 'un dorado' : 'la horda';
+      j.asesino = e.jefe ? (e.titan ? 'el titán' : 'un jefe') : e.clase ? CLASES[e.clase].n : e.elite ? 'un dorado' : 'la horda';
       dañar(golpeEnemigo(e.daño) * (e.jefe ? 0.8 : 1));
       if (e.jefe) {                                           // el jefe te lanza lejos y tienes un respiro
         const u = Math.hypot(j.x - e.x, j.y - e.y) || 1;
