@@ -117,7 +117,7 @@ Solo Club games (read `juegos/club/CLAUDE.md` too):
 | Game | Read |
 |---|---|
 | sortEm | `juegos/club/sortem/CLAUDE.md` |
-| PRO TENIS (tenis tipo Wii, celular de raqueta, Copa, Escalera Pro, en línea) | `juegos/club/tenis/CLAUDE.md` |
+| PRO TENIS | `juegos/club/tenis/CLAUDE.md` |
 | BBTAN | `juegos/club/bbtan/CLAUDE.md` |
 | Sopa de letras | `juegos/club/sopa/CLAUDE.md` |
 | Electrodle | `juegos/club/electro/CLAUDE.md` |
@@ -142,8 +142,8 @@ Solo Club games (read `juegos/club/CLAUDE.md` too):
 
 Snake and Gato have no doc yet; read their code.
 
-**Creating a new game?** Read `docs/claude/juegos/crear-un-juego.md` first:
-every place a new game must be added to. Then the docs it names.
+**Creating a new game?** Read `docs/claude/juegos/crear-un-juego.md` first
+(every place to add it), then the docs it names.
 
 ### Keeping the docs small
 
@@ -263,4 +263,4 @@ Plain `.html` files (`colabtex.html`, `index.html`) are ordinary pages.
 `Inicio.dc.html` (the landing): Juegos is the big card on top; its
 thumbnails are the lobby's covers, `juegos/portadas/*.webp`. The game count is «más de 50» on purpose. The i18n selector is moved to the header by CSS (`.i18n-flota`).
 
-`ColabTeX.dc.html` at the root is **dead** (unlinked). The live editor is `colabtex.html`; edit that one.
+`ColabTeX.dc.html` is **dead** (unlinked): edit `colabtex.html`.
