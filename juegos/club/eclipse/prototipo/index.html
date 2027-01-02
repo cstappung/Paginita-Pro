@@ -10,7 +10,7 @@
     /* El juego ocupa toda la ventana y no deja seleccionar ni hacer scroll con el dedo. */
     html,body{margin:0;height:100%;overflow:hidden;background:#131a24;color:#eef;font:15px system-ui,sans-serif;user-select:none;touch-action:none}
     canvas{display:block;width:100%;height:100%}
-    /* Botonera de arriba a la derecha: volumen, silencio, mira y pausa. */
+    /* Botonera de arriba a la derecha: volumen, silencio y pausa. */
     #barra{position:fixed;top:8px;right:8px;display:flex;gap:6px;align-items:center}
     button{font:inherit;color:#eef;background:#26324a;border:2px solid #51648c;border-radius:8px;padding:6px 10px;cursor:pointer}
     button:hover{border-color:#6ee7ff}
@@ -45,7 +45,7 @@
     #especial.listo{animation:late .7s infinite alternate}
     @keyframes late{to{transform:scale(1.1);box-shadow:0 0 24px #fff8}}
     #barra button,#volumen{opacity:.85}
-    @media (max-width:600px){#mira{display:none}#volumen,#musica{width:42px}.rejilla button{font-size:10px}#caja{padding:10px}}
+    @media (max-width:600px){#volumen,#musica{width:42px}.rejilla button{font-size:10px}#caja{padding:10px}}
     #caja{background:#1c2537ee}
     .carta small{display:block;opacity:.8}
     /* Fila informativa (no se toca): premio del cofre, tus armas o el resumen. */
@@ -121,7 +121,6 @@
       #barra button{padding:4px 8px}
       .mejora{font-size:13px;padding:8px}
       .mejora .icono{width:44px;height:44px}
-      #mira{display:none}
       #volumen,#musica{width:48px}
     }
   </style>
@@ -132,7 +131,6 @@
     <label title="Música">🎵<input id="musica" type="range" min="0" max="100" value="50" aria-label="Volumen de la música"></label>
     <label title="Efectos">💥<input id="volumen" type="range" min="0" max="100" value="80" aria-label="Volumen de los efectos"></label>
     <button id="mudo" aria-label="Silenciar">🔊</button>
-    <button id="mira">Mira: pasos</button>
     <button id="pausa" aria-label="Pausar">⏸</button>
   </div>
   <button id="especial">Tríada</button>

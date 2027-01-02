@@ -223,21 +223,22 @@ function reliquiasAlMatar(e) {
 }
 
 // ---------- 4) Cambio de mapa al caer el titán ----------
-function viajar() {
+function viajar(porTitan = true) {
+  j.proxViaje = j.t + 240;
   j.mundo = (j.mundo + 1) % MUNDOS.length;
   for (const e of j.enemigos) if (!e.jefe) e.vida = 0;          // se limpia la pantalla (sin contar bajas)
   j.tiros = []; j.avisos = []; j.zonas = [];
   j.fx.push({ destello: true, t: 0.5 });
   anunciar(MUNDOS[j.mundo].n, 'Nuevas tierras, horda más brutal', 2.6);
   ponerMusica();
-  j.premioPendiente++;                                          // derrotar al titán también da reliquia
+  if (porTitan) j.premioPendiente++;                           // derrotar al titán también da reliquia
 }
 
 // ---------- 5) Peligros: cada mapa pone su regla, y desde el minuto 5 se suman más ----------
 // El santuario es limpio; el jardín brota veneno; la ceniza llueve fuego.
 const PELIGROS = {
   veneno:  { n: 'Raíces venenosas', cada: 3.5, f: () => { for (let i = 0; i < 2; i++) aviso_(j.x + (Math.random() - 0.5) * 360, j.y + (Math.random() - 0.5) * 260, 48, 1.4); } },
-  meteoro: { n: 'Lluvia de fuego',  cada: 2.2, f: () => aviso_(j.x + j.vx * 60 + (Math.random() - 0.5) * 120, j.y + j.vy * 60 + (Math.random() - 0.5) * 120, 55, 1.3) },
+  meteoro: { n: 'Lluvia de fuego',  cada: 2.2, f: () => aviso_(j.x + j.mx * 60 + (Math.random() - 0.5) * 120, j.y + j.my * 60 + (Math.random() - 0.5) * 120, 55, 1.3) },
   muro:    { n: 'Anillo de espinas', cada: 14, f: () => { for (let i = 0; i < 22; i++) if (i % 11 > 2) aviso_(j.x + Math.cos(i / 22 * 6.283) * 170, j.y + Math.sin(i / 22 * 6.283) * 170, 26, 1.8); } },
   fuego:   { n: 'Cruz de cañones',  cada: 9, f: () => { for (let i = -4; i <= 4; i++) { aviso_(j.x + i * 70, j.y, 30, 1.5); aviso_(j.x, j.y + i * 70, 30, 2.1); } } },
   salva:   { n: 'Salva espectral',  cada: 8, f: () => { const a = Math.random() * 6.283; for (let i = -4; i <= 4; i++) disparoEnemigo(j.x + Math.cos(a) * 340 - Math.sin(a) * i * 34, j.y + Math.sin(a) * 340 + Math.cos(a) * i * 34, a + 3.1416, 120); } },
@@ -267,7 +268,8 @@ function variedad(dt) {
   moverTiros(dt);
   reliquiasEnMarcha(dt);
   peligros(dt);
+  if (j.t >= j.proxViaje && !j.enemigos.some((e) => e.jefe)) viajar(false); // cada 4 min, tierras nuevas
 }
 // El estado que estas piezas necesitan al empezar una partida.
 const variedadNueva = () => ({ tiros: [], vistas: new Set(), proxClase: 3, encargo: null, proxEncargo: 50, bolsaEncargos: [],
-  hechos: 0, premioPendiente: 0, reliquias: new Set(), nivelReliquia: {}, prisa: 0, dureza: 1, codicia: 0, mutadores: [], proxMutador: 300, relojPeligro: {}, sed: 0, escudo: 0, relojEstela: 0, relojEspiritu: 0 });
+  hechos: 0, premioPendiente: 0, reliquias: new Set(), proxViaje: 240, avisado: -1, nivelReliquia: {}, prisa: 0, dureza: 1, codicia: 0, mutadores: [], proxMutador: 300, relojPeligro: {}, sed: 0, escudo: 0, relojEstela: 0, relojEspiritu: 0 });

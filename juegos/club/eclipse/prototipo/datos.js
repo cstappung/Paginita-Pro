@@ -25,7 +25,7 @@ const HEROES = [
 
 // Nombre y explicación de cada arma. "propia" = solo la tiene su héroe.
 const ARMAS = {
-  rayo:     { n: 'Rayo en cadena', t: 'Sale hacia donde miras y salta entre enemigos.', propia: true },
+  rayo:     { n: 'Rayo en cadena', t: 'Busca al enemigo más cercano y salta entre varios.', propia: true },
   gravedad: { n: 'Gravedad', t: 'Pozos que atraen y aplastan.', propia: true },
   arpegio:  { n: 'Arpegio', t: 'Notas en abanico; cada 4, también hacia atrás.', propia: true },
   baston:   { n: 'Bastón solar', t: 'Barre un arco hacia el enemigo más cercano.', propia: true },

@@ -10,7 +10,6 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
 addEventListener('blur', () => { teclas.clear(); if (j?.modo === 'juego') pausar(); }); // cambiar de pestaña pausa
 addEventListener('pointermove', (e) => {
-  raton = { x: e.clientX, y: e.clientY };
   if (palanca && e.pointerId === palanca.id) {                // joystick: distancia desde donde tocaste
     palanca.dx = Math.max(-1, Math.min(1, (e.clientX - palanca.x) / 40));
     palanca.dy = Math.max(-1, Math.min(1, (e.clientY - palanca.y) / 40));
@@ -32,8 +31,6 @@ for (const toque of ['pointerdown', 'keydown']) addEventListener(toque, () => {
 $('#volumen').oninput = (e) => { volumen = e.target.value / 100; mezcla(); };
 $('#musica').oninput = (e) => { musicaVol = e.target.value / 100; mezcla(); };
 $('#mudo').onclick = (e) => { mudo = !mudo; e.target.textContent = mudo ? '🔇' : '🔊'; mezcla(); };
-const MIRAS = { auto: 'Mira: auto', pasos: 'Mira: pasos', raton: 'Mira: ratón' };
-$('#mira').onclick = (e) => { const k = Object.keys(MIRAS); mira = k[(k.indexOf(mira) + 1) % 3]; e.target.textContent = MIRAS[mira]; e.target.blur(); };
 $('#pausa').onclick = (e) => { pausar(); e.target.blur(); };
 $('#especial').onclick = (e) => { especial(); e.target.blur(); };
 
@@ -106,3 +103,17 @@ function cuadro(ahora) {                                      // se llama unas 6
 requestAnimationFrame(cuadro);
 elegirHeroe();
 revisarGiro();
+
+// ---------- Recordar tus ajustes ----------
+const guardaAjustes = () => { try { localStorage.setItem('hordabonk-ajustes', JSON.stringify({ volumen, musicaVol, mudo })); } catch { /* sin almacenamiento */ } };
+try {
+  const a = JSON.parse(localStorage.getItem('hordabonk-ajustes'));
+  if (a) {
+    ({ volumen, musicaVol, mudo } = a);
+    $('#volumen').value = volumen * 100; $('#musica').value = musicaVol * 100;
+    $('#mudo').textContent = mudo ? '🔇' : '🔊';
+  }
+} catch { /* ajustes dañados: se usan los de siempre */ }
+addEventListener('input', guardaAjustes); addEventListener('click', guardaAjustes);
+// Enter en el menú empieza la partida.
+addEventListener('keydown', (e) => { if (e.key === 'Enter' && j?.modo === 'menu' || e.key === 'Enter' && !j) { e.preventDefault(); caja.querySelector('.jugar, button.carta:last-of-type')?.click(); } });

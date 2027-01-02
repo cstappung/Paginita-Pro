@@ -207,9 +207,9 @@ function dibujar() {
   const trote = j.moviendo ? Math.abs(Math.sin(j.t * 13)) : 0, respira = j.moviendo ? 0 : Math.sin(j.t * 3) * 0.035;
   if (j.moviendo) for (let i = 0; i < 3; i++) {                // polvito bajo los pies
     const f = (j.t * 2.6 + i / 3) % 1;
-    circulo(j.x - j.vx * f * 26 + (i - 1) * 4, j.y + 17 - f * 6, 4 * (1 - f) + 1, `rgba(200,190,230,${0.35 * (1 - f)})`);
+    circulo(j.x - j.mx * f * 26 + (i - 1) * 4, j.y + 17 - f * 6, 4 * (1 - f) + 1, `rgba(200,190,230,${0.35 * (1 - f)})`);
   }
-  g.save(); g.translate(j.x, j.y - trote * 6 + 18); if (j.vx < 0) g.scale(-1, 1);
+  g.save(); g.translate(j.x, j.y - trote * 6 + 18); if (j.mx < -0.1) g.scale(-1, 1);
   if (j.moviendo) g.rotate(0.1 + Math.sin(j.t * 13) * 0.07);   // se inclina hacia donde corre
   if (j.atacando > 0) g.translate(Math.sin((j.atacando / 0.26) * 3.14) * 6, 0); // embestida al atacar
   g.scale(1 + (1 - trote) * (j.moviendo ? 0.08 : 0) - respira, 1 - (1 - trote) * (j.moviendo ? 0.08 : 0) + respira);
@@ -226,7 +226,6 @@ function dibujar() {
     for (let i = 0; i < 3; i++) { const a = j.t * 3 + i * 2.094; g.save(); g.translate(j.x + Math.cos(a) * 80, j.y + Math.sin(a) * 80); dibujarHeroe(); g.restore(); }
     g.globalAlpha = 1;
   }
-  circulo(j.x + j.vx * 33, j.y + j.vy * 33, 3, '#fff');       // puntito: hacia dónde disparas
   g.fillStyle = '#000c'; g.fillRect(j.x - 19, j.y + 27, 38, 6);
   g.fillStyle = j.vida < vidaMax() * 0.3 ? '#ff5a6e' : '#6dff9c'; g.fillRect(j.x - 18, j.y + 28, 36 * Math.max(0, j.vida / vidaMax()), 4);
   g.textAlign = 'center';
@@ -270,9 +269,14 @@ function marcador(W, H) {                                     // lo fijo en pant
   });
   fichas(Object.entries(j.armas).map(([id, a]) => [id, a.nivel]), 92);
   fichas(Object.entries(j.objetos), 124);
+  [...j.reliquias].forEach((id, i) => {                        // reliquias: rombos dorados
+    const x = 22 + i * 27, y = 156;
+    g.fillStyle = '#3a2c10e6'; g.beginPath(); g.moveTo(x, y - 15); g.lineTo(x + 15, y); g.lineTo(x, y + 15); g.lineTo(x - 15, y); g.fill();
+    icono(RELIQUIAS[id].i, x, y, 18); if (j.nivelReliquia[id] > 1) texto(String(j.nivelReliquia[id]), x + 11, y + 14, 10, '#ffe27a', 'right');
+  });
   // El puntaje (bajas) es lo más grande de la pantalla; el reloj va debajo.
   const alto = w < 520 ? 108 : 40;
-  texto(`☠ ${j.bajas}`, w / 2, alto, 28, j.record && j.bajas > j.record ? '#ffe27a' : '#fff', 'center');
+  texto(`☠ ${j.bajas.toLocaleString('es-CL')}`, w / 2, alto, 28, j.record && j.bajas > j.record ? '#ffe27a' : '#fff', 'center');
   texto(reloj() + (j.record && j.bajas <= j.record ? ` · récord ${j.record}` : ''), w / 2, alto + 18, 13, '#cfd8ff', 'center');
   const paso15 = Math.floor(j.t / 15) - 1, antes = j.fantasma[paso15];
   if (antes !== undefined) {                                   // "fantasma": tu mejor partida a esta altura

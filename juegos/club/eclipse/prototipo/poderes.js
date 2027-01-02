@@ -84,8 +84,8 @@ const DISPARO = {
     return 0.9;
   },
   aspides(n) {                                                  // Cleopatra: serpientes
-    for (let i = 0; i < 1 + Math.floor(n / 2); i++)
-      bala(j.x, j.y, (() => { const o = masCercano(j.x, j.y); return (o ? Math.atan2(o.y - j.y, o.x - j.x) : 0) + (i - n / 4) * 0.7; })(), 260, { tipo: 'aspid', daño: 11 + 4 * n, t: 2.5, veneno: 6 + 3 * n });
+    for (let i = 0; i < 2 + Math.floor(n / 2); i++)
+      bala(j.x, j.y, (() => { const o = masCercano(j.x, j.y); return (o ? Math.atan2(o.y - j.y, o.x - j.x) : 0) + (i - n / 4) * 0.7; })(), 260, { tipo: 'aspid', daño: 20 + 8 * n, t: 2.5, veneno: 14 + 7 * n });
     return 0.9;
   },
   arco(n) {                                                     // Tomoe: flechas perforantes
