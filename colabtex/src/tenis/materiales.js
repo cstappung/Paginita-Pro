@@ -160,7 +160,7 @@ export function viste(R) {
 /* Luz de relleno solo para los jugadores, como la de un fotógrafo: el sol les da
    de atrás o de costado y las caras quedaban grises y sin vida. Es una luz
    cálida que sale desde la cámara; no proyecta sombra ni toca el estadio. */
-const RELLENO = "outgoingLight += diffuseColor.rgb * vec3(1.0, 0.91, 0.83) * 0.2 * (0.25 + 0.75 * saturate(dot(normal, normalize(vec3(0.35, 0.45, 0.82)))));\n#include <opaque_fragment>";
+const RELLENO = "outgoingLight += diffuseColor.rgb * vec3(1.0, 0.91, 0.83) * 0.2 * (0.25 + 0.75 * saturate(dot(normal, normalize(vec3(0.35, 0.45, 0.82)))));\noutgoingLight += vec3(1.0, 0.86, 0.66) * 0.42 * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);\n#include <opaque_fragment>";
 function rellena(m) {
   if (m.userData.relleno) return; m.userData.relleno = true;
   const antes = m.onBeforeCompile, k = llave(m);

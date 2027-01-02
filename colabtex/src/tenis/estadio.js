@@ -56,7 +56,7 @@ function estampa(texto, fondo, tinta) {
 }
 
 /* ---------- pisos ---------- */
-const PISO = { dura: { d: [.032, .125, .36], f: [.05, .2, .165], r: .6, g: .8 }, arcilla: { d: [.5, .17, .07], f: [.47, .16, .068], r: .96, g: 1.1 }, pasto: { d: [.095, .2, .035], f: [.085, .185, .032], r: .9, g: 1 } };
+const PISO = { dura: { d: [.05, .19, .52], f: [.07, .27, .22], r: .6, g: .8 }, arcilla: { d: [.62, .22, .09], f: [.56, .195, .082], r: .96, g: 1.1 }, pasto: { d: [.125, .27, .045], f: [.11, .245, .04], r: .9, g: 1 } };
 
 export async function creaEstadio(base, op = {}) {
   const g = new THREE.Group(), q = op.calidad ?? 2, arch = n => base + n + ".webp";
@@ -76,7 +76,7 @@ export async function creaEstadio(base, op = {}) {
       // las derivadas a mano: en la costura de la vuelta (u salta de 1 a 0) saldría una línea
       vec2 gx=dFdx(u), gy=dFdy(u); gx.x-=floor(gx.x+.5); gy.x-=floor(gy.x+.5); gx*=1.+borroso*2.; gy*=1.+borroso*2.;
       vec4 a=textureGrad(p0,u,gx,gy);
-      float al=smoothstep(.02,.98,a.a); vec3 c=lee(a)*bri; c=mix(c,vec3(.6,.72,.88),.00025*length(w-cameraPosition)); gl_FragColor=vec4(mix(fondo,c,al),1.); }` });
+      float al=smoothstep(.02,.98,a.a); vec3 c=lee(a)*bri; c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.82)*.86; c=mix(c,vec3(.6,.72,.88),.00025*length(w-cameraPosition)); gl_FragColor=vec4(mix(fondo,c,al),1.); }` });
   const tri = new THREE.Mesh(obra, GRADA); tri.frustumCulled = false; g.add(tri);
   g.add(creaPublico({ MX, MY, RE, BAJA, ALTA, TZ, techo0: fa - 7.5, techo1: fa + 2.5 }, gente, U, SOL));
 

@@ -87,7 +87,7 @@ export function creaPublico(M, atlas, U, dirSol) {
         if(vh<.5) discard;                                                                // las piernas las tapa la fila de adelante o la baranda
         vec4 a=texture2D(atlas,vu,.35+borroso*1.2);                                     // apenas suave, como en la tele: el público no va en foco
         float alfa=clamp((a.a-.45)/max(fwidth(a.a),.08)+.5,0.,1.); if(alfa<.02) discard;               // bordes nítidos
-        vec3 c=pow(a.rgb,vec3(2.2))*vc; c=max(mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.02),0.); c*=mix(.52,1.,smoothstep(.25,1.15,vh));   // entre fila y fila hay sombra c=mix(c,vec3(.2,.27,.42),clamp((vd-18.)*.0022,0.,.12));      // el aire aclara lo lejano
+        vec3 c=pow(a.rgb,vec3(2.2))*vc; c=max(mix(vec3(dot(c,vec3(.3,.6,.1))),c,.84),0.)*.86; c*=mix(.52,1.,smoothstep(.25,1.15,vh));   // entre fila y fila hay sombra c=mix(c,vec3(.2,.27,.42),clamp((vd-18.)*.0022,0.,.12));      // el aire aclara lo lejano
         gl_FragColor=vec4(c,alfa);
       }`,
   });
