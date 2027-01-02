@@ -30,7 +30,7 @@ let firma = "";
 function pintaMarca() {
   const m = $("#marca"); if (e.modo === "peloteo") { const f = e.total + "|" + e.vidas; if (f !== firma) { firma = f; m.hidden = true; const r = $("#racha"); r.hidden = false; html(r, `<span translate="no">${e.total}</span><small>${e.vidas === 1 ? "Última vida" : e.vidas + " vidas"}</small>`); } return; }
   const [a, b] = M.marcador(e), c = M.clave(e), f = [a, b, e.jue, e.sacador, nombres, c?.tipo, c?.j].join(); if (f === firma) return; firma = f; m.hidden = false; $("#racha").hidden = true;
-  const fila = (j, p) => `<div class="f"><span class="s${e.sacador === j ? " si" : ""}"></span><span class="n">${limpio(nombres[j])}</span><span class="j">${e.jue[j]}</span><span class="p">${p}</span></div>`; html(m, fila(0, a) + fila(1, b) + (c ? `<span class="clave" translate="yes">Punto de ${c.tipo}</span>` : ""));
+  const fila = (j, p) => `<div class="f"><span class="s${e.sacador === j ? " si" : ""}"></span><span class="n">${limpio(nombres[j])}</span><span class="j">${e.jue[j]}</span><span class="p">${p}</span></div>`; html(m, `<div class="f cab" translate="yes"><span></span><span class="n" translate="no">PRO OPEN</span><span class="j">Juegos</span><span class="p">Puntos</span></div>` + fila(0, a) + fila(1, b) + (c ? `<span class="clave" translate="yes">Punto de ${c.tipo}</span>` : ""));
 }
 const LETRAS = { 0: "nada", 15: "quince", 30: "treinta", 40: "cuarenta" };
 function canta() { const [a, b] = M.marcador(e); if (e.tb) return son.di(`${a} a ${b}`); const s = e.sacador, x = s ? b : a, y = s ? a : b; if (x === "V" || y === "V") return son.di("Ventaja, " + nombres[a === "V" ? 0 : 1]); if (x === y) return son.di(x === "40" ? "Iguales" : LETRAS[x] + " iguales"); son.di(LETRAS[x] + ", " + LETRAS[y]); }

@@ -100,6 +100,7 @@ export async function creaEstadio(base, op = {}) {
         float den=tramo(abs(p.x),-1.,5.53)*tramo(abs(p.y),-1.,11.93); vec3 c=mix(cFuera,cDentro,den);
         gL=lineas(p); float des=smoothstep(.62,.9,fbm(p*9.)+.25*n2*smoothstep(3.,0.,abs(abs(p.y)-11.8))); vec3 bl=vec3(.74,.75,.74)*(.93+.1*n2);
         if(tipo<.5){ c*=.74+.5*n1; c*=.9+.2*n3; c*=1.-.1*smoothstep(.5,.8,fbm(p*vec2(.9,.35)+20.)); c=mix(c,c*1.5+.016,smoothstep(.45,.8,n2)*.3); float raya=smoothstep(.72,.9,vn(vec2(p.x*1.7+3.*n1,p.y*9.+40.*n1)))*smoothstep(.55,.75,fbm(p*.9+4.)); c=mix(c,c*.72,raya*.5); float uso=exp(-pow((abs(p.y)-12.3)/1.1,2.))*exp(-pow(p.x/2.6,2.)); c=mix(c,c*1.45+.02,uso*.6*n2); c=mix(c,bl,gL*(1.-des*.28));
+          float gast=exp(-pow((abs(p.y)-12.25)/.85,2.))*exp(-pow(p.x/3.4,2.))*smoothstep(.34,.72,fbm(p*vec2(2.3,3.4)+5.))*(1.-gL); c=mix(c,c*1.25+vec3(.075,.085,.095),gast*.75);
           // frenadas: rayas cortas de zapatilla, en manchones donde más se corre (detrás de cada línea de fondo)
           float zona=exp(-pow((abs(p.y)-12.4)/1.5,2.))*exp(-pow(p.x/4.2,2.)); vec2 ce=floor(p*3.2); float h=h21(ce), h2=h21(ce+17.), ang=(h2-.5)*2.4; vec2 q=p*3.2-ce-.5; q=mat2(cos(ang),sin(ang),-sin(ang),cos(ang))*q;
           float fren=step(1.-zona*.75,h)*smoothstep(.4,.1,abs(q.x))*smoothstep(.09,.01,abs(q.y+.05*q.x*q.x))*(.4+.6*h2); c=mix(c,vec3(.012,.014,.02),fren*.55*(1.-smoothstep(.01,.05,lj)));
@@ -146,7 +147,7 @@ export async function creaEstadio(base, op = {}) {
   const verde = new M({ color: 0x15523f, roughness: .3, metalness: .4, clearcoat: .8, clearcoatRoughness: .2 });
   const pieza = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   /* La cinta: 7 cm de lona doblada sobre el cable, más gorda y redonda arriba. */
-  const CINTA = .062, faz = new THREE.BoxGeometry(2 * PZ, CINTA, .016, seg, 4, 1); { const a = faz.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), k = y / CINTA + .5, grueso = k > .99 ? .5 : k > .7 ? 1.05 : .8; a.setY(i, y + alto(x) - CINTA / 2 + .0015 * Math.sin(x * 23) * Math.sin(x * 7.1)); a.setZ(i, a.getZ(i) * grueso); } faz.computeVertexNormals(); }
+  const CINTA = .086, faz = new THREE.BoxGeometry(2 * PZ, CINTA, .016, seg, 4, 1); { const a = faz.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), k = y / CINTA + .5, grueso = k > .99 ? .5 : k > .7 ? 1.05 : .8; a.setY(i, y + alto(x) - CINTA / 2 + .0015 * Math.sin(x * 23) * Math.sin(x * 7.1)); a.setZ(i, a.getZ(i) * grueso); } faz.computeVertexNormals(); }
   pieza(faz, lonaRed(40, 1));
   /* La tira del centro: 5 cm, del mismo blanco, baja hasta el suelo y abraza la cinta por arriba. */
   const lonaTira = lonaRed(1, 4, true), h0 = alto(0);

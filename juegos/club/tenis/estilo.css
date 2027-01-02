@@ -31,9 +31,10 @@ html.club-integrado .club-volver,html.club-integrado aside>.club-ranking{display
 
 /* marcador de televisión */
 .marca{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));font-weight:700;font-size:clamp(17px,2.7vh,25px);line-height:1;font-variant-numeric:tabular-nums}
-.marca .f{display:grid;grid-template-columns:10px minmax(6.2em,auto) 1.7em 2.1em;align-items:stretch;background:var(--noche);height:1.72em}.marca .f+.f{margin-top:2px}
+.marca .f{display:grid;grid-template-columns:10px minmax(6.2em,auto) 1.7em 2.1em;align-items:stretch;background:var(--noche);height:1.72em}.marca .f+.f{border-top:2px solid var(--noche)}.marca .cab+.f{border-top:0}
 .marca .f>*{display:grid;place-items:center}.marca .n{justify-items:start;padding:0 .9em 0 .35em;max-width:11em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;place-items:center start}
 .marca .s::after{content:"";width:8px;height:8px;border-radius:50%;background:transparent;margin-left:8px}.marca .s.si::after{background:var(--pelota)}
+.marca .f{grid-template-columns:10px minmax(6.2em,auto) 2.5em 2.7em}.marca .cab{height:1.15em;background:rgba(7,26,58,.94);border-radius:6px 6px 0 0;text-transform:uppercase}.marca .cab>*{background:none;color:var(--suave);font-size:.56em;letter-spacing:.06em}.marca .cab .n{padding-left:.6em;color:var(--pelota)}
 .marca .j{background:var(--azul)}.marca .p{background:var(--pelota);color:var(--noche)}.marca .clave{background:var(--mal);color:#1d0700;font-size:.66em;padding:.28em .6em;display:inline-block;margin-top:3px;text-transform:uppercase}
 .racha{position:absolute;left:0;right:0;top:3.2vh;text-align:center;font-weight:800;font-size:clamp(52px,12vh,120px);line-height:.9;text-shadow:0 2px 18px rgba(5,18,42,.55)}.racha small{display:block;font:600 18px Barlow;letter-spacing:0}
 .kmh{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:4vh;background:var(--noche);padding:8px 16px 8px;text-align:right;line-height:1}.kmh b{font-size:clamp(34px,6vh,58px);font-weight:800;font-variant-numeric:tabular-nums}.kmh small{margin-left:6px;color:var(--suave);font:500 16px Barlow}
