@@ -138,13 +138,13 @@ function dibujarEfecto(f) {
 }
 // Muerte de un enemigo: se aplasta, se estira hacia arriba y se deshace.
 function dibujarMuerte(f) {
-  const k = 1 - f.t / 0.28, lado = f.lado;
+  const k = 1 - f.t / 0.16, lado = f.lado;
   g.save(); g.translate(f.x, f.y);
   g.scale(1 + k * 0.5, Math.max(0.1, 1 - k * 0.9));
-  g.globalAlpha = 1 - k;
-  g.drawImage(silueta(IMG['rivales' + j.mundo], k < 0.35 ? '#ffffff' : '#b06bff'), 0, f.muerte * 80, 80, 80, -lado / 2, -lado / 2, lado, lado);
+  g.globalAlpha = (1 - k) * 0.8;
+  g.drawImage(IMG['rivales' + j.mundo], 0, f.muerte * 80, 80, 80, -lado / 2, -lado / 2, lado, lado);
   g.restore(); g.globalAlpha = 1;
-  brillo(f.x, f.y, lado * 0.5 * (0.4 + k), '#b06bff', (1 - k) * 0.8);
+  for (let i = 0; i < 5; i++) { const a = i * 1.257 + f.x; circulo(f.x + Math.cos(a) * k * lado * 0.6, f.y + Math.sin(a) * k * lado * 0.6, 3 * (1 - k), j.mundo === 2 ? '#ff9a4a' : j.mundo === 1 ? '#9ee65a' : '#c9a6ff'); }
 }
 // ---------- El héroe: la pose que corresponde ----------
 // Filas de la hoja: 0 quieto · 1 caminar · 2 atacar · 3 invocar · 4 esquivar · 5 herido.

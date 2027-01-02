@@ -40,7 +40,7 @@ function elegirHeroe(h = j?.h ?? 0) {
   if (j) j.modo = 'menu';
   if (veniaDeJugar) { window.SON?.menuMusical(); mezcla(); }
   panel.style.backgroundImage = `url("${RUTAS['fondo' + mundo]}")`; // paisaje del mapa elegido
-  mostrar('PRO HordaBonk', 'Muévete con WASD, flechas o el dedo: tus armas disparan solas. La horda no se acaba y cada vez es más brutal. Tu puntaje son las bajas: ¿cuántas aguantas?', []);
+  mostrar('PRO HordaBonk', (conDedo ? 'Arrastra el dedo para moverte' : 'Muévete con WASD o las flechas') + ': tus armas disparan solas. La horda no se acaba. Tu puntaje son las bajas: ¿cuántas aguantas?', []);
   const fila = (clase, botones) => { const d = document.createElement('div'); d.className = clase; d.append(...botones); caja.append(d); };
   setTimeout(() => j?.modo === 'menu' && caja.append(Object.assign(document.createElement('div'), { className: 'credito', textContent: 'Algunos sonidos: elevenlabs.io · Freesound (CC0)' })));
   const boton = (texto, elegido, alClic) => {
@@ -63,7 +63,7 @@ function elegirHeroe(h = j?.h ?? 0) {
   const x = HEROES[h], ficha = document.createElement('div');
   ficha.className = 'ficha';
   const texto = document.createElement('p');
-    texto.textContent = `${ARMAS[x.arma].n}: ${ARMAS[x.arma].t} Especial (Espacio): ${x.especial}. Vida ${x.vida} · Velocidad ${x.vel}.`;
+    texto.textContent = `${ARMAS[x.arma].n}: ${ARMAS[x.arma].t} Especial${conDedo ? '' : ' (Espacio)'}: ${x.especial}. Vida ${x.vida} · Velocidad ${x.vel}.`;
   ficha.append(dibujoIcono(x.arma), texto);
   const jugar = boton('¡Jugar!', false, () => { panel.style.backgroundImage = ''; acostar(); nueva(h); });
   jugar.className = 'carta jugar';

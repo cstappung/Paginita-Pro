@@ -214,7 +214,7 @@ function dibujar() {
     const f = (j.t * 2.6 + i / 3) % 1;
     circulo(j.x - j.mx * f * 26 + (i - 1) * 4, j.y + 17 - f * 6, 4 * (1 - f) + 1, `rgba(200,190,230,${0.35 * (1 - f)})`);
   }
-  g.save(); g.translate(j.x, j.y - trote * 6 + 18); if (j.mx < -0.1) g.scale(-1, 1);
+  g.save(); g.translate(j.x, j.y - trote * 6 + 18); if (j.lado < 0) g.scale(-1, 1);
   if (j.moviendo) g.rotate(0.1 + Math.sin(j.t * 13) * 0.07);   // se inclina hacia donde corre
   if (j.atacando > 0) g.translate(Math.sin((j.atacando / 0.26) * 3.14) * 6, 0); // embestida al atacar
   g.scale(1 + (1 - trote) * (j.moviendo ? 0.08 : 0) - respira, 1 - (1 - trote) * (j.moviendo ? 0.08 : 0) + respira);
@@ -265,7 +265,7 @@ function marcador(W, H) {                                     // lo fijo en pant
   g.fillStyle = '#000'; g.fillRect(72, 24, 134, 12);
   g.fillStyle = j.vida < vidaMax() * 0.3 ? '#ff5a6e' : '#5fe58c'; g.fillRect(73, 25, 132 * Math.max(0, j.vida / vidaMax()), 10);
   g.font = '800 11px system-ui'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#000c';
-  const vt = `${Math.max(0, Math.ceil(j.vida))} / ${Math.round(vidaMax())}`; g.fillStyle = '#0009'; g.fillRect(108, 25, 62, 11); g.fillStyle = '#fff'; g.fillText(vt, 139, 34); // fuente normal: la "/" se lee
+  const vt = `${Math.max(0, Math.ceil(j.vida))} / ${Math.round(vidaMax())}`; g.fillStyle = '#fff'; g.fillText(vt, 139, 34); // fuente normal: la "/" se lee
   texto(`Nv ${j.nivel}`, 72, 58, 15, '#ffe27a');
   // Armas y objetos que llevas, con su nivel.
   const fichas = (lista, y) => lista.forEach(([id, n], i) => {

@@ -34,7 +34,7 @@ let palanca = null;                              // joystick táctil: dónde emp
 function nueva(h = 0) {                          // crea una partida con el héroe número h
   const heroe = HEROES[h];
   j = {
-    h, mundo, zonas: [], luego: [], clones: 0, t: 0, x: 0, y: 0, vida: heroe.vida, vx: 1, vy: 0, mx: 1, my: 0,   // reloj, posición, vida y hacia dónde miras
+    h, mundo, zonas: [], luego: [], clones: 0, t: 0, x: 0, y: 0, vida: heroe.vida, vx: 1, vy: 0, mx: 1, my: 0, lado: 1,   // reloj, posición, vida y hacia dónde miras
     nivel: 1, xp: 0, bajas: 0, carga: 0, inv: 0, // progreso, barra del especial e invulnerabilidad
     armas: { [heroe.arma]: { nivel: 1, espera: 0 } },    // empiezas con tu arma propia
     objetos: {}, hab: {}, extraDaño: 0,          // objetos, pasivas y mejoras de daño
@@ -190,7 +190,7 @@ function morir(e) {                                           // premio por mata
   }
   if (j.record && j.bajas === j.record + 1) { anunciar('¡NUEVO RÉCORD!', 'Cada baja cuenta', 2.4); suena('legendaria'); }
   j.carga = Math.min(100, j.carga + (e.elite || e.jefe ? 20 : 0.12));
-  if (j.fx.length < 220) j.fx.push({ muerte: e.fila, titan: e.titan, x: e.x, y: e.y, lado: e.r * 2.7, t: 0.28 }); // "pop"
+  if (j.fx.length < 220) j.fx.push({ muerte: e.fila, titan: e.titan, x: e.x, y: e.y, lado: e.r * 2.7, t: 0.16 }); // "pop"
   if (j.fx.length < 260) j.fx.push({ alma: true, x: e.x, y: e.y, t: 0.5, color: e.color || '#8fd8ff' });
   for (let i = 0; i < (e.jefe || e.elite ? 26 : 3) && j.fx.length < 300; i++)   // chispitas de explosión
     j.fx.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 260, vy: (Math.random() - 0.5) * 260, t: 0.35 });
@@ -350,6 +350,8 @@ function paso(dt) {
   }
   const blanco = masCercano(j.x, j.y);                        // las armas apuntan solas al más cercano
   if (blanco) { const a = Math.atan2(blanco.y - j.y, blanco.x - j.x); j.vx = Math.cos(a); j.vy = Math.sin(a); }
+  const haciaX = blanco ? j.vx : j.mx;                       // el cuerpo mira a su blanco…
+  if (Math.abs(haciaX) > 0.25) j.lado = Math.sign(haciaX);    // …y solo cambia de lado si es claro
   // 2) Enemigos: llegan, caminan hacia ti y dañan al tocarte.
   aparecer(dt);
   variedad(dt);                                               // clases, encargos, proyectiles y reliquias
@@ -622,6 +624,6 @@ function terminar() {
   const filas = Object.entries(j.daños).sort((a, b) => b[1] - a[1]).map(([id, n]) =>
     [ARMAS[id]?.n || { bomba: 'Bombas', explosion: 'Explosiones', estela: 'Rastro de fuego', espiritu: 'Espíritus', especial: 'Especial' }[id] || id, `${Math.round(n).toLocaleString('es-CL')} de daño · ${Math.round((100 * n) / total)}%`, null, ARMAS[id] ? id : 'heroe' + j.h, 'barra', Math.round((100 * n) / total)]);
   mostrar(`☠ ${j.bajas.toLocaleString('es-CL')} bajas`, `${pica} Te tumbó ${j.asesino || 'la horda'} (golpe de ${j.golpeFinal?.[0] ?? '?'} con ${j.golpeFinal?.[1] ?? '?'} de vida). ${HEROES[j.h].nombre} · ${reloj()} · Nivel ${j.nivel}.` + (siguiente ? ` Próxima medalla a las ${siguiente}.` : ''),
-    [['Otra vez (Enter)', '', () => nueva(j.h), null, 'jugar'], ['Cambiar de héroe', '', () => elegirHeroe()], ...filas]);
+    [[conDedo ? 'Otra vez' : 'Otra vez (Enter)', '', () => nueva(j.h), null, 'jugar'], ['Cambiar de héroe', '', () => elegirHeroe()], ...filas]);
 }
 const reloj = () => `${Math.floor(j.t / 60)}:${String(Math.floor(j.t % 60)).padStart(2, '0')}`;
