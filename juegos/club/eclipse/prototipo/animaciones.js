@@ -39,9 +39,12 @@ function dibujarBala(b) {
   const a = Math.atan2(b.vy, b.vx);
   g.save(); g.translate(b.x, b.y);
   g.globalAlpha = 0.85;
-  if (b.tipo === 'disco') {                                     // disco de cobre girando, con estela
-    for (let i = 3; i > 0; i--) { g.globalAlpha = 0.18 * (4 - i); icono('disco', -b.vx * 0.018 * i, -b.vy * 0.018 * i, b.grande * 2.2); }
-    g.globalAlpha = 1; brillo(0, 0, b.grande * 1.8, '#ff9b4a', 0.6); g.rotate(j.t * 18); icono('disco', 0, 0, b.grande * 2.6);
+  if (b.tipo === 'obra') {                                      // arma lanzada: se ve su propio dibujo
+    g.globalAlpha = 1; brillo(0, 0, b.grande * 1.6, HEROES[j.h].color, 0.5);
+    g.rotate(b.punta ? a + 0.785 : j.t * (b.gira || 5)); icono(b.img, 0, 0, b.grande * 2.6);
+  } else if (b.tipo === 'disco') {                              // luna partida: medialuna que gira
+    brillo(0, 0, b.grande * 1.8, '#92abff', 0.7); g.rotate(j.t * 16);
+    g.fillStyle = '#eef2ff'; g.beginPath(); g.arc(0, 0, b.grande, -1.9, 1.9); g.arc(-b.grande * 0.55, 0, b.grande * 0.85, 1.3, -1.3, true); g.fill();
   } else if (b.tipo === 'nota') {                               // nota musical que rebota
     g.translate(0, Math.sin(j.t * 14 + b.x * 0.1) * 4); brillo(0, 0, 14, '#ff5fae', 0.8);
     g.fillStyle = '#fff'; g.strokeStyle = '#a1165e'; g.lineWidth = 2;
@@ -76,7 +79,7 @@ function dibujarBala(b) {
 // ---------- Zonas del suelo ----------
 function dibujarZona(z) {
   if (z.mina) {                                                 // mina: caja con luz que parpadea
-    brillo(z.x, z.y, 18, '#ff9b4a', 0.35 + 0.35 * Math.sin(j.t * 10)); icono('minas', z.x, z.y, 22); return;
+    circulo(z.x, z.y, 8, '#ff9b4a'); return;
   }
   const vida = Math.min(1, z.t * 2.5);                          // se apaga al terminar
   g.globalAlpha = vida;

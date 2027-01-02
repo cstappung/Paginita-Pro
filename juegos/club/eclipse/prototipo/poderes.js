@@ -40,7 +40,7 @@ const DISPARO = {
   rayo(n) {                                                     // Tesla
     const base = Math.atan2(j.vy, j.vx), tiros = 1 + Math.floor((n - 1) / 3);
     for (let i = 0; i < tiros; i++)
-      bala(j.x, j.y, base + (i - (tiros - 1) / 2) * 0.22, 430, { tipo: 'rayo', daño: 10 + 4 * n, saltos: 1 + Math.floor(n / 2) });
+      bala(j.x, j.y, base + (i - (tiros - 1) / 2) * 0.22, 430, { tipo: 'rayo', daño: 14 + 6 * n, saltos: 1 + Math.floor(n / 2) });
     return 0.65;
   },
   gravedad(n) {                                                 // Einstein: pozo que junta enemigos LEJOS de él
@@ -85,7 +85,7 @@ const DISPARO = {
   },
   aspides(n) {                                                  // Cleopatra: serpientes
     for (let i = 0; i < 2 + Math.floor(n / 2); i++)
-      bala(j.x, j.y, (() => { const o = masCercano(j.x, j.y); return (o ? Math.atan2(o.y - j.y, o.x - j.x) : 0) + (i - n / 4) * 0.7; })(), 260, { tipo: 'aspid', daño: 20 + 8 * n, t: 2.5, veneno: 14 + 7 * n });
+      bala(j.x, j.y, (() => { const o = masCercano(j.x, j.y); return (o ? Math.atan2(o.y - j.y, o.x - j.x) : 0) + (i - n / 4) * 0.7; })(), 260, { tipo: 'aspid', daño: 30 + 13 * n, t: 2.5, veneno: 18 + 9 * n });
     return 0.9;
   },
   arco(n) {                                                     // Tomoe: flechas perforantes
@@ -94,25 +94,6 @@ const DISPARO = {
     for (let i = 0; i < flechas; i++)
       bala(j.x, j.y, base + (i - (flechas - 1) / 2) * 0.16, 520, { tipo: 'flecha', daño: 14 + 5 * n, t: 0.9, lejos: true });
     return 0.8;
-  },
-  minas(n) {
-    zona(j.x, j.y, (42 + 4 * n) * area(), 12, 25 + 10 * n, { mina: true, color: '#ff9b4a' });
-    return Math.max(0.6, 2 - n * 0.18);
-  },
-  volcan() {                                                    // fusión: discos + fuego
-    for (let i = 0; i < 4; i++) bala(j.x, j.y, i * 1.571 + j.t, 330, { tipo: 'disco', daño: 60, t: 1.7, grande: 22 * area() });
-    zona(j.x, j.y, 55 * area(), 12, 110, { mina: true, fuego: true, color: '#ff9b4a' });
-    return 1.3;
-  },
-  enjambre() {                                                  // fusión: chispas + rayos del cielo
-    for (let i = 0; i < 6; i++) bala(j.x, j.y, i * 1.047, 260, { tipo: 'chispa', daño: 30, t: 2 });
-    const vivos = cercanos(j.x, j.y, 340);
-    for (let i = 0; i < Math.min(5, vivos.length); i++) {
-      const e = vivos[Math.floor(Math.random() * vivos.length)];
-      j.fx.push({ caida: true, x: e.x, y: e.y, t: 0.18 });
-      for (const o of cercanos(e.x, e.y, 38 * area())) herir(o, 60);
-    }
-    return 1.1;
   },
 };
 

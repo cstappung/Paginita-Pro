@@ -18,13 +18,14 @@ const SFX_RUTAS = globalThis.SFX_DATOS || (() => {
 // Qué suena para cada cosa del juego:  [archivos posibles, volumen, tono, cada cuántos segundos como mucho, duración máx]
 const SFX_USO = {
   // golpe normal: sin sonido (pasaba cientos de veces por minuto y era puro ruido)
+  golpe:      [['rebote'], 0.1, 0.75, 0.125, 0.09],
   critico:    [['hit'], 0.18, 1.3, 0.3, 0.15],
-  muerte:     [['pompa'], 0.13, 0.62, 0.22, 0.12],
+  muerte:     [['pompa', 'pon', 'rebote'], 0.2, 0.62, 0.16, 0.12],
   muerteG:    [['hit'], 0.45, 0.8, 0.3, 0.3],
   jefeMuerto: [['explosion'], 0.9, 0.9, 0.3, 2.6],
   jefe:       [['jefe'], 0.8, 0.9, 1, 1.9],
   titan:      [['cuerno'], 0.75, 0.75, 2, 3.5],
-  gema:       [['pompa'], 0.3, 1, 0.05, 0.3],
+  gema:       [['pompa'], 0.2, 1, 0.08, 0.3],
   nivel:      [['nivel'], 0.65, 1, 0.3, 1],
   elegir:     [['mejora'], 0.5, 1.1, 0.1, 0.7],
   cofre:      [['quest'], 0.7, 1, 0.5, 1.5],
@@ -40,6 +41,7 @@ const SFX_USO = {
   listo:      [['premio'], 0.35, 1.5, 1, 0.5],
   poder:      [['trueno'], 0.8, 1.1, 0.3, 1.8],
   racha:      [['racha'], 0.5, 1, 0.5, 0.5],
+  derrota:    [['derrota'], 0.8, 1, 1, 2.5],
   record:     [['quest'], 0.75, 1.2, 1, 1.5],
   // armas: la propia del héroe y las compartidas
   rayo:       [['rayo'], 0.16, 1.35, 0.3, 0.25],
@@ -50,20 +52,51 @@ const SFX_USO = {
   lanza:      [['lanza'], 0.3, 1.25, 0.3, 0.4],
   aspides:    [['acido'], 0.16, 1.6, 0.4, 0.3],
   arco:       [['arrow'], 0.22, 1.1, 0.3, 0.4],
-  bobinas:    [['rebote'], 0.05, 1.7, 1.4, 0.12],
-  campo:      [['rayo'], 0.04, 0.7, 2, 0.2],
-  chispas:    [['pompa'], 0.06, 1.8, 1, 0.15],
-  tormenta:   [['trueno'], 0.14, 1.6, 1.5, 0.5],
-  disco:      [['rebote'], 0.22, 0.9, 0.5, 0.45],
-  minas:      [['pon'], 0.16, 1.2, 0.5, 0.35],
-  torre:      [['rayo'], 0.2, 0.8, 0.8, 0.4],
-  enjambre:   [['trueno'], 0.35, 1.3, 1, 1],
-  volcan:     [['boom'], 0.4, 0.7, 1, 0.8],
+  // Tesla
+  bobina:     [['rayo'], 0.12, 0.8, 0.9, 0.3],
+  motor:      [['magia'], 0.2, 0.7, 0.8, 0.7],
+  paloma:     [['rebote'], 0.07, 1.9, 0.9, 0.15],
+  torre:      [['rayo', 'trueno'], 0.25, 0.9, 0.8, 0.5],
+  // Einstein
+  foton:      [['magia'], 0.18, 1.9, 0.6, 0.35],
+  reloj:      [['pon'], 0.22, 0.7, 1, 0.5],
+  masa:       [['lanza'], 0.25, 0.55, 0.8, 0.5],
+  supernova:  [['trueno'], 0.3, 0.8, 1.5, 1.2],
+  // Mozart
+  diapason:   [['campana'], 0.18, 0.8, 0.8, 0.7],
+  arpa:       [['campana'], 0.12, 1.5, 0.6, 0.35],
+  campanas:   [['campana'], 0.15, 2.3, 0.8, 0.3],
+  lacrimosa:  [['campana'], 0.25, 0.6, 0.9, 1.2],
+  // Sun Wukong
+  nube:       [['zas'], 0.22, 0.8, 0.8, 0.5],
+  pelos:      [['pon'], 0.18, 1.8, 0.7, 0.2],
+  pilar:      [['lanza'], 0.35, 0.5, 0.8, 0.6],
+  transformaciones: [['zas', 'pon'], 0.3, 0.8, 1, 0.6],
+  // Marie Curie
+  probeta:    [['rebote'], 0.16, 1.4, 0.6, 0.3],
+  rayosx:     [['magia'], 0.15, 1.4, 1, 0.8],
+  petite:     [['cuerno'], 0.18, 1.8, 1.5, 0.5],
+  meltdown:   [['acido'], 0.25, 0.6, 1, 0.8],
+  // Juana de Arco
+  estandarte: [['campana'], 0.2, 0.65, 1, 0.9],
+  espadas:    [['espada'], 0.22, 1.1, 0.6, 0.4],
+  voces:      [['magia'], 0.18, 1.6, 0.8, 0.5],
+  orleans:    [['quest'], 0.22, 0.8, 1.5, 1.2],
+  // Cleopatra
+  escarabajo: [['rebote'], 0.1, 2.2, 0.8, 0.12],
+  espejo:     [['fuego'], 0.16, 1.4, 0.8, 0.6],
+  arena:      [['fuego'], 0.14, 0.7, 1, 0.9],
+  plaga:      [['acido'], 0.22, 0.75, 1, 0.8],
+  // Tomoe Gozen
+  naginata:   [['espada'], 0.28, 0.75, 0.5, 0.4],
+  tessen:     [['zas'], 0.2, 1.5, 0.6, 0.3],
+  lluvia:     [['arrow'], 0.2, 0.75, 0.8, 0.8],
+  danza:      [['espada', 'arrow'], 0.25, 0.9, 0.8, 0.6],
 };
 const FX = (() => {
   let ctx = null, salida = null, vol = 0.8, cadena = 0, ultimaGema = 0;
   const limite = {}, buffers = {}, ganancias = {}, inicios = {};
-  const IMPORTANTE = ['herida', 'alarma', 'jefe', 'titan', 'cofre', 'nivel', 'jefeMuerto'];
+  const IMPORTANTE = ['alarma', 'jefe', 'titan', 'cofre', 'nivel', 'jefeMuerto'];
   const ESCALA = [0, 2, 4, 7, 9, 12, 14, 16];                  // las gemas seguidas suben y vuelven a empezar
   async function cargar(nombre, ruta) {                        // descarga y decodifica una grabación
     let datos;

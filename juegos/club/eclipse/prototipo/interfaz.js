@@ -88,7 +88,12 @@ async function acostar() {
 }
 
 // ---------- Bucle principal ----------
-const ajustar = () => { const d = Math.min(1.5, devicePixelRatio || 1); lienzo.width = innerWidth * d; lienzo.height = innerHeight * d; };
+let nitidez = 1;                                               // 1 = toda la resolución de la pantalla
+const ajustar = () => {                                         // el lienzo usa los píxeles REALES (celular o 4K)
+  const real = Math.min(3, devicePixelRatio || 1), tope = Math.sqrt((3840 * 2160) / (innerWidth * innerHeight));
+  const d = Math.min(real, tope) * nitidez;
+  lienzo.width = Math.round(innerWidth * d); lienzo.height = Math.round(innerHeight * d);
+};
 addEventListener('resize', ajustar); ajustar();
 let antes = performance.now();
 function cuadro(ahora) {                                      // se llama unas 60 veces por segundo

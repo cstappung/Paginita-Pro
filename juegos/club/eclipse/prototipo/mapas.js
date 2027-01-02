@@ -102,10 +102,10 @@ function mapaSuelo(cx, cy, ancho, alto) {
         aro(t.x, t.y, t.r, '#6fd3d0aa', 3);
         for (let n = 0; n < 2; n++) { const f = (j.t * 0.35 + n / 2 + azarFijo(i, k, n)) % 1; aro(t.x, t.y, t.r * f * 0.9, `rgba(160,235,240,${0.4 * (1 - f)})`, 1.5); }
         circulo(t.x - t.r * 0.35, t.y + t.r * 0.2, 7, '#3f9e5a'); circulo(t.x + t.r * 0.3, t.y - t.r * 0.35, 5, '#3f9e5a'); circulo(t.x - t.r * 0.35, t.y + t.r * 0.2 - 2, 2.5, '#ffb3d9');
-      } else {                                                 // roca de jade con sombra y vetas
-        g.fillStyle = '#0009'; g.beginPath(); g.ellipse(t.x + 6, t.y + t.r * 0.55, t.r * 1.1, t.r * 0.5, 0, 0, 6.284); g.fill();
-        const pico = (dx, dy, c) => { g.fillStyle = c; g.strokeStyle = '#08251c'; g.lineWidth = 3; g.beginPath(); g.moveTo(t.x + dx - t.r * 0.55, t.y + dy + t.r * 0.5); g.lineTo(t.x + dx - t.r * 0.25, t.y + dy - t.r * 0.9); g.lineTo(t.x + dx + t.r * 0.2, t.y + dy - t.r * 0.55); g.lineTo(t.x + dx + t.r * 0.6, t.y + dy + t.r * 0.5); g.closePath(); g.stroke(); g.fill(); };
-        circulo(t.x, t.y, t.r * 0.95, '#1c4a3a'); pico(-t.r * 0.35, 0, '#2f8f6a'); pico(t.r * 0.35, t.r * 0.1, '#3fae7f'); pico(0, -t.r * 0.1, '#5fd39c');
+      } else {                                                 // cabeza de jade caída: sólida, con su sombra
+        g.fillStyle = '#0009'; g.beginPath(); g.ellipse(t.x + 5, t.y + t.r * 0.65, t.r * 1.15, t.r * 0.45, 0, 0, 6.284); g.fill();
+        aro(t.x, t.y, t.r, '#9ef0c255', 2);
+        g.drawImage(IMG.adornos, 6 * 160, 0, 160, 160, t.x - t.r * 1.35, t.y - t.r * 1.45, t.r * 2.7, t.r * 2.7);
       }
     }
   }

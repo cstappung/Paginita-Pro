@@ -170,21 +170,21 @@ function seguirEncargo(dt) {
 
 // ---------- 3) Reliquias: no suman números, cambian cómo juegas ----------
 const RELIQUIAS = {
-  cadena:  { i: 'minas',   n: 'Pólvora de fénix', t: '1 de cada 8 bajas explota y arrastra a los vecinos.' },
+  cadena:  { i: 'r_polvora',   n: 'Pólvora de fénix', t: '1 de cada 8 bajas explota y arrastra a los vecinos.' },
   eco:     { i: 'dinamo',  n: 'Campana del eco', t: 'Tus armas a veces disparan dos veces seguidas.' },
   vampiro: { i: 'corazon', n: 'Colmillo carmesí', t: 'Matando recuperas 6% de vida (cada 5 s como mucho).' },
   estela:  { i: 'botas',   n: 'Sandalias de brasa', t: 'Al moverte dejas un rastro de fuego.' },
-  escudo:  { i: 'campo',   n: 'Espejo sagrado', t: 'Bloquea un golpe cada 12 segundos.' },
+  escudo:  { i: 'r_escudo',   n: 'Espejo sagrado', t: 'Bloquea un golpe cada 12 segundos.' },
   hielo:   { i: 'lente',   n: 'Aliento de yuki', t: 'Tus golpes frenan a los enemigos.' },
-  espiritu:{ i: 'chispas', n: 'Dos espíritus', t: 'Dos luces te siguen y disparan solas.' },
-  pacto:   { i: 'volcan',  n: 'Pacto oni', t: '+45% de daño, pero -25% de vida máxima.' },
+  espiritu:{ i: 'r_espiritu', n: 'Dos espíritus', t: 'Dos luces te siguen y disparan solas.' },
+  pacto:   { i: 'r_pacto',  n: 'Pacto oni', t: '+45% de daño, pero -25% de vida máxima.' },
   reloj:   { i: 'bateria', n: 'Reloj de arena', t: 'Tu especial se carga el doble de rápido.' },
 };
 const tiene = (id) => j.reliquias.has(id);
 const nivelR = (id) => j.nivelReliquia[id] || 0;               // 1, 2 o 3
 // Tratos: nunca se acaban, siempre tienen un precio. Así el premio nunca es relleno.
 const TRATOS = {
-  furia:  { i: 'volcan',  n: 'Trato de furia',  t: '+30% de daño. La horda corre 6% más.', dar: () => { j.extraDaño += 0.3; j.prisa += 0.06; } },
+  furia:  { i: 'r_pacto',  n: 'Trato de furia',  t: '+30% de daño. La horda corre 6% más.', dar: () => { j.extraDaño += 0.3; j.prisa += 0.06; } },
   sangre: { i: 'corazon', n: 'Trato de sangre', t: 'Curas toda la vida. La horda aguanta 12% más.', dar: () => { j.vida = vidaMax(); j.dureza *= 1.12; } },
   codicia:{ i: 'iman',    n: 'Trato de codicia', t: '35% más enemigos (más bajas) y doble de dorados.', dar: () => { j.codicia += 0.35; j.elite = Math.min(j.elite, j.t + 8); } },
 };

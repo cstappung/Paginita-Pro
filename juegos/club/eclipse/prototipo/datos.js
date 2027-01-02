@@ -33,15 +33,6 @@ const ARMAS = {
   lanza:    { n: 'Lanza de luz', t: 'Una lanza larga que atraviesa.', propia: true },
   aspides:  { n: 'Áspides', t: 'Serpientes que persiguen y envenenan.', propia: true },
   arco:     { n: 'Arco lunar', t: 'Flechas que atraviesan; pegan más de lejos.', propia: true },
-  bobinas:  { n: 'Bobinas', t: 'Giran a tu alrededor y golpean.' },
-  campo:    { n: 'Campo eléctrico', t: 'Daña todo lo que tengas cerca.' },
-  chispas:  { n: 'Chispas', t: 'Buscan solas a los enemigos.' },
-  tormenta: { n: 'Tormenta', t: 'Rayos del cielo sobre enemigos al azar.' },
-  disco:    { n: 'Disco de cobre', t: 'Va y vuelve atravesando a todos.' },
-  minas:    { n: 'Minas', t: 'Quedan en el suelo y explotan al pisarlas.' },
-  torre:    { n: 'TORRE WARDENCLYFFE', t: 'Fusión de Bobinas y Campo.', fusion: ['bobinas', 'campo'] },
-  enjambre: { n: 'OJO DE LA TORMENTA', t: 'Fusión de Chispas y Tormenta.', fusion: ['chispas', 'tormenta'] },
-  volcan:   { n: 'DISCO VOLCÁNICO', t: 'Fusión de Disco y Minas.', fusion: ['disco', 'minas'] },
 };
 
 // Objetos: [nombre, texto, nivel máximo, estadística, cuánto por nivel].
@@ -62,6 +53,4 @@ const MUNDOS = [
 ];
 
 // Orden de los dibujos en arte/iconos.webp (el mismo de recortar-arte.py).
-const ICONOS = ['rayo', 'gravedad', 'arpegio', 'baston', 'radio', 'lanza', 'aspides', 'arco',
-  'bobinas', 'campo', 'chispas', 'tormenta', 'disco', 'minas', 'torre', 'enjambre', 'volcan',
-  'iman', 'botas', 'corazon', 'dinamo', 'lente', 'bateria', 'extra'];
+const ICONOS = ['rayo', 'gravedad', 'arpegio', 'baston', 'radio', 'lanza', 'aspides', 'arco', 'bobina', 'motor', 'paloma', 'torre', 'foton', 'reloj', 'masa', 'supernova', 'diapason', 'arpa', 'campanas', 'lacrimosa', 'nube', 'pelos', 'pilar', 'transformaciones', 'probeta', 'rayosx', 'petite', 'meltdown', 'estandarte', 'espadas', 'voces', 'orleans', 'escarabajo', 'espejo', 'arena', 'plaga', 'naginata', 'tessen', 'lluvia', 'danza', 'iman', 'botas', 'corazon', 'dinamo', 'lente', 'bateria', 'extra', 'r_polvora', 'r_escudo', 'r_espiritu', 'r_pacto'];

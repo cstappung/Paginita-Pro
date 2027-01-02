@@ -31,7 +31,7 @@ function conContorno(img) {                                    // hoja de enemig
 const circulo = (x, y, r, color) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 6.284); g.fill(); };
 const aro = (x, y, r, color, grosor) => { g.strokeStyle = color; g.lineWidth = grosor; g.beginPath(); g.arc(x, y, r, 0, 6.284); g.stroke(); };
 function icono(id, x, y, lado) {                               // dibuja un icono de arma u objeto
-  g.drawImage(IMG.iconos, Math.max(0, ICONOS.indexOf(id)) * 96, 0, 96, 96, x - lado / 2, y - lado / 2, lado, lado);
+  g.drawImage(IMG.iconos, Math.max(0, ICONOS.indexOf(id)) * 128, 0, 128, 128, x - lado / 2, y - lado / 2, lado, lado);
 }
 // Dibuja el héroe actual centrado en (0,0). Cada héroe ocupa 6 filas de 128 px.
 function dibujarHeroe() {
@@ -43,11 +43,11 @@ function dibujarHeroe() {
 // Un canvas chiquito con el icono de un arma/objeto, o la cara de un héroe (para los menús).
 function dibujoIcono(id) {
   const c = document.createElement('canvas');
-  c.width = c.height = 96; c.className = 'icono';
+  c.width = c.height = 128; c.className = 'icono';
   const cara = id.startsWith('heroe');
-  const img = cara ? IMG.retratos : IMG.iconos, lado = cara ? 128 : 96;
+  const img = cara ? IMG.retratos : IMG.iconos, lado = 128;
   const n = cara ? +id.slice(5) : Math.max(0, ICONOS.indexOf(id));
-  const pintar = () => c.getContext('2d').drawImage(img, n * lado, 0, lado, lado, 0, 0, 96, 96);
+  const pintar = () => c.getContext('2d').drawImage(img, n * lado, 0, lado, lado, 0, 0, 128, 128);
   if (img.complete && img.width) pintar(); else img.addEventListener('load', pintar, { once: true });
   return c;
 }
@@ -65,6 +65,7 @@ function suelo(ancho, alto) {
   for (let cx = Math.floor(x0 / T) - 1; cx <= (x0 + ancho) / T; cx++)
     for (let cy = Math.floor(y0 / T) - 1; cy <= (y0 + alto) / T; cy++) {
       if (azarFijo(cx, cy, 1) > 0.55) continue;
+      if (j.mundo === 1 && Math.floor(azarFijo(cx, cy, 2) * 4) === 2) continue; // la cabeza de jade es obstáculo, no adorno
       const cual = Math.floor(azarFijo(cx, cy, 2) * 4), lado = 70 + azarFijo(cx, cy, 3) * 40;
       const x = cx * T + azarFijo(cx, cy, 4) * 150, y = cy * T + azarFijo(cx, cy, 5) * 150;
       
@@ -141,10 +142,7 @@ function enemigo(e, cuadro) {
   g.restore();
 }
 function ataques() {
-  for (const a of Object.values(j.armas)) for (const p of a.puntos || []) {   // bobinas en órbita, con arco entre ellas
-    brillo(p.x, p.y, 20, '#4fd8ff', 0.7); g.save(); g.translate(p.x, p.y); g.rotate(j.t * 12); icono('bobinas', 0, 0, 24); g.restore();
-    rayoQuebrado(j.x, j.y, p.x, p.y, '#4fd8ff', 0.8, 5);
-  }
+  dibujarCosas(false);
   for (const b of j.balas) dibujarBala(b);
   for (const f of j.fx) dibujarEfecto(f);
 }
@@ -174,7 +172,7 @@ function dibujar() {
       g.fillStyle = '#1f3b2a'; g.fillRect(p.x - 6, p.y + 2, 12, 8);
       g.fillStyle = '#5fe58c'; g.fillRect(p.x + 9, p.y - 14, 3, 11); g.fillRect(p.x + 5, p.y - 10, 11, 3); // cruz verde: cura
     }
-    else icono(p.clase === 'iman' ? 'iman' : 'minas', p.x, p.y, 28);
+    else icono(p.clase === 'iman' ? 'iman' : 'masa', p.x, p.y, 28);
     g.restore();
   }
   for (const c of j.cajas) { g.fillStyle = '#0008'; g.beginPath(); g.ellipse(c.x, c.y + 14, 18, 5, 0, 0, 6.284); g.fill(); aro(c.x, c.y, 24 + Math.sin(j.t * 6) * 3, '#ffd56b', 2); g.drawImage(IMG.cofre, c.x - 20, c.y - 20, 40, 35); }
