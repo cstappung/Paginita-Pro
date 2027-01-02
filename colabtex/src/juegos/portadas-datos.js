@@ -81,7 +81,7 @@ export const FOTOS = {
   "spicy": {"h":"9d8613","c":"#243a3c","m":"ff6302"},
   "sudoku": {"h":"d72105","c":"#ebe5f2","m":"40ae5d"},
   "tapitas": {"h":"764653","c":"#67a162","m":"42a275"},
-  "tenisclub": {"h":"0bac60","c":"#446b91","m":"ec7d4f"},
+  "tenisclub": {"h":"75df5f","c":"#466c8b","m":"fc0b67"},
   "tetrisclub-banner": {"h":"d74af9","c":"#080f1a","v":"#080f1a","m":"850982"},
   "tetrisclub": {"h":"b100fa","c":"#2b3336","m":"e95ccc"},
   "topo-banner": {"h":"fdb2d3","c":"#291b46","v":"#281849","m":"307f3d"},
