@@ -38,6 +38,7 @@ import { downloadProjectZip } from "./zip-export.js";
 import { installErrorCapture } from "./reports.js";
 import { createReportWidget } from "./report-widget.js";
 import * as rep from "./fb-reports.js";
+import { crearEditorMovil } from "./editor-movil.js";
 
 const $ = id => document.getElementById(id);
 
@@ -151,7 +152,7 @@ function renderProjects() {
     row.innerHTML = `
       <span class="proj-thumb">✎</span>
       <div class="proj-title-cell"><span class="proj-title">${escapeHtml(p.title)}</span>${shared}</div>
-      <span class="proj-owner">${p.ownerId === uid ? "Tú" : escapeHtml(p.ownerName || "—")}</span>
+      <span class="proj-owner" data-cuando="${timeAgo(p.updatedAt)}">${p.ownerId === uid ? "Tú" : escapeHtml(p.ownerName || "—")}</span>
       <span class="proj-modified">${timeAgo(p.updatedAt)}</span>
       <div class="proj-actions">
         <button class="icon-btn" data-act="zip" title="Descargar en .zip">⤓</button>
@@ -1060,6 +1061,8 @@ function wireEvents() {
   };
 
   $("btnExport").onclick = openExportModal;
+  crearEditorMovil({ raiz: $("viewEditor"), inicial: "lienzo",
+    paneles: [{ k: "lienzo", nombre: "Lienzo", ic: "✎" }, { k: "capas", nombre: "Archivos y capas", ic: "☰" }, { k: "estilo", nombre: "Estilo", ic: "🎨" }] });
   $("btnExportDo").onclick = doExport;
   $("btnExportClose").onclick = () => $("expModal").classList.remove("open");
   $("expModal").onclick = e => { if (e.target === $("expModal")) $("expModal").classList.remove("open"); };

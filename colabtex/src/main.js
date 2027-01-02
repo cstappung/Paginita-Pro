@@ -46,6 +46,7 @@ import * as rep from "./fb-reports.js";
 import { createGitSync } from "./github/sync.js";
 import { createGitHubPanel } from "./github/panel.js";
 import { conflictView } from "./github/conflict-view.js";
+import { crearEditorMovil } from "./editor-movil.js";
 
 const $ = id => document.getElementById(id);
 const ROLE_LABEL = { owner: "Propietario", edit: "Puede editar", view: "Solo lectura" };
@@ -250,7 +251,7 @@ function renderProjects() {
       <div class="proj-title-cell">
         <span class="proj-title">${escapeHtml(p.title)}</span>${sharedBadge}
       </div>
-      <span class="proj-owner">${p.ownerId === uid ? "Tú" : escapeHtml(p.ownerName || "—")}</span>
+      <span class="proj-owner" data-cuando="${timeAgo(p.updatedAt)}">${p.ownerId === uid ? "Tú" : escapeHtml(p.ownerName || "—")}</span>
       <span class="proj-modified">${timeAgo(p.updatedAt)}</span>
       <div class="proj-actions">
         <button class="icon-btn" data-act="zip" title="Descargar en .zip">⤓</button>
@@ -2902,6 +2903,9 @@ function wireEvents() {
     $("edTitle").textContent = state.project.title;
   };
   $("btnCompile").onclick = () => compile();
+  crearEditorMovil({ raiz: $("viewEditor"), inicial: "codigo",
+    paneles: [{ k: "archivos", nombre: "Archivos", ic: "📁" }, { k: "codigo", nombre: "Código", ic: "✎" }, { k: "pdf", nombre: "PDF", ic: "📄" }],
+    pasos: [["#btnCompile,#btnRecompile,#btnSyncToPdf", "pdf"], [".file-entry:not(.folder-entry) .file-name,.outline-row", "codigo"]] });
   $("btnRecompile").onclick = () => compile({ clean: true });
   $("autoMode").onchange = e => setAuto(+e.target.value || 0);
   $("btnRapida").onclick = () => { guardar(RAPIDA_KEY, rapidaOn() ? "0" : "1"); paintAuto(); };

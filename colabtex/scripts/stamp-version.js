@@ -135,7 +135,11 @@ for (const html of I18N_PAGINAS) {
     failed = true;
     continue;
   }
-  const out = src.replace(patron, (_, pre) => `src="${pre}i18n.js?v=${v}"`);
+  /* tactil.js (teléfonos que se presentan como un PC) va en las mismas
+     páginas, antes que i18n.js y que cualquier guion que mire el puntero. */
+  const dedos = /src="((?:\.\.\/)*)tactil\.js(\?v=[^"]*)?"/;
+  if (!dedos.test(src)) { console.error(`stamp-version: no se encontró la etiqueta de tactil.js en ${html}`); failed = true; continue; }
+  const out = src.replace(patron, (_, pre) => `src="${pre}i18n.js?v=${v}"`).replace(dedos, (_, pre) => `src="${pre}tactil.js?v=${v}"`);
   if (out !== src) fs.writeFileSync(file, out);
 }
 console.log(`stamp-version: i18n.js?v=${v} en ${I18N_PAGINAS.length} páginas`);

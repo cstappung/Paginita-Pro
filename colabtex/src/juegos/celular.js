@@ -81,7 +81,8 @@ export function crearCelular(donde) {
   function pinta() {
     const cel = esTelefono(), d = donde(), propio = CEL_PROPIO.has(d.juego);
     raiz.classList.toggle("jg-cel", cel);
-    raiz.classList.toggle("jg-cel-solo", cel && d.vista === "solo" && !propio && !!document.querySelector("#pantalla>.jg-solo-frame"));
+    // Tetris Club trae su pantalla para jugar, pero su menú usa la barra fina como los demás
+    raiz.classList.toggle("jg-cel-solo", cel && d.vista === "solo" && (!propio || d.juego === "tetris") && !!document.querySelector("#pantalla>.jg-solo-frame"));
     raiz.classList.toggle("jg-cel-sala", cel && d.vista === "partida" && !propio);
     // El Lienzo y el Casino, que pinta la página: toda la pantalla, con su propia barra
     raiz.classList.toggle("jg-cel-mundo", cel && (d.vista === "lienzo" || d.vista === "casino") && !!document.querySelector("#pantalla>:is(.jg-lz,.jg-cs)"));

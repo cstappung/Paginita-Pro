@@ -203,3 +203,14 @@ html.club-cel:not(.club-inm) .scorebar{width:auto;max-width:none;flex-wrap:nowra
   html.club-inm.club-cel .m-cruz [data-c="2"]{grid-area:2/2}
   html.club-inm.club-cel .m-cruz [data-c="3"]{grid-area:2/3}
 }
+/* De pie, cruceta de verdad (como Snake Club): ◀ y ▶ altas a los lados, ▲ sobre ▼ al medio.
+   En una fila de cuatro cada flecha medía 48 px y se tocaba la de al lado. */
+@media (orientation:portrait){
+  html.club-inm.club-cel .mandos{height:clamp(108px,16dvh,126px)}
+  html.club-inm.club-cel .mandos button{min-height:0}
+  html.club-inm.club-cel .m-cruz{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));max-width:none}
+  html.club-inm.club-cel .m-cruz [data-c="1"]{grid-area:1/1/3/2}
+  html.club-inm.club-cel .m-cruz [data-c="0"]{grid-area:1/2}
+  html.club-inm.club-cel .m-cruz [data-c="2"]{grid-area:2/2}
+  html.club-inm.club-cel .m-cruz [data-c="3"]{grid-area:1/3/3/4}
+}

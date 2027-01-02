@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202701010040"></script>
+<script src="tactil.js?v=202701020259"></script>
+<script src="i18n.js?v=202701020259"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -60,6 +61,9 @@ try { var t = localStorage.getItem("jg.tema");
      que un archivo común de dos reglas.
      ============================================================ */
   html,body{margin:0;padding:0;height:100%}
+  /* Nada de adentro puede ensanchar la página: en un teléfono eso es poder
+     moverla hacia los lados. `clip` y no `hidden`, que rompe lo pegajoso. */
+  #app{overflow-x:clip}
   *{box-sizing:border-box}
   body{background:#f2f5f7;color:#1f2933;font-family:'IBM Plex Sans',sans-serif}
   a{color:#0d9488;text-decoration:none}
@@ -4623,7 +4627,16 @@ html[data-tema=oscuro] .jg-of-podio-t b{filter:brightness(1.3)}
   /* Dos filas: logo y botones arriba; secciones (con su propio scroll) e
      idioma abajo. Con todo en la fila de arriba, a 360 px «Salir» quedaba
      fuera de la pantalla y la página entera se ensanchaba a 389 px. «Perfil»
-     sobra aquí: la foto abre la misma tarjeta, con «Ver perfil». */
+     sobra aquí: la foto abre la misma tarjeta, con «Ver perfil». Con el saldo,
+     la racha y el «+» volvió a pasar (y más con muchas monedas o el escudo del
+     panel): la página se movía hacia los lados. Modo oscuro, panel y «Salir»
+     viven en «Más» (mas-movil.js, `.jg-mas-cuenta`), y el saldo se recorta
+     antes de empujar. */
+  html:not(.jg-invitado) .head-right>:is(#btnTema,#btnAdmin,#btnLogout){display:none!important}
+  .head-right{min-width:0}
+  .head-right>*{flex:none}
+  .jg-saldo-grupo{flex:0 1 auto;min-width:0}
+  .jg-saldo-grupo .jg-saldo{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
   .head-nav{order:3;flex:1 0 60%;width:auto;min-width:0}
   .head>.jg-idioma{order:4;margin-left:0}
   .head>.jg-idioma~.head-right{margin-left:auto}
@@ -4653,7 +4666,8 @@ html[data-tema=oscuro] .jg-of-podio-t b{filter:brightness(1.3)}
    de 320 px deje de entrar en una línea. */
 @media(pointer:coarse){
   .head-right .btn-ghost{min-height:36px;min-width:36px;display:inline-flex;align-items:center;justify-content:center}
-  .head .i18n-sel{min-height:32px}
+  /* Solo el 🌐: con el nombre del idioma, «Juegos» quedaba cortado al lado */
+  .head .i18n-sel{min-height:32px;width:36px;padding:3px 8px;appearance:none;-webkit-appearance:none;text-overflow:clip}
   .mini.del{min-width:34px;min-height:34px}
 }
 html[data-tema=oscuro] .jg-ym-eq.rojo.mio{color:#ff9a8c}
@@ -6006,6 +6020,7 @@ html[data-tema=oscuro] .jg-racha-dias i.hoy{background:#ffb23d}
 @keyframes jgRefLatido{0%{transform:scale(1);opacity:1}50%,100%{transform:scale(1.5);opacity:0}}
 @keyframes jgRefSalta{0%,70%,100%{transform:translateY(0)}78%{transform:translateY(-3px)}86%{transform:translateY(0)}92%{transform:translateY(-1.5px)}}
 @media(pointer:coarse){.jg-ref-mas{width:30px;height:30px}}
+@media(max-width:359px){.head-right .jg-racha-chip{display:none}}
 @media(max-width:600px){.jg-saldo-grupo .jg-saldo{padding-left:8px;padding-right:5px}}
 @media (prefers-reduced-motion:reduce){.jg-ref-mas::after,.jg-ref-mas.llama::before,.jg-ref-mas.llama .jg-ref-mas-k{animation:none}}
 .jg-ref-pop{position:fixed;z-index:65;display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:12px;background:#fff;border:1px solid #e2e8ec;box-shadow:0 14px 40px #0f172833;color:var(--jg-ink);font-size:12.5px;animation:jgEntra .2s ease-out}
@@ -7312,7 +7327,11 @@ html.jg-mas-abierto .jg-mas{display:block;position:fixed;left:0;right:0;bottom:0
 .jg-mas-cab b{font-size:17px}
 .jg-mas-cierra{width:36px;height:36px;border:0;border-radius:50%;background:#f1eef7;color:inherit;font-size:22px;line-height:1;cursor:pointer}
 .jg-mas-secc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
-html.jg-mas-solo .jg-mas-secc{display:none}
+html.jg-mas-solo :is(.jg-mas-secc,.jg-mas-cuenta){display:none}
+.jg-mas-cuenta{display:flex;gap:8px;margin-top:10px}
+.jg-mas-cuenta button{flex:1 1 0;min-width:0;min-height:46px;padding:0 8px;border:1px solid #e4dfeb;border-radius:14px;background:#faf8fd;color:#4b4560;font:600 13px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.jg-mas-cuenta button[hidden]{display:none}
+html[data-tema=oscuro] .jg-mas-cuenta button{background:var(--os-sup2);border-color:var(--os-borde);color:var(--os-tx2)}
 .jg-mas-ficha{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border:1px solid #e4dfeb;border-radius:14px;background:#faf8fd;color:#4b4560;font:600 12px 'IBM Plex Sans',sans-serif;cursor:pointer}
 .jg-mas-ficha svg{width:26px;height:26px}
 .jg-mas-ficha.on{background:#efe9fb;border-color:#cdbdf3;color:var(--jg-purple)}
@@ -9621,7 +9640,7 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
 }
 
 </style>
-<link rel="stylesheet" href="juegos/celular.css?v=202701010040">
+<link rel="stylesheet" href="juegos/celular.css?v=202701020259">
 </head>
 <body>
 <div id="app">
@@ -9671,6 +9690,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202701010040"></script>
+<script src="juegos-app.js?v=202701020259"></script>
 </body>
 </html>

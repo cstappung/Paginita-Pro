@@ -238,6 +238,13 @@ header is hidden, so the bar's 🔊 (`abreSonido`) is the mute/volume. A game
 that needs landscape loads `juegos/gira.js` («Gira el celular»). Tetris, BT3
 and MKW have their own mode (`CEL_PROPIO`).
 
+- **`/tactil.js` goes first in every page's `<head>`**: some Androids (Xiaomi)
+  claim to have a mouse, so it corrects `matchMedia` and the `@media` rules
+  (`html.dedos`). Ask `(pointer:coarse)` as always, never the user agent.
+- **The header row must fit 320 px with a session and many coins** (it was
+  wider and the page slid sideways): theme, 🛡️ and «Salir» live in the «Más»
+  sheet (`pintaCuenta`). Test overflow logged in; a guest's row is shorter.
+
 ## Every game can be muted and turned down (a rule, not a nicety)
 
 **Every game must offer both a mute and a volume control that are visible

@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202701010040"></script>
+<script src="tactil.js?v=202701020259"></script>
+<script src="i18n.js?v=202701020259"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="marca/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="marca/favicon-64.png">
@@ -430,6 +431,70 @@
 .login-volver:hover,.login-volver:focus-visible{background:#ffffff26;color:#fff}
 .login-volver img{border-radius:6px}
 @media(max-width:520px){.login-volver{top:12px;left:12px}}
+
+/* ============ EN EL CELULAR (≤ 760 px) ============
+   Lista: la columna de la izquierda pasa a ser una franja arriba. Editor: un
+   panel a la vez (src/editor-movil.js). Antes la cabecera medía más que la
+   pantalla y la página se movía hacia los lados. */
+.em-barra{display:none}
+@media(max-width:760px){
+  .dash-header{gap:12px;padding:0 14px}
+  .dash-header .dash-nav,#dashUserName,.dash-header a[href="colabtex.html"]{display:none}
+  .dash-header>div{gap:8px!important;min-width:0}
+  .dash-body{flex-direction:column;overflow:auto}
+  .dash-aside{width:auto;flex:none;flex-flow:row wrap;gap:8px;padding:12px 14px;border-right:0;border-bottom:1px solid #e2e8ec;overflow:visible}
+  .dash-aside .btn-primary{flex:1 1 100%;height:44px;margin:0!important;font-size:15px}
+  .dash-aside .btn-secondary{flex:1 1 40%;height:40px;margin:0!important;font-size:13px}
+  .dash-aside .local-recents{flex:1 1 100%;margin:0}.dash-aside .local-recents:empty{display:none}
+  .dash-aside .nav-item{flex:1 1 0;justify-content:center;gap:6px;min-height:40px;box-sizing:border-box;padding:4px 6px;text-align:center;font-size:12.5px;line-height:1.2;background:#f4f7f8}
+  .dash-aside a.nav-item,.dash-aside .aside-note{display:none}
+  .dash-main{flex:none;padding:16px 14px 90px;overflow:visible}
+  .dash-title-row{flex-wrap:wrap;gap:10px}.dash-title-row h1{flex:1 1 100%}
+  .dash-title-row #searchInput{flex:1 1 100%;width:100%;max-width:none;height:42px;margin:0;box-sizing:border-box;font-size:16px}
+  .proj-head{display:none}
+  .proj-row{grid-template-columns:minmax(0,1fr) auto!important;gap:2px 8px;height:auto;padding:10px 12px}
+  .proj-row>:first-child{display:none}
+  .proj-title{font-size:15px;padding:6px 0}
+  .proj-owner{grid-row:2;grid-column:1}.proj-owner::after{content:" · " attr(data-cuando)}
+  .proj-modified{display:none}
+  .proj-actions{grid-row:1/3;grid-column:2;align-items:center}
+  .proj-actions .icon-btn{width:40px;height:40px;font-size:17px}
+  .modal{box-sizing:border-box}
+  .modal :is(input:not([type=checkbox],[type=radio],[type=color],[type=range]),select,textarea){font-size:16px;max-width:100%;box-sizing:border-box}
+
+  .ed-header{gap:6px;padding:0 8px;height:48px}
+  .ed-header .vsep,#syncBadge{display:none}
+  #btnBackDash{flex:none;width:40px;height:40px;padding:0;font-size:0;opacity:1}
+  #btnBackDash::before{content:"←";font-size:20px}
+  #edTitle{flex:1 1 60px;min-width:50px;max-width:none}
+  .ed-right{flex:0 1 auto;min-width:0;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .ed-right::-webkit-scrollbar{display:none}
+  .ed-right>*{flex:none}
+  .ed-right :is(button){min-height:38px}
+  .ed-body{position:relative}
+  .em-barra{display:flex;flex:none;padding-bottom:env(safe-area-inset-bottom)}
+  .em-barra button{flex:1 1 0;min-height:50px;padding:5px 4px;border:0;background:none;color:inherit;font:600 11.5px/1.3 inherit;font-family:inherit;opacity:.62;cursor:pointer}
+  .em-barra button[aria-pressed=true]{opacity:1}
+  .em-barra i{display:block;font-style:normal;font-size:17px;line-height:1.2}
+  .rp-fab{display:none!important}
+
+  .ed-split{display:none}
+  .ed-body>:is(.ed-files,.ed-code,.ed-pdf){position:absolute;inset:0;width:auto!important;min-width:0;max-width:none;flex:none!important;border:0;visibility:hidden}
+  html[data-panel=archivos] .ed-files,html[data-panel=codigo] .ed-code,html[data-panel=pdf] .ed-pdf{visibility:visible;z-index:1}
+  .ed-body>:not(.ed-files,.ed-code,.ed-pdf,.ed-split){z-index:3}
+  .em-barra{background:var(--ed-header);color:var(--ed-header-fg);border-top:1px solid var(--ed-border)}
+  .em-barra button[aria-pressed=true]{box-shadow:inset 0 2px 0 var(--ed-accent)}
+  #btnCompile{order:-1}
+  .ai-menu{position:fixed!important;top:52px!important;left:8px!important;right:8px!important;width:auto!important}
+  .ed-code-bar,.pdf-bar{height:44px;overflow-x:auto;scrollbar-width:none}
+  .ed-code-bar>*,.pdf-bar>*{flex:none}
+  #activeFileName{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  :is(.fmt-btn,.code-mini,.code-mini-sel,.pdf-btn,.code-tab,#btnToggleLog,.pdf-auto-sel){min-height:34px;min-width:34px}
+  .file-entry{min-height:44px;box-sizing:border-box;font-size:14px}
+  .file-act{display:block;min-width:36px;min-height:36px;font-size:15px}
+  .ed-files-head .tree-btn{width:36px;height:36px;font-size:16px}
+  #cmHost .cm-content{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -800,6 +865,6 @@
   </div>
 </div>
 
-<script src="colabtex-app.js?v=202701010040"></script>
+<script src="colabtex-app.js?v=202701020259"></script>
 </body>
 </html>
