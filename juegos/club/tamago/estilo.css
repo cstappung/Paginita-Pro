@@ -1,0 +1,233 @@
+@font-face { font-family: "Tamago Pio"; src: url("fuente/tamago-pio.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Tamago Pio Texto"; src: url("fuente/tamago-texto.woff2") format("woff2"); font-display: swap; }
+/* El aspecto de PRO TAMAGO GAME: madera, cáscara y sol de granja.
+   Tres formas de acomodarse: PC (o tablet), teléfono de pie y teléfono
+   tumbado. En el teléfono, jugando, el nido ocupa toda la pantalla. */
+:root { --madera: #7b4520; --crema: #fff6df; --tinta: #43230f; --oro: #ffc928; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Tamago Pio", system-ui, sans-serif; color: var(--tinta);
+  background: radial-gradient(circle at 50% 0, #ffe9b0, #f0bd6a 60%, #c98a4b) fixed; }
+.shell { max-width: 900px; margin: 0 auto; padding: 10px 12px 24px; }
+.layout { display: grid; grid-template-columns: minmax(0, 480px) minmax(220px, 300px); gap: 18px; justify-content: center; align-items: start; }
+@media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 480px); } }
+main { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+
+.cab { text-align: center; }
+.logo { margin: 0; font: 34px/1 "Tamago Pio", system-ui, sans-serif; color: #fff;
+  -webkit-text-stroke: 6px var(--madera); paint-order: stroke fill; letter-spacing: .5px; }
+.logo span { color: var(--oro); }
+.lema { margin: 2px 0 0; font-size: 13px; font-weight: 600; }
+
+.scorebar { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.dato { flex: 1 1 84px; min-width: 0; background: var(--crema); border: 3px solid var(--madera); border-radius: 14px; padding: 3px 6px; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+.dato small { font-size: 10px; font-weight: 800; letter-spacing: 1px; opacity: .65; }
+.dato strong { font: 23px/1.1 "Tamago Pio", system-ui; font-variant-numeric: tabular-nums; }
+.dato.sig { flex: 0 0 74px; padding-block: 1px; }
+.dato.sig canvas { width: 40px; height: 40px; margin: 0 auto; }
+.salta { display: inline-block; animation: salta .3s ease-out; }
+@keyframes salta { 40% { transform: scale(1.28); color: #d4590a; } }
+.mini, .club-pleno-btn { min-width: 44px; min-height: 44px; border: 3px solid var(--madera); border-radius: 12px; background: var(--crema); color: var(--tinta); font-size: 18px; cursor: pointer; }
+.mini[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+
+.escenario { position: relative; width: 100%; aspect-ratio: 448 / 620; max-height: calc(var(--alto-pantalla, 900px) - 235px); min-height: 360px;
+  display: flex; align-items: center; justify-content: center; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.escenario:focus-visible canvas#lienzo { box-shadow: 0 0 0 4px #fff, 0 10px 30px #0004; }
+#lienzo { border-radius: 18px; box-shadow: 0 10px 30px #0004; display: block; cursor: crosshair; }
+
+.capa { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #2a1407a6; border-radius: 18px; z-index: 5; padding: 8px; animation: entra .25s ease-out; }
+.capa[hidden] { display: none; }
+@keyframes entra { from { opacity: 0; } }
+.tarjeta { background: var(--crema); border: 4px solid var(--madera); border-radius: 22px; padding: 14px 18px; text-align: center; width: min(310px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; animation: brota .35s cubic-bezier(.2, 1.5, .5, 1); }
+@keyframes brota { from { transform: scale(.7); } }
+.tit { margin: 0; font: 30px/1 "Tamago Pio", system-ui; color: #b4460a; }
+.nuevo { font: 18px "Tamago Pio", system-ui; font-style: normal; background: var(--oro); border-radius: 99px; padding: 3px 14px; animation: salta 1s ease-in-out infinite; }
+#finHuevo { width: 100px; height: 100px; flex: none; }
+.mayor { margin: 0; font-size: 13px; font-weight: 700; }
+.grande { font: 52px/1 "Tamago Pio", system-ui; font-variant-numeric: tabular-nums; }
+.cifras { display: flex; gap: 14px; }
+.cifras small { display: block; font-size: 9px; font-weight: 800; letter-spacing: .6px; opacity: .65; }
+.cifras b { font: 19px "Tamago Pio", system-ui; }
+.frase { margin: 0; font-size: 13px; }
+.boton { font: 20px "Tamago Pio", system-ui; color: #fff; background: linear-gradient(#ff9a3c, #e8620a); border: 3px solid var(--madera); border-radius: 99px; padding: 9px 26px; min-height: 48px; cursor: pointer; box-shadow: 0 4px 0 var(--madera); }
+.boton:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--madera); }
+.boton.sec { font-size: 15px; background: var(--crema); color: var(--tinta); }
+
+.pie { display: flex; gap: 8px; align-items: center; }
+.sacudir { flex: none; display: flex; align-items: center; gap: 6px; font: 16px "Tamago Pio", system-ui; color: #fff; background: linear-gradient(#53c46a, #23893f); border: 3px solid var(--madera); border-radius: 99px; padding: 4px 12px; min-height: 48px; cursor: pointer; }
+.sacudir b { background: #fff; color: #17652c; border-radius: 99px; min-width: 24px; padding: 1px 6px; }
+.sacudir[aria-disabled="true"] { filter: grayscale(.85); opacity: .55; cursor: default; }
+.cadena { flex: 1; min-width: 0; height: 48px; background: var(--crema); border: 3px solid var(--madera); border-radius: 99px; padding: 0 6px; }
+.cadena canvas { display: block; }
+.nota { margin: 0; font-size: 12.5px; text-align: center; line-height: 1.45; }
+kbd { background: var(--crema); border: 1px solid var(--madera); border-radius: 4px; padding: 0 5px; font-size: 11px; }
+aside .club-ranking { background: var(--crema); border: 3px solid var(--madera); border-radius: 16px; padding: 10px 14px; font-size: 14px; }
+
+/* ---------- Teléfono, jugando (pantalla completa) ---------- */
+html.club-inm, html.club-inm body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.club-inm .shell { max-width: none; height: 100dvh; padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left)); }
+html.club-inm .layout { display: block; height: 100%; }
+html.club-inm main { height: 100%; gap: 5px; }
+html.club-inm .cab, html.club-inm .nota, html.club-inm aside, html.club-inm .club-volver, html.club-inm .club-ranking, html.club-inm .club-pleno-btn { display: none; }
+html.club-inm .scorebar { flex-wrap: nowrap; }
+html.club-inm .dato { flex-basis: 40px; padding-inline: 2px; }
+html.club-inm .dato strong { font-size: 19px; }
+html.club-inm .dato.sig { flex-basis: 62px; }
+html.club-inm .mini { min-width: 40px; }
+html.club-inm .escenario { flex: 1; min-height: 0; max-height: none; aspect-ratio: auto; }
+html.club-inm .cadena { height: 48px; }
+
+/* Tumbado: el nido al centro a todo el alto; marcador a la izquierda y controles a la derecha. */
+html.club-inm.apaisado main { display: grid; grid-template-columns: 170px 1fr 170px; grid-template-rows: 100%; gap: 8px; }
+html.club-inm.apaisado .scorebar { flex-direction: column; flex-wrap: wrap; align-content: stretch; grid-column: 1; grid-row: 1; flex-direction: row; align-content: center; flex-wrap: wrap; }
+html.club-inm.apaisado .dato { flex: 1 1 100%; }
+html.club-inm.apaisado .escenario { grid-column: 2; grid-row: 1; height: 100%; }
+html.club-inm.apaisado .pie { grid-column: 3; grid-row: 1; flex-direction: column; justify-content: center; }
+html.club-inm.apaisado .cadena { flex: none; width: 100%; height: 44px; }
+html.club-inm.apaisado .sacudir { min-height: 64px; font-size: 19px; }
+/* La cartita del final en pantallas bajas: más compacta. */
+html.apaisado #finHuevo, html.apaisado .mayor { display: none; }
+html.apaisado .grande { font-size: 38px; }
+html.apaisado .tit { font-size: 22px; }
+
+/* Pantalla completa común (⛶). */
+html.club-pleno .layout { grid-template-columns: minmax(0, 520px); }
+html.club-pleno .cab, html.club-pleno .nota { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .capa, .tarjeta, .nuevo, .salta { animation: none; } }
+
+/* El volumen, dentro del marcador. */
+.volumen { display: flex; align-items: center; }
+.volumen .vj-ctl { height: 100%; }
+.dato small { white-space: nowrap; }
+.dato.sig { flex-basis: 82px; }
+html.club-inm .dato.sig { flex-basis: 66px; }
+html.club-inm .dato.sig small { font-size: 8px; letter-spacing: 0; }
+/* El selector de idioma tapaba el botón Sacudir mientras se juega. */
+html.club-inm .i18n-flota { visibility: hidden !important; }
+/* En el teléfono el botón Sacudir se queda en ícono y número, para que la cadena respire. */
+html.club-cel .sacudir span:not(.ico) { display: none; }
+@media (max-width: 480px) { .sacudir span:not(.ico) { display: none; } .cadena { padding: 0 2px; } }
+html.club-inm.apaisado .sacudir span:not(.ico) { display: inline; }
+.escenario { max-height: calc(var(--alto-pantalla, 900px) - 190px); min-height: 420px; }
+html.club-inm .escenario { max-height: none; min-height: 0; }
+/* Teléfonos angostos (320 px): marcador más apretado, que no se encimen los números. */
+@media (max-width: 359px) {
+  .scorebar { gap: 3px; flex-wrap: nowrap; }
+  .dato { flex: 1 1 0; padding-inline: 0; border-width: 2px; }
+  .dato small { font-size: 8px; letter-spacing: 0; }
+  html.club-inm .dato strong { font-size: 14px; }
+  html.club-inm .dato.sig { flex: 0 0 44px; }
+  html.club-inm .dato.sig small { display: none; }
+  html.club-inm .mini { min-width: 34px; border-width: 2px; padding: 0; }
+  .volumen .vj-ctl.vj-cel > button { width: 30px; }
+}
+/* Fuera del juego, deja sitio abajo para el selector de idioma flotante. */
+html.club-cel:not(.club-inm) .shell { padding-bottom: 56px; }
+
+/* ---------- Detalles ---------- */
+button { font-family: "Tamago Pio", system-ui, sans-serif; }
+.mini { display: grid; place-items: center; padding: 0; }
+.mini svg { width: 22px; height: 22px; }
+.sacudir .ico { display: flex; } .sacudir .ico svg { width: 24px; height: 24px; }
+.mini:hover, .sacudir:not([aria-disabled="true"]):hover, .boton:hover { filter: brightness(1.07); }
+.mini:active, .sacudir:not([aria-disabled="true"]):active { transform: translateY(2px); }
+button:focus-visible { outline: 3px solid #1d6fd1; outline-offset: 2px; }
+.dato small { font-size: 12px; opacity: .8; }
+.frase, .nota, .lema, .mayor { font-size: 15px; letter-spacing: .3px; }
+.cifras small { font-size: 11px; opacity: .8; }
+.volumen .vj-ctl { border: 3px solid var(--madera); border-radius: 12px; background: var(--crema); min-width: 44px; min-height: 44px; justify-content: center; }
+.cadena { height: 54px; }
+.escenario { max-height: var(--nido-max, 640px); min-height: 340px; }
+html.club-inm .escenario { max-height: none; min-height: 0; }
+html.club-inm .cadena { height: 50px; }
+.tarjeta > * { animation: sube .4s both; }
+.tarjeta > :nth-child(2) { animation-delay: .07s; } .tarjeta > :nth-child(3) { animation-delay: .14s; }
+.tarjeta > :nth-child(4) { animation-delay: .21s; } .tarjeta > :nth-child(n+5) { animation-delay: .28s; }
+.tarjeta > [hidden] { display: none; }
+@keyframes sube { from { opacity: 0; transform: translateY(10px); } }
+.confeti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; border-radius: 18px; }
+.confeti i { position: absolute; top: -14px; left: var(--x); width: 8px; height: 13px; background: var(--c); border-radius: 2px; animation: cae 2.4s var(--d) linear both; }
+@keyframes cae { to { transform: translateY(110vh) rotate(720deg); } }
+.tarjeta { position: relative; z-index: 3; }
+@media (pointer: coarse) { html:not(.club-inm) .shell { padding-bottom: 56px; } }
+
+/* ---------- Ajustes de QA ---------- */
+/* Pausa y final se ven siempre enteros, aunque el nido sea bajito. */
+html.club-inm .capa { position: fixed; border-radius: 0; touch-action: pan-y; }
+html.club-inm .confeti { border-radius: 0; }
+.tarjeta { touch-action: pan-y; }
+html.apaisado .tarjeta { gap: 3px; padding-block: 8px; }
+html.apaisado .frase { display: none; }
+/* Botones de al menos 44 px para el dedo. */
+html.club-inm .mini { min-width: 44px; }
+.volumen .vj-ctl.vj-cel > button { width: 38px; height: 38px; }
+.volumen .vj-ctl.vj-cel { min-width: 44px; }
+html.club-inm .scorebar { gap: 4px; }
+html.club-inm .dato.sig { flex-basis: 56px; }
+@media (max-width: 359px) {
+  .dato strong { font-size: 14px; }
+  html.club-inm .mini { min-width: 40px; }
+  html.club-inm .dato.sig { flex-basis: 40px; }
+  .volumen .vj-ctl.vj-cel { min-width: 40px; }
+}
+/* Dentro del sitio, conexion.css pinta el marcador de blanco: aquí va sin caja. */
+html.club-integrado .shell .scorebar { background: none; border: 0; box-shadow: none; padding: 0; }
+html.club-integrado body { background: radial-gradient(circle at 50% 0, #ffe9b0, #f0bd6a 60%, #c98a4b); }
+/* Nada se sale de lado (tablet). */
+.shell { overflow-x: clip; }
+@media (min-width: 761px) { .layout { grid-template-columns: minmax(0, 480px) minmax(0, 300px); } }
+/* Pantalla completa ⛶: el nido ocupa el alto que queda, sin zoom encima. */
+html.club-pleno, html.club-pleno body { height: 100%; overflow: hidden; }
+html.club-pleno .shell { height: 100dvh; max-width: none; padding: 8px; }
+html.club-pleno .layout { display: flex; justify-content: center; height: 100%; }
+html.club-pleno main { height: 100%; width: min(560px, 100%); }
+html.club-pleno aside, html.club-pleno .club-volver, html.club-pleno .club-ranking { display: none; }
+html.club-pleno .escenario { flex: 1; min-height: 0; max-height: none; aspect-ratio: auto; }
+/* Dentro del sitio, conexion.css reparte la página a su manera y estiraba el
+   marcador de lado a lado en un PC: se vuelve a centrar el juego. */
+html.club-integrado .shell .layout { grid-template-columns: minmax(0, 520px) minmax(0, 285px); justify-content: center; }
+@media (max-width: 850px) { html.club-integrado .shell .layout { grid-template-columns: minmax(0, 520px); } }
+html.club-integrado.club-pleno .shell .layout { grid-template-columns: none; }
+html.club-integrado.club-inm .shell .layout { grid-template-columns: none; }
+html.club-integrado .shell .club-ranking { background: var(--crema); border: 3px solid var(--madera); color: var(--tinta); font-family: "Tamago Pio", system-ui, sans-serif; margin-top: 0; }
+/* El ⛶ común, del mismo alto y estilo que los demás botones del marcador. */
+.scorebar .club-pleno-btn { width: 44px; height: auto; align-self: stretch; border: 3px solid var(--madera); background: var(--crema); color: var(--tinta); border-radius: 12px; }
+
+/* Teléfonos muy angostos (320 px): rótulos del marcador más apretados para que «PUNTOS» y «MEJOR» no se toquen. */
+@media (max-width: 360px) { .scorebar .dato small { letter-spacing: 0; font-size: 9px; } .scorebar .dato { padding-left: 2px; padding-right: 2px; } }
+
+/* El texto chico y largo va con la letra del sistema: se lee mejor que las versalitas pesadas. La fuente propia queda en títulos, números y botones. */
+.nota, .lema, .frase, .tarjeta .mayor, .cifras small { font-family: "Tamago Pio Texto", system-ui, sans-serif; letter-spacing: 0; }
+.nota, .lema, .frase, .tarjeta .mayor { font-size: 16px; }
+/* El volumen con el mismo dibujo de línea que los otros botones (en vez del emoji). */
+.volumen .vj-ctl > button { font-size: 0 !important; color: var(--tinta); display: grid; place-items: center; }
+.volumen .vj-ctl > button::before { content: ""; width: 24px; height: 24px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'/%3E%3C/svg%3E") center / contain no-repeat; }
+.volumen .vj-ctl.mudo > button { opacity: .45; }
+.volumen .vj-ctl.mudo > button::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h4l5-4v14l-5-4H4zM16 9l6 6M22 9l-6 6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h4l5-4v14l-5-4H4zM16 9l6 6M22 9l-6 6'/%3E%3C/svg%3E"); }
+/* Tumbado: la cadena en dos filas, para que los huevos se distingan. */
+html.club-inm.apaisado .cadena { height: 96px; border-radius: 22px; }
+
+/* Portátil de poco alto: sin título (ya está en la página), el nido gana esos píxeles. */
+html.bajo .cab { display: none; }
+/* Tumbado: los datos a todo lo ancho y los cuatro botones en dos filas parejas. */
+html.club-inm.apaisado .scorebar { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 5px; }
+html.club-inm.apaisado .scorebar .dato { grid-column: 1 / -1; }
+html.club-inm.apaisado .scorebar .volumen, html.club-inm.apaisado .scorebar .volumen .vj-ctl { width: 100%; }
+/* 320 px: el huevo siguiente también lleva rótulo, abreviado. */
+@media (max-width: 359px) { html.club-inm .dato.sig small { display: block; font-size: 0 !important; } html.club-inm .dato.sig small::after { content: "SIG."; font-size: 8px; } }
+/* Al mirar la clasificación, la tarjeta final queda con lo justo: puntos y botón. */
+.capa.compacta #finHuevo, .capa.compacta .mayor, .capa.compacta .cifras, .capa.compacta .frase, .capa.compacta .nuevo, .capa.compacta #btnTabla { display: none; }
+
+/* Sacudir sin cargas: el botón dice que no con la cabeza. */
+.sacudir.niega { animation: niega .35s; }
+@keyframes niega { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+
+/* Fin de partida: el botón se enciende cuando ya responde. */
+.boton.espera { opacity: .5; cursor: default; }
+/* Tumbado: pausa, efectos, música y volumen en una sola fila pareja. */
+html.club-inm.apaisado .scorebar { grid-template-columns: repeat(4, 1fr); }
+html.club-inm.apaisado .scorebar .dato { grid-column: 1 / -1; }
+html.club-inm.apaisado .scorebar .mini, html.club-inm.apaisado .scorebar .volumen .vj-ctl.vj-cel { min-width: 0; }
+#btnOtra { white-space: nowrap; font-size: clamp(16px, 4.6vw, 20px); }

@@ -667,6 +667,10 @@ console.log("— Monedas: partidas del club y podios —");
   }
   // antitrampas: una fila del club necesita su prueba (docs/antitrampas.md)
   const prueba = (c, k, x) => set(ref(db, `soloPruebas/${c}/${ua.uid}/${k}`), Object.assign({ v: 1, d: "{}", at: serverTimestamp() }, x));
+  // PRO TAMAGO GAME: primero la prueba de la partida, después la fila del récord (hasta 1 000 000 puntos).
+  await allowed("TAMAGO: A guarda la prueba de su partida", () => prueba("club-tamago-puntos", "huevo001"));
+  await allowed("TAMAGO: A guarda su récord", () => set(ref(db, `soloRanks/club-tamago-puntos/${ua.uid}`), { nombre: "A", puntos: 150000, tiempo: 1000, partida: "huevo001" }));
+  await denied("TAMAGO: un puntaje sobre el tope no entra", () => set(ref(db, `soloRanks/club-tamago-puntos/${ua.uid}`), { nombre: "A", puntos: 1000001, tiempo: 1000, partida: "huevo001" }));
   await denied("una fila sin prueba no entra", () => set(ref(db, `soloRanks/club-bbtan-rondas/${ua.uid}`), { nombre: "A", puntos: 5, tiempo: 1000, partida: "sinPrueba1" }));
   await denied("la prueba no inventa la hora", () => prueba("club-bbtan-rondas", "partidaA1", { at: Date.now() - 9000 }));
   await denied("ni pasa del tamaño", () => prueba("club-bbtan-rondas", "partidaA1", { d: "x".repeat(200001) }));

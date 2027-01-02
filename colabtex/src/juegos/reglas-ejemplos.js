@@ -1,4 +1,4 @@
-import {eclipse,cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, tapitas, typerace, basta, garabato, filo, saltos, trastienda, minigolf, pollo, pinta} from './reglas-ilustraciones.js';
+import {eclipse,cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, tamago, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, tapitas, typerace, basta, garabato, filo, saltos, trastienda, minigolf, pollo, pinta} from './reglas-ilustraciones.js';
 const p=(titulo,texto,imagen)=>({titulo,texto,imagen});
 const e=(id,titulo,...pasos)=>({id,titulo,pasos});
 const fichas=(titulo,...cs)=>cart([titulo,cs]);
@@ -292,6 +292,10 @@ pool:[e('efecto','Punto de golpe: seguir o retroceder',
  e('tablas','Puntos y clasificación',
   p('Dos tablas','La tabla Puntos guarda la suma de todas las juntadas de la partida. La tabla Ficha guarda la ficha más alta a la que llegaste, y a igualdad gana quien llegó antes.',fichas('Una partida',['2048','oro','FICHA'],['20 312','verde','PUNTOS'],['4:12','azul','TIEMPO'])),
   p('Se puede seguir','Llegar al 2048 no termina la partida: puedes seguir hacia el 4096 y más allá. Cada partida se rehace jugada por jugada con su semilla antes de guardarse.',fichas('Más allá',['2048','oro','LOGRADO'],['4096','rojo','SIGUIENTE'],['8192','violeta','LEYENDA'])))],
+ tamago:[e('juntar','Juntar dos huevos iguales',
+  p('Suelta junto a su gemelo','Apunta con el dedo o el ratón y suelta el huevo. Si toca a otro huevo igual, los dos se juntan en el acto.',tamago(0)),
+  p('Nace uno más grande','En su lugar aparece el siguiente huevo de la cadena, que vale más puntos. Si ese toca a otro igual, vuelve a juntarse y haces un combo.',tamago(1)),
+  p('Cuida la línea','Si un huevo se queda 3 segundos sobre la línea punteada, se acaba la partida. La sacudida puede bajarlo a tiempo.',tamago(2)))],
  protiles:[e('fichas','Tocar las fichas en orden',
   p('Empieza','La primera ficha está en coral: tócala y la canción arranca. Desde ahí bajan las negras, una por nota de la melodía.',protiles(0)),
   p('Toca la de más abajo','Siempre se toca la ficha negra más baja. Si la dejas escapar por el borde, o tocas un carril vacío, la partida termina.',protiles(1))),

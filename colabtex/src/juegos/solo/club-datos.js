@@ -33,6 +33,9 @@ export function categoriaClub(juego, categoria) {
     // 2048: el mejor puntaje y la ficha más alta.
     : juego === 'dosmil'
     ? /^club-dosmil-(puntos|ficha)$/.test(categoria)
+    // PRO TAMAGO GAME: una sola tabla, el puntaje de la partida.
+    : juego === 'tamago'
+    ? categoria === 'club-tamago-puntos'
     // Trigon: el puntaje de la partida, una tabla por modo (puntos = fácil, con poderes).
     : juego === 'trigon'
     ? /^club-trigon-(puntos|normal)$/.test(categoria)
@@ -121,6 +124,8 @@ export function resultadoClub(juego, dato) {
   /* 2048: el puntaje, hasta 4 000 000; la ficha, una potencia de 2 hasta 262 144. */
   if (dato.categoria === 'club-dosmil-puntos' && dato.puntos > 4000000) return null;
   if (dato.categoria === 'club-dosmil-ficha' && (dato.puntos > 262144 || (dato.puntos & (dato.puntos - 1)) !== 0)) return null;
+  /* PRO TAMAGO GAME: el puntaje, con el tope de su verificador. */
+  if (juego === 'tamago' && dato.puntos > 1000000) return null;
   /* Trigon: el puntaje, hasta 1 000 000 (la racha multiplica el bono). */
   if (juego === 'trigon' && dato.puntos > 1000000) return null;
   /* Type Race: las ppm, hasta las 330 que cree su verificador. */

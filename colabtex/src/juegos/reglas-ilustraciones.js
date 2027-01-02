@@ -303,6 +303,19 @@ export const dosmil=etapa=>{
  if(etapa===2)cuerpo+=txt(250,70,'Ficha nueva',22,'#776e65')+txt(250,100,'casi siempre un 2,',16,'#776e65')+txt(250,122,'a veces un 4.',16,'#776e65');
  return svg(nombre,cuerpo);
 };
+/* PRO TAMAGO GAME: tres escenas dibujadas con huevos de verdad (la punta arriba).
+   `etapa`: 0 dos huevos iguales por tocarse; 1 nace el siguiente, más grande;
+   2 un huevo sobre la línea punteada con la cuenta regresiva. */
+export const tamago=etapa=>{
+ const nombre=['Dos huevos iguales a punto de tocarse','Los dos se juntan y nace un huevo más grande','Un huevo sobre la línea punteada y la cuenta regresiva'][etapa];
+ // Un huevo de centro (x,y) y medio alto r: cuatro curvas, más angosto arriba.
+ const huevo=(x,y,r,color)=>`<path d="M${x} ${y-r}C${x+r*.5} ${y-r} ${x+r*.82} ${y-r*.3} ${x+r*.82} ${y+r*.2}C${x+r*.82} ${y+r*.68} ${x+r*.46} ${y+r} ${x} ${y+r}C${x-r*.46} ${y+r} ${x-r*.82} ${y+r*.68} ${x-r*.82} ${y+r*.2}C${x-r*.82} ${y-r*.3} ${x-r*.5} ${y-r} ${x} ${y-r}Z" fill="${color}" stroke="#7b4a22" stroke-width="3"/><circle cx="${x-r*.24}" cy="${y+r*.12}" r="${r*.07+1}" fill="#3a2010"/><circle cx="${x+r*.24}" cy="${y+r*.12}" r="${r*.07+1}" fill="#3a2010"/>`;
+ let cuerpo=`<rect x="14" y="14" width="452" height="196" rx="10" fill="#fff3d6"/><rect x="34" y="188" width="412" height="12" rx="6" fill="#b9793a"/>`;
+ if(etapa===0)cuerpo+=huevo(170,148,40,'#f5e1b8')+huevo(262,148,40,'#f5e1b8')+txt(330,80,'Iguales:',22,'#7b4a22')+txt(330,108,'si se tocan,',16,'#7b4a22')+txt(330,130,'se juntan.',16,'#7b4a22');
+ if(etapa===1)cuerpo+=huevo(190,128,60,'#ffd7a0')+txt(300,80,'Nace el siguiente',18,'#7b4a22')+txt(300,112,'+ puntos',22,C.verde);
+ if(etapa===2)cuerpo+=`<path d="M34 70H446" stroke="#d9263f" stroke-width="4" stroke-dasharray="12 10"/>`+huevo(150,152,36,'#f5e1b8')+huevo(205,108,46,'#ffd7a0')+txt(330,130,'3… 2… 1…',24,'#d9263f')+txt(330,164,'¡Sacude!',18,'#7b4a22');
+ return svg(nombre,cuerpo);
+};
 /* Trigon: un hexágono chico (lado 2) de la misma red triangular que el
    juego. `etapa`: 0 una línea horizontal a la que le falta un triángulo y la
    pieza que la cierra; 1 la línea llena, iluminada; 2 la línea borrada y su

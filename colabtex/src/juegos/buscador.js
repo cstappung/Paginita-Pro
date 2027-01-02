@@ -52,6 +52,7 @@ export const APODOS = {
   sudoku: "numeros logica",
   fanal: "luz farol disparos shooter bullet hell polillas",
   atasco: "rush hour autos estacionamiento trafico deslizar",
+  tamago: "suika suica sandia watermelon huevos juntar merge fusionar nido tamago",
   aleteo: "flappy bird pajaro pajarito volar tubos",
   dosmil: "2048 numeros fichas deslizar",
   pokelike: "pokemon roguelike kanto medallas gimnasios",

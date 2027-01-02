@@ -44,8 +44,9 @@ import * as snaketd from './verifica/snaketd.js';
 import * as filo from './verifica/filo.js';
 import * as boxhead from './verifica/boxhead.js';
 import * as ajedrez from './verifica/ajedrez.js';
+import * as tamago from './verifica/tamago.js';
 
-export const VERIFICADORES = {minas, snake, tetris, sortem, bbtan, sopa, sudoku, electro, integral, fanal, atasco, aleteo, dosmil, trigon, typerace, protiles, frontera, metrorush, pokelike, hero, prodefender, eclipse, propac, boxhead, ajedrez, snaketd, filo};
+export const VERIFICADORES = {minas, snake, tetris, sortem, bbtan, sopa, sudoku, electro, integral, fanal, atasco, aleteo, dosmil, trigon, typerace, protiles, frontera, metrorush, pokelike, hero, prodefender, eclipse, propac, boxhead, ajedrez, snaketd, filo, tamago};
 
 /* Lo que ocupa una prueba como texto, como mucho. La regla de
    `soloPruebas` pide lo mismo. */
@@ -92,7 +93,7 @@ export function textoPrueba(prueba) {
    que empataría con esa marca; nunca la mejoraría. Tetris, Snake, 2048 y
    PRO PACMAN se sumaron en octubre de 2026: también meten la cuenta en la
    prueba (`u`) y en la semilla. */
-export const DE_INVITADO = new Set(['bbtan', 'aleteo', 'fanal', 'trigon', 'tetris', 'snake', 'dosmil', 'propac', 'snaketd']);
+export const DE_INVITADO = new Set(['bbtan', 'aleteo', 'fanal', 'trigon', 'tetris', 'snake', 'dosmil', 'propac', 'snaketd', 'tamago']);
 export const UID_INVITADO = 'invitado';
 
 export async function verificaClub(juego, dato, prueba, ctx = {}) {

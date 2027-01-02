@@ -2,6 +2,19 @@
    por un robot. */
 const CLUB = k => ({ url: `juegos/club/${k}/index.html`, css: ".i18n-flota{display:none!important}" });
 module.exports = {
+  /* PRO TAMAGO GAME: un nido a medio llenar y un robot que suelta donde hay un huevo igual. */
+  tamago: { ...CLUB("tamago"), vista: [900, 900], dur: 6, foto: 1, corte: async s => { const b = await s.p.locator("#lienzo").boundingBox(), h = b.width * .75; return [b.x, b.y + b.height - h, b.width, h]; },
+    async prepara(s) {
+      await s.espera(400);
+      await s.ev(() => {
+        window.robot = () => { const E = __tamago.motor(), ig = E.cuerpos.filter(o => o.t === E.actual).sort((a, b) => a.y - b.y)[0];
+          __tamago.juega(ig ? ig.x : 40 + Math.random() * 340); };
+        for (let i = 0; i < 100; i++) { robot(); __tamago.avanza(45); }
+      });
+      await s.para(); await s.pasa(1500);
+    },
+    cuadro: (s, t, i) => i % 24 === 2 ? s.ev(() => robot()) : 0 },
+
   dosmil: { ...CLUB("dosmil"), vista: [960, 900], dur: 5, foto: 1, corte: { sel: "#tablero", margen: 13 },
     async prepara(s) {
       await s.espera(300);

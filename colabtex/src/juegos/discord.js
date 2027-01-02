@@ -153,6 +153,7 @@ const CLUBS = {
   atasco: { nombre: "Atasco", juego: "Atasco", icono: "🚗", ruta: "atasco" },
   aleteo: { nombre: "ALETEO", juego: "ALETEO", icono: "🐦", ruta: "aleteo" },
   dosmil: { nombre: "2048", juego: "2048", icono: "🟨", ruta: "dosmil" },
+  tamago: { nombre: "PRO TAMAGO GAME", juego: "PRO TAMAGO GAME", icono: "🥚", ruta: "tamago" },
   trigon: { nombre: "Trigon", juego: "Trigon", icono: "🔺", ruta: "trigon" },
   typerace: { nombre: "Type Race", juego: "Type Race", icono: "⌨️", ruta: "typerace" },
   protiles: { nombre: "PRO TILES", juego: "PRO TILES", icono: "🎹", ruta: "protiles" },
@@ -167,7 +168,7 @@ const CLUBS = {
 
 /* "club-snake-arcade-grande" → {club, modalidad: "Arcade · tablero grande"} */
 export function categoriaLegible(cat) {
-  const m = /^club-(minas|snake|snaketd|filo|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|trigon|typerace|protiles|metrorush|pokelike|hero|prodefender|propac|boxhead|ajedrez)-(.+)$/.exec(String(cat || ""));
+  const m = /^club-(minas|snake|snaketd|filo|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|tamago|trigon|typerace|protiles|metrorush|pokelike|hero|prodefender|propac|boxhead|ajedrez)-(.+)$/.exec(String(cat || ""));
   if (!m) return null;
   // Type Race: «en-50» es inglés con 50 palabras (los números de otras tablas significan otra cosa).
   // Pro BoxHead: una tabla por mapa.
@@ -203,6 +204,7 @@ export function marcaSolo(cat, f) {
   if (cat === "club-atasco-estrellas") return `🚗 ${f.puntos} ★`;
   // ALETEO: los tubos pasados en el mejor vuelo.
   if (cat === "club-aleteo-vuelo") return `🐦 ${f.puntos} ${f.puntos === 1 ? "tubo" : "tubos"}`;
+  if (cat === "club-tamago-puntos") return `🥚 ${f.puntos} puntos`;
   if (cat === "club-dosmil-puntos") return `🟨 ${f.puntos} puntos`;
   if (cat === "club-dosmil-ficha") return `🟨 ficha ${f.puntos}`;
   if (/^club-protiles-/.test(cat)) return `🎹 ${Number(f.puntos).toLocaleString("es-CL")} puntos`;

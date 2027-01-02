@@ -125,6 +125,7 @@ Solo Club games (read `juegos/club/CLAUDE.md` too):
 | FANAL | `juegos/club/fanal/CLAUDE.md` |
 | ALETEO | `juegos/club/aleteo/CLAUDE.md` |
 | 2048 (dosmil) | `juegos/club/dosmil/CLAUDE.md` |
+| PRO TAMAGO | `juegos/club/tamago/CLAUDE.md` |
 | Trigon | `juegos/club/trigon/CLAUDE.md` |
 | PRO TILES (piano tiles, canciones, mezcla) | `juegos/club/protiles/CLAUDE.md` |
 | Atasco | `juegos/club/atasco/CLAUDE.md` |
@@ -257,7 +258,7 @@ documents: an `<x-dc>` template (with `<helmet>` for head content and
 attributes like `style-hover`, `data-screen-label`) rendered by `support.js` at
 runtime via React. `support.js` is **generated** from an external `dc-runtime`
 project ("do not edit" — rebuild there); treat it as a vendored runtime.
-Plain `.html` files (`colabtex.html`, `index.html`) are ordinary pages.
+Plain `.html` files are ordinary pages.
 
 `Inicio.dc.html` (the landing): Juegos is the big card on top; its
 thumbnails are the lobby's covers, `juegos/portadas/*.webp`. The game count is «más de 50» on purpose. The i18n selector is moved to the header by CSS (`.i18n-flota`).

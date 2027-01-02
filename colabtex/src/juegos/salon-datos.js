@@ -117,6 +117,10 @@ export const SOLOS = [
     ruta: "#solo/dosmil", reglas: "dosmil", popular: "club-dosmil", ranking: true,
     lema: "Desliza las fichas, junta dos iguales y llega al 2048. Y después, más allá.",
     modos: ["Tabla de puntos", "Tabla de ficha"] },
+  { id: "tamago", tipo: "club", nombre: "PRO TAMAGO GAME", genero: "Puzle", icono: "🥚", alta: "2027-01-02",
+    ruta: "#solo/tamago", reglas: "tamago", popular: "club-tamago", ranking: true,
+    lema: "Suelta huevos en el nido: dos iguales se juntan en uno más grande. De la codorniz al huevo de oro.",
+    modos: ["Once huevos", "Sacude el nido"] },
   { id: "pokelike", tipo: "club", nombre: "Pokelike", genero: "Roguelike", icono: "◓", alta: "2026-10-12",
     ruta: "#solo/pokelike", reglas: "pokelike", popular: "club-pokelike", ranking: true,
     lema: "Roguelike de Pokémon de Kanto: un mapa distinto cada vez, ocho gimnasios, la Liga y una Ruta Infinita. Versión de prueba.",
@@ -296,7 +300,7 @@ export function entradasSalon(juegos, orden = Object.keys(juegos), { beta = fals
 export const COLOR_SOLO = {
   desafios: "#3ccf6e", prokingdoms: "#e8b84a", lienzo: "#ff4f8b",
   minas: "#f6bc64", snake: "#58f5c0", snaketd: "#35b6ff", filo: "#ff4f8b", tetrisclub: "#2fd3e8", sortem: "#00f5ff", bbtan: "#c4f568",
-  sopa: "#ffb070", electro: "#fbbf24", integral: "#2c5aa8", sudoku: "#ff2fb4", fanal: "#d9a85b", atasco: "#e8322f", aleteo: "#3fb6f5", dosmil: "#edc22e", trigon: "#f6d23c", typeraceclub: "#1f9d62", ajedrezclub: "#e3b44f", boxheadclub: "#c9733a", protiles: "#ff5a36", pokelike: "#e3350d", metrorush: "#ff6a3d", tulonesclub: "#63b8ee", heroclub: "#ffb21e", prodefender: "#ffcf4d", eclipse: "#b696ff", propac: "#ffe14d", frontera: "#fb923c"
+  sopa: "#ffb070", electro: "#fbbf24", integral: "#2c5aa8", sudoku: "#ff2fb4", fanal: "#d9a85b", atasco: "#e8322f", aleteo: "#3fb6f5", dosmil: "#edc22e", tamago: "#ff9a3c", trigon: "#f6d23c", typeraceclub: "#1f9d62", ajedrezclub: "#e3b44f", boxheadclub: "#c9733a", protiles: "#ff5a36", pokelike: "#e3350d", metrorush: "#ff6a3d", tulonesclub: "#63b8ee", heroclub: "#ffb21e", prodefender: "#ffcf4d", eclipse: "#b696ff", propac: "#ffe14d", frontera: "#fb923c"
 };
 
 /* Dónde se juega cada entrada: en el celular (con el dedo), en el PC

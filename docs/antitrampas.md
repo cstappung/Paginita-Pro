@@ -152,6 +152,7 @@ que se espera de cada uno:
 | Atasco | `club-atasco-estrellas` | los movimientos de cada nivel (motor y solver ya puros) | baja |
 | ALETEO | `club-aleteo-vuelo` | semilla + tick de cada aleteo (física determinista a 1/60 s) | baja |
 | 2048 | `club-dosmil-puntos`, `club-dosmil-ficha` | semilla + dirección y Δms de cada jugada | baja |
+| PRO TAMAGO GAME | `club-tamago-puntos` | semilla + paso y x de cada huevo (se rehace la física) | baja |
 | Trigon | `club-trigon-puntos`, `club-trigon-normal` | semilla + pieza, traslación y Δms de cada jugada | baja |
 | Type Race | `club-typerace-en-<10\|25\|50\|100\|200>` | semilla + cuenta + cada entrada del campo de texto con su Δms | baja |
 | PRO TILES | `club-protiles-<canción>`, `club-protiles-mezcla` | semilla + cuenta + tick de cada nota (y altura de cada larga) sobre pasos fijos de 4 ms | baja |

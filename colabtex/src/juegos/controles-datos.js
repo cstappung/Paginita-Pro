@@ -70,6 +70,7 @@ export const CONTROLES = {
   "sortem": {"movil":false,"pc":true,"pide":"teclado","por":"@controles: teclado"},
   "spicy": {"movil":true,"pc":true,"pide":"","por":"escucha clics"},
   "sudoku": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
+  "tamago": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "tapitas": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
   "tetris": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "tetrisclub": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},

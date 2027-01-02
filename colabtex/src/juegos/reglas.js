@@ -2200,6 +2200,27 @@ const REGLAS = {
       ["Clasificación", "Dos tablas: <b>Puntos</b> (el puntaje de la partida; a igualdad, la más corta) y <b>Ficha</b> (la ficha más alta; a igualdad, quien llegó antes a ella). Cada partida se rehace con su semilla y sus jugadas antes de guardarse, así que solo cuenta lo que de verdad se jugó."]
     ]
   },
+  /* PRO TAMAGO GAME (juegos/club/tamago/): lo que dice aquí tiene que
+     coincidir con su motor.js (huevos, puntos, combo, sacudida, línea). */
+  tamago: {
+    lema: "PRO TAMAGO GAME: suelta huevos en el nido, junta dos iguales y llega al huevo de oro.",
+    secciones: [
+      ["Cómo se juega", "Apunta y suelta un huevo. Cuando dos huevos <b>iguales</b> se tocan, se juntan en el siguiente, más grande: Codorniz, Perdiz, Paloma, Gallina, Araucana, Pato, Emú, Avestruz, Dinosaurio, Dragón y Huevo de oro. Solo caen los cinco más chicos; los demás hay que fabricarlos."],
+      ["Fin de la partida", "Si un huevo se queda <b>3 segundos</b> sobre la línea punteada, se acaba. Aparece una cuenta regresiva para que alcances a salvarlo."],
+      ["Puntos y combos", lista([
+        "Cada fusión da puntos según el huevo que nace.",
+        "Si un solo huevo provoca varias fusiones en cadena, cada una vale un 50 % más que la anterior.",
+        "Juntar dos huevos de oro los hace desaparecer y da 400 puntos."
+      ])],
+      ["Sacudir", "Partes con una sacudida. Crear por primera vez en la partida un Emú o un huevo mayor regala otra (máximo 3). La sacudida hace saltar un poco el nido y mueve los huevos hacia los lados: úsala cuando dos iguales quedaron separados o para bajar un huevo de la línea."],
+      ["Controles", lista([
+        "Teléfono: desliza para apuntar y suelta el dedo. Arrastra hacia arriba, fuera del nido, para arrepentirte.",
+        "PC: mueve el ratón y haz clic, o usa ← → y Espacio. S sacude, P o Esc pausa.",
+        "Mando: cruceta para apuntar, A suelta, X sacude y Start pausa."
+      ])],
+      ["Clasificación", "Una tabla por puntos (a igualdad, la partida más corta). Cada partida se rehace con su semilla y sus jugadas antes de guardarse."]
+    ]
+  },
   /* Metro Rush (juegos/club/metrorush/): lo que dice aquí tiene que
      coincidir con su motor.js (puntos, multiplicador, poderes, estaciones,
      tropiezos) y su juego.js (teclas, gestos y mando). */
@@ -2320,7 +2341,7 @@ const REGLAS = {
   }
 };
 
-const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", eclipse: "PRO HordaBonk", propac: "PRO PACMAN" };
+const NOMBRES_SOLO = { tamago: "PRO TAMAGO GAME", minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", eclipse: "PRO HordaBonk", propac: "PRO PACMAN" };
 
 export const tieneReglas = juego => Object.prototype.hasOwnProperty.call(REGLAS, juego);
 

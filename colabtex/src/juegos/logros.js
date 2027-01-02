@@ -586,6 +586,19 @@ const SOLO = {
     { id: "t100", n: "Platino", d: "Pasa 100 tubos en un vuelo.", i: "💠", m: "Vuelo", s: d => cat(/-vuelo$/)(d) && d.puntos >= 100 },
     { id: "t130", n: "Bienvenido de vuelta", d: "Llega al vacío (130 tubos).", i: "🕳️", m: "Cielos", s: d => cat(/-vuelo$/)(d) && d.puntos >= 130 }
   ],
+  /* PRO TAMAGO GAME: todos salen del puntaje de una partida (club-tamago-puntos). */
+  tamago: [
+    { id: "p500", n: "Primer nido", d: "Haz 500 puntos en una partida.", i: "🥚", m: "Puntos", s: d => cat(/^club-tamago-puntos$/)(d) && d.puntos >= 500 },
+    { id: "p1000", n: "Incubando", d: "Haz 1 000 puntos en una partida.", i: "🪺", m: "Puntos", s: d => cat(/^club-tamago-puntos$/)(d) && d.puntos >= 1000 },
+    { id: "p1800", n: "Pío pío", d: "Haz 1 800 puntos en una partida.", i: "🐣", m: "Puntos", s: d => cat(/^club-tamago-puntos$/)(d) && d.puntos >= 1800 },
+    { id: "p2500", n: "Gallinero lleno", d: "Haz 2 500 puntos en una partida.", i: "🐔", m: "Puntos", s: d => cat(/^club-tamago-puntos$/)(d) && d.puntos >= 2500 },
+    { id: "p3200", n: "Criador", d: "Haz 3 200 puntos en una partida.", i: "🦆", m: "Puntos", s: d => cat(/^club-tamago-puntos$/)(d) && d.puntos >= 3200 },
+    { id: "p4000", n: "Nido XXL", d: "Haz 4 000 puntos en una partida.", i: "🦤", m: "Puntos", s: d => cat(/^club-tamago-puntos$/)(d) && d.puntos >= 4000 },
+    { id: "p5000", n: "Era de dinosaurios", d: "Haz 5 000 puntos en una partida.", i: "🦖", m: "Puntos", s: d => cat(/^club-tamago-puntos$/)(d) && d.puntos >= 5000 },
+    { id: "p6000", n: "Aliento de fuego", d: "Haz 6 000 puntos en una partida.", i: "🐉", m: "Puntos", s: d => cat(/^club-tamago-puntos$/)(d) && d.puntos >= 6000 },
+    { id: "p7500", n: "Toque de oro", d: "Haz 7 500 puntos en una partida.", i: "🏆", m: "Puntos", s: d => cat(/^club-tamago-puntos$/)(d) && d.puntos >= 7500 },
+    { id: "p9000", n: "Maestro tamago", d: "Haz 9 000 puntos en una partida.", i: "👑", m: "Puntos", s: d => cat(/^club-tamago-puntos$/)(d) && d.puntos >= 9000 }
+  ],
   /* 2048. Los de ficha salen de club-dosmil-ficha (puntos = la ficha más
      alta) y los de puntos de club-dosmil-puntos (el puntaje de la partida). */
   dosmil: [
@@ -806,7 +819,7 @@ export const LOGROS = Object.fromEntries([
   ...Object.entries(SOLO)
 ]);
 /* Qué categorías de `soloRanks` alimentan cada juego individual. */
-export const SOLO_PREFIJO = { pokelike: "club-pokelike-", minas: "club-minas-", snake: "club-snake-", snaketd: "club-snaketd-", filo: "club-filo-", tetrisclub: "club-tetris-", boxheadclub: "club-boxhead-", ajedrezclub: "club-ajedrez-", sortem: "club-sortem-", bbtan: "club-bbtan-", sopa: "club-sopa-", electro: "club-electro-", integral: "club-integral-", frontera: "club-frontera-", sudoku: "club-sudoku-", fanal: "club-fanal-", atasco: "club-atasco-", aleteo: "club-aleteo-", dosmil: "club-dosmil-", trigon: "club-trigon-", typeraceclub: "club-typerace-", prodefender: "club-prodefender-", propac: "club-propac-", protiles: "club-protiles-", metrorush: "club-metrorush-", hero: "club-hero-" };
+export const SOLO_PREFIJO = { pokelike: "club-pokelike-", minas: "club-minas-", snake: "club-snake-", snaketd: "club-snaketd-", filo: "club-filo-", tetrisclub: "club-tetris-", boxheadclub: "club-boxhead-", ajedrezclub: "club-ajedrez-", sortem: "club-sortem-", bbtan: "club-bbtan-", sopa: "club-sopa-", electro: "club-electro-", integral: "club-integral-", frontera: "club-frontera-", sudoku: "club-sudoku-", fanal: "club-fanal-", atasco: "club-atasco-", aleteo: "club-aleteo-", dosmil: "club-dosmil-", tamago: "club-tamago-", trigon: "club-trigon-", typeraceclub: "club-typerace-", prodefender: "club-prodefender-", propac: "club-propac-", protiles: "club-protiles-", metrorush: "club-metrorush-", hero: "club-hero-" };
 
 /* Los logros de partida que `uid` tiene ya en esta, según lo que se ve. */
 export function detecta(p, est, uid) {

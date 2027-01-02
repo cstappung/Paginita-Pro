@@ -12,6 +12,7 @@ const series = {
   atasco: ["Libera el auto rojo", "Abre paso entre camiones", "240 niveles en seis pisos"],
   sortem: ["Ordena a contrarreloj", "Une números consecutivos", "Encadena aciertos"],
   minas: ["¿Dónde está la mina?", "Marca el peligro", "Despeja el tablero"],
+  tamago: ["Junta dos huevos iguales", "Encadena fusiones", "Llega al huevo de oro"],
   dosmil: ["Une dos fichas iguales", "Duplica su valor", "¿Llegarás a 2048?"],
   bbtan: ["Calcula el rebote", "Rompe varios de un tiro", "Que no toquen el suelo"],
   protiles: ["Toca al ritmo de la música", "Alterna los carriles", "13 canciones sin fin"],

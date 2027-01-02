@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es" data-pleno-ajuste="no">
+<head>
+  <meta charset="utf-8">
+<script src="../../../tactil.js?v=202701020633"></script>
+<script src="../../../i18n.js?v=202701020633"></script>
+<script src="../../audio/mando.js?v=mando-2"></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>PRO TAMAGO GAME — junta huevos iguales</title>
+  <meta name="description" content="Suelta huevos en el nido: dos iguales se juntan en uno más grande. Llega al huevo de oro.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2C9 2 5 13 5 19a11 11 0 0 0 22 0C27 13 23 2 16 2Z' fill='%23ffc928' stroke='%239a5b00' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preload" href="fuente/tamago-pio.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../conexion.css?v=club-31">
+  <script src="../../audio/volumen.js?v=vol-2"></script>
+  <script src="../conexion.js?v=club-33"></script>
+  <link rel="stylesheet" href="estilo.css?v=tamago-19">
+</head>
+<body>
+  <div class="shell">
+    <div class="layout">
+      <main>
+        <!-- Cabecera: no es .shell>header ni .intro, porque conexion.css las oculta dentro de Juegos. -->
+        <div class="cab">
+          <h1 class="logo" translate="no">PRO TAMAGO <span>GAME</span></h1>
+          <p class="lema">Junta huevos iguales y llega al huevo de oro</p>
+        </div>
+
+        <div class="scorebar" role="group" aria-label="Marcador">
+          <div class="dato"><small>PUNTOS</small><strong id="nPuntos" translate="no">0</strong></div>
+          <div class="dato"><small>MEJOR</small><strong id="nMejor" translate="no">0</strong></div>
+          <div class="dato sig"><small>SIGUIENTE</small><canvas id="siguiente" width="80" height="80" aria-label="El próximo huevo"></canvas></div>
+          <button type="button" id="btnPausa" class="mini" title="Pausa (P)" aria-label="Pausa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+          <button type="button" id="btnMusica" class="mini" title="Música" aria-label="Música" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+          <button type="button" id="sound-button" class="mini" title="Efectos" aria-label="Efectos" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M7.5 6v12M12 9v6M16.5 4v16M21 10v4"/></svg></button>
+          <div class="volumen" data-volumen="compacto"></div>
+        </div>
+
+        <div id="escenario" class="escenario" tabindex="0" role="application" aria-label="El nido. Arrastra para apuntar y suelta para dejar caer el huevo. Con teclado: flechas y Espacio.">
+          <canvas id="lienzo"></canvas>
+
+          <div id="pausa" class="capa" hidden role="dialog" aria-label="Pausa">
+            <div class="tarjeta">
+              <p class="tit">PAUSA</p>
+              <p id="pausaInfo" class="mayor" translate="no"></p>
+              <button type="button" id="btnSeguir" class="boton">▶ Seguir</button>
+              <button type="button" id="btnReinicia" class="boton sec">↻ Empezar de nuevo</button>
+            </div>
+          </div>
+
+          <div id="fin" class="capa" hidden role="dialog" aria-labelledby="finTitulo">
+            <div id="confeti" class="confeti" aria-hidden="true"></div>
+            <div class="tarjeta">
+              <p id="finTitulo" class="tit">¡NIDO LLENO!</p>
+              <em id="finNuevo" class="nuevo" hidden>¡NUEVO RÉCORD!</em>
+              <canvas id="finHuevo" width="200" height="200" aria-hidden="true"></canvas>
+              <p id="finMayor" class="mayor"></p>
+              <strong id="finPuntos" class="grande" translate="no">0</strong>
+              <div class="cifras">
+                <span><small>FUSIONES</small><b id="finFus" translate="no">0</b></span>
+                <span><small>MEJOR COMBO</small><b id="finCombo" translate="no">0</b></span>
+                <span><small>TIEMPO</small><b id="finTiempo" translate="no">0:00</b></span>
+              </div>
+              <p id="finFrase" class="frase"></p>
+              <button type="button" id="btnOtra" class="boton">↻ Otra partida</button>
+              <button type="button" id="btnTabla" class="boton sec" hidden>Ver clasificación</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pie">
+          <button type="button" id="btnSacudir" class="sacudir" title="Sacudir el nido (S)">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13c1 5 5 7 9 7s8-2 9-7z"/><path d="M8 12c0-5 2-8 4-8s4 3 4 8"/><path d="M2 7l2 2M22 7l-2 2"/></svg></span><span>Sacudir</span><b id="nCargas" translate="no">1</b>
+          </button>
+          <div class="cadena" aria-label="La cadena de huevos, de menor a mayor"><canvas id="cadena"></canvas></div>
+        </div>
+
+        <p class="nota" id="nota"></p>
+      </main>
+      <aside></aside>
+    </div>
+  </div>
+  <script src="motor.js?v=tamago-19"></script>
+  <script src="arte.js?v=tamago-19"></script>
+  <script src="sonido.js?v=tamago-19"></script>
+  <script src="juego.js?v=tamago-19"></script>
+</body>
+</html>
