@@ -42,7 +42,7 @@
   const DORMIR = 30;            // pasos (0,5 s) apoyado y sin avanzar para quedarse dormido
   const CERCA = 2.5;            // «sin avanzar»: no haberse alejado más que esto del punto de partida
   const IMPACTO = 180;          // velocidad desde la que un huevo despierta al que toca
-  const CADENA = 40;            // pasos sin juntar nada para dar la cadena por terminada
+  const CADENA = 40;            // pasos que un huevo recién fusionado puede seguir su cadena
   const CARGAS_MAX = 3;         // sacudidas guardadas como mucho
   const TIER_PREMIO = 6;        // crear este huevo (o uno mayor) por primera vez regala una sacudida
 
@@ -111,7 +111,6 @@
       listoEn: 0,           // paso desde el que se puede soltar otro
       puntos: 0, combo: 0, comboMax: 0, 
       fusiones: 0, max: 0,  // cuántas fusiones y el huevo más grande logrado
-      ultimaFusion: -999,   // paso de la última fusión (para saber si la cadena sigue viva)
       cargas: 1, premiado: -1, sacudidas: 0,
       peligro: 0,           // 0 a LIMITE: cuánto lleva el huevo más apurado sobre la línea
       fin: false
@@ -141,6 +140,7 @@
       ii: 1 / (r * r * r * 20),                           // inverso de la inercia (cuesta girarlo)
       edad: 0, crece: crece ? 0 : 10,                     // `crece` < 10: recién fusionado, todavía inflándose
       sobre: 0, golpe: 0,
+      cad: 0, nacio: 0,                                   // en qué eslabón de una cadena nació, y cuándo
       dormido: false, quieto: 0, aire: 9,           // `aire`: pasos desde su último apoyo
       tocoSuelo: false, qx: x, qy: y             // reposo: ver `despierta` y el final de `paso`
     };
@@ -160,7 +160,6 @@
     E.actual = E.siguiente;
     E.siguiente = tierNumero(E.base, E.k + 1);
     E.listoEn = E.paso + ESPERA;
-    if (E.paso - E.ultimaFusion > CADENA) E.combo = 0;    // la cadena solo se corta si ya paró de juntar
     return true;
   }
 
@@ -350,8 +349,9 @@
       const A = juntar[i], B = juntar[i + 1];
       if (usados.has(A) || usados.has(B)) continue;
       usados.add(A); usados.add(B);
-      E.combo++;                                          // fusiones seguidas: el combo
-      E.ultimaFusion = E.paso;
+      // El combo sigue a los huevos, no a un reloj: cuenta si uno de los dos acaba de salir de otra fusión.
+      const viva = o => o.cad && E.paso - o.nacio <= CADENA ? o.cad : 0;
+      E.combo = Math.max(viva(A), viva(B)) + 1;
       if (E.combo > E.comboMax) E.comboMax = E.combo;
       E.fusiones++;
       for (const o of C) despierta(o);                    // desaparecen dos apoyos: todos vuelven a caer si hace falta
@@ -363,6 +363,8 @@
       if (t < TIERS.length) {
         const c = A.c + B.c, s = A.s + B.s, n = Math.sqrt(c * c + s * s); // el ángulo promedio
         crea(E, t, x, y, (A.vx + B.vx) / 2, (A.vy + B.vy) / 2 - 40, n > 0.01 ? c / n : 1, n > 0.01 ? s / n : 0, true);
+        const nuevo = C[C.length - 1];                   // el recién creado hereda la cadena
+        nuevo.cad = E.combo; nuevo.nacio = E.paso;
         if (t > E.max) E.max = t;
         if (t >= TIER_PREMIO && t > E.premiado) {          // premio: una sacudida más
           E.premiado = t;

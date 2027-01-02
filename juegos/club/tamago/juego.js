@@ -183,7 +183,7 @@
     prog.pistas = prog.pistas || {};
     if (prog.pistas[id] || !E || terminada || textos.some(t => t.lento)) return;
     prog.pistas[id] = 1;
-    textos.push({ x: M.ANCHO / 2, y: 30, texto, tam: 20, color: '#fff', clase: 'pista', vida: 1, lento: true });   // clase propia: un cartel «¡Nuevo!» no la borra
+    textos.push({ x: M.ANCHO / 2, y: Math.min(V.y + V.h - 17, M.ALTO + 24), texto, tam: 20, color: '#fff', clase: 'pista', vida: 1, lento: true });   // clase propia: un cartel «¡Nuevo!» no la borra
     guardaPronto();
   }
 
@@ -364,7 +364,7 @@
     textos.sort((a, b) => (a.clase ? 0 : 1) - (b.clase ? 0 : 1));   // los carteles se pintan al final: ningún «+puntos» los tapa
     for (let i = textos.length - 1; i >= 0; i--) {
       const t = textos[i];
-      t.vida -= dt * (t.lento ? 0.3 : 0.85); t.y -= (t.lento ? 0 : 34) * dt;    // las pistas duran más y no se mueven (arriba de todo)
+      t.vida -= dt * (t.lento ? 0.3 : 0.85); t.y -= (t.lento ? 0 : 34) * dt;    // las pistas duran más y no se mueven (bajo el suelo del nido)
       if (t.vida <= 0) { textos.splice(i, 1); continue; }
       // Con la cuenta regresiva en pantalla, no se escribe nada encima de ella.
       if (E.peligro > 45 && !terminada && t.y < M.LINEA + 115) continue;
@@ -481,7 +481,7 @@
     if (!prog.tutorial) { prog.tutorial = true; }
     pintaSiguiente(); pintaMarcador(); guardaPronto();
     if (E.k === 7) pista('cancelar', tactil ? 'Sube el dedo fuera: cancela el tiro' : 'Arrastra hacia arriba: cancela el tiro');
-    else if (E.k === 16) pista('combo', 'Un solo huevo, varias fusiones = COMBO');
+    else if (E.k === 16) pista('combo', 'Fusiones que provocan otras = COMBO');
     return true;
   }
   function suelta() {                                   // si todavía está en espera, se recuerda un instante
