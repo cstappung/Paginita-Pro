@@ -96,6 +96,7 @@ addEventListener('resize', ajustar); ajustar();
 let antes = performance.now();
 function cuadro(ahora) {                                      // se llama unas 60 veces por segundo
   const dt = Math.min(0.05, (ahora - antes) / 1000); antes = ahora; // tope para evitar saltos
+  if (j?.modo === 'cayendo') caer(dt);
   if (j?.modo === 'juego') {
     if (j.congela > 0) j.congela -= dt; else paso(dt);         // la pausita del golpe fuerte
   }

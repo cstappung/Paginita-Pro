@@ -321,7 +321,8 @@ function paso(dt) {
   if (j.vida < vidaMax() * 0.3) FX.toca('latido');           // aviso de vida baja
   const lleno = j.carga >= 100;
   j.t += dt; j.inv -= dt;
-  if (j.t >= (j.curva.length + 1) * 15) j.curva.push(j.bajas);   // anota la marca para la próxima vez j.carga = Math.min(100, j.carga + dt * 1.6 * (1 + (j.nivelReliquia.reloj || 0)));
+  if (j.t >= (j.curva.length + 1) * 15) j.curva.push(j.bajas);   // anota la marca para la próxima vez
+  j.carga = Math.min(100, j.carga + dt * 1.6 * (1 + (j.nivelReliquia.reloj || 0)));
   if (!lleno && j.carga >= 100) suena('listo');
   window.SON?.musica({ t: Math.round(j.t * 30), monolito: 0, racha: j.enemigos.length > 130 ? 99 : 0 }, j.enemigos.some((e) => e.jefe), false);
   // 1) Moverte: teclado o joystick táctil.
@@ -416,7 +417,10 @@ function paso(dt) {
   j.fx = j.fx.filter((f) => f.t > 0); j.textos = j.textos.filter((f) => f.t > 0);
   // 4) Cofres, niveles y derrota.
   const cofre = j.cajas.findIndex((c) => Math.hypot(c.x - j.x, c.y - j.y) < 26);
-  if (j.vida <= 0) terminar();
+  if (j.vida <= 0) {                                           // cae antes de mostrar el resumen
+    j.modo = 'cayendo'; j.caida = 0; j.herida = 0.35; j.sacude = 0.6; FX.toca('jefeMuerto');
+    for (let i = 0; i < 40; i++) j.fx.push({ x: j.x, y: j.y, vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.7) * 300, t: 0.9, color: HEROES[j.h].color });
+  }
   else if (j.modo !== 'juego') return;
   else if (cofre >= 0) { j.cajas.splice(cofre, 1); abrirCofre(); }
   else if (j.premioPendiente) { j.premioPendiente--; elegirReliquia(); }
@@ -548,6 +552,10 @@ function abrirCofre() {                                       // cofre de jefe: 
   const dados = mejorables.sort(() => Math.random() - 0.5).slice(0, 3); // 3) sube hasta 3 armas
   for (const [, x] of dados) x.nivel++;
   j.vida = Math.min(vidaMax(), j.vida + vidaMax() * 0.4);
+  setTimeout(() => {                                          // adorno: el cofre tiembla y estalla en luz
+    const cofre_ = document.createElement('div'); cofre_.className = 'cofre-abre';
+    cofre_.style.backgroundImage = `url("${IMG.cofre.src}")`; caja.querySelector('h2').before(cofre_);
+  });
   mostrar('Cofre del jefe', 'Recuperas 40% de vida.', [
     ...dados.map(([id, x]) => [ARMAS[id].n, `Subió a nivel ${x.nivel}`, null, id]), // solo se muestran
     ['Seguir', '', continuar],
@@ -581,6 +589,12 @@ function pausar() {
   mostrar('Pausa', `Con dos armas al ${NIVEL_ARMA} aparece la fusión: Bobinas+Campo, Chispas+Tormenta o Disco+Minas.`,
     [['Seguir', '', seguir], ...armas, ...objetos,
      ...[...j.reliquias].map((id) => [RELIQUIAS[id].n, RELIQUIAS[id].t, null, RELIQUIAS[id].i]), ['Reiniciar', '', () => nueva(j.h)], ['Cambiar de héroe', '', () => elegirHeroe()]]);
+}
+function caer(dt) {                                            // el mundo casi se detiene mientras caes
+  j.caida += dt; j.sacude = Math.max(0, j.sacude - dt);
+  for (const f of j.fx) { f.t -= dt * 0.4; if (f.vx) { f.x += f.vx * dt * 0.4; f.y += f.vy * dt * 0.4; } }
+  j.fx = j.fx.filter((f) => f.t > 0);
+  if (j.caida >= 1.4) terminar();
 }
 function terminar() {
   if (j.modo === 'fin') return;

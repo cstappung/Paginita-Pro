@@ -50,6 +50,7 @@ const SFX_USO = {
   lanza:      [['lanza'], 0.3, 1.25, 0.3, 0.4],
   aspides:    [['acido'], 0.16, 1.6, 0.4, 0.3],
   arco:       [['arrow'], 0.22, 1.1, 0.3, 0.4],
+  bobinas:    [['rebote'], 0.05, 1.7, 1.4, 0.12],
   campo:      [['rayo'], 0.04, 0.7, 2, 0.2],
   chispas:    [['pompa'], 0.06, 1.8, 1, 0.15],
   tormenta:   [['trueno'], 0.14, 1.6, 1.5, 0.5],
@@ -61,7 +62,8 @@ const SFX_USO = {
 };
 const FX = (() => {
   let ctx = null, salida = null, vol = 0.8, cadena = 0, ultimaGema = 0;
-  const limite = {}, buffers = {}, ganancias = {};
+  const limite = {}, buffers = {}, ganancias = {}, inicios = {};
+  const IMPORTANTE = ['herida', 'alarma', 'jefe', 'titan', 'cofre', 'nivel', 'jefeMuerto'];
   const ESCALA = [0, 2, 4, 7, 9, 12, 14, 16];                  // las gemas seguidas suben y vuelven a empezar
   async function cargar(nombre, ruta) {                        // descarga y decodifica una grabación
     let datos;
@@ -73,12 +75,14 @@ const FX = (() => {
     let pico = 0.01;                                            // se mide el volumen para igualarlas todas
     for (const v of b.getChannelData(0)) if (Math.abs(v) > pico) pico = Math.abs(v);
     buffers[nombre] = b; ganancias[nombre] = 0.9 / pico;
+    const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < pico * 0.04) i++;
+    inicios[nombre] = i / b.sampleRate;                         // se salta el silencio del comienzo
   }
   function listo() {                                           // crea el audio la primera vez
     if (!ctx) {
       const A = window.AudioContext || window.webkitAudioContext;
       if (!A) return false;
-      ctx = new A(); salida = ctx.createGain(); salida.gain.value = vol;
+      ctx = new A(); salida = ctx.createGain(); salida.gain.value = vol * 0.5;
       const freno = ctx.createDynamicsCompressor();            // evita que se sature cuando suena mucho
       salida.connect(freno).connect(ctx.destination);
       for (const [n, r] of Object.entries(SFX_RUTAS)) cargar(n, r).catch(() => {}); // si una falla, solo queda muda
@@ -105,8 +109,12 @@ const FX = (() => {
       s.buffer = buffers[archivo]; s.playbackRate.value = f;
       const v = volumen * ganancias[archivo];
       g.gain.setValueAtTime(v, ahora); g.gain.setValueAtTime(v, ahora + max * 0.7); g.gain.linearRampToValueAtTime(0, ahora + max);
-      s.connect(g).connect(salida); s.start(ahora); s.stop(ahora + max + 0.05);
+      s.connect(g).connect(salida); s.start(ahora, inicios[archivo]); s.stop(ahora + max + 0.05);
+      if (IMPORTANTE.includes(nombre) && !mudo) {               // la música baja un momento y vuelve
+        window.SON?.mezclar(0, musicaVol * 0.35);
+        clearTimeout(this.vuelve); this.vuelve = setTimeout(() => mezcla(), 700);
+      }
     },
-    volumen(v) { vol = v; if (salida) salida.gain.value = v; },
+    volumen(v) { vol = v; if (salida) salida.gain.value = v * 0.5; }, // a la mitad: que se oiga la música
   };
 })();

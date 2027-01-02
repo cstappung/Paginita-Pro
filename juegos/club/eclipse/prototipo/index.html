@@ -79,6 +79,12 @@
     .mejora.evolucion{position:relative;overflow:hidden}
     .mejora.evolucion::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,#0000 40%,#fff5 50%,#0000 60%);animation:barre 1.6s linear infinite;pointer-events:none}
     @keyframes barre{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+    .cofre-abre{height:96px;background:center/contain no-repeat;animation:tiembla .7s ease-in-out both}
+    @keyframes tiembla{0%{transform:scale(.4)}15%,45%{transform:rotate(-12deg)}30%,60%{transform:rotate(12deg)}75%{transform:scale(1.35);filter:brightness(2.4) drop-shadow(0 0 30px #ffd54a)}100%{transform:scale(1);filter:drop-shadow(0 0 16px #ffd54a)}}
+    .premio{animation-delay:.7s}.premio:nth-of-type(2){animation-delay:.95s}
+    @media (max-height:520px){.cofre-abre{height:52px}}
+    .mejora{animation-name:gira-carta}
+    @keyframes gira-carta{from{transform:perspective(500px) rotateY(80deg) scale(.8);opacity:0}}
     .credito{font-size:.7rem;opacity:.55;text-align:center;margin-top:6px}
     .carta small,.premio small,#caja p{font-family:system-ui,sans-serif;text-transform:none;font-size:14px;line-height:1.35;letter-spacing:0}
     #especial{right:max(22px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom))}

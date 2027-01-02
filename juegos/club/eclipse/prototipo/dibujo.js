@@ -87,7 +87,7 @@ function gema(q) {                                            // rombo: verde ch
   g.beginPath(); g.moveTo(q.x, y - t * 1.3); g.lineTo(q.x + t, y); g.lineTo(q.x, y + t * 1.3); g.lineTo(q.x - t, y); g.fill();
   g.fillStyle = '#ffffffcc'; g.fillRect(q.x - 1, y - t * 0.7, 2, 3);
   if (q.atraida) { g.strokeStyle = g.fillStyle = '#9fe8ff88'; g.lineWidth = 2; g.beginPath(); g.moveTo(q.x, y); g.lineTo(q.x - (j.x - q.x) * 0.18, y - (j.y - y) * 0.18); g.stroke(); }
-  if ((j.t * 1.3 + q.x * 0.07) % 3 < 0.25) brillo(q.x, y, t * 2.2, '#dffaff');
+
 }
 function enemigo(e, cuadro) {
   const lado = e.titan ? e.r * 3.4 : e.jefe ? e.r * 3 : e.r * 2.7;
@@ -100,6 +100,7 @@ function enemigo(e, cuadro) {
     g.drawImage(IMG.adornos, (j.mundo * 4 + [2, 2, 3][j.mundo]) * 160, 0, 160, 160, e.x - 24, e.y - 28, 48, 48);
     return;
   }
+  if (e.jefe && e.ataque < 0.7) brillo(e.x, e.y, e.r * 2.4, '#ff1e5e', 1 - Math.max(0, e.ataque) / 0.7);
   if (e.elite) { circulo(e.x, e.y, e.r * 1.5, '#ffcf4d30'); aro(e.x, e.y, e.r * 1.35, '#ffcf4d', 2); }
   if (e.color) {                                               // anillo de color: dice qué truco tiene
     circulo(e.x, e.y + e.r * 0.8, e.r * 0.95, e.color + '55'); aro(e.x, e.y + e.r * 0.8, e.r * 0.95, e.color, 2);
@@ -116,7 +117,14 @@ function enemigo(e, cuadro) {
     else { g.scale(k, k * (2 - k)); g.globalAlpha = k; }
   }
   if (e.flash > 0) g.scale(1.18, 0.86);                        // aplastón al recibir el golpe
-  g.rotate(Math.sin(j.t * 9 + e.x * 0.05) * 0.05);             // se balancea al caminar
+  const paso_ = j.t * (e.vel > 45 ? 14 : 9) + e.nacido * 7, salto = Math.abs(Math.sin(paso_));
+  g.translate(0, -salto * e.r * 0.35);                          // avanzan a saltitos
+  g.rotate(Math.sin(paso_) * 0.13);                             // y se bambolean
+  g.scale(1 + (1 - salto) * 0.1, 1 - (1 - salto) * 0.1);
+  if (e.jefe && e.ataque < 0.7) {                               // anticipación: se encoge y tiembla antes de atacar
+    const k = 1 - Math.max(0, e.ataque) / 0.7;
+    g.translate(Math.sin(j.t * 70) * 3 * k, 0); g.scale(1 + k * 0.22, 1 - k * 0.18);
+  }
   if (e.x > j.x) g.scale(-1, 1);                                // miran hacia ti
   if (e.titan) {
     g.drawImage(IMG.titanes, j.mundo * 300, 0, 300, 300, -lado / 2, -lado / 2 - 10, lado, lado);
@@ -178,8 +186,9 @@ function dibujar() {
   const orden = [...j.enemigos].sort((a, b) => (a.jefe ? 1 : 0) - (b.jefe ? 1 : 0) || a.y - b.y); // el jefe, encima de la horda
   for (const e of orden) if (!fuera(e, 90)) enemigo(e, cuadro);
   for (const v of j.avisos) {                                 // avisos de daño: siempre arriba, magenta-rojo
-    circulo(v.x, v.y, v.r * Math.max(0, 1 - v.t / (v.total || 1.3)), '#ff0a5c3a'); // se llena: cuando se completa, pega
-    g.setLineDash([8, 6]); aro(v.x, v.y, v.r, '#ff4d86', 2); g.setLineDash([]);
+    const lleno = Math.max(0, 1 - v.t / (v.total || 1.3));
+    circulo(v.x, v.y, v.r, '#ff004c1f'); circulo(v.x, v.y, v.r * lleno, '#ff004c66'); // crece: al completarse, pega
+    aro(v.x, v.y, v.r, '#30000c', 6); aro(v.x, v.y, v.r, lleno > 0.75 && Math.floor(j.t * 14) % 2 ? '#fff' : '#ff1e5e', 3.5);
   }
   luzDeNivel();
   for (const b of j.tiros) { for (let i = 3; i > 0; i--) brillo(b.x - b.vx * i * 0.045, b.y - b.vy * i * 0.045, 9 - i * 2, '#ff2d6a', 0.6); brillo(b.x, b.y, 15, '#ff2d6a'); circulo(b.x, b.y, 5, '#fff'); aro(b.x, b.y, 7, '#a0003c', 2); } // proyectiles enemigos
@@ -195,8 +204,21 @@ function dibujar() {
   circulo(j.x, j.y + 14, 16, '#0007');
   aro(j.x, j.y + 14, 17, HEROES[j.h].color, 2);
   brillo(j.x, j.y, 46, HEROES[j.h].color, 0.28);               // luz propia: siempre se encuentra
-  g.save(); g.translate(j.x, j.y); if (j.vx < 0) g.scale(-1, 1);
+  const trote = j.moviendo ? Math.abs(Math.sin(j.t * 13)) : 0, respira = j.moviendo ? 0 : Math.sin(j.t * 3) * 0.035;
+  if (j.moviendo) for (let i = 0; i < 3; i++) {                // polvito bajo los pies
+    const f = (j.t * 2.6 + i / 3) % 1;
+    circulo(j.x - j.vx * f * 26 + (i - 1) * 4, j.y + 17 - f * 6, 4 * (1 - f) + 1, `rgba(200,190,230,${0.35 * (1 - f)})`);
+  }
+  g.save(); g.translate(j.x, j.y - trote * 6 + 18); if (j.vx < 0) g.scale(-1, 1);
+  if (j.moviendo) g.rotate(0.1 + Math.sin(j.t * 13) * 0.07);   // se inclina hacia donde corre
+  if (j.atacando > 0) g.translate(Math.sin((j.atacando / 0.26) * 3.14) * 6, 0); // embestida al atacar
+  g.scale(1 + (1 - trote) * (j.moviendo ? 0.08 : 0) - respira, 1 - (1 - trote) * (j.moviendo ? 0.08 : 0) + respira);
+  g.translate(0, -18);
   if (j.inv > 0 && Math.floor(j.inv * 14) % 2) g.globalAlpha = 0.65; // parpadea al ser golpeado, sin desaparecer
+  if (j.modo === 'cayendo' || j.modo === 'fin') {               // se desploma de lado
+    const k = Math.min(1, (j.caida || 0) / 0.7);
+    g.translate(0, 18); g.rotate(-k * k * 1.5); g.translate(0, -18); g.globalAlpha = 1 - k * 0.35;
+  }
   dibujarHeroe();
   g.restore();
   if (j.clones > 0) {                                         // clones de Wukong
@@ -209,10 +231,13 @@ function dibujar() {
   g.fillStyle = j.vida < vidaMax() * 0.3 ? '#ff5a6e' : '#6dff9c'; g.fillRect(j.x - 18, j.y + 28, 36 * Math.max(0, j.vida / vidaMax()), 4);
   g.textAlign = 'center';
   for (const f of j.textos) {                                  // números de daño con borde
-    g.font = `900 ${f.critico ? 13 : 8}px system-ui`; g.lineWidth = 3; g.strokeStyle = '#000b';
+    g.font = `900 ${f.critico ? 11 : 8}px system-ui`; g.lineWidth = 3; g.strokeStyle = '#000b';
     g.globalAlpha = Math.min(1, f.t * 4); g.strokeText(f.txt, f.x, f.y); g.fillStyle = f.critico ? '#ffd24d' : '#fff'; g.fillText(f.txt, f.x, f.y); g.globalAlpha = 1;
   }
   marcador(W, H);
+  if (j.modo === 'cayendo') {                                  // la pantalla se apaga
+    g.fillStyle = `rgba(20,0,12,${Math.min(0.6, j.caida * 0.45)})`; g.fillRect(0, 0, W, H);
+  }
 }
 function marcador(W, H) {                                     // lo fijo en pantalla
   // El marcador se mide en píxeles de la página (no del dibujo) para que en celular no quede diminuto.
@@ -235,7 +260,7 @@ function marcador(W, H) {                                     // lo fijo en pant
   g.fillStyle = '#000'; g.fillRect(72, 24, 134, 12);
   g.fillStyle = j.vida < vidaMax() * 0.3 ? '#ff5a6e' : '#5fe58c'; g.fillRect(73, 25, 132 * Math.max(0, j.vida / vidaMax()), 10);
   g.font = '800 11px system-ui'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#000c';
-  const vt = `${Math.max(0, Math.ceil(j.vida))} / ${Math.round(vidaMax())}`; g.strokeText(vt, 139, 34); g.fillStyle = '#fff'; g.fillText(vt, 139, 34); // fuente normal: la "/" se lee
+  const vt = `${Math.max(0, Math.ceil(j.vida))} / ${Math.round(vidaMax())}`; g.fillStyle = '#0009'; g.fillRect(108, 25, 62, 11); g.fillStyle = '#fff'; g.fillText(vt, 139, 34); // fuente normal: la "/" se lee
   texto(`Nv ${j.nivel}`, 72, 58, 15, '#ffe27a');
   // Armas y objetos que llevas, con su nivel.
   const fichas = (lista, y) => lista.forEach(([id, n], i) => {
@@ -271,8 +296,8 @@ function marcador(W, H) {                                     // lo fijo en pant
   if (j.cartel) {                                              // letrero animado
     const c = j.cartel, a = Math.min(1, c.t * 3, (c.total - c.t) * 5 + 0.1);
     g.globalAlpha = a;
-    texto(c.titulo, w / 2, h * 0.25, innerWidth < 500 ? 22 : 28, '#ffe27a', 'center');
-    if (c.sub) texto(c.sub, w / 2, h * 0.25 + 21, 13, '#fff', 'center');
+    texto(c.titulo, w / 2, h * 0.25, innerWidth < 500 ? 18 : 21, '#ffe27a', 'center');
+    if (c.sub) texto(c.sub, w / 2, h * 0.25 + 18, 12, '#fff', 'center');
     g.globalAlpha = 1;
   }
   if (palanca) {                                               // joystick táctil visible

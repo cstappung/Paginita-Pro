@@ -11,7 +11,7 @@ function brillo(x, y, r, color, alfa = 1) {                    // una luz redond
   if (!c) {
     c = document.createElement('canvas'); c.width = c.height = 64;
     const p = c.getContext('2d'), d = p.createRadialGradient(32, 32, 0, 32, 32, 32);
-    d.addColorStop(0, '#ffffff'); d.addColorStop(0.25, color); d.addColorStop(1, color + '00');
+    d.addColorStop(0, color); d.addColorStop(0.35, color + 'bb'); d.addColorStop(1, color + '00');
     p.fillStyle = d; p.fillRect(0, 0, 64, 64);
     brillos.set(color, c);
   }
