@@ -183,7 +183,7 @@
     prog.pistas = prog.pistas || {};
     if (prog.pistas[id] || !E || terminada || textos.some(t => t.lento)) return;
     prog.pistas[id] = 1;
-    textos.push({ x: M.ANCHO / 2, y: M.LINEA + 210, texto, tam: 20, color: '#fff', clase: 'pista', vida: 1, lento: true });   // clase propia: un cartel «¡Nuevo!» no la borra
+    textos.push({ x: M.ANCHO / 2, y: 30, texto, tam: 20, color: '#fff', clase: 'pista', vida: 1, lento: true });   // clase propia: un cartel «¡Nuevo!» no la borra
     guardaPronto();
   }
 
@@ -304,7 +304,7 @@
       g.restore();
       if (cerca && o.sobre <= 20) { g.save(); g.translate(...medio(o)); g.rotate(Math.atan2(o.s, o.c)); g.beginPath(); g.ellipse(0, 0, o.r * 0.86, o.r * 1.06, 0, 0, 7); g.lineWidth = 2.5; g.globalAlpha = 0.55 + 0.35 * Math.sin(ahora / 220); g.strokeStyle = '#ffb21e'; g.stroke(); g.restore(); if (E.peligro <= 45) pista('sacudir', tactil ? 'Botón Sacudir: mueve el nido' : 'Tecla S: sacude el nido'); }
       // El huevo que está sobre la línea (o el que te hizo perder) lleva un aro rojo que late.
-      if (o.sobre > (terminada ? M.LIMITE - 20 : 20)) { g.save(); g.translate(...medio(o)); g.beginPath(); g.arc(0, 0, o.r * 1.04, 0, 7); g.lineWidth = 4 + 2 * Math.sin(ahora / 100); g.strokeStyle = '#ff2d46'; g.stroke(); g.restore(); }
+      if (o.sobre > (terminada ? M.LIMITE - 20 : 20)) { g.save(); g.translate(...medio(o)); g.rotate(Math.atan2(o.s, o.c)); g.beginPath(); g.ellipse(0, 0, o.r * 0.86, o.r * 1.06, 0, 0, 7); g.lineWidth = 4 + 2 * Math.sin(ahora / 100); g.strokeStyle = '#ff2d46'; g.stroke(); g.restore(); }
       if (o.t === 10) for (let i = 0; i < 3; i++) {             // destellos que giran
         const a = ahora / 700 + i * 2.1, [hx, hy] = medio(o), x = hx + Math.cos(a) * o.r * 0.9, y = hy + Math.sin(a) * o.r * 0.9, l = 5 + 4 * Math.sin(ahora / 150 + i);
         g.fillStyle = '#fffbe0'; g.beginPath(); g.moveTo(x, y - l * 1.6); g.quadraticCurveTo(x, y, x + l, y); g.quadraticCurveTo(x, y, x, y + l * 1.6); g.quadraticCurveTo(x, y, x - l, y); g.quadraticCurveTo(x, y, x, y - l * 1.6); g.fill();
@@ -364,7 +364,7 @@
     textos.sort((a, b) => (a.clase ? 0 : 1) - (b.clase ? 0 : 1));   // los carteles se pintan al final: ningún «+puntos» los tapa
     for (let i = textos.length - 1; i >= 0; i--) {
       const t = textos[i];
-      t.vida -= dt * (t.lento ? 0.3 : 0.85); t.y -= (t.lento ? 6 : 34) * dt;    // las pistas duran más y casi no suben
+      t.vida -= dt * (t.lento ? 0.3 : 0.85); t.y -= (t.lento ? 0 : 34) * dt;    // las pistas duran más y no se mueven (arriba de todo)
       if (t.vida <= 0) { textos.splice(i, 1); continue; }
       // Con la cuenta regresiva en pantalla, no se escribe nada encima de ella.
       if (E.peligro > 45 && !terminada && t.y < M.LINEA + 115) continue;

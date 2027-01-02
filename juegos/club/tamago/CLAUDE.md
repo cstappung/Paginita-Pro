@@ -21,6 +21,8 @@ nest, two equal eggs merge into the next of eleven. Shared club rules are in
 - A resting egg falls asleep (`DORMIR`/`CERCA`/`IMPACTO` in `motor.js`) and
   only wakes on a real hit, any merge or a shake. Without it small eggs
   rocked in place forever.
+- Mass is proportional to `r`, not to area: with `r²` big eggs crushed small
+  ones into each other (up to 35 px, visible).
 - On a phone the game stays immersive on pause and game over (unlike other
   club games): leaving it pushed «Otra partida» off screen. «Ver
   clasificación» leaves it.

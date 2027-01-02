@@ -42,6 +42,7 @@
   const DORMIR = 30;            // pasos (0,5 s) apoyado y sin avanzar para quedarse dormido
   const CERCA = 2.5;            // «sin avanzar»: no haberse alejado más que esto del punto de partida
   const IMPACTO = 180;          // velocidad desde la que un huevo despierta al que toca
+  const CADENA = 40;            // pasos sin juntar nada para dar la cadena por terminada
   const CARGAS_MAX = 3;         // sacudidas guardadas como mucho
   const TIER_PREMIO = 6;        // crear este huevo (o uno mayor) por primera vez regala una sacudida
 
@@ -110,6 +111,7 @@
       listoEn: 0,           // paso desde el que se puede soltar otro
       puntos: 0, combo: 0, comboMax: 0, 
       fusiones: 0, max: 0,  // cuántas fusiones y el huevo más grande logrado
+      ultimaFusion: -999,   // paso de la última fusión (para saber si la cadena sigue viva)
       cargas: 1, premiado: -1, sacudidas: 0,
       peligro: 0,           // 0 a LIMITE: cuánto lleva el huevo más apurado sobre la línea
       fin: false
@@ -134,8 +136,9 @@
       id: ++E.id, t: tier, r,
       x, y, vx, vy, c, s, w: 0,                           // posición, velocidad, giro
       px: x, py: y, pc: c, ps: s,                         // pose anterior (para sacar la velocidad)
-      im: 1 / (r * r),                                    // inverso de la masa (grande = pesado)
-      ii: 1 / (r * r * r * r * 0.34),                     // inverso de la inercia (cuesta girarlo)
+      // Masa proporcional a r (no al área): si el grande pesa demasiado, aplasta al chico y se le mete dentro.
+      im: 1 / r,                                          // inverso de la masa (grande = pesado)
+      ii: 1 / (r * r * r * 20),                           // inverso de la inercia (cuesta girarlo)
       edad: 0, crece: crece ? 0 : 10,                     // `crece` < 10: recién fusionado, todavía inflándose
       sobre: 0, golpe: 0,
       dormido: false, quieto: 0, aire: 9,           // `aire`: pasos desde su último apoyo
@@ -157,13 +160,13 @@
     E.actual = E.siguiente;
     E.siguiente = tierNumero(E.base, E.k + 1);
     E.listoEn = E.paso + ESPERA;
-    E.combo = 0;                                          // cada huevo soltado empieza su propia cadena
+    if (E.paso - E.ultimaFusion > CADENA) E.combo = 0;    // la cadena solo se corta si ya paró de juntar
     return true;
   }
 
   // Un huevo dormido no se mueve ni tiembla (como si pesara infinito) hasta que algo lo despierta.
   function despierta(o) {
-    if (o.dormido) { o.dormido = false; o.im = 1 / (o.r * o.r); o.ii = 1 / (o.r * o.r * o.r * o.r * 0.34); }
+    if (o.dormido) { o.dormido = false; o.im = 1 / o.r; o.ii = 1 / (o.r * o.r * o.r * 20); }
     o.quieto = 0; o.qx = o.x; o.qy = o.y;
   }
   function duerme(o) { o.dormido = true; o.im = 0; o.ii = 0; o.vx = 0; o.vy = 0; o.w = 0; }
@@ -347,7 +350,8 @@
       const A = juntar[i], B = juntar[i + 1];
       if (usados.has(A) || usados.has(B)) continue;
       usados.add(A); usados.add(B);
-      E.combo++;                                          // fusiones en cadena desde el último huevo soltado
+      E.combo++;                                          // fusiones seguidas: el combo
+      E.ultimaFusion = E.paso;
       if (E.combo > E.comboMax) E.comboMax = E.combo;
       E.fusiones++;
       for (const o of C) despierta(o);                    // desaparecen dos apoyos: todos vuelven a caer si hace falta
