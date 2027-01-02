@@ -1994,6 +1994,38 @@ const REGLAS = {
       ["Clasificación y monedas", "Una tabla para cada modo y tamaño, seis en total, por puntos (a igualdad, la partida más corta). Tu récord en cada una paga 1 moneda por cada 50 puntos. Cada partida se rehace con su semilla y sus jugadas antes de guardarse, así que solo cuenta lo que de verdad se jugó."]
     ]
   },
+  /* Mundos Partidos (juegos/duelo/): coincide con motor.js y la pantalla de controles. */
+  duelo: {
+    lema: "El Crupier contra el Payaso, en el aire y a puros poderes.",
+    secciones: [
+      ["Cómo se gana", "Gana quien se lleva <b>dos rondas</b>. Una ronda termina cuando alguien se queda sin vida o a los 99 segundos, y entonces la gana quien tenga más vida. Cada ronda es en otro lugar: la feria partida, las islas que flotan y el fin del espacio."],
+      ["Golpes", lista([
+        "<b>Golpe</b> cuatro veces seguidas: el cuarto lanza al rival por el aire. Aprieta <b>embestir</b> para alcanzarlo y seguir pegando.",
+        "<b>Golpe fuerte</b>: lento, pero manda a volar. Con arriba lo levantas y con abajo lo estrellas contra el suelo.",
+        "<b>Cubrirse</b> tapa casi todo el daño, pero gasta la guardia: si se rompe, quedas abierto un momento.",
+        "Si los dos embisten a la vez hay un <b>choque de golpes</b>: gana quien golpee más rápido."
+      ])],
+      ["Combinaciones", lista([
+        "Cada luchador tiene tres, y salen mezclando golpe y fuerte mientras los golpes conectan: <b>golpe, golpe, fuerte</b>; <b>golpe, golpe, golpe, fuerte</b>; y <b>fuerte, golpe</b>.",
+        "<b>El Crupier</b>: Corte de Baraja, Doble o Nada y Ruleta Relámpago. <b>El Payaso</b>: Serpentina, Martillo de Feria y Yoyó.",
+        "Cada una se puede usar una vez por combo. Al terminar, aprieta embestir para seguir pegando. En el menú, «Golpes» las muestra todas con tus botones."
+      ])],
+      ["Energía y poderes", lista([
+        "Un toque de <b>energía</b> dispara; mantenerla apretada la carga. Tienes tres barras.",
+        "<b>Poder</b> gasta una barra. Hay cinco: solo (el rayo), hacia el rival, hacia atrás, con arriba y con abajo.",
+        "Si los dos lanzan el rayo, los rayos <b>chocan</b>: golpea sin parar para empujar el tuyo.",
+        "<b>Poder final</b>: gasta las tres barras y tiene que tocar al rival.",
+        "<b>Escapar</b>: mientras te golpean, embestir gasta una barra y apareces detrás del rival."
+      ])],
+      ["Despertar", "Una vez por ronda, con la mitad de la vida o menos: recuperas fuerzas y tus golpes pegan más. El Crupier despliega sus cartas y el Payaso, sus globos."],
+      ["Fatality", "Al ganar la última ronda, el rival queda mareado unos segundos y sale «¡Remátalo!». Aprieta <b>poder final</b> antes de que se caiga. No hace falta energía. En Práctica se prueba desde la pausa."],
+      ["Los dos luchadores", lista([
+        "<b>El Crupier</b> es rápido y pelea de cerca. Rayo del Siete, Ficha Cortante, Dados del Destino (pegan más mientras más alto sale el número), Castillo de Naipes y Giro de Ruleta. Su final es el Siete de la Suerte.",
+        "<b>El Payaso</b> es más lento, llega más lejos y pega más fuerte. Aliento de Fiesta, Auto Chocador, Caja Sorpresa (una trampa que salta cuando el rival se acerca), Globo Sorpresa y Brazos Locos. Su final es La Última Risa."
+      ])],
+      ["Formas de jugar", "Contra la máquina en tres niveles, dos personas en el mismo equipo (un teclado, o uno o dos mandos), práctica y «Ver pelear», donde la máquina maneja a los dos. El juego tiene destellos fuertes: se bajan en Opciones."]
+    ]
+  },
   /* FILO (juegos/club/filo/): lo que dice aquí tiene que coincidir con
      motor-*.js, control.js y solo/filo-niveles.js (medallas y monedas). */
   filo: {
@@ -2320,7 +2352,7 @@ const REGLAS = {
   }
 };
 
-const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", eclipse: "PRO HordaBonk", propac: "PRO PACMAN" };
+const NOMBRES_SOLO = { duelo: "Mundos Partidos", minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", eclipse: "PRO HordaBonk", propac: "PRO PACMAN" };
 
 export const tieneReglas = juego => Object.prototype.hasOwnProperty.call(REGLAS, juego);
 

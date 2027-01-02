@@ -212,6 +212,10 @@ export const SOLOS = [
     url: "juegos/trastienda/index.html", reglas: "trastienda",
     lema: "Terror en los Backrooms en ocho niveles, cada uno con su monstruo: a solas o con Tomás, que te acompaña y te avisa en susurros. Tus mejores tiempos quedan guardados en este equipo.",
     modos: ["A solas", "Con Tomás"] },
+  { id: "bots-duelo", tipo: "bots", juego: "duelo", beta: true, nombre: "Mundos Partidos", genero: "Pelea", icono: "💥", alta: "2027-01-02",   // (sin sala todavía: es la primera prueba)
+    url: "juegos/duelo/index.html", reglas: "duelo",
+    lema: "El Crupier contra el Payaso: peleas en el aire con auras de fuego, rayos que chocan y golpes que parten el suelo.",
+    modos: ["Contra la máquina", "Dos en este equipo", "Ver pelear", "Práctica"] },
   { id: "bots-bt3", tipo: "bots", juego: "bt3", nombre: "Tenkaichi 3 · un jugador", genero: "Pelea", icono: "🐉", alta: "2026-10-14",
     url: "juegos/bt3/index.html", ruta: "#solo/bt3", reglas: "bt3",   // (se juega dentro de Juegos: la página del juego necesita la sesión para el disco privado)
     lema: "Entrenamiento o contra la CPU, directo desde el disco; y desde ahí mismo, una sala de duelo o de torneo con tus amigos.",
@@ -294,7 +298,7 @@ export function entradasSalon(juegos, orden = Object.keys(juegos), { beta = fals
 
 /* El acento de cada juego del club, el mismo de su portada. */
 export const COLOR_SOLO = {
-  desafios: "#3ccf6e", prokingdoms: "#e8b84a", lienzo: "#ff4f8b",
+  "bots-duelo": "#ff2a78", desafios: "#3ccf6e", prokingdoms: "#e8b84a", lienzo: "#ff4f8b",
   minas: "#f6bc64", snake: "#58f5c0", snaketd: "#35b6ff", filo: "#ff4f8b", tetrisclub: "#2fd3e8", sortem: "#00f5ff", bbtan: "#c4f568",
   sopa: "#ffb070", electro: "#fbbf24", integral: "#2c5aa8", sudoku: "#ff2fb4", fanal: "#d9a85b", atasco: "#e8322f", aleteo: "#3fb6f5", dosmil: "#edc22e", trigon: "#f6d23c", typeraceclub: "#1f9d62", ajedrezclub: "#e3b44f", boxheadclub: "#c9733a", protiles: "#ff5a36", pokelike: "#e3350d", metrorush: "#ff6a3d", tulonesclub: "#63b8ee", heroclub: "#ffb21e", prodefender: "#ffcf4d", eclipse: "#b696ff", propac: "#ffe14d", frontera: "#fb923c"
 };

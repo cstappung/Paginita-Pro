@@ -166,7 +166,7 @@ const FABRICAS = {
   tapitas: c => crearTapitas({ ...c, salidaFx })
 };
 
-const ICONO = { minigolf: "⛳", trastienda: "🚪", basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", yemas2: "🐔", clue: "🕵️", cantapollo: "🐥", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", pinta: "🐒", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️", tapitas: "🥅" };
+const ICONO = { duelo: "💥", minigolf: "⛳", trastienda: "🚪", basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", yemas2: "🐔", clue: "🕵️", cantapollo: "🐥", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", pinta: "🐒", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️", tapitas: "🥅" };
 /* Los clubes de un jugador, con sus claves de la clasificación y los
    mismos signos que llevan en su tarjeta del vestíbulo. */
 const ICONO_TODOS = { ...ICONO, mascotas: "🐣", prokingdoms: "👑", general: "★", minas: "✦", snake: "ϟ", snaketd: "◆", filo: "🗡️", tetrisclub: "▤", sortem: "↔", bbtan: "●", sopa: "🔤", electro: "⚡", integral: "∫", frontera: "🏰", sudoku: "🔢", fanal: "🪔", atasco: "🚗", aleteo: "🐦", dosmil: "🟨", trigon: "🔺", typeraceclub: "⌨️", boxheadclub: "🧟", ajedrezclub: "♞", protiles: "🎹", pokelike: "◓", metrorush: "🚇", tulones: "🩲", hero: "🎸", prodefender: "🛡️", eclipse: "🌘", propac: "🟡", yzombis: "🧟" };
@@ -4322,7 +4322,7 @@ function pintaVestibulo() {
      contra bots al final, que son la versión pequeña de un multijugador. */
   const orden = ordenPopular(Object.keys(JUEGOS)).filter(salonVe).filter(k => k !== "bt3" || bt3Visible()).filter(k => k !== "mkw" || bt3Visible());   // BT3 y MKW: solo los amigos
   const celular = enCelular();
-  entradasVes = entradasSalon(JUEGOS, orden, { beta: state.beta === true });   // lo que está a prueba, solo a los beta testers
+  entradasVes = entradasSalon(JUEGOS, orden, { beta: state.beta === true || !!state.admin });   // lo que está a prueba, solo a los beta testers y los admins
   /* En el celular, lo que se juega con el dedo primero (`ordenaEntradas`). */
   entradasVes.multi = ordenaEntradas(entradasVes.multi, { invitado: inv, celular });
   if (!bt3Visible()) entradasVes.solos = entradasVes.solos.filter(e => e.juego !== "bt3" && e.juego !== "mkw");
@@ -5401,7 +5401,7 @@ function wire() {
       cierraSiToca();
       /* Batalla de Rock, si está a prueba (ROCK_SOLO_ADMIN): sus piezas solo las ve un admin (mercado incluido). */
       if (fijaVeRock(a) && datosP) { datosP = conDerivados(Object.assign({}, datosP)); for (const f of [...oyentesP]) f(datosP); }
-      if (state.vista === "admin") { vistaPintada = ""; render(); }
+      if (state.vista === "admin") { vistaPintada = ""; render(); } else if (a && state.vista === "vestibulo") { vesFirma = ""; render(); }   // ya puede ver lo que está a prueba
       if (a && ranks && ranks.refresca) ranks.refresca();
     });
     /* Lo que la cuenta bajó hoy en sus otros aparatos y pestañas: el tope

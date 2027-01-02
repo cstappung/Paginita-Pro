@@ -57,6 +57,7 @@ const series = {
   presidente: ["Deshazte de tus cartas", "Supera la última jugada", "¡Conviértete en presidente!"],
   tapitas: ["Elige tu selección", "Lanza la tapa para pasar", "¡Define frente al arco!"],
   minigolf: ["Rodea el cráter", "Dispara desde el cañón", "Cruza el molino", "Deslízate sobre hielo", "Baja por el tobogán", "Atraviesa tres esclusas"],
+  duelo: ["Dos mundos, una pelea", "Choque de rayos", "El poder final"],
   filo: ["Corre por las paredes", "Desvía la espada a tiempo", "Corre sin fin bajo la lluvia"],
   tetrisclub: ["Borra varias líneas a la vez", "Encaja la siguiente pieza", "Encadena combos"],
   metrorush: ["Recoge monedas en las vías", "Corre sobre los trenes", "Salta de vagón en vagón"],

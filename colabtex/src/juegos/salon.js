@@ -508,7 +508,7 @@ export function crearSalon(ctx) {
         `<p class="jg-hoja-nota">${inv
           ? (e.modo === "bots" ? "Práctica contra la máquina: no se guarda ni puntúa, con o sin cuenta." : "Modo invitado: juegas igual, pero tu récord no se guarda ni entra en la clasificación. <button type=\"button\" class=\"jg-enlace-btn\" data-f=\"login\">Iniciar sesión</button>")
           : (e.nota ? esc(e.nota) : e.modo === "bots" ? "Práctica contra la máquina: no puntúa en la clasificación." : e.diario ? "Un reto nuevo cada día, igual para todos. Tu racha y tus récords quedan en tu cuenta." : "Cada modalidad tiene su clasificación. Tus récords quedan en tu cuenta.")}</p>`;
-      pie = `${reglas}<a class="btn jg-hoja-ya" href="${esc(e.ruta || e.url)}" data-f="juega">▶ ${e.modo === "bots" ? "Practicar" : "Jugar"}</a>`;
+      pie = `${reglas}<a class="btn jg-hoja-ya" href="${esc(e.ruta || e.url)}" data-f="juega">▶ ${e.modo === "bots" && e.juego !== "duelo" ? "Practicar" : "Jugar"}</a>`;
     }
     return `
       <div class="jg-hoja-asa" aria-hidden="true"><i></i></div>
