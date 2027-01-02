@@ -341,6 +341,7 @@
         const Z = c.series[f.ata], L = Z.pasos, k = f.paso, P = L[k], fin = L[L.length - 1]; g = 0; f.vx = f.vy = 0; f.inv = Math.max(f.inv, 2);
         if (o.e === 'tele' || o.e === 'cine' || o.e === 'desp') { pon(f, 'libre'); break; }          // se escapó
         if (P) {
+          if (k && P.tipo !== 'lanza' && o.y > 0) o.vy = Math.max(o.vy, -.6);      // entre golpe y golpe el rival queda colgado
           const tx = lim(o.x + P.de[0] * f.lado0, -ANCHO, ANCHO), ty = Math.max(0, o.y + P.de[1]);
           if (P.tp) { if (f.t < P.t - 4) break; if (f.t === P.t - 4) { suceso(est, 'salta', { q: i, x: f.x, y: f.y + 1 }); f.x = tx; f.y = ty; frente(f, o); suceso(est, 'llega', { q: i, x: f.x, y: f.y + 1 }); } }
           const v = P.tp ? 1 : f.t > P.t - 7 ? .5 : .16; f.x = mezcla(f.x, tx, v); f.y = mezcla(f.y, ty, v); frente(f, o);
