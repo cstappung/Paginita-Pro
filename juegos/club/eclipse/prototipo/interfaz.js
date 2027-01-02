@@ -61,9 +61,26 @@ function elegirHeroe(h = j?.h ?? 0) {
   texto.textContent = `${ARMAS[x.arma].n}: ${ARMAS[x.arma].t} Especial (Espacio): ${x.especial}. Vida ${x.vida} · Velocidad ${x.vel}.` +
     (record ? ` Tu mejor tiempo: ${Math.floor(record / 60)}:${String(record % 60).padStart(2, '0')}.` : '');
   ficha.append(dibujoIcono(x.arma), texto);
-  const jugar = boton('¡Jugar!', false, () => { panel.style.backgroundImage = ''; nueva(h); });
+  const jugar = boton('¡Jugar!', false, () => { panel.style.backgroundImage = ''; acostar(); nueva(h); });
   jugar.className = 'carta jugar';
   caja.append(ficha, jugar);
+}
+
+// ---------- Celular de pie: recomendar girar ----------
+const dePie = matchMedia('(orientation: portrait)');           // ¿la pantalla está vertical?
+const conDedo = matchMedia('(pointer: coarse)').matches;       // ¿se usa con el dedo?
+let quiereDePie = false;                                       // el jugador dijo "igual juego así"
+function revisarGiro() {
+  const mostrarAviso = conDedo && dePie.matches && !quiereDePie;
+  $('#gira').hidden = !mostrarAviso;
+  if (mostrarAviso && j?.modo === 'juego') pausar();           // nadie debe morir mientras gira el teléfono
+}
+dePie.addEventListener('change', revisarGiro);
+$('#depie').onclick = () => { quiereDePie = true; revisarGiro(); };
+// En Android, al tocar Jugar se pide pantalla completa y dejarla acostada (si el navegador deja).
+async function acostar() {
+  if (!conDedo) return;
+  try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch { /* iPhone no lo permite: queda el aviso */ }
 }
 
 // ---------- Bucle principal ----------
@@ -78,3 +95,4 @@ function cuadro(ahora) {                                      // se llama unas 6
 }
 requestAnimationFrame(cuadro);
 elegirHeroe();
+revisarGiro();

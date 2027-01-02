@@ -129,7 +129,8 @@ function dibujar() {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.fillStyle = '#131a24'; g.fillRect(0, 0, W, H);
   if (!j) return;
-  const z = Math.max(H / ALTO_VISTA, W / 1000);               // zoom: píxeles por unidad de mundo
+  // Zoom: píxeles por unidad de mundo. En pantallas bajas (celular) se acerca más para que se vea.
+  const z = Math.max(H / (innerHeight < 520 ? 360 : ALTO_VISTA), W / 1000);
   const tiembla = j.modo === 'juego' ? j.sacude * 14 : 0;      // temblor de cámara
   const cx = j.x + Math.sin(j.t * 91) * tiembla, cy = j.y + Math.cos(j.t * 77) * tiembla;
   g.setTransform(z, 0, 0, z, W / 2 - cx * z, H / 2 - cy * z); // la cámara te sigue
@@ -191,7 +192,8 @@ function dibujar() {
   marcador(W, H);
 }
 function marcador(W, H) {                                     // lo fijo en pantalla
-  const u = Math.max(1, Math.min(W / 760, H / 520)), w = W / u, h = H / u;
+  // El marcador se mide en píxeles de la página (no del dibujo) para que en celular no quede diminuto.
+  const u = (W / innerWidth) * Math.max(0.78, Math.min(1.6, innerWidth / 900, innerHeight / 560)), w = W / u, h = H / u;
   g.setTransform(u, 0, 0, u, 0, 0);
   g.imageSmoothingEnabled = true;
   const texto = (t, x, y, tam, color = '#fff', al = 'left') => { g.font = `900 ${tam}px system-ui`; g.textAlign = al; g.lineWidth = 4; g.strokeStyle = '#000c'; g.strokeText(t, x, y); g.fillStyle = color; g.fillText(t, x, y); };
@@ -219,10 +221,10 @@ function marcador(W, H) {                                     // lo fijo en pant
   });
   fichas(Object.entries(j.armas).map(([id, a]) => [id, a.nivel]), 92);
   fichas(Object.entries(j.objetos), 124);
-  texto(reloj(), w / 2, 38, 24, j.t > DURACION ? '#ff7a7a' : '#fff', 'center');
+  texto(reloj(), w / 2, w < 520 ? 104 : 38, 24, j.t > DURACION ? '#ff7a7a' : '#fff', 'center');
   const jefe = j.enemigos.find((e) => e.titan) || j.enemigos.find((e) => e.jefe);
   if (jefe) {                                                  // barra grande del jefe
-    const ancho = Math.min(420, w - 240), x = (w - ancho) / 2, y = h - 30;
+    const ancho = Math.min(420, w - 260), x = (w - ancho) / 2, y = h - 22;
     g.fillStyle = '#000c'; g.fillRect(x, y, ancho, 12);
     g.fillStyle = '#ff4d63'; g.fillRect(x + 1, y + 1, (ancho - 2) * Math.max(0, jefe.vida / jefe.max), 10);
     texto(jefe.titan ? 'TITÁN' : 'JEFE', w / 2, y - 5, 12, '#ffb3bd', 'center');
@@ -230,7 +232,7 @@ function marcador(W, H) {                                     // lo fijo en pant
   if (j.cartel) {                                              // letrero animado
     const c = j.cartel, a = Math.min(1, c.t * 3, (c.total - c.t) * 5 + 0.1);
     g.globalAlpha = a;
-    texto(c.titulo, w / 2, h * 0.24, 34, '#ffe27a', 'center');
+    texto(c.titulo, w / 2, h * 0.24, innerWidth < 500 ? 26 : 34, '#ffe27a', 'center');
     if (c.sub) texto(c.sub, w / 2, h * 0.24 + 24, 15, '#fff', 'center');
     g.globalAlpha = 1;
   }

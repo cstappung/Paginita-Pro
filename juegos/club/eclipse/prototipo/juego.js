@@ -43,7 +43,7 @@ function nueva(h = 0) {                          // crea una partida con el hér
     sacude: 0, herida: 0, cartel: null, evento: 0, elite: 40, daños: {}, despierta: false, subida: 0,
     nacer: 0, jefes: 0, reroll: 2, quitar: 2, vetados: new Set(), modo: 'juego', moviendo: false,
   };
-  panel.hidden = true;                           // esconde el menú y arranca
+  panel.hidden = true; panel.style.backgroundImage = ''; // esconde el menú y arranca
   ponerMusica();
   anunciar(MUNDOS[mundo].n, 'Sobrevive 10 minutos');
 }

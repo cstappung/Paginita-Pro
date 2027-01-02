@@ -45,12 +45,42 @@
     #especial.listo{animation:late .7s infinite alternate}
     @keyframes late{to{transform:scale(1.1);box-shadow:0 0 24px #fff8}}
     #barra button,#volumen{opacity:.85}
-    @media (max-width:600px){#mira{display:none}#volumen{width:56px}.rejilla button{font-size:10px}}
+    @media (max-width:600px){#mira{display:none}#volumen{width:56px}.rejilla button{font-size:10px}#caja{padding:10px}}
     #caja{background:#1c2537ee}
     .carta small{display:block;opacity:.8}
     .fila{display:flex;gap:6px;flex-wrap:wrap}
     /* Botón del especial, grande para el pulgar. */
     #especial{position:fixed;right:16px;bottom:16px;width:92px;height:92px;border-radius:50%}
+    /* Aviso "gira tu celular". */
+    #gira{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:radial-gradient(ellipse at center,#1b1430,#050508)}
+    #gira[hidden]{display:none}
+    #gira b{font-size:1.8rem;text-transform:uppercase;letter-spacing:.04em}
+    #gira span{opacity:.75}
+    #depie{margin-top:18px;font-size:.85rem;opacity:.6}
+    .gira-cel{width:46px;height:80px;border:4px solid #6ee7ff;border-radius:10px;margin-bottom:14px;animation:gira 2.2s ease-in-out infinite}
+    @keyframes gira{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+    /* Respeta la muesca y los bordes redondeados. */
+    #barra{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
+    #especial{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}
+    /* Celular acostado: poco alto, así que todo compacto y las cartas en dos columnas. */
+    @media (max-height:520px){
+      #panel{padding:6px}
+      #caja{width:min(760px,100%);padding:8px 12px;font-size:13px;display:grid;grid-template-columns:1fr 1fr;gap:0 8px;align-content:start}
+      #caja>h2,#caja>p,#caja>.fila,#caja>.rejilla,#caja>.ficha,#caja>.jugar{grid-column:1/-1}
+      #caja h2{font-size:17px;margin:0}
+      #caja p{margin:3px 0}
+      .carta{margin:3px 0}
+      .icono{width:34px;height:34px}
+      .rejilla{grid-template-columns:repeat(8,1fr);margin:4px 0}
+      .rejilla button{font-size:10px;padding:2px}
+      .ficha p{font-size:12px}
+      .ficha .icono{width:28px;height:28px}
+      .jugar{position:sticky;bottom:-8px;z-index:2;padding:6px}
+      #especial{width:78px;height:78px;font-size:12px}
+      #barra button{padding:4px 8px}
+      #mira{display:none}
+      #volumen{width:60px}
+    }
   </style>
 </head>
 <body>
@@ -63,6 +93,11 @@
   </div>
   <button id="especial">Tríada</button>
   <div id="panel"><div id="caja"></div></div>
+  <!-- Aviso para celular de pie: misma animación que PRO HERO. -->
+  <div id="gira" hidden>
+    <i class="gira-cel"></i><b>Gira tu celular</b><span>PRO HordaBonk se juega mucho mejor acostado</span>
+    <button id="depie">Jugar de pie igual</button>
+  </div>
   <script src="datos.js"></script>
   <script src="poderes.js"></script>
   <script src="juego.js"></script>
