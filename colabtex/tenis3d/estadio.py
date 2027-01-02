@@ -131,6 +131,76 @@ for Tr in (BAJA, ALTA):   # peldaños de las escaleras
                 if abs(l) < MY - RE + 1: caja("pel", (s * (MX + d + .2), l, z - .1 + .01), (.42, 1.05, Tr["a"] * .5), escalon)
                 if abs(l) < MX - RE + 5: caja("pel", (l, s * (MY + d + .2), z - .1 + .01), (1.05, .42, Tr["a"] * .5), escalon)
 
+# ---------- cemento de verdad: manchas grandes, chorreos de agua y poro (reemplaza el gris liso) ----------
+def cemento(n, col):
+    """cemento envejecido: una mancha ancha, chorreos verticales (ruido estirado) y relieve fino"""
+    m = mat(n, col, .88); N, L = m.node_tree.nodes, m.node_tree.links; b = N["Principled BSDF"]; g = N.new("ShaderNodeTexCoord")
+    def ruido(escala, detalle, minimo, maximo):               # un ruido remapeado a [minimo, maximo]
+        mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = escala; L.new(g.outputs["Object"], mp.inputs["Vector"])
+        t = N.new("ShaderNodeTexNoise"); t.inputs["Scale"].default_value = 1; t.inputs["Detail"].default_value = detalle; L.new(mp.outputs[0], t.inputs["Vector"])
+        r = N.new("ShaderNodeMapRange"); r.inputs["From Min"].default_value = .32; r.inputs["From Max"].default_value = .68; r.inputs["To Min"].default_value = minimo; r.inputs["To Max"].default_value = maximo; L.new(t.outputs["Fac"], r.inputs["Value"]); return r.outputs[0]
+    def por(a, b_):
+        x = N.new("ShaderNodeMath"); x.operation = "MULTIPLY"; L.new(a, x.inputs[0]); L.new(b_, x.inputs[1]); return x.outputs[0]
+    k = por(por(ruido((.35, .35, .35), 6, .78, 1.18), ruido((5, 5, .22), 5, .72, 1.08)), ruido((14, 14, 14), 3, .9, 1.1))
+    v = N.new("ShaderNodeVectorMath"); v.operation = "SCALE"; v.inputs[0].default_value = col; L.new(k, v.inputs["Scale"]); L.new(v.outputs[0], b.inputs["Base Color"])
+    bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .5; bp.inputs["Distance"].default_value = .02; L.new(ruido((22, 22, 22), 4, 0, 1), bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
+    return m
+viejo = cemento("cemento", (.17, .165, .155)); claro = cemento("cemento2", (.27, .262, .245))
+for o in list(S.objects):                                     # todo lo que era hormigón o escalón pasa a cemento
+    if o.type == "MESH" and o.data.materials:
+        if o.data.materials[0] == hormigon: o.data.materials[0] = viejo
+        elif o.data.materials[0] == escalon: o.data.materials[0] = claro
+junta = mat("junta", (.035, .035, .033), .9)
+for x, y, nx, ny in camino(0, 3.1):                           # juntas de dilatación en los muros de cemento
+    giro = math.atan2(ny, nx)
+    for d, z, alto in ((fb + 2.57, (zb + ALTA["h0"] - 1.15) / 2, ALTA["h0"] - 1.15 - zb), (1.005, 1.32, .34)):
+        caja("junta", (x + nx * d, y + ny * d, z), (.012, .03, alto), junta, giro)
+
+# ---------- butacas: las mismas posiciones que usa src/tenis/publico.js, así la gente queda sentada en ellas ----------
+def filaJ(d, paso):
+    """como `fila` de publico.js, en coordenadas del juego: [(x, z, nx, nz, recto)]"""
+    a, b, r = MX - RE, MY - RE, RE + d; P = []
+    def recta(x0, z0, x1, z1, nx, nz):
+        L = math.hypot(x1 - x0, z1 - z0); n = max(1, round(L / paso))
+        for i in range(n): k = (i + .5) / n; P.append((x0 + (x1 - x0) * k + nx * r, z0 + (z1 - z0) * k + nz * r, nx, nz, True))
+    def arco(cx, cz, g):
+        n = max(3, round(r * math.pi / 2 / paso))
+        for i in range(n): t = g + (i + .5) / n * math.pi / 2; c, s = math.cos(t), math.sin(t); P.append((cx + r * c, cz + r * s, c, s, False))
+    recta(a, -b, a, b, 1, 0); arco(a, b, 0); recta(a, b, -a, b, 0, 1); arco(-a, b, math.pi / 2); recta(-a, b, -a, -b, -1, 0); arco(-a, -b, math.pi); recta(-a, -b, a, -b, 0, -1); arco(a, -b, math.pi * 1.5)
+    return P
+def bloque(V, F, c, t):
+    """suma a la malla (V, F) una caja de tamaño t centrada en c"""
+    n = len(V); x, y, z = [q / 2 for q in t]
+    V += [(c[0] + a * x, c[1] + b * y, c[2] + d * z) for a in (-1, 1) for b in (-1, 1) for d in (-1, 1)]
+    F += [tuple(n + i for i in f) for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))]
+plasticos = []
+for i, col in enumerate(((.012, .065, .25), (.016, .082, .29), (.01, .052, .2))):   # tres azules: el sol destiñe distinto cada una
+    V, F = [], []                                              # la butaca mira hacia +x
+    bloque(V, F, (.02, 0, .42), (.34, .44, .045)); bloque(V, F, (-.17, 0, .64), (.045, .44, .34)); bloque(V, F, (-.17, 0, .84), (.04, .3, .07)); bloque(V, F, (-.06, 0, .2), (.06, .1, .4))
+    me = bpy.data.meshes.new("butaca"); me.from_pydata(V, [], F); me.update(); me.materials.append(mat("plastico%d" % i, col, .35)); plasticos.append(me)
+hueco = mat("hueco", (.004, .004, .005), 1)
+def junto(l): return abs(((l + 5) % 10 + 10) % 10 - 5) < .62       # ¿cae en una escalera?
+nb = 0
+for T in (BAJA, ALTA):
+    for i in range(T["filas"]):
+        d = T["d0"] + i * T["f"] + .5; z = T["h0"] + i * T["a"]
+        for gx, gz, nx, nz, recto in filaJ(d, .53):
+            l = gz if abs(nx) > .999 else gx
+            if recto and junto(l): continue
+            o = bpy.data.objects.new("b", plasticos[(nb * 7 + i) % 3]); C.objects.link(o); nb += 1
+            o.location = (gx, -gz, z); o.rotation_euler[2] = math.atan2(nz, -nx)       # mirando a la cancha
+print("butacas", nb, flush=True)
+
+# ---------- bocas de acceso: la puerta oscura por donde entra la gente, en la tribuna baja ----------
+d = BAJA["d0"] + 3 * BAJA["f"]; z = BAJA["h0"] + 3 * BAJA["a"]
+bocas = [(s * (MX + d), l, 0) for s in (1, -1) for l in (-10, 10)] + [(l, s * (MY + d), math.pi / 2) for s in (1, -1) for l in (0,)]
+for x, y, giro in bocas:
+    sx = math.copysign(1, x) if giro == 0 else 0; sy = math.copysign(1, y) if giro else 0
+    caja("boca", (x + sx * .35, y + sy * .35, z + .72), (.7, 1.25, 1.45), hueco, giro)
+    caja("dintel", (x - sx * .02, y - sy * .02, z + 1.5), (.18, 1.55, .16), claro, giro)
+    for l in (-.7, .7): caja("jamba", (x - sx * .02 + (l if giro else 0), y - sy * .02 + (0 if giro else l), z + .72), (.18, .13, 1.45), claro, giro)
+    barra((x - sx * .08 - (.62 if giro else 0), y - sy * .08 - (0 if giro else .62), z + .95), (x - sx * .08 + (.62 if giro else 0), y - sy * .08 + (0 if giro else .62), z + .95), .025, acero, 6)
+
 # ---------- piso, para el rebote de la luz ----------
 azul = mat("piso", (.035, .13, .36), .75); verde = mat("afuera", (.05, .2, .17), .8); malla("afuera", [(-MX - .2, -MY - .2, 0), (MX + .2, -MY - .2, 0), (MX + .2, MY + .2, 0), (-MX - .2, MY + .2, 0)], [(0, 1, 2, 3)], verde); pisoC = malla("cancha", [(-5.5, -11.9, .004), (5.5, -11.9, .004), (5.5, 11.9, .004), (-5.5, 11.9, .004)], [(0, 1, 2, 3)], azul)
 malla("suelo", [(-200, -200, -1), (200, -200, -1), (200, 200, -1), (-200, 200, -1)], [(0, 1, 2, 3)], hormigon)

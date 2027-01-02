@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { creaPublico } from "./publico.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 /* estas medidas son las de estadio.py: si cambian allá, cambian aquí */
 const MX = 10.4, MY = 20.4, RE = 4, BAJA = { d0: 1.1, h0: 1.5, filas: 9, f: .86, a: .42 }, ALTA = { d0: 11.3, h0: 7.6, filas: 13, f: .84, a: .56 };
@@ -38,6 +39,21 @@ vec3 cielo(vec3 d, vec3 sol, float t){ float h=max(d.y,0.); vec3 c=mix(vec3(.62,
  vec3 nube=mix(vec3(.72,.77,.85),vec3(1.5,1.46,1.4),smoothstep(.2,.75,l+.25*s)); return mix(c,nube,k*.86); }`;
 
 const carga = (u, col) => new Promise((si, no) => new THREE.ImageBitmapLoader().setOptions({ premultiplyAlpha: "none", colorSpaceConversion: "none", imageOrientation: "flipY" }).load(u, b => { const t = new THREE.Texture(b); t.flipY = false; t.wrapS = THREE.RepeatWrapping; if (col === "n") { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; } else { t.generateMipmaps = true; t.anisotropy = 4; } t.needsUpdate = true; si(t); }, undefined, no));
+
+/* sombra de contacto: la mancha suave bajo cada cosa apoyada en el suelo. Sin ella, en la
+   parte de la cancha que está a la sombra, todo parece flotar (ahí no hay sol que proyecte) */
+let blandaTx = null;
+export function sombraContacto(ancho, largo, fuerza = .5) {
+  if (!blandaTx) { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), r = x.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(0,0,0,1)"); r.addColorStop(.45, "rgba(0,0,0,.7)"); r.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = r; x.fillRect(0, 0, 64, 64); blandaTx = new THREE.CanvasTexture(c); }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blandaTx, transparent: true, opacity: fuerza, depthWrite: false }));
+  m.scale.set(ancho, 1, largo); m.position.y = .007; m.renderOrder = 1; return m;
+}
+
+/* un texto pintado sobre fondo de color, para el estampado de los bolsos y la hielera */
+function estampa(texto, fondo, tinta) {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 64; const x = c.getContext("2d"); x.fillStyle = fondo; x.fillRect(0, 0, 256, 64); x.fillStyle = tinta; x.font = "bold 30px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(texto, 128, 34, 236);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 
 /* ---------- pisos ---------- */
 const PISO = { dura: { d: [.032, .125, .36], f: [.05, .2, .165], r: .6, g: .8 }, arcilla: { d: [.5, .17, .07], f: [.47, .16, .068], r: .96, g: 1.1 }, pasto: { d: [.095, .2, .035], f: [.085, .185, .032], r: .9, g: 1 } };
@@ -83,7 +99,13 @@ export async function creaEstadio(base, op = {}) {
         float n1=fbm(p*.55), n2=fbm(p*3.1+7.), n3=clamp((gG.b*2.-1.)*5.+.5,0.,1.);
         float den=tramo(abs(p.x),-1.,5.53)*tramo(abs(p.y),-1.,11.93); vec3 c=mix(cFuera,cDentro,den);
         gL=lineas(p); float des=smoothstep(.62,.9,fbm(p*9.)+.25*n2*smoothstep(3.,0.,abs(abs(p.y)-11.8))); vec3 bl=vec3(.74,.75,.74)*(.93+.1*n2);
-        if(tipo<.5){ c*=.74+.5*n1; c*=.9+.2*n3; c*=1.-.1*smoothstep(.5,.8,fbm(p*vec2(.9,.35)+20.)); c=mix(c,c*1.5+.016,smoothstep(.45,.8,n2)*.3); float raya=smoothstep(.72,.9,vn(vec2(p.x*1.7+3.*n1,p.y*9.+40.*n1)))*smoothstep(.55,.75,fbm(p*.9+4.)); c=mix(c,c*.72,raya*.5); float uso=exp(-pow((abs(p.y)-12.3)/1.1,2.))*exp(-pow(p.x/2.6,2.)); c=mix(c,c*1.45+.02,uso*.6*n2); c=mix(c,bl,gL*(1.-des*.28)); }
+        if(tipo<.5){ c*=.74+.5*n1; c*=.9+.2*n3; c*=1.-.1*smoothstep(.5,.8,fbm(p*vec2(.9,.35)+20.)); c=mix(c,c*1.5+.016,smoothstep(.45,.8,n2)*.3); float raya=smoothstep(.72,.9,vn(vec2(p.x*1.7+3.*n1,p.y*9.+40.*n1)))*smoothstep(.55,.75,fbm(p*.9+4.)); c=mix(c,c*.72,raya*.5); float uso=exp(-pow((abs(p.y)-12.3)/1.1,2.))*exp(-pow(p.x/2.6,2.)); c=mix(c,c*1.45+.02,uso*.6*n2); c=mix(c,bl,gL*(1.-des*.28));
+          // frenadas: rayas cortas de zapatilla, en manchones donde más se corre (detrás de cada línea de fondo)
+          float zona=exp(-pow((abs(p.y)-12.4)/1.5,2.))*exp(-pow(p.x/4.2,2.)); vec2 ce=floor(p*3.2); float h=h21(ce), h2=h21(ce+17.), ang=(h2-.5)*2.4; vec2 q=p*3.2-ce-.5; q=mat2(cos(ang),sin(ang),-sin(ang),cos(ang))*q;
+          float fren=step(1.-zona*.75,h)*smoothstep(.4,.1,abs(q.x))*smoothstep(.09,.01,abs(q.y+.05*q.x*q.x))*(.4+.6*h2); c=mix(c,vec3(.012,.014,.02),fren*.55*(1.-smoothstep(.01,.05,lj)));
+          // huellas de pelota: manchitas tenues de pelusa, cada una con su tamaño y su giro, donde caen saques y fondos
+          vec2 cb=floor(p*2.3); float hb=h21(cb+41.), pica=max(exp(-pow((abs(p.y)-5.2)/1.6,2.)),exp(-pow((abs(p.y)-10.4)/1.7,2.)))*step(abs(p.x),4.6); float ab=h21(cb+23.)*6.28; vec2 qb=p*2.3-cb-.5-(vec2(h21(cb+3.),h21(cb+9.))-.5)*.65; qb=mat2(cos(ab),sin(ab),-sin(ab),cos(ab))*qb*vec2(13.,8.)*(.75+.7*h21(cb+7.));
+          float huella=step(1.-pica*.6,hb)*smoothstep(1.2,.2,length(qb))*smoothstep(.25,.75,vn(p*90.)+.25); c=mix(c,vec3(.3,.42,.32),huella*(.08+.2*h21(cb+5.))); }
         else if(tipo<1.5){ c*=.8+.4*n1; c*=.9+.2*n3; float ras=vn(vec2(p.x*3.+2.*n1,p.y*26.)); c*=.95+.09*ras; float uso=exp(-pow((abs(p.y)-12.4)/1.4,2.))*exp(-pow(p.x/3.,2.)); c=mix(c,c*.74,uso*.55*smoothstep(.35,.7,n2)); c=mix(c,mix(bl,c,.12+.5*des),gL); }
         else { float fr=step(.5,fract(abs(p.y)/2.38)), f2=step(.5,fract(p.x/1.37+.5)); c*=mix(.84,1.16,den>.5?fr:f2); c*=.78+.44*n1; c*=.72+.56*mix(vn(p*vec2(120.,260.)),.5,smoothstep(.003,.012,lj)); float uso=exp(-pow((abs(p.y)-12.2)/.9,2.))*exp(-pow(p.x/2.8,2.)); c=mix(c,vec3(.3,.235,.12)*(.8+.4*n2),uso*.8*smoothstep(.34,.66,n2)); c=mix(c,bl*.95,gL*(.8-.35*des)); }
         float m=texture2D(marcas,vec2(p.x/12.+.5,.5-p.y/28.)).r; c=mix(c,tipo<.5?vec3(.33,.42,.3):tipo<1.5?vec3(.3,.095,.04):vec3(.2,.24,.08),m*(tipo<.5?.3:.5));
@@ -112,7 +134,21 @@ export async function creaEstadio(base, op = {}) {
   for (const z of [-.42, .42]) { tubo(v(SX + .55, 0, z * 1.15), v(SX + .2, 1.85, z * .75), .022, bl); tubo(v(SX - .65, 0, z * 1.15), v(SX - .28, 1.85, z * .75), .022, bl); } for (let i = 1; i < 6; i++) { const k = i / 6; tubo(v(SX + .55 - .35 * k, 1.85 * k, -.48 + .17 * k), v(SX + .55 - .35 * k, 1.85 * k, .48 - .17 * k), .017, bl); }
   pon(new THREE.BoxGeometry(.56, .05, .7), az, SX - .04, 1.88, 0); pon(new THREE.BoxGeometry(.05, .6, .6), az, SX - .3, 2.2, 0, 0, 0, .12); for (const z of [-.33, .33]) { pon(new THREE.BoxGeometry(.5, .04, .07), az, SX - .02, 2.16, z); tubo(v(SX + .18, 1.9, z), v(SX + .18, 2.16, z), .014, bl); }
   for (const z of [-2.9, 2.9]) { for (let k = 0; k < 4; k++) pon(new THREE.BoxGeometry(.1, .035, 1.7), ma, SX - .5 + k * .115, .45, z); for (let k = 0; k < 3; k++) pon(new THREE.BoxGeometry(.03, .09, 1.7), ma, SX - .58 - k * .03, .6 + k * .13, z, 0, 0, .2); for (const s of [-.7, .7]) { pon(new THREE.BoxGeometry(.5, .04, .05), ne, SX - .34, .42, z + s); tubo(v(SX - .12, 0, z + s), v(SX - .12, .42, z + s), .018, ne); tubo(v(SX - .55, 0, z + s), v(SX - .66, .95, z + s), .018, ne); }
-    const bo = new THREE.CapsuleGeometry(.15, .5, 8, 20).rotateX(Math.PI / 2); pon(bo, z < 0 ? new M({ color: 0xb01820, roughness: .6 }) : az, SX + .25, .15, z + .3); pon(new THREE.BoxGeometry(.34, .42, .34), az, SX - .3, .21, z + Math.sign(z) * 1.3); }
+    // bolso raquetero: cuerpo blando, cierre, asas y el nombre impreso a los costados
+    const lona = new M({ color: z < 0 ? 0xa3141c : 0x10316e, roughness: .72, sheen: .5 }), bx = SX + .22, bz = z + .3;
+    pon(new RoundedBoxGeometry(.34, .27, .82, 4, .11), lona, bx, .135, bz);
+    pon(new THREE.BoxGeometry(.022, .012, .68), ne, bx, .272, bz);                                  // el cierre
+    for (const d of [-.17, .17]) pon(new THREE.TorusGeometry(.085, .011, 8, 20, Math.PI), ne, bx, .255, bz + d, 0, Math.PI / 2, 0);   // las asas
+    pon(new THREE.PlaneGeometry(.5, .11), new M({ map: estampa("PAGINITA PRO", z < 0 ? "#a3141c" : "#10316e", "#f2f4f6"), roughness: .7 }), bx + .172, .14, bz, 0, Math.PI / 2, 0);
+    // hielera con tapa blanca, botellas y una toalla colgada del respaldo
+    const hz = z + Math.sign(z) * 1.3;
+    pon(new RoundedBoxGeometry(.38, .36, .52, 3, .04), az, SX - .3, .18, hz); pon(new RoundedBoxGeometry(.4, .07, .54, 3, .025), bl, SX - .3, .39, hz);
+    pon(new THREE.PlaneGeometry(.4, .1), new M({ map: estampa("★ TENIS ★", "#123a7a", "#ffd046"), roughness: .6 }), SX - .108, .19, hz, 0, Math.PI / 2, 0);
+    for (const [dx, dz, col] of [[-.34, -.07, 0x2fa8e0], [-.24, .09, 0xf08a1c], [-.4, .13, 0x2fa8e0]]) { const b = new M({ color: col, roughness: .18, transmission: 0, clearcoat: 1, transparent: true, opacity: .85 }); pon(new THREE.CylinderGeometry(.034, .034, .19, 14), b, SX + dx, .52, hz + dz); pon(new THREE.CylinderGeometry(.018, .018, .035, 10), bl, SX + dx, .635, hz + dz); }
+    const toalla = new M({ color: 0xf4f1ea, roughness: .95, sheen: 1, sheenRoughness: .9 });
+    pon(new RoundedBoxGeometry(.04, .5, .34, 2, .018), toalla, SX - .585, .72, z + .42, 0, 0, .18); pon(new RoundedBoxGeometry(.13, .035, .34, 2, .015), toalla, SX - .65, .975, z + .42);
+    for (const [sx, sz, a, l] of [[bx, bz, .62, 1.12], [SX - .3, hz, .62, .78], [SX - .3, z, .95, 2.1]]) { const s = sombraContacto(a, l, .6); s.position.x = sx; s.position.z = sz; g.add(s); } }
+  { const s = sombraContacto(1.7, 1.5, .4); s.position.x = SX - .06; g.add(s); }                     // bajo la silla del juez
 
   const E = {
     grupo: g, U, sol: null,

@@ -9,7 +9,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
-import { creaEstadio, ambiente, SOL } from "./estadio.js";
+import { creaEstadio, ambiente, SOL, sombraContacto } from "./estadio.js";
 import { Tenista } from "./tenista.js";
 import { creaPelota } from "./raqueta.js";
 import M from "../../../juegos/club/tenis/motor.js";
@@ -32,6 +32,7 @@ export async function creaMundo(lienzo, op = {}) {
   const sol = new THREE.DirectionalLight(new THREE.Color(1, .93, .83), 4.2); sol.position.copy(SOL).multiplyScalar(40); sol.castShadow = true; Object.assign(sol.shadow.camera, { left: -8.5, right: 8.5, top: 15, bottom: -15, near: 15, far: 65 }); sol.shadow.bias = -.0003; sol.shadow.normalBias = .04; sol.shadow.radius = 2.2; E.add(sol, sol.target);
 
   const pel = creaPelota(), jug = [null, null, null, null]; E.add(pel); pel.visible = false;
+  const pies = jug.map(() => { const s = sombraContacto(1.15, .95, .55); s.visible = false; E.add(s); return s; });   // sombra bajo cada jugador
   // la estela: una cinta que mira a la cámara
   const NE = 14, gE = new THREE.BufferGeometry(), pE = new Float32Array(NE * 6), aE = new Float32Array(NE * 2), iE = []; for (let i = 0; i < NE - 1; i++) iE.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); for (let i = 0; i < NE; i++) aE[i * 2] = aE[i * 2 + 1] = 1 - i / (NE - 1);
   gE.setAttribute("position", new THREE.BufferAttribute(pE, 3)); gE.setAttribute("a", new THREE.BufferAttribute(aE, 1)); gE.setIndex(iE); const uE = { c: { value: new THREE.Color(.9, 1, .35) }, k: { value: 0 } };
@@ -95,7 +96,8 @@ export async function creaMundo(lienzo, op = {}) {
     const B = b.b && (a.b || b.b);
     if (B) { const A = a.b && Math.hypot(a.b.x - b.b.x, a.b.y - b.b.y, a.b.z - b.b.z) < 2 ? a.b : b.b; _p.set(mez(A.x, b.b.x, k), mez(A.y, b.b.y, k), mez(A.z, b.b.z, k)); pel.visible = true; pel.position.copy(_p); const d = _p.distanceTo(cam[0].position); pel.scale.setScalar(lim(.8 + d * .05, 1.05, 2)); _eje.set(b.b.vz, 0, -b.b.vx).normalize(); pel.rotateOnWorldAxis(_eje, dt * (14 + 46 * b.b.ef)); rastro.unshift(_p.clone()); if (rastro.length > NE) rastro.length = NE; } else { pel.visible = false; rastro.length = 0; }
     estela.visible = rastro.length > 3 && b.fase !== "lanzada"; if (estela.visible) { const q = rastro; for (let i = 0; i < NE; i++) { const P = q[Math.min(i, q.length - 1)], S = q[Math.min(i + 1, q.length - 1)]; _n.subVectors(P, S); if (_n.lengthSq() < 1e-8) _n.set(0, 0, 1); _q.subVectors(cam[0].position, P); _n.cross(_q).normalize().multiplyScalar(.034 * pel.scale.x * (1 - i / NE)); P.toArray(pE, i * 6); pE[i * 6] += _n.x; pE[i * 6 + 1] += _n.y; pE[i * 6 + 2] += _n.z; pE[i * 6 + 3] = P.x - _n.x; pE[i * 6 + 4] = P.y - _n.y; pE[i * 6 + 5] = P.z - _n.z; } gE.attributes.position.needsUpdate = true; }
-    for (let j = 0; j < b.j.length; j++) { const T = jug[j]; if (!T || !a.j[j]) continue; const x = mez(a.j[j].x, b.j[j].x, k), z = mez(a.j[j].z, b.j[j].z, k), lan = T.tLanza != null ? lim((t - T.tLanza) / .22, 0, 1) * (t - T.tLanza < .75 ? 1 : 0) : 0; _q.copy(pel.visible ? pel.position : jug[1 - (j & 1)] ? _n.set(b.j[1 - (j & 1)].x, 1.5, b.j[1 - (j & 1)].z) : _n.set(0, 1, 0)); T.paso({ x, z, t, dt, mira: (T.ojos ||= V(0, 1, 0)).lerp(_q, 1 - Math.exp(-12 * dt)), lanza: lan, mando: T.mando }); }
+    for (let j = 0; j < b.j.length; j++) { const T = jug[j]; if (!T || !a.j[j]) continue; const x = mez(a.j[j].x, b.j[j].x, k), z = mez(a.j[j].z, b.j[j].z, k), lan = T.tLanza != null ? lim((t - T.tLanza) / .22, 0, 1) * (t - T.tLanza < .75 ? 1 : 0) : 0; _q.copy(pel.visible ? pel.position : jug[1 - (j & 1)] ? _n.set(b.j[1 - (j & 1)].x, 1.5, b.j[1 - (j & 1)].z) : _n.set(0, 1, 0)); T.paso({ x, z, t, dt, mira: (T.ojos ||= V(0, 1, 0)).lerp(_q, 1 - Math.exp(-12 * dt)), lanza: lan, mando: T.mando }); pies[j].position.set(x, .008, z); }
+    for (let j = 0; j < 4; j++) pies[j].visible = !!jug[j] && jug[j].grupo.visible && j < b.j.length;
     for (let i = 0; i < NP; i++) { const q = polvo[i]; if (!q) continue; q.t += dt; const v = Math.max(0, 1 - q.t / .7); pP[i * 3] = q.x += q.vx * dt; pP[i * 3 + 1] = q.y += q.vy * dt; pP[i * 3 + 2] = q.z += q.vz * dt; q.vx *= .95; q.vz *= .95; q.vy *= .94; sP[i] = v; if (!v) polvo[i] = null; } gP.attributes.position.needsUpdate = gP.attributes.s.needsUpdate = true;
   }
   let reloj = 0;
