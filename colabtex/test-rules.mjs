@@ -1170,6 +1170,44 @@ console.log("— Viajes: una boleta suelta —");
   await denied("un extraño no ve la boleta", () => get(ref(db, "viajes/boleta1")));
 }
 
+console.log("— PRO TENIS: el celular como raqueta (mandos) —");
+{
+  const { serverTimestamp } = await import("firebase/database");
+  const { diaChile, registraJugadaClub } = await import("./src/juegos/monedas.js");
+  const cod = "AbCdEfGhIjKlMnOpQrSt_-", r = ref(db, `mandos/${cod}`);
+  const ua = await loginAs(A);
+  await denied("un buzón sin dueño no se abre", () => set(r, { at: serverTimestamp() }));
+  await denied("ni a nombre de otra persona", () => set(r, { uid: "otraPersona", at: serverTimestamp() }));
+  await denied("ni con un código corto", () => set(ref(db, "mandos/corto"), { uid: ua.uid, at: serverTimestamp() }));
+  await allowed("el computador abre su buzón", () => set(r, { uid: ua.uid, at: serverTimestamp() }));
+  await allowed("y deja su oferta", () => update(r, { o: { p: "pedido1234", s: "v=0" } }));
+  await signOut(auth);   // el celular no inicia sesión: el código es su única llave
+  await allowed("el celular, con el código, lee el buzón", () => get(r));
+  await denied("pero nadie lista los buzones", () => get(ref(db, "mandos")));
+  await allowed("pide conectarse", () => set(ref(db, `mandos/${cod}/p`), "pedido1234"));
+  await allowed("contesta", () => set(ref(db, `mandos/${cod}/r`), { p: "pedido1234", s: "v=0" }));
+  await allowed("y sin conexión directa manda un golpe por el buzón", () => set(ref(db, `mandos/${cod}/g`), { p: "pedido1234", n: 1, y: "golpe", v: .5, e: 0, l: 0, a: 6 }));
+  await denied("un golpe más fuerte que el máximo no", () => set(ref(db, `mandos/${cod}/g`), { p: "pedido1234", n: 2, y: "golpe", v: 9, e: 0, l: 0, a: 6 }));
+  await denied("ni con campos de más", () => set(ref(db, `mandos/${cod}/g`), { p: "pedido1234", n: 2, y: "golpe", v: 1, x: 1 }));
+  await denied("ni otras cosas en el buzón", () => set(ref(db, `mandos/${cod}/basura`), "x"));
+  await denied("no se hace pasar por el computador", () => set(ref(db, `mandos/${cod}/o`), { p: "pedido1234", s: "v=0" }));
+  await denied("ni cambia el dueño", () => set(ref(db, `mandos/${cod}/uid`), "otraPersona"));
+  await denied("ni borra el buzón", () => remove(r));
+  await denied("sin sesión no se abre uno nuevo", () => set(ref(db, "mandos/ZZZZZZZZZZZZZZZZZZZZZZ"), { uid: "x", at: serverTimestamp() }));
+  await loginAs(B);
+  await denied("B no pisa el buzón de A", () => set(r, { uid: auth.currentUser.uid, at: serverTimestamp() }));
+  await denied("ni lo borra", () => remove(r));
+  await loginAs(A);
+  await allowed("A lo borra al salir", () => remove(r));
+  await denied("y ya borrado no se le escribe", () => set(ref(db, `mandos/${cod}/p`), "pedido5678"));
+  // la partida del club y su récord
+  await remove(ref(db, `clubJugadas/${ua.uid}/tenisclub`)).catch(() => {});
+  await allowed("una partida de PRO TENIS cuenta para las monedas", () => set(ref(db, `clubJugadas/${ua.uid}/tenisclub`), { ...registraJugadaClub(null, diaChile(), "tenisclub"), at: serverTimestamp() }));
+  await allowed("guarda la prueba de un récord de peloteo", () => set(ref(db, `soloPruebas/club-tenis-peloteo/${ua.uid}/pruebaTenis1`), { v: 1, d: "{}", at: serverTimestamp() }));
+  await allowed("y la fila de su récord", () => set(ref(db, `soloRanks/club-tenis-peloteo/${ua.uid}`), { nombre: "A", puntos: 40, tiempo: 1000, partida: "pruebaTenis1" }));
+  await denied("un peloteo imposible no entra", () => set(ref(db, `soloRanks/club-tenis-peloteo/${ua.uid}`), { nombre: "A", puntos: 999999, tiempo: 1000, partida: "pruebaTenis1" }));
+}
+
 await signOut(auth);
 await denied("sin sesión no se lee el informe", () => get(ref(db, "errors")));
 await denied("sin sesión no se escribe nada", () => set(ref(db, "feedback/x"), { tipo: "bug", titulo: "x", uid: "x" }));
