@@ -80,7 +80,7 @@ export const FOTOS = {
   "sortem": {"h":"bab98b","c":"#261442","m":"bd85b5"},
   "spicy": {"h":"9d8613","c":"#243a3c","m":"ff6302"},
   "sudoku": {"h":"d72105","c":"#ebe5f2","m":"40ae5d"},
-  "tamago": {"h":"d23238","c":"#b3b094","m":"bfdf6b"},
+  "tamago": {"h":"9e27ba","c":"#9eab89","m":"b3cd94"},
   "tapitas": {"h":"764653","c":"#67a162","m":"42a275"},
   "tetrisclub-banner": {"h":"d74af9","c":"#080f1a","v":"#080f1a","m":"850982"},
   "tetrisclub": {"h":"b100fa","c":"#2b3336","m":"e95ccc"},
