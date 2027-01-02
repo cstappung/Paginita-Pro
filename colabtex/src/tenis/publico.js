@@ -55,7 +55,7 @@ export function creaPublico(M, atlas, U, dirSol) {
   geo.instanceCount = dato.length / 4;
   const mat = new THREE.ShaderMaterial({
     uniforms: { ...U, atlas: { value: atlas } }, alphaToCoverage: true, side: THREE.DoubleSide,
-    vertexShader: `attribute vec3 asiento; attribute vec2 cara; attribute vec4 dato; uniform float t,animo,ola; varying vec2 vu; varying vec3 vc; varying float vd;
+    vertexShader: `attribute vec3 asiento; attribute vec2 cara; attribute vec4 dato; uniform float t,animo,ola; varying vec2 vu; varying vec3 vc; varying float vd,vh;
       void main(){
         vec3 v=cameraPosition-asiento; v.y=0.; v=normalize(v); vec3 der=vec3(v.z,0.,-v.x);            // el cartel mira a la cámara, parado
         float giro=atan(dot(vec3(cara.x,0.,cara.y),der), dot(vec3(cara.x,0.,cara.y),v));                // cuánto está girada la persona respecto de quien la mira
@@ -69,18 +69,25 @@ export function creaPublico(M, atlas, U, dirSol) {
         else if(fract(s*11.+floor(t*.11+f*4.)*.37)>.9) pose=1.;                                          // de vez en cuando alguien se acomoda
         vec2 celda = quien<0. ? vec2(yaw, 15.) : vec2(quien, pose*5.+yaw);                                // columna, fila (desde arriba)
         vu=vec2((celda.x+uv.x)/${COLS}., 1.-(celda.y+1.-uv.y)/${FILAS}.);
-        float talla=.94+.12*f;
+        float talla=1.08+.14*f;
         vec3 w=asiento+der*position.x*talla+vec3(0.,position.y*talla+salto,0.);
         // al sol o a la sombra del techo (la sombra es azulada: solo le llega el cielo)
         vc=mix(vec3(.24,.3,.46), vec3(.98,.9,.79), dato.w)*(.8+.4*s);
-        vd=length(w-cameraPosition);
+        vd=length(w-cameraPosition); vh=position.y;
         gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+        /* la tribuna es una foto proyectada sobre una forma simple que pasa 75 cm sobre cada escalón: sin esto le
+           tapa el cuerpo a la gente y solo asoman las cabezas. Se adelanta SOLO la profundidad (no la posición),
+           así cada persona se ve entera y se siguen tapando entre ellas en el orden correcto */
+        vec4 cerca=projectionMatrix*viewMatrix*vec4(w+normalize(cameraPosition-w)*1.5,1.);
+        gl_Position.z=cerca.z/cerca.w*gl_Position.w;
+        if(quien<0.) gl_Position=vec4(2.,2.,2.,1.);                                   // butaca vacía: ya está en la foto del estadio
       }`,
-    fragmentShader: `uniform sampler2D atlas; uniform float borroso; varying vec2 vu; varying vec3 vc; varying float vd;
+    fragmentShader: `uniform sampler2D atlas; uniform float borroso; varying vec2 vu; varying vec3 vc; varying float vd,vh;
       void main(){
-        vec4 a=texture2D(atlas,vu,borroso*1.2);
+        if(vh<.5) discard;                                                                // las piernas las tapa la fila de adelante o la baranda
+        vec4 a=texture2D(atlas,vu,.35+borroso*1.2);                                     // apenas suave, como en la tele: el público no va en foco
         float alfa=clamp((a.a-.45)/max(fwidth(a.a),.08)+.5,0.,1.); if(alfa<.02) discard;               // bordes nítidos
-        vec3 c=pow(a.rgb,vec3(2.2))*vc; c=max(mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.25),0.); c=mix(c,vec3(.2,.27,.42),clamp((vd-18.)*.0022,0.,.12));      // el aire aclara lo lejano
+        vec3 c=pow(a.rgb,vec3(2.2))*vc; c=max(mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.02),0.); c*=mix(.52,1.,smoothstep(.25,1.15,vh));   // entre fila y fila hay sombra c=mix(c,vec3(.2,.27,.42),clamp((vd-18.)*.0022,0.,.12));      // el aire aclara lo lejano
         gl_FragColor=vec4(c,alfa);
       }`,
   });
