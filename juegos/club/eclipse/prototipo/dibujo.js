@@ -4,15 +4,29 @@
 // "Azar" que depende solo de la casilla: cada lugar se ve siempre igual sin guardar nada.
 const azarFijo = (x, y, k) => { const s = Math.sin(x * 12.9898 + y * 78.233 + k) * 43758.5453; return s - Math.floor(s); };
 let patron = null, patronDe = -1;                              // el piso repetido, y de qué mundo es
-const blancos = {};                                            // siluetas blancas de cada hoja de enemigos
-function blanco(img) {                                         // se fabrica una vez: así el destello es gratis
-  if (blancos[img.src.length + img.src.slice(-40)]) return blancos[img.src.length + img.src.slice(-40)];
-  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+const siluetas = new Map();                                    // copias de un solo color de cada hoja
+function silueta(img, color) {                                 // se fabrica una vez y se reutiliza
+  const clave = img.src.length + img.src.slice(-40) + color;
+  if (siluetas.has(clave)) return siluetas.get(clave);
+  const c = document.createElement('canvas'); c.width = img.width || 1; c.height = img.height || 1;
+  if (!img.width) return c;                                    // aún no carga
   const p = c.getContext('2d');
   p.drawImage(img, 0, 0);
   p.globalCompositeOperation = 'source-in';                    // pinta solo donde ya había dibujo
-  p.fillStyle = '#fff'; p.fillRect(0, 0, c.width, c.height);
-  return (blancos[img.src.length + img.src.slice(-40)] = c);
+  p.fillStyle = color; p.fillRect(0, 0, c.width, c.height);
+  siluetas.set(clave, c);
+  return c;
+}
+const contornos = new Map();
+function conContorno(img) {                                    // hoja de enemigos con borde negro, para separarlos del suelo
+  if (!img.width) return img;
+  if (contornos.has(img)) return contornos.get(img);
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const p = c.getContext('2d'), negro = silueta(img, '#07060f');
+  for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) p.drawImage(negro, dx, dy);
+  p.drawImage(img, 0, 0);
+  contornos.set(img, c);
+  return c;
 }
 const circulo = (x, y, r, color) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 6.284); g.fill(); };
 const aro = (x, y, r, color, grosor) => { g.strokeStyle = color; g.lineWidth = grosor; g.beginPath(); g.arc(x, y, r, 0, 6.284); g.stroke(); };
@@ -21,7 +35,10 @@ function icono(id, x, y, lado) {                               // dibuja un icon
 }
 // Dibuja el héroe actual centrado en (0,0). Cada héroe ocupa 6 filas de 128 px.
 function dibujarHeroe() {
-  g.drawImage(IMG.heroe, (Math.floor(j.t * (j.moviendo ? 12 : 7)) % 8) * 128, j.h * 768 + (j.herida > 0.15 ? 640 : j.moviendo ? 128 : 0), 128, 128, -32, -38, 64, 64);
+  const sx = (Math.floor(j.t * (j.moviendo ? 12 : 7)) % 8) * 128, sy = j.h * 768 + (j.herida > 0.15 ? 640 : j.moviendo ? 128 : 0);
+  const borde = silueta(IMG.heroe, '#fff');                    // contorno: la silueta blanca corrida a 4 lados
+  for (const [dx, dy] of [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5]]) g.drawImage(borde, sx, sy, 128, 128, -32 + dx, -38 + dy, 64, 64);
+  g.drawImage(IMG.heroe, sx, sy, 128, 128, -32, -38, 64, 64);
 }
 // Un canvas chiquito con el icono de un arma/objeto, o la cara de un héroe (para los menús).
 function dibujoIcono(id) {
@@ -40,7 +57,7 @@ function suelo(ancho, alto) {
     const c = document.createElement('canvas'); c.width = c.height = 256;
     const p = c.getContext('2d');
     p.drawImage(IMG.suelos, j.mundo * 256, 0, 256, 256, 0, 0, 256, 256);
-    p.fillStyle = '#0b101980'; p.fillRect(0, 0, 256, 256);     // oscurecida: que resalten héroe y enemigos
+    p.fillStyle = ['#0b101985', '#0a1410b0', '#0d0a10b8'][j.mundo]; p.fillRect(0, 0, 256, 256);     // oscurecida: que resalten héroe y enemigos
     patron = g.createPattern(c, 'repeat'); patronDe = j.mundo;
   }
   if (patron) { g.fillStyle = patron; g.fillRect(x0 - 40, y0 - 40, ancho + 80, alto + 80); }
@@ -50,8 +67,8 @@ function suelo(ancho, alto) {
       if (azarFijo(cx, cy, 1) > 0.55) continue;
       const cual = Math.floor(azarFijo(cx, cy, 2) * 4), lado = 70 + azarFijo(cx, cy, 3) * 40;
       const x = cx * T + azarFijo(cx, cy, 4) * 150, y = cy * T + azarFijo(cx, cy, 5) * 150;
-      circulo(x + lado / 2, y + lado / 2, lado * 0.55, ['#b48bff14', '#6fffc414', '#ff8a4a1c'][j.mundo]); // resplandor
-      g.globalAlpha = 0.82;
+      
+      g.globalAlpha = 0.6;
       g.drawImage(IMG.adornos, (j.mundo * 4 + cual) * 160, 0, 160, 160, x, y, lado, lado);
       g.globalAlpha = 1;
     }
@@ -73,7 +90,17 @@ function gema(q) {                                            // rombo: verde ch
 function enemigo(e, cuadro) {
   const lado = e.titan ? e.r * 3.4 : e.jefe ? e.r * 3 : e.r * 2.7;
   circulo(e.x, e.y + e.r * 0.8, e.r * 0.7, '#0006');            // sombra
+  if (e.farol) {                                               // farol rompible: brilla para invitar
+    aro(e.x, e.y, 20 + Math.sin(j.t * 5) * 3, '#ffd56baa', 1.5);
+    g.drawImage(IMG.adornos, (j.mundo * 4 + [2, 2, 3][j.mundo]) * 160, 0, 160, 160, e.x - 24, e.y - 28, 48, 48);
+    return;
+  }
   if (e.elite) { circulo(e.x, e.y, e.r * 1.5, '#ffcf4d30'); aro(e.x, e.y, e.r * 1.35, '#ffcf4d', 2); }
+  if (e.color) {                                               // anillo de color: dice qué truco tiene
+    circulo(e.x, e.y + e.r * 0.8, e.r * 0.95, e.color + '55'); aro(e.x, e.y + e.r * 0.8, e.r * 0.95, e.color, 2);
+  }
+  if (e.carga_ > 0) { g.strokeStyle = '#ff4455aa'; g.lineWidth = 5; g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(e.x + e.sx * 185, e.y + e.sy * 185); g.stroke(); }
+  if (e.mecha > 0 && Math.floor(e.mecha * 14) % 2) circulo(e.x, e.y, e.r * 1.3, '#fff');
   if (e.veneno > 0) circulo(e.x, e.y, e.r * 1.1, '#8dff5a40');
   g.save();
   g.translate(e.x, e.y + Math.sin(j.t * 9 + e.x * 0.05) * 1.2); // pasito
@@ -83,7 +110,8 @@ function enemigo(e, cuadro) {
     if (e.flash > 0) { g.globalAlpha = 0.35; g.globalCompositeOperation = 'lighter'; g.drawImage(IMG.titanes, j.mundo * 300, 0, 300, 300, -lado / 2, -lado / 2 - 10, lado, lado); }
   } else {
     const hoja = IMG['rivales' + j.mundo];
-    g.drawImage(e.flash > 0 ? blanco(hoja) : hoja, cuadro * 80, e.fila * 80, 80, 80, -lado / 2, -lado / 2, lado, lado);
+    g.drawImage(conContorno(hoja), cuadro * 80, e.fila * 80, 80, 80, -lado / 2, -lado / 2, lado, lado);
+    if (e.flash > 0) { g.globalAlpha = 0.4; g.drawImage(silueta(hoja, '#fff'), cuadro * 80, e.fila * 80, 80, 80, -lado / 2, -lado / 2, lado, lado); }
   }
   g.restore();
 }
@@ -144,38 +172,52 @@ function dibujar() {
     else for (let k = 0; k < 6; k++) { const a = k + zo.x, f = (j.t * 0.8 + k / 6) % 1; circulo(zo.x + Math.cos(a) * zo.r * 0.7, zo.y + Math.sin(a) * zo.r * 0.7 - f * 12, 2.5 * (1 - f), zo.color); }
   }
   for (const v of j.avisos) {                                 // lo único rojo del suelo: golpe del jefe
-    circulo(v.x, v.y, v.r, '#ff30402e'); circulo(v.x, v.y, v.r * (1 - v.t / 1.3), '#ff304070'); aro(v.x, v.y, v.r, '#ff4455', 3);
+    circulo(v.x, v.y, v.r, '#ff30402e'); circulo(v.x, v.y, v.r * Math.max(0, 1 - v.t / (v.total || 1.3)), '#ff304070'); aro(v.x, v.y, v.r, '#ff4455', 3);
   }
   const fuera = (p, m) => Math.abs(p.x - cx) > ancho / 2 + m || Math.abs(p.y - cy) > alto / 2 + m; // no dibujar lo que no se ve
   for (const q of j.gemas) if (!fuera(q, 20)) gema(q);
   for (const p of j.premios) {                                 // premios con halo que late
-    circulo(p.x, p.y, 16 + Math.sin(j.t * 6) * 3, '#ffffff30');
+    g.fillStyle = '#0008'; g.beginPath(); g.ellipse(p.x, p.y + 13, 11, 4, 0, 0, 6.284); g.fill(); // sombra: flota
+    g.save(); g.translate(0, Math.sin(j.t * 5 + p.x) * 3);
     if (p.clase === 'onigiri') {                               // bola de arroz: blanca, redondeada, con alga
-      circulo(p.x, p.y, 13, '#1b2a2299');
       g.fillStyle = '#fdfaf0'; g.strokeStyle = '#6b5b45'; g.lineWidth = 2; g.lineJoin = 'round';
       g.beginPath(); g.moveTo(p.x, p.y - 12); g.quadraticCurveTo(p.x + 16, p.y + 10, p.x + 8, p.y + 10); g.lineTo(p.x - 8, p.y + 10); g.quadraticCurveTo(p.x - 16, p.y + 10, p.x, p.y - 12); g.fill(); g.stroke();
       g.fillStyle = '#1f3b2a'; g.fillRect(p.x - 6, p.y + 2, 12, 8);
       g.fillStyle = '#5fe58c'; g.fillRect(p.x + 9, p.y - 14, 3, 11); g.fillRect(p.x + 5, p.y - 10, 11, 3); // cruz verde: cura
     }
-    else icono(p.clase === 'iman' ? 'iman' : 'minas', p.x, p.y, 26);
+    else icono(p.clase === 'iman' ? 'iman' : 'minas', p.x, p.y, 28);
+    g.restore();
   }
-  for (const c of j.cajas) { circulo(c.x, c.y, 26 + Math.sin(j.t * 6) * 4, '#ffcf4d40'); g.drawImage(IMG.cofre, c.x - 20, c.y - 20, 40, 35); }
+  for (const c of j.cajas) { g.fillStyle = '#0008'; g.beginPath(); g.ellipse(c.x, c.y + 14, 18, 5, 0, 0, 6.284); g.fill(); aro(c.x, c.y, 24 + Math.sin(j.t * 6) * 3, '#ffd56b', 2); g.drawImage(IMG.cofre, c.x - 20, c.y - 20, 40, 35); }
+  const q = j.encargo;
+  if (q?.id === 'santuario') {                                 // círculo que se va llenando
+    circulo(q.x, q.y, q.r, '#ffe27a22'); aro(q.x, q.y, q.r, '#ffe27a', 2);
+    g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(q.x, q.y, q.r, -1.571, -1.571 + 6.283 * q.avance / q.meta); g.stroke();
+  }
   const cuadro = Math.floor(j.t * 10) % 16;                   // fotograma de la animación enemiga
   for (const f of j.fx) if (f.muerte !== undefined && !f.titan) { // "pop": el enemigo se infla y se borra
     const k = f.t / 0.22, lado = f.lado * (1.5 - k * 0.5);
-    g.globalAlpha = k; g.drawImage(blanco(IMG['rivales' + j.mundo]), 0, f.muerte * 80, 80, 80, f.x - lado / 2, f.y - lado / 2, lado, lado); g.globalAlpha = 1;
+    g.globalAlpha = k * 0.55; g.drawImage(silueta(IMG['rivales' + j.mundo], '#fff'), 0, f.muerte * 80, 80, 80, f.x - lado / 2, f.y - lado / 2, lado, lado); g.globalAlpha = 1;
   }
   for (const e of [...j.enemigos].sort((a, b) => a.y - b.y)) if (!fuera(e, 90)) enemigo(e, cuadro);
-  g.globalAlpha = 0.85; ataques(); g.globalAlpha = 1;
+  g.globalAlpha = 0.72; ataques(); g.globalAlpha = 1;
+  for (const b of j.tiros) { circulo(b.x, b.y, 8, '#ff3b6b'); circulo(b.x, b.y, 4, '#fff'); } // proyectiles enemigos
+  if (j.reliquias.has('espiritu')) for (const l of [-1, 1]) { circulo(j.x + l * 34, j.y - 22, 7, '#8fd8ff55'); circulo(j.x + l * 34, j.y - 22, 3, '#fff'); }
+  if (j.reliquias.has('escudo') && j.escudo <= 0) aro(j.x, j.y, 27, '#9fe8ffcc', 2);
+  const meta = j.encargo?.presa || (j.encargo?.id === 'santuario' && j.encargo) || j.cajas[0]; // flecha hacia el objetivo
+  if (meta && Math.hypot(meta.x - j.x, meta.y - j.y) > 110) {
+    const a = Math.atan2(meta.y - j.y, meta.x - j.x);
+    g.save(); g.translate(j.x + Math.cos(a) * 58, j.y + Math.sin(a) * 58); g.rotate(a);
+    g.fillStyle = '#ffe27a'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(11, 0); g.lineTo(-6, -8); g.lineTo(-6, 8); g.closePath(); g.stroke(); g.fill(); g.restore();
+  }
   // El héroe va al final y con aro claro: nunca se pierde.
   circulo(j.x, j.y + 14, 16, '#0007');
-  aro(j.x, j.y, 25, '#ffffffdd', 2);
+  aro(j.x, j.y + 14, 17, HEROES[j.h].color, 2);
   if (j.subida > 0) { aro(j.x, j.y, 30 + (0.6 - j.subida) * 160, '#ffe27a', 5); }
-  if (!(j.inv > 0 && Math.floor(j.inv * 14) % 2)) {           // parpadeas al ser golpeado
-    g.save(); g.translate(j.x, j.y); if (j.vx < 0) g.scale(-1, 1);
-    dibujarHeroe();
-    g.restore();
-  }
+  g.save(); g.translate(j.x, j.y); if (j.vx < 0) g.scale(-1, 1);
+  if (j.inv > 0 && Math.floor(j.inv * 14) % 2) g.globalAlpha = 0.65; // parpadea al ser golpeado, sin desaparecer
+  dibujarHeroe();
+  g.restore();
   if (j.clones > 0) {                                         // clones de Wukong
     g.globalAlpha = 0.55;
     for (let i = 0; i < 3; i++) { const a = j.t * 3 + i * 2.094; g.save(); g.translate(j.x + Math.cos(a) * 80, j.y + Math.sin(a) * 80); dibujarHeroe(); g.restore(); }
@@ -186,33 +228,33 @@ function dibujar() {
   g.fillStyle = j.vida < vidaMax() * 0.3 ? '#ff5a6e' : '#6dff9c'; g.fillRect(j.x - 18, j.y + 28, 36 * Math.max(0, j.vida / vidaMax()), 4);
   g.textAlign = 'center';
   for (const f of j.textos) {                                  // números de daño con borde
-    g.font = `900 ${f.critico ? 15 : 10}px system-ui`; g.lineWidth = 3; g.strokeStyle = '#000b';
+    g.font = `900 ${f.critico ? 13 : 8}px system-ui`; g.lineWidth = 3; g.strokeStyle = '#000b';
     g.globalAlpha = Math.min(1, f.t * 4); g.strokeText(f.txt, f.x, f.y); g.fillStyle = f.critico ? '#ffd24d' : '#fff'; g.fillText(f.txt, f.x, f.y); g.globalAlpha = 1;
   }
   marcador(W, H);
 }
 function marcador(W, H) {                                     // lo fijo en pantalla
   // El marcador se mide en píxeles de la página (no del dibujo) para que en celular no quede diminuto.
-  const u = (W / innerWidth) * Math.max(0.78, Math.min(1.6, innerWidth / 900, innerHeight / 560)), w = W / u, h = H / u;
+  const u = (W / innerWidth) * Math.max(innerWidth > innerHeight ? 1.02 : 0.9, Math.min(1.6, innerWidth / 900, innerHeight / 560)), w = W / u, h = H / u;
   g.setTransform(u, 0, 0, u, 0, 0);
   g.imageSmoothingEnabled = true;
-  const texto = (t, x, y, tam, color = '#fff', al = 'left') => { g.font = `900 ${tam}px system-ui`; g.textAlign = al; g.lineWidth = 4; g.strokeStyle = '#000c'; g.strokeText(t, x, y); g.fillStyle = color; g.fillText(t, x, y); };
+  const texto = (t, x, y, tam, color = '#fff', al = 'left') => { g.font = `${tam}px Umbra, system-ui`; g.textAlign = al; g.lineWidth = 4; g.strokeStyle = '#000c'; g.strokeText(t, x, y); g.fillStyle = color; g.fillText(t, x, y); };
   // Bordes oscuros y destellos de pantalla.
   const borde = g.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, Math.max(w, h) * 0.72);
   borde.addColorStop(0, '#0000'); borde.addColorStop(1, j.herida > 0 ? '#c0102099' : j.vida < vidaMax() * 0.3 ? '#80101866' : '#0008');
   g.fillStyle = borde; g.fillRect(0, 0, w, h);
   if (j.fx.some((f) => f.destello)) { g.fillStyle = '#ffffff33'; g.fillRect(0, 0, w, h); }
   // Experiencia.
-  g.fillStyle = '#000b'; g.fillRect(0, 0, w, 10);
-  g.fillStyle = '#5fe0ff'; g.fillRect(0, 1, w * Math.min(1, j.xp / metaXp()), 8);
+  g.fillStyle = '#000c'; g.fillRect(0, 0, w, 13);
+  g.fillStyle = '#3fc8f0'; g.fillRect(0, 1, w * Math.min(1, j.xp / metaXp()), 11);
+  texto('EXPERIENCIA', w / 2, 11, 10, '#fff', 'center');
   // Retrato, vida y nivel.
   g.fillStyle = '#0d1422d9'; g.fillRect(8, 16, 206, 58);
   g.drawImage(IMG.retratos, j.h * 128, 0, 128, 128, 10, 16, 56, 56);
   g.fillStyle = '#000'; g.fillRect(72, 24, 134, 12);
   g.fillStyle = j.vida < vidaMax() * 0.3 ? '#ff5a6e' : '#5fe58c'; g.fillRect(73, 25, 132 * Math.max(0, j.vida / vidaMax()), 10);
-  texto(`${Math.max(0, Math.ceil(j.vida))}/${Math.round(vidaMax())}`, 139, 34, 10, '#fff', 'center');
+  texto(`${Math.max(0, Math.ceil(j.vida))}/${Math.round(vidaMax())}`, 139, 35, 12, '#fff', 'center');
   texto(`Nv ${j.nivel}`, 72, 58, 15, '#ffe27a');
-  texto(`☠ ${j.bajas}`, 206, 58, 13, '#fff', 'right');
   // Armas y objetos que llevas, con su nivel.
   const fichas = (lista, y) => lista.forEach(([id, n], i) => {
     const x = 22 + i * 30;
@@ -221,19 +263,29 @@ function marcador(W, H) {                                     // lo fijo en pant
   });
   fichas(Object.entries(j.armas).map(([id, a]) => [id, a.nivel]), 92);
   fichas(Object.entries(j.objetos), 124);
-  texto(reloj(), w / 2, w < 520 ? 104 : 38, 24, j.t > DURACION ? '#ff7a7a' : '#fff', 'center');
+  // El puntaje (bajas) es lo más grande de la pantalla; el reloj va debajo.
+  const alto = w < 520 ? 108 : 40;
+  texto(`☠ ${j.bajas}`, w / 2, alto, 28, j.record && j.bajas > j.record ? '#ffe27a' : '#fff', 'center');
+  texto(reloj() + (j.record && j.bajas <= j.record ? ` · récord ${j.record}` : ''), w / 2, alto + 18, 13, '#cfd8ff', 'center');
+  if (j.racha >= 25) texto(`racha ×${j.racha}`, w / 2, alto + 36, 13 + Math.min(8, j.racha / 60), '#ffb347', 'center');
   const jefe = j.enemigos.find((e) => e.titan) || j.enemigos.find((e) => e.jefe);
   if (jefe) {                                                  // barra grande del jefe
-    const ancho = Math.min(420, w - 260), x = (w - ancho) / 2, y = h - 22;
-    g.fillStyle = '#000c'; g.fillRect(x, y, ancho, 12);
-    g.fillStyle = '#ff4d63'; g.fillRect(x + 1, y + 1, (ancho - 2) * Math.max(0, jefe.vida / jefe.max), 10);
+    const ancho = Math.min(320, w - 260), x = (w - ancho) / 2, y = h - 14;
+    g.fillStyle = '#000a'; g.fillRect(x, y, ancho, 8);
+    g.fillStyle = '#ff4d63'; g.fillRect(x + 1, y + 1, (ancho - 2) * Math.max(0, jefe.vida / jefe.max), 6);
     texto(jefe.titan ? 'TITÁN' : 'JEFE', w / 2, y - 5, 12, '#ffb3bd', 'center');
   }
+  if (j.encargo) {                                             // estado del encargo en curso
+    const q = j.encargo, y = h - (jefe ? 52 : 30);
+    const avance = q.id === 'santuario' ? ` ${Math.floor(q.avance)}/${q.meta} s` : q.id === 'frenesi' ? ` ${q.avance}/${q.meta}` : '';
+    texto(`✦ ${ENCARGOS[q.id].n}${avance} · ${Math.ceil(q.t)} s`, w / 2, y, 14, '#ffe27a', 'center');
+  }
+  if (j.encargo?.id === 'luna') { g.fillStyle = '#c0103018'; g.fillRect(0, 0, w, h); }
   if (j.cartel) {                                              // letrero animado
     const c = j.cartel, a = Math.min(1, c.t * 3, (c.total - c.t) * 5 + 0.1);
     g.globalAlpha = a;
-    texto(c.titulo, w / 2, h * 0.24, innerWidth < 500 ? 26 : 34, '#ffe27a', 'center');
-    if (c.sub) texto(c.sub, w / 2, h * 0.24 + 24, 15, '#fff', 'center');
+    texto(c.titulo, w / 2, h * 0.17, innerWidth < 500 ? 22 : 28, '#ffe27a', 'center');
+    if (c.sub) texto(c.sub, w / 2, h * 0.17 + 21, 13, '#fff', 'center');
     g.globalAlpha = 1;
   }
   if (palanca) {                                               // joystick táctil visible
@@ -244,4 +296,5 @@ function marcador(W, H) {                                     // lo fijo en pant
   b.textContent = j.carga >= 100 ? HEROES[j.h].especial : Math.floor(j.carga) + '%';
   b.style.background = `conic-gradient(${HEROES[j.h].color}${j.carga >= 100 ? 'cc' : '77'} ${j.carga * 3.6}deg, #1b2436 0)`;
   b.classList.toggle('listo', j.carga >= 100);
+  b.style.fontSize = b.textContent.length > 8 ? '11px' : '14px';      // nombres largos, letra chica
 }

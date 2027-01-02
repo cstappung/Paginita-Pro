@@ -43,11 +43,14 @@ const DISPARO = {
       bala(j.x, j.y, base + (i - (tiros - 1) / 2) * 0.22, 430, { tipo: 'rayo', daño: 10 + 4 * n, saltos: 1 + Math.floor(n / 2) });
     return 0.65;
   },
-  gravedad(n) {                                                 // Einstein: pozo sobre el más cercano
+  gravedad(n) {                                                 // Einstein: pozo que junta enemigos LEJOS de él
     const o = masCercano(j.x, j.y);
-    if (o) zona(o.x, o.y, (50 + 6 * n) * area(), 1.8, 9 + 4 * n, { tira: 2.5, color: '#cb97ff' });
-    if (n >= 3) zona(j.x - j.vx * 70, j.y - j.vy * 70, (40 + 5 * n) * area(), 1.4, 7 + 3 * n, { tira: 2.5, color: '#cb97ff' }); // otro cubre tu espalda
-    return 1.1;
+    if (o) {                                                    // nunca a menos de 130: si no, se los trae encima
+      const a = Math.atan2(o.y - j.y, o.x - j.x), d = Math.max(130, Math.hypot(o.x - j.x, o.y - j.y));
+      zona(j.x + Math.cos(a) * d, j.y + Math.sin(a) * d, (60 + 7 * n) * area(), 1.8, 10 + 5 * n, { tira: 2.5, color: '#cb97ff' });
+    }
+    zona(j.x, j.y, (38 + 6 * n) * area(), 0.5, 8 + 4 * n, { color: '#cb97ff' }); // onda que lo protege de cerca
+    return 1;
   },
   arpegio(n, a) {                                               // Mozart: abanico de notas
     a.acorde = (a.acorde || 0) + 1;
@@ -82,8 +85,8 @@ const DISPARO = {
   },
   aspides(n) {                                                  // Cleopatra: serpientes
     for (let i = 0; i < 1 + Math.floor(n / 2); i++)
-      bala(j.x, j.y, Math.random() * 6.283, 200, { tipo: 'aspid', daño: 6 + 2 * n, t: 2.5, veneno: 4 + 2 * n });
-    return 1.2;
+      bala(j.x, j.y, (() => { const o = masCercano(j.x, j.y); return (o ? Math.atan2(o.y - j.y, o.x - j.x) : 0) + (i - n / 4) * 0.7; })(), 260, { tipo: 'aspid', daño: 11 + 4 * n, t: 2.5, veneno: 6 + 3 * n });
+    return 0.9;
   },
   arco(n) {                                                     // Tomoe: flechas perforantes
     const o = masCercano(j.x, j.y), base = o ? Math.atan2(o.y - j.y, o.x - j.x) : Math.atan2(j.vy, j.vx);

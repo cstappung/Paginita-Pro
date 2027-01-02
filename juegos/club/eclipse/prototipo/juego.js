@@ -18,18 +18,18 @@ const IMG = {};                                                    // todas las 
 for (const [nombre, ruta] of Object.entries(RUTAS)) { IMG[nombre] = new Image(); IMG[nombre].src = ruta; }
 let mundo = 0;                                                     // mapa elegido (0, 1 o 2)
 
-const DURACION = 600;          // la partida dura 10 minutos (en segundos)
-const MAX_ENEMIGOS = 250;      // tope para que la pantalla no se sature
+const CICLO = 300;             // cada 5 minutos llega un titán; la partida no termina nunca
+const MAX_ENEMIGOS = 150;      // tope al empezar (sube con los minutos hasta 230)
 const MAX_ARMAS = 5;           // cuántas armas puedes llevar a la vez
 const MAX_OBJETOS = 6;         // cuántos objetos puedes llevar a la vez
-const NIVEL_ARMA = 7;          // nivel máximo de cada arma
+const NIVEL_ARMA = 5;          // nivel máximo de cada arma (bajo, para que la fusión llegue a tiempo)
 const ALTO_VISTA = 460;        // cuántas unidades de mundo se ven de alto
 
 // ---------- Estado de la partida ----------
 let j = null;                                    // aquí vive toda la partida actual
 let fuente = 'rayo';                             // qué arma está haciendo daño ahora
 const teclas = new Set();                        // teclas apretadas ahora mismo
-let raton = { x: 0, y: 0 }, miraRaton = false;   // dónde está el ratón y si apunta él
+let raton = { x: 0, y: 0 }, mira = 'auto';        // dónde está el ratón y cómo se apunta: auto, pasos o ratón
 let palanca = null;                              // joystick táctil: dónde empezó el dedo y cuánto se movió
 
 function nueva(h = 0) {                          // crea una partida con el héroe número h
@@ -40,13 +40,19 @@ function nueva(h = 0) {                          // crea una partida con el hér
     armas: { [heroe.arma]: { nivel: 1, espera: 0 } },    // empiezas con tu arma propia
     objetos: {}, hab: {}, extraDaño: 0,          // objetos, pasivas y mejoras de daño
     enemigos: [], balas: [], gemas: [], textos: [], fx: [], avisos: [], cajas: [], premios: [],
-    sacude: 0, herida: 0, cartel: null, evento: 0, elite: 40, daños: {}, despierta: false, subida: 0,
+    ...variedadNueva(), proxJefe: 70, proxEvento: 28, meta: 500, racha: 0, rachaT: 0, sacude: 0, congela: 0, herida: 0, brasero: 15, quitando: false, cartel: null, evento: 0, elite: 40, daños: {}, despierta: false, subida: 0,
     nacer: 0, jefes: 0, reroll: 2, quitar: 2, vetados: new Set(), modo: 'juego', moviendo: false,
   };
   panel.hidden = true; panel.style.backgroundImage = ''; // esconde el menú y arranca
+  j.record = leerRecord(h);                                  // tu marca a batir con este héroe
   ponerMusica();
-  anunciar(MUNDOS[mundo].n, 'Sobrevive 10 minutos');
+  anunciar(MUNDOS[mundo].n, j.record ? `Récord a batir: ${j.record} bajas` : 'Mata todo lo que puedas');
 }
+// El récord (más bajas) de cada héroe se guarda en este navegador.
+const leerRecord = (h) => { try { return +localStorage.getItem('hordabonk-bajas-' + h) || 0; } catch { return 0; } };
+const guardarRecord = (h, n) => { try { localStorage.setItem('hordabonk-bajas-' + h, n); } catch { /* sin almacenamiento */ } };
+// Medallas por héroe: son solo honor (no dan poder, para que el marcador sea justo).
+const medalla = (n) => n >= 8000 ? '🥇' : n >= 4000 ? '🥈' : n >= 1500 ? '🥉' : '';
 function anunciar(titulo, sub = '', t = 2.6) { j.cartel = { titulo, sub, t, total: t }; } // letrero grande en pantalla
 // Suma lo que dan objetos y habilidades para una estadística (daño, vel, área...).
 function suma(que) {
@@ -55,15 +61,15 @@ function suma(que) {
   HEROES[j.h].hab.forEach((h, i) => { if (h[2] === que) total += h[3] * (j.hab[i] || 0); });
   return total;
 }
-const vidaMax = () => HEROES[j.h].vida + suma('vida');                                   // vida máxima actual
-const metaXp = () => Math.round(5 + j.nivel * 4 + j.nivel ** 1.6);                      // xp para el próximo nivel
+const vidaMax = () => (HEROES[j.h].vida + suma('vida')) * (j.reliquias.has('pacto') ? 0.75 : 1);                                   // vida máxima actual
+const metaXp = () => Math.round(5 + j.nivel * 4 + j.nivel ** 1.75 + Math.max(0, j.nivel - 20) ** 2.3); // tarde se sube menos: menos interrupciones                      // xp para el próximo nivel
 const area = () => 1 + suma('area');                                                     // multiplicador de tamaño
-const daño = () => 1 + j.extraDaño + suma('daño');                                       // multiplicador de daño
+const daño = () => (1 + j.extraDaño + suma('daño')) * (j.reliquias.has('pacto') ? 1.45 : 1);                                       // multiplicador de daño
 
 // ---------- Sonido ----------
-let volumen = 0.7, mudo = false;                                           // volumen general y silencio
+let volumen = 0.8, musicaVol = 0.5, mudo = false;                          // efectos, música y silencio
 const suena = (nombre, h = j?.h ?? 0, pan = 0) => window.SON?.sonido(nombre, h, pan); // un efecto
-const mezcla = () => { window.SON?.mezclar(0, mudo ? 0 : volumen * 0.75); window.SON?.mezclar(1, mudo ? 0 : volumen); }; // música y efectos
+const mezcla = () => { window.SON?.mezclar(0, mudo ? 0 : musicaVol * 0.8); window.SON?.mezclar(1, mudo ? 0 : volumen); FX.volumen(mudo ? 0 : volumen); };
 const ponerMusica = () => { window.SON?.iniciar(j.mundo); mezcla(); };     // música del mundo elegido
 
 // ---------- Enemigos ----------
@@ -75,8 +81,14 @@ const TIPOS = [
   { fila: 10, vida: 60,  vel: 55, daño: 12, r: 14, xp: 3 },   // zorro: corredor
   { fila: 43, vida: 160, vel: 28, daño: 16, r: 18, xp: 8 },   // león de piedra: tanque
 ];
+// Cuánta vida extra tienen los enemigos. Crece cada vez más rápido y no tiene tope:
+// por eso ninguna partida es eterna y el marcador (bajas) siempre se puede superar.
+// Desde el minuto 5 se multiplica además un 30% por minuto: ninguna combinación de poderes lo aguanta siempre.
+const frenesiFinal = (ritmo) => ritmo ** Math.max(0, j.t / 60 - 5);
+const aguante = () => (1 + j.t / 75 + (j.t / 210) ** 2.4) * frenesiFinal(1.3);
+const golpeEnemigo = (d) => Math.round(d * (1.2 + j.t / 260) * frenesiFinal(1.17));  // y pegan cada vez más fuerte
 function crearEnemigo(tipo, ang, dist, extra = {}) {          // pone un enemigo en un círculo a tu alrededor
-  const t = { ...TIPOS[tipo], fila: MUNDOS[j.mundo].filas[tipo] }, m = 1 + j.t / 150;                   // con los minutos tienen más vida
+  const t = { ...TIPOS[tipo], fila: MUNDOS[j.mundo].filas[tipo] }, m = aguante();                   // con los minutos tienen más vida
   const e = { ...t, vida: t.vida * m, max: t.vida * m, x: j.x + Math.cos(ang) * dist,
     y: j.y + Math.sin(ang) * dist, ex: 0, ey: 0, flash: 0, golpes: {}, jefe: false, ...extra };
   j.enemigos.push(e);
@@ -84,43 +96,48 @@ function crearEnemigo(tipo, ang, dist, extra = {}) {          // pone un enemigo
 }
 function aparecer(dt) {                                       // decide cuándo llegan enemigos
   j.nacer -= dt;
-  if (j.nacer <= 0 && j.enemigos.length < MAX_ENEMIGOS) {
+  if (j.nacer <= 0 && j.enemigos.length < Math.min(230, MAX_ENEMIGOS + j.t / 5)) {
     const min = j.t / 60;                                     // minutos jugados
     const disponibles = Math.min(TIPOS.length, 1 + Math.floor(min / 1.8)); // cada 1,8 min entra un tipo nuevo
-    const grupo = 2 + Math.floor(min * 1.2);                  // los grupos crecen
+    const grupo = 5 + Math.floor(min * 2);                    // los grupos crecen sin parar
     const lado = Math.random() * 6.283;                       // vienen juntos desde un mismo lado
     for (let i = 0; i < grupo; i++)
-      crearEnemigo(Math.floor(Math.random() * disponibles), lado + Math.random() - 0.5, 430 + Math.random() * 60);
-    j.nacer = Math.max(0.45, 1.1 - min * 0.07);               // cada vez más seguido
+      crearEnemigo(Math.floor(Math.random() * disponibles), lado + Math.random() - 0.5, (j.t < 20 ? 270 : 430) + Math.random() * 60);
+    j.nacer = Math.max(0.35, 0.9 - min * 0.09);               // cada vez más seguido
   }
-  const marcas = [150, 300, 450, DURACION - 60];              // minutos 2:30, 5:00, 7:30 y 9:00
-  if (j.jefes < marcas.length && j.t >= marcas[j.jefes]) {    // ¿toca un jefe?
-    const final = j.jefes === marcas.length - 1;
-    const vida = [900, 2600, 5500, 12000][j.jefes];
-    crearEnemigo(4, Math.random() * 6.283, 380, { jefe: true, final, fila: [...MUNDOS[j.mundo].jefes, 0][j.jefes], titan: final,
-      vida, max: vida, r: final ? 46 : 34, vel: 34, daño: 20, xp: 40, ataque: 3 });
-    j.jefes++;
-    anunciar(final ? '¡EL TITÁN!' : '¡Jefe!', final ? 'Derrótalo para ganar' : 'Suelta un cofre');
+  if (j.t >= j.proxJefe) {                                    // un jefe cada 100 s; cada tercero es el titán
+    const numero = ++j.jefes, titan = numero % 3 === 0;
+    const vida = (titan ? 4200 : numero === 1 ? 500 : 900) * aguante() ** 0.85; // el primero, más blando: enseña
+    const filas = MUNDOS[j.mundo].jefes;
+    crearEnemigo(4, Math.random() * 6.283, 380, { jefe: true, titan, fila: filas[(numero - 1) % 3],
+      vida, max: vida, r: titan ? 46 : 34, vel: 36 + numero * 2, daño: numero === 1 ? 14 : 20, xp: 40 + numero * 5, ataque: 3 });
+    j.proxJefe += CICLO / 3;
+    anunciar(titan ? '¡EL TITÁN!' : '¡Jefe!', titan ? 'Vuelve cada 5 minutos, más fuerte' : 'Suelta un cofre');
     j.sacude = 0.5;
-    suena(final ? 'guardian' : 'mini');
+    suena(titan ? 'guardian' : 'mini');
+  }
+  if (j.t >= j.brasero) {                                     // cada 25 s aparece un farol rompible
+    j.brasero += 25;
+    const a = Math.random() * 6.283;
+    crearEnemigo(0, a, 250, { farol: true, vida: 30, max: 30, vel: 0, daño: 0, xp: 2, r: 15, recto: 40, rx: 0, ry: 0 });
   }
   if (j.t >= j.elite) {                                       // cada 45 s llega un enemigo dorado
     j.elite += 45;
-    const tipo = Math.min(4, Math.floor(j.t / 110)), t = TIPOS[tipo], v = t.vida * (1 + j.t / 150) * 7;
+    const tipo = Math.min(4, Math.floor(j.t / 90)), t = TIPOS[tipo], v = t.vida * aguante() * 7;
     crearEnemigo(tipo, Math.random() * 6.283, 420, { elite: true, vida: v, max: v, r: t.r * 1.5, xp: t.xp * 10 });
   }
-  const ev = EVENTOS[j.evento];
-  if (ev && j.t >= ev[0]) {                                   // oleadas especiales anunciadas
-    j.evento++;
-    anunciar(ev[1] === 'cerco' ? '¡Te rodean!' : '¡Estampida!', ev[1] === 'cerco' ? 'Abre un hueco' : 'Hazte a un lado', 2);
+  if (j.t >= j.proxEvento) {                                  // oleadas especiales, cada vez más grandes y seguidas
+    const n = j.evento++, cerco = n % 2 === 0, cuantos = 16 + n * 6;
+    j.proxEvento += Math.max(22, 48 - n * 3);
+    anunciar(cerco ? '¡Te rodean!' : '¡Estampida!', cerco ? 'Abre un hueco' : 'Hazte a un lado', 2);
     suena('alarma');
     const lado = Math.random() * 6.283;
-    for (let i = 0; i < ev[2]; i++) {
-      if (ev[1] === 'cerco') crearEnemigo(0, (i / ev[2]) * 6.283, 300, { vel: 26 });
+    for (let i = 0; i < Math.min(cuantos, 80); i++) {
+      if (cerco) crearEnemigo(n > 4 ? 1 : 0, (i / Math.min(cuantos, 80)) * 6.283, 290, { vel: 30 + n * 2 });
       else {                                                   // estampida: cruzan en línea recta y se van
-        const e = crearEnemigo(1, lado + (Math.random() - 0.5) * 0.5, 450 + Math.random() * 160, { vida: 12, max: 12, recto: 7 });
+        const e = crearEnemigo(1, lado + (Math.random() - 0.5) * 0.5, 450 + Math.random() * 160, { vida: 12 * aguante(), max: 12 * aguante(), recto: 7 });
         const a = Math.atan2(j.y - e.y, j.x - e.x);
-        e.rx = Math.cos(a) * 150; e.ry = Math.sin(a) * 150;
+        e.rx = Math.cos(a) * 165; e.ry = Math.sin(a) * 165;
       }
     }
   }
@@ -131,34 +148,52 @@ function herir(e, base, empuje = 60, origen = fuente) {       // le quita vida a
   if (e.vida <= 0) return;                                    // ya estaba muerto
   const critico = Math.random() < 0.05 + suma('critico');
   const n = Math.round(base * daño() * (critico ? 2 : 1) * (j.despierta && origen === HEROES[j.h].arma ? 1.7 : 1));
+  if (origen !== 'bomba') FX.toca(critico ? 'critico' : 'golpe');
+  if (critico && (e.elite || e.jefe)) j.congela = Math.max(j.congela, 0.04); // golpe seco
   j.daños[origen] = (j.daños[origen] || 0) + Math.min(n, e.vida); // para el resumen final
-  e.vida -= n; e.flash = 0.08;                                // parpadea en blanco
+  if (tiene('hielo')) e.lento = 1.2;
+  e.vida -= n; e.flash = 0.06;                                // parpadea en blanco
   const a = Math.atan2(e.y - j.y, e.x - j.x);                 // dirección "lejos de ti"
   const f = e.jefe ? 0 : empuje * (1 + suma('empuje')); // los jefes no retroceden
   e.ex = Math.cos(a) * f; e.ey = Math.sin(a) * f;             // empujón
-  if (n > 0 && j.textos.length < 30) j.textos.push({ x: e.x, y: e.y - e.r, txt: n, t: 0.5, critico });
+  // Los números cercanos se suman en uno solo: menos ruido.
+  const junto = j.textos.find((t) => t.t > 0.25 && Math.abs(t.x - e.x) < 34 && Math.abs(t.y - (e.y - e.r)) < 30);
+  if (junto) { junto.txt += n; junto.critico ||= critico; }
+  else if (n > 0 && j.textos.length < (critico ? 12 : 8)) j.textos.push({ x: e.x, y: e.y - e.r, txt: n, t: 0.5, critico });
   if (e.vida <= 0) morir(e);
 }
 function morir(e) {                                           // premio por matar
   j.bajas++;
+  j.racha++; j.rachaT = 1.4;                                  // racha: matar seguido sin pausas
+  if ([100, 300, 600].includes(j.racha) || (j.racha >= 1000 && j.racha % 1000 === 0)) { j.carga = Math.min(100, j.carga + 35); anunciar(`¡Racha de ${j.racha}!`, '+35% de especial', 1.4); suena('racha'); } // avisos de racha cada vez más espaciados
+  if (j.bajas >= j.meta) {                                    // cada cierta cantidad de bajas, un regalo
+    anunciar(`¡${j.meta} bajas!`, 'Regalo: recógelo', 1.8); FX.toca('cofre');
+    j.premios.push({ x: j.x + 60, y: j.y, clase: j.meta % 1000 === 0 ? 'bomba' : 'iman' });
+    j.meta += 500;
+  }
+  if (j.record && j.bajas === j.record + 1) { anunciar('¡NUEVO RÉCORD!', 'Cada baja cuenta', 2.4); suena('legendaria'); }
+  j.carga = Math.min(100, j.carga + (e.elite || e.jefe ? 20 : 0.12));
   if (j.fx.length < 220) j.fx.push({ muerte: e.fila, titan: e.titan, x: e.x, y: e.y, lado: e.r * 2.7, t: 0.22 }); // "pop"
   for (let i = 0; i < (e.jefe || e.elite ? 26 : 3) && j.fx.length < 300; i++)   // chispitas de explosión
     j.fx.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 260, vy: (Math.random() - 0.5) * 260, t: 0.35 });
   // Si dos gemas caen juntas se vuelven una sola (y con muchas en el suelo, desde más lejos).
   const junta = j.gemas.find((q) => (q.x - e.x) ** 2 + (q.y - e.y) ** 2 < (j.gemas.length > 150 ? 45 ** 2 : 14 ** 2));
   if (junta) junta.xp += e.xp; else j.gemas.push({ x: e.x, y: e.y, xp: e.xp, atraida: false });
+  if (e.farol) j.premios.push({ x: e.x, y: e.y, clase: ['onigiri', 'iman', 'bomba'][Math.floor(Math.random() * 3)] });
   const azar = Math.random();                                 // premios sueltos en el suelo
   if (e.elite || azar < 0.0025)
     j.premios.push({ x: e.x, y: e.y, clase: e.elite ? (azar < 0.5 ? 'onigiri' : azar < 0.8 ? 'iman' : 'bomba') : azar < 0.0012 ? 'onigiri' : azar < 0.0019 ? 'iman' : 'bomba' });
-  if (e.jefe) { j.cajas.push({ x: e.x, y: e.y }); j.sacude = 0.6; suena('legendaria'); } // los jefes sueltan cofre
-  if (e.final) terminar(true);                                // matar al último = ganar
-  suena('baja', j.h, (e.x - j.x) / 260);
+  if (e.jefe) { j.cajas.push({ x: e.x, y: e.y }); j.sacude = 0.6; } // los jefes sueltan cofre
+  FX.toca(e.jefe ? 'jefeMuerto' : 'muerte', e.elite);
+  reliquiasAlMatar(e);
+  alMorirClase(e);
+  if (e.titan) j.luego.push({ t: 1.2, f: viajar });          // cae el titán: mapa nuevo
+  if (e.jefe) { j.congela = 0.14; j.fx.push({ destello: true, t: 0.2 }); }
 }
 function tomarPremio(p) {                                     // qué hace cada premio del suelo
-  if (p.clase === 'onigiri') { j.vida = Math.min(vidaMax(), j.vida + vidaMax() * 0.3); anunciar('Onigiri', '+30% de vida', 1.2); }
-  if (p.clase === 'iman') { for (const q of j.gemas) q.atraida = true; anunciar('¡Imán!', 'Todas las gemas vienen', 1.2); }
-  if (p.clase === 'bomba') { for (const e of cercanos(j.x, j.y, 420)) herir(e, e.jefe ? 250 : 500, 200, 'bomba'); j.fx.push({ destello: true, t: 0.35 }); j.sacude = 0.4; }
-  suena('listo');
+  if (p.clase === 'onigiri') { j.vida = Math.min(vidaMax(), j.vida + vidaMax() * 0.25); anunciar('Onigiri', '+25% de vida', 1.2); FX.toca('comer'); }
+  if (p.clase === 'iman') { for (const q of j.gemas) q.atraida = true; anunciar('¡Imán!', 'Todas las gemas vienen', 1.2); FX.toca('iman'); }
+  if (p.clase === 'bomba') { for (const e of cercanos(j.x, j.y, 420)) herir(e, e.jefe ? 250 : 500, 200, 'bomba'); j.fx.push({ destello: true, t: 0.35 }); j.sacude = 0.4; FX.toca('bomba'); }
 }
 const cercanos = (x, y, r) => j.enemigos.filter((e) => e.vida > 0 && (e.x - x) ** 2 + (e.y - y) ** 2 < (r + e.r) ** 2);
 const masCercano = (x, y, salvo) => {                         // el enemigo vivo más próximo
@@ -196,7 +231,7 @@ function disparar(dt) {                                       // cada arma revis
     }
     fuente = id;                                              // para saber quién hizo el daño
     if (a.espera > 0) continue;                               // todavía no le toca
-    if (id === HEROES[j.h].arma) suena('ataque');
+    if (id === HEROES[j.h].arma) suena('ataque'); else FX.toca(id);
     if (DISPARO[id]) a.espera = DISPARO[id](n, a);            // armas de poderes.js
     else if (id === 'campo' || id === 'torre') {
       const r = (id === 'torre' ? 130 : 52 + 7 * n) * area();
@@ -221,6 +256,7 @@ function disparar(dt) {                                       // cada arma revis
         bala(j.x, j.y, base + i * 2.094, 330, { tipo: 'disco', daño: 14 + 5 * n, t: 1.6, grande: 14 * area() });
       a.espera = 1.9;
     }
+    if (tiene('eco') && a.espera > 0.3 && !a.eco && Math.random() < 0.28) { a.espera = 0.14; a.eco = true; } else a.eco = false;
   }
 }
 function moverBalas(dt) {
@@ -270,10 +306,12 @@ function especial() {                                         // el poder propio
 
 // ---------- Un paso de la partida (dt = segundos desde el anterior) ----------
 function paso(dt) {
+  if ((j.rachaT -= dt) <= 0) j.racha = 0;
   j.sacude = Math.max(0, j.sacude - dt); j.herida -= dt; j.subida -= dt;
   if (j.cartel && (j.cartel.t -= dt) <= 0) j.cartel = null;
+  if (j.vida < vidaMax() * 0.3) FX.toca('latido');           // aviso de vida baja
   const lleno = j.carga >= 100;
-  j.t += dt; j.inv -= dt; j.carga = Math.min(100, j.carga + dt * 2.2);
+  j.t += dt; j.inv -= dt; j.carga = Math.min(100, j.carga + dt * (j.reliquias.has('reloj') ? 3.2 : 1.6));
   if (!lleno && j.carga >= 100) suena('listo');
   window.SON?.musica({ t: Math.round(j.t * 30), monolito: 0, racha: j.enemigos.length > 130 ? 99 : 0 }, j.enemigos.some((e) => e.jefe), false);
   // 1) Moverte: teclado o joystick táctil.
@@ -287,15 +325,16 @@ function paso(dt) {
     j.x += (dx / largo) * vel * dt; j.y += (dy / largo) * vel * dt;
     if (!teclas.has('shift')) { j.vx = dx / largo; j.vy = dy / largo; } // Shift fija la mira
   }
-  if (miraRaton) {                                            // mirar hacia el ratón
+  if (mira === 'raton') {                                     // mirar hacia el ratón
     const a = Math.atan2(raton.y - innerHeight / 2, raton.x - innerWidth / 2);
     j.vx = Math.cos(a); j.vy = Math.sin(a);
-  } else if (palanca) {                                       // en el celular apunta solo
+  } else if (mira === 'auto') {                               // apunta solo al más cercano
     const o = masCercano(j.x, j.y);
     if (o) { const a = Math.atan2(o.y - j.y, o.x - j.x); j.vx = Math.cos(a); j.vy = Math.sin(a); }
   }
   // 2) Enemigos: llegan, caminan hacia ti y dañan al tocarte.
   aparecer(dt);
+  variedad(dt);                                               // clases, encargos, proyectiles y reliquias
   disparar(dt);
   moverBalas(dt);
   moverZonas(dt);
@@ -317,28 +356,32 @@ function paso(dt) {
       if ((e.pulso = (e.pulso || 0) - dt) <= 0) { e.pulso = 0.5; herir(e, e.dosis, 0); }
     }
     const a = Math.atan2(j.y - e.y, j.x - e.x);
-    // Cada minuto corren un 7% más; pasado el tiempo, el jefe final te alcanza sí o sí.
-    const vel = e.final && j.t > DURACION ? 140 : e.vel * (1 + (0.07 * j.t) / 60);
+    // Cada minuto corren un 11% más, sin tope: tarde o temprano te alcanzan.
+    e.lento -= dt;
+    let vel = e.farol ? 0 : e.vel * (1.08 + (0.11 * j.t) / 60);
+    if (e.clase) vel *= conducta(e, dt);                       // cada clase decide cómo moverse
+    if (e.dorado) vel = Math.hypot(j.x - e.x, j.y - e.y) < 260 ? -e.vel * 1.45 : 0; // el ladrón huye
+    if (e.lento > 0) vel *= 0.6;
     if (e.recto > 0) {                                        // los de la estampida no te persiguen
       e.recto -= dt; e.x += (e.rx + e.ex) * dt; e.y += (e.ry + e.ey) * dt;
       if (e.recto <= 0) e.vida = 0;                           // se van sin dar premio
     } else { e.x += (Math.cos(a) * vel + e.ex) * dt; e.y += (Math.sin(a) * vel + e.ey) * dt; }
     // El que quedó muy atrás reaparece por delante: huir en línea recta no vacía el mapa.
-    if (!e.recto && Math.hypot(e.x - j.x, e.y - j.y) > 620) { e.x = j.x + j.vx * 480 + (Math.random() - 0.5) * 300; e.y = j.y + j.vy * 480 + (Math.random() - 0.5) * 300; }
+    if (!e.recto && !e.dorado && Math.hypot(e.x - j.x, e.y - j.y) > 620) { e.x = j.x + j.vx * 480 + (Math.random() - 0.5) * 300; e.y = j.y + j.vy * 480 + (Math.random() - 0.5) * 300; }
     e.ex *= 0.86; e.ey *= 0.86;                               // el empujón se va frenando
-    if (j.inv <= 0 && (e.x - j.x) ** 2 + (e.y - j.y) ** 2 < (e.r + 9) ** 2) {
-      dañar(e.daño);
+    if (e.daño && j.inv <= 0 && (e.x - j.x) ** 2 + (e.y - j.y) ** 2 < (e.r + 9) ** 2) {
+      dañar(golpeEnemigo(e.daño));
     }
-    if (e.jefe && (e.ataque -= dt) <= 0) {                    // solo el jefe avisa un golpe en el suelo
-      j.avisos.push({ x: j.x, y: j.y, r: 70, t: 1.3, daño: e.daño });
-      suena('alarma');
-      e.ataque = e.final ? 2.5 : 4;
+    if (e.jefe && (e.ataque -= dt) <= 0) atacarJefe(e);
+    if (e.carga > 0) {                                        // embestida: avisa y sale disparado
+      e.carga -= dt;
+      if (e.carga < 0.6) { e.x += e.cx * 330 * dt; e.y += e.cy * 330 * dt; }
     }
   }
   separar();
   for (const v of j.avisos) {                                 // cuando el aviso llega a cero, golpea
     v.t -= dt;
-    if (v.t <= 0) { j.sacude = Math.max(j.sacude, 0.2); if (j.inv <= 0 && Math.hypot(j.x - v.x, j.y - v.y) < v.r) dañar(v.daño); }
+    if (v.t <= 0) { FX.toca('estallido'); j.sacude = Math.max(j.sacude, 0.2); if (j.inv <= 0 && Math.hypot(j.x - v.x, j.y - v.y) < v.r) dañar(golpeEnemigo(v.daño)); }
   }
   j.avisos = j.avisos.filter((v) => v.t > 0);
   j.enemigos = j.enemigos.filter((e) => e.vida > 0);
@@ -348,7 +391,7 @@ function paso(dt) {
     const d = Math.hypot(j.x - q.x, j.y - q.y);
     if (d < iman) q.atraida = true;
     if (q.atraida) { const p = Math.min(1, (380 * dt) / (d || 1)); q.x += (j.x - q.x) * p; q.y += (j.y - q.y) * p; }
-    if (d < 14) { j.xp += q.xp * (1 + suma('xp')); q.tomada = true; suena('cristal'); }
+    if (d < 14) { j.xp += q.xp * (1 + suma('xp')); q.tomada = true; FX.toca('gema'); }
   }
   j.gemas = j.gemas.filter((q) => !q.tomada);
   for (const p of j.premios) if (Math.hypot(p.x - j.x, p.y - j.y) < 22) { p.tomado = true; tomarPremio(p); }
@@ -359,16 +402,39 @@ function paso(dt) {
   j.fx = j.fx.filter((f) => f.t > 0); j.textos = j.textos.filter((f) => f.t > 0);
   // 4) Cofres, niveles y derrota.
   const cofre = j.cajas.findIndex((c) => Math.hypot(c.x - j.x, c.y - j.y) < 26);
-  if (j.vida <= 0) terminar(false);
+  if (j.vida <= 0) terminar();
   else if (j.modo !== 'juego') return;
   else if (cofre >= 0) { j.cajas.splice(cofre, 1); abrirCofre(); }
+  else if (j.premioPendiente) { j.premioPendiente--; elegirReliquia(); }
   else if (j.xp >= metaXp()) {                                // subir de nivel: primero el fogonazo, luego las cartas
     j.xp -= metaXp(); j.nivel++; j.subida = 0.6;
     subirNivel();
   }
 }
+// Cada jefe alterna ataques, y todos se anuncian en rojo antes de pegar.
+function atacarJefe(e) {
+  const clase = (e.turno = (e.turno || 0) + 1) % 4, aviso = (x, y, r, t) => j.avisos.push({ x, y, r, t, total: t, daño: e.daño });
+  if (clase === 0) {                                          // 1) golpe donde estás y dos a los lados
+    aviso(j.x, j.y, 60, 1.2); aviso(j.x + 110, j.y, 45, 1.5); aviso(j.x - 110, j.y, 45, 1.5);
+  } else if (clase === 1) {                                   // 2) embestida en línea
+    const a = Math.atan2(j.y - e.y, j.x - e.x);
+    e.cx = Math.cos(a); e.cy = Math.sin(a); e.carga = 1.3;
+    for (let i = 1; i <= 5; i++) aviso(e.x + e.cx * i * 45, e.y + e.cy * i * 45, 28, 0.6 + i * 0.09);
+  } else if (clase === 3) {                                   // 4) anillo de proyectiles con un hueco
+    const hueco = Math.floor(Math.random() * 16);
+    for (let i = 0; i < 18; i++) if ((i - hueco + 18) % 18 > 2) disparoEnemigo(e.x, e.y, (i / 18) * 6.283, 105);
+  } else {                                                    // 3) invoca ayudantes
+    for (let i = 0; i < 8; i++) crearEnemigo(1, i * 0.785, 260);
+    aviso(j.x, j.y, 60, 1.4);
+  }
+  e.ataque = e.final ? 2.6 : 3.8;
+  suena('alarma');
+}
 function dañar(n) {                                           // te pegan
-  j.vida -= n; j.inv = 0.7; j.herida = 0.35; j.sacude = Math.max(j.sacude, 0.25);
+  if (tiene('escudo') && j.escudo <= 0) {                    // el espejo se come el golpe
+    j.escudo = 12; j.inv = 0.8; j.fx.push({ estallido: 40, x: j.x, y: j.y, t: 0.3, color: '#9fe8ff' }); FX.toca('iman'); return;
+  }
+  j.vida -= n; j.inv = 0.55; j.herida = 0.35; j.congela = Math.max(j.congela, 0.07); j.sacude = Math.max(j.sacude, 0.25);
   suena('herida');
 }
 function separar() {                                          // evita que los enemigos se apilen
@@ -390,6 +456,23 @@ function separar() {                                          // evita que los e
 }
 
 // ---------- Cartas al subir de nivel ----------
+// ¿Qué fusión o despertar está listo ahora mismo? Devuelve cartas especiales.
+function evoluciones() {
+  const a = j.armas, propia = HEROES[j.h].arma, lista = [];
+  for (const [id, info] of Object.entries(ARMAS))
+    if (info.fusion && info.fusion.every((x) => a[x]?.nivel === NIVEL_ARMA))
+      lista.push({ id, icono: id, titulo: '★ FUSIÓN: ' + info.n, nota: info.t + ' Mucho más fuerte y libera un espacio.',
+        dar: () => { for (const x of info.fusion) delete a[x]; a[id] = { nivel: 1, espera: 0 }; anunciar('¡FUSIÓN!', info.n); suena('legendaria'); } });
+  if (!j.despierta && a[propia]?.nivel === NIVEL_ARMA)
+    lista.push({ id: 'despertar', icono: propia, titulo: '★ DESPERTAR: ' + ARMAS[propia].n, nota: 'Tu arma propia llega a su forma final: +70% de daño.',
+      dar: () => { j.despierta = true; anunciar('¡DESPERTAR!', ARMAS[propia].n); suena('legendaria'); } });
+  return lista;
+}
+// Dice con qué se fusiona un arma, para planear.
+function pareja(id) {
+  for (const info of Object.values(ARMAS)) if (info.fusion?.includes(id)) return ` Fusiona con ${ARMAS[info.fusion.find((x) => x !== id)].n}.`;
+  return ARMAS[id].propia ? ` Al nivel ${NIVEL_ARMA} puede despertar.` : '';
+}
 function opciones() {                                         // todo lo que se podría ofrecer ahora
   const lista = [], nArmas = Object.keys(j.armas).length, nObj = Object.keys(j.objetos).length;
   for (const [id, info] of Object.entries(ARMAS)) {
@@ -397,7 +480,7 @@ function opciones() {                                         // todo lo que se 
     if (info.fusion || (info.propia && !a)) continue;          // fusiones y armas ajenas no salen
     if (!a && Object.keys(j.armas).some((f) => ARMAS[f].fusion?.includes(id))) continue; // ya fusionada
     if (a ? a.nivel < NIVEL_ARMA : nArmas < MAX_ARMAS)
-      lista.push({ id, icono: id, titulo: info.n, nota: a ? `Arma nivel ${a.nivel} → ${a.nivel + 1}` : 'Arma nueva. ' + info.t,
+      lista.push({ id, icono: id, titulo: info.n, nota: (a ? `Arma nivel ${a.nivel} → ${a.nivel + 1}.` : 'Arma nueva. ' + info.t) + pareja(id),
         dar: () => (a ? a.nivel++ : (j.armas[id] = { nivel: 1, espera: 0 })) });
   }
   for (const [id, [nombre, texto, max]] of Object.entries(OBJETOS)) {
@@ -412,42 +495,41 @@ function opciones() {                                         // todo lo que se 
   });
   return lista.filter((o) => !j.vetados.has(o.id));
 }
-function subirNivel() {
+// De qué clase es una carta (para pintarla de su color).
+const tipoCarta = (c) => c.titulo.startsWith('★') ? 'evolucion' : ARMAS[c.id] ? 'arma' : OBJETOS[c.id] ? 'objeto' : 'habilidad';
+function subirNivel(repetir) {
   j.modo = 'elegir';
   const bolsa = opciones();
   while (bolsa.length < 4)                                    // si ya no queda nada, se ofrecen extras
     bolsa.push(bolsa.length % 2 ? { titulo: 'Onigiri', nota: 'Recupera 30 de vida', dar: () => (j.vida = Math.min(vidaMax(), j.vida + 30)) }
       : { titulo: 'Más voltaje', nota: '+6% de daño', dar: () => (j.extraDaño += 0.06) });
-  const cartas = bolsa.sort(() => Math.random() - 0.5).slice(0, 4); // 4 al azar
-  suena('evolucion');
-  mostrar(`Nivel ${j.nivel}: elige una`, '', [
-    ...cartas.map((c, i) => [`${i + 1}. ${c.titulo}`, c.nota, () => { c.dar(); seguir(); }, c.icono]),
-    ...(j.reroll ? [[`Cambiar cartas (${j.reroll})`, '', () => { j.reroll--; subirNivel(); }]] : []),
-    ...(j.quitar && cartas[0].id ? [[`Quitar «${cartas[0].titulo}» para siempre (${j.quitar})`, '', () => { j.quitar--; j.vetados.add(cartas[0].id); subirNivel(); }]] : []),
+  bolsa.sort(() => Math.random() - 0.5);
+  const especiales = evoluciones();                           // primero fusiones/despertar
+  const arma = bolsa.find((o) => ARMAS[o.id]);                // siempre al menos un arma
+  const cartas = [...especiales, ...(arma ? [arma] : []), ...bolsa.filter((o) => o !== arma)].slice(0, 4);
+  if (!repetir) suena('evolucion');
+  mostrar(`Nivel ${j.nivel}: elige una`, j.quitando ? 'Toca la carta que quieres quitar para siempre.' : '', [
+    ...cartas.map((c, i) => [`${i + 1}. ${c.titulo}`, c.nota, () => {
+      if (j.quitando && c.id && !c.titulo.startsWith('★')) { j.quitando = false; j.quitar--; j.vetados.add(c.id); return subirNivel(true); }
+      FX.toca('elegir'); c.dar(); j.quitando = false; seguir(); }, c.icono, 'mejora ' + tipoCarta(c)]),
+    ...(j.reroll ? [[`Cambiar cartas (${j.reroll})`, '', () => { j.reroll--; subirNivel(true); }]] : []),
+    ...(j.quitar ? [[j.quitando ? 'Cancelar' : `Quitar una carta para siempre (${j.quitar})`, '', () => { j.quitando = !j.quitando; subirNivel(true); }]] : []),
   ]);
 }
 function abrirCofre() {                                       // cofre de jefe: fusión, despertar o mejoras
   j.modo = 'elegir';
-  window.SON?.partituraEscena('cofre', j.mundo, 2); mezcla();
-  const a = j.armas, propia = HEROES[j.h].arma;
-  const continuar = () => { seguir(); ponerMusica(); };
-  for (const [id, info] of Object.entries(ARMAS)) {           // 1) ¿se puede fusionar algo?
-    if (!info.fusion || !info.fusion.every((x) => a[x]?.nivel === NIVEL_ARMA)) continue;
-    for (const x of info.fusion) delete a[x];
-    a[id] = { nivel: 1, espera: 0 };
-    return mostrar('¡FUSIÓN!', info.t, [[info.n, 'Arma nueva y mucho más fuerte', continuar, id]]);
-  }
-  if (!j.despierta && a[propia]?.nivel === NIVEL_ARMA) {      // 2) ¿tu arma propia puede despertar?
-    j.despierta = true;
-    return mostrar('¡DESPERTAR!', 'Tu arma propia llega a su forma final.', [[ARMAS[propia].n + ' despertada', '+70% de daño', continuar, propia]]);
-  }
+  FX.toca('cofre');
+  const a = j.armas;
+  const continuar = () => { FX.toca('elegir'); seguir(); };
+  const [evo] = evoluciones();                                // 1) fusión o despertar, si hay
+  if (evo) return mostrar('★ ¡Cofre especial!', '', [[evo.titulo, evo.nota, () => { evo.dar(); continuar(); }, evo.icono]]);
   const mejorables = Object.entries(a).filter(([id, x]) => !ARMAS[id].fusion && x.nivel < NIVEL_ARMA);
   const dados = mejorables.sort(() => Math.random() - 0.5).slice(0, 3); // 3) sube hasta 3 armas
   for (const [, x] of dados) x.nivel++;
-  j.vida = vidaMax();
-  mostrar('Cofre del jefe', 'Vida completa.', [
-    ...dados.map(([id, x]) => [ARMAS[id].n, `Sube a nivel ${x.nivel}`, continuar, id]),
-    ...(dados.length ? [] : [['Seguir', '', continuar]]),
+  j.vida = Math.min(vidaMax(), j.vida + vidaMax() * 0.4);
+  mostrar('Cofre del jefe', 'Recuperas 40% de vida.', [
+    ...dados.map(([id, x]) => [ARMAS[id].n, `Subió a nivel ${x.nivel}`, null, id]), // solo se muestran
+    ['Seguir', '', continuar],
   ]);
 }
 
@@ -456,9 +538,12 @@ function mostrar(titulo, texto, botones) {                    // llena la ventan
   caja.innerHTML = `<h2></h2><p></p>`;
   caja.querySelector('h2').textContent = titulo;
   caja.querySelector('p').textContent = texto;
-  for (const [nombre, nota, alClic, icono] of botones) {
-    const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small');
-    b.className = 'carta'; n.textContent = nombre; s.textContent = nota;
+  for (const [nombre, nota, alClic, icono, clase, parte] of botones) {
+    const b = document.createElement(alClic ? 'button' : 'div'), n = document.createElement('b'), s = document.createElement('small');
+    b.className = alClic ? 'carta' : 'premio';
+    if (clase) b.classList.add(...clase.split(' '));
+    if (parte !== undefined) b.style.setProperty('--parte', parte + '%'); // largo de la barra de daño
+    n.textContent = nombre; s.textContent = nota;
     if (icono) b.append(dibujoIcono(icono));                 // dibujito a la izquierda
     b.append(n, s); b.onclick = alClic; caja.append(b);
   }
@@ -470,24 +555,24 @@ function pausar() {
   if (j.modo === 'pausa') return seguir();
   j.modo = 'pausa';
   window.SON?.detener();
-  const armas = Object.entries(j.armas).map(([id, a]) => [ARMAS[id].n, `Nivel ${a.nivel}${j.despierta && id === HEROES[j.h].arma ? ' · despertada' : ''}. ${ARMAS[id].t}`, () => {}, id]);
-  const objetos = Object.entries(j.objetos).map(([id, n]) => [OBJETOS[id][0], `${n}/${OBJETOS[id][2]}. ${OBJETOS[id][1]}`, () => {}, id]);
-  mostrar('Pausa', 'Sube dos armas al 7 y abre un cofre para fusionarlas: Bobinas+Campo, Chispas+Tormenta, Disco+Minas.',
-    [['Seguir', '', seguir], ...armas, ...objetos, ['Reiniciar', '', () => nueva(j.h)], ['Cambiar de héroe', '', () => elegirHeroe()]]);
+  const armas = Object.entries(j.armas).map(([id, a]) => [ARMAS[id].n, `Nivel ${a.nivel}${j.despierta && id === HEROES[j.h].arma ? ' · despertada' : ''}. ${ARMAS[id].t}`, null, id]);
+  const objetos = Object.entries(j.objetos).map(([id, n]) => [OBJETOS[id][0], `${n}/${OBJETOS[id][2]}. ${OBJETOS[id][1]}`, null, id]);
+  mostrar('Pausa', `Con dos armas al ${NIVEL_ARMA} aparece la fusión: Bobinas+Campo, Chispas+Tormenta o Disco+Minas.`,
+    [['Seguir', '', seguir], ...armas, ...objetos,
+     ...[...j.reliquias].map((id) => [RELIQUIAS[id].n, RELIQUIAS[id].t, null, RELIQUIAS[id].i]), ['Reiniciar', '', () => nueva(j.h)], ['Cambiar de héroe', '', () => elegirHeroe()]]);
 }
-function terminar(gano) {
+function terminar() {
   if (j.modo === 'fin') return;
   j.modo = 'fin';
-  window.SON?.partituraEscena(gano ? 'hallazgo' : 'fin', j.mundo, 4, j.h); mezcla();
-  let record = 0;                                              // mejor tiempo guardado en este navegador
-  try {
-    record = +localStorage.getItem('hordabonk-proto-' + j.h) || 0;
-    localStorage.setItem('hordabonk-proto-' + j.h, Math.max(record, Math.floor(j.t)));
-  } catch { /* sin almacenamiento: no pasa nada */ }
+  window.SON?.partituraEscena('fin', j.mundo, 4, j.h); mezcla();
+  const record = leerRecord(j.h), nuevo = j.bajas > record;
+  if (nuevo) guardarRecord(j.h, j.bajas);
+  const siguiente = [1500, 4000, 8000].find((m) => m > Math.max(record, j.bajas));
+  const pica = nuevo ? '¡NUEVO RÉCORD!' : `Te faltaron ${record - j.bajas + 1} bajas para tu récord.`;
   const total = Object.values(j.daños).reduce((a, b) => a + b, 0) || 1;
   const filas = Object.entries(j.daños).sort((a, b) => b[1] - a[1]).map(([id, n]) =>
-    [ARMAS[id]?.n || (id === 'bomba' ? 'Bombas' : 'Especial'), `${Math.round(n).toLocaleString('es-CL')} de daño · ${Math.round((100 * n) / total)}%`, () => {}, ARMAS[id] ? id : 'heroe' + j.h]);
-  mostrar(gano ? '¡Victoria!' : 'Caíste', `${HEROES[j.h].nombre} · ${reloj()} · Nivel ${j.nivel} · ${j.bajas} bajas` + (j.t > record ? ' · ¡Récord!' : ''),
-    [['Otra vez', '', () => nueva(j.h)], ['Cambiar de héroe', '', () => elegirHeroe()], ...filas]);
+    [ARMAS[id]?.n || (id === 'bomba' ? 'Bombas' : 'Especial'), `${Math.round(n).toLocaleString('es-CL')} de daño · ${Math.round((100 * n) / total)}%`, null, ARMAS[id] ? id : 'heroe' + j.h, 'barra', Math.round((100 * n) / total)]);
+  mostrar(`☠ ${j.bajas} bajas`, `${pica} ${HEROES[j.h].nombre} · ${reloj()} · Nivel ${j.nivel}.` + (siguiente ? ` Próxima medalla a las ${siguiente}.` : ''),
+    [['Otra vez (Enter)', '', () => nueva(j.h), null, 'jugar'], ['Cambiar de héroe', '', () => elegirHeroe()], ...filas]);
 }
 const reloj = () => `${Math.floor(j.t / 60)}:${String(Math.floor(j.t % 60)).padStart(2, '0')}`;

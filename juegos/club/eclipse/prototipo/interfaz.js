@@ -4,6 +4,7 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase(); teclas.add(k);
   if (k === ' ') { e.preventDefault(); especial(); }
   if (k === 'escape' || k === 'p') pausar();
+  if (j?.modo === 'fin' && k === 'enter') { e.preventDefault(); nueva(j.h); } // revancha al instante
   if (j?.modo === 'elegir' && '1234'.includes(k)) caja.querySelectorAll('.carta')[k - 1]?.click();
 });
 addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
@@ -28,8 +29,10 @@ for (const toque of ['pointerdown', 'keydown']) addEventListener(toque, () => {
   mezcla();
 });
 $('#volumen').oninput = (e) => { volumen = e.target.value / 100; mezcla(); };
+$('#musica').oninput = (e) => { musicaVol = e.target.value / 100; mezcla(); };
 $('#mudo').onclick = (e) => { mudo = !mudo; e.target.textContent = mudo ? '🔇' : '🔊'; mezcla(); };
-$('#mira').onclick = (e) => { miraRaton = !miraRaton; e.target.textContent = miraRaton ? 'Mira: ratón' : 'Mira: pasos'; e.target.blur(); };
+const MIRAS = { auto: 'Mira: auto', pasos: 'Mira: pasos', raton: 'Mira: ratón' };
+$('#mira').onclick = (e) => { const k = Object.keys(MIRAS); mira = k[(k.indexOf(mira) + 1) % 3]; e.target.textContent = MIRAS[mira]; e.target.blur(); };
 $('#pausa').onclick = (e) => { pausar(); e.target.blur(); };
 $('#especial').onclick = (e) => { especial(); e.target.blur(); };
 
@@ -39,7 +42,7 @@ function elegirHeroe(h = j?.h ?? 0) {
   if (j) j.modo = 'menu';
   if (veniaDeJugar) { window.SON?.menuMusical(); mezcla(); }
   panel.style.backgroundImage = `url("${RUTAS['fondo' + mundo]}")`; // paisaje del mapa elegido
-  mostrar('PRO HordaBonk', 'Muévete con WASD, flechas o el dedo: tus armas disparan solas. Recoge gemas, elige mejoras y derrota al titán del minuto 9.', []);
+  mostrar('PRO HordaBonk', 'Muévete con WASD, flechas o el dedo: tus armas disparan solas. La horda no se acaba y cada vez es más brutal. Tu puntaje son las bajas: ¿cuántas aguantas?', []);
   const fila = (clase, botones) => { const d = document.createElement('div'); d.className = clase; d.append(...botones); caja.append(d); };
   const boton = (texto, elegido, alClic) => {
     const b = document.createElement('button'); b.textContent = texto; b.onclick = alClic;
@@ -50,6 +53,8 @@ function elegirHeroe(h = j?.h ?? 0) {
   fila('rejilla', HEROES.map((x, i) => {
     const b = boton(x.nombre, i === h, () => elegirHeroe(i));
     b.prepend(dibujoIcono('heroe' + i));
+    const r = leerRecord(i);                                   // récord bajo cada héroe
+    if (r) b.append(Object.assign(document.createElement('div'), { textContent: `${medalla(r)}☠${r}` }));
     b.firstChild.className = '';
     return b;
   }));
@@ -57,9 +62,9 @@ function elegirHeroe(h = j?.h ?? 0) {
   ficha.className = 'ficha';
   const texto = document.createElement('p');
   let record = 0;
-  try { record = +localStorage.getItem('hordabonk-proto-' + h) || 0; } catch { /* sin almacenamiento */ }
+  record = leerRecord(h);
   texto.textContent = `${ARMAS[x.arma].n}: ${ARMAS[x.arma].t} Especial (Espacio): ${x.especial}. Vida ${x.vida} · Velocidad ${x.vel}.` +
-    (record ? ` Tu mejor tiempo: ${Math.floor(record / 60)}:${String(record % 60).padStart(2, '0')}.` : '');
+    (record ? ` Tu récord: ${record} bajas ${medalla(record)}` : '');
   ficha.append(dibujoIcono(x.arma), texto);
   const jugar = boton('¡Jugar!', false, () => { panel.style.backgroundImage = ''; acostar(); nueva(h); });
   jugar.className = 'carta jugar';
@@ -89,7 +94,9 @@ addEventListener('resize', ajustar); ajustar();
 let antes = performance.now();
 function cuadro(ahora) {                                      // se llama unas 60 veces por segundo
   const dt = Math.min(0.05, (ahora - antes) / 1000); antes = ahora; // tope para evitar saltos
-  if (j?.modo === 'juego') paso(dt);
+  if (j?.modo === 'juego') {
+    if (j.congela > 0) j.congela -= dt; else paso(dt);         // la pausita del golpe fuerte
+  }
   dibujar();
   requestAnimationFrame(cuadro);
 }

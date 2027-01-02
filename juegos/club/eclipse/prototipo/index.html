@@ -14,7 +14,7 @@
     #barra{position:fixed;top:8px;right:8px;display:flex;gap:6px;align-items:center}
     button{font:inherit;color:#eef;background:#26324a;border:2px solid #51648c;border-radius:8px;padding:6px 10px;cursor:pointer}
     button:hover{border-color:#6ee7ff}
-    #volumen{width:80px}
+    #volumen,#musica{width:64px;vertical-align:middle}
     /* Panel central para menú, subida de nivel, pausa y final. */
     #panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0009;padding:12px}
     #panel[hidden]{display:none}
@@ -45,19 +45,39 @@
     #especial.listo{animation:late .7s infinite alternate}
     @keyframes late{to{transform:scale(1.1);box-shadow:0 0 24px #fff8}}
     #barra button,#volumen{opacity:.85}
-    @media (max-width:600px){#mira{display:none}#volumen{width:56px}.rejilla button{font-size:10px}#caja{padding:10px}}
+    @media (max-width:600px){#mira{display:none}#volumen,#musica{width:42px}.rejilla button{font-size:10px}#caja{padding:10px}}
     #caja{background:#1c2537ee}
     .carta small{display:block;opacity:.8}
+    /* Fila informativa (no se toca): premio del cofre, tus armas o el resumen. */
+    .premio{overflow:hidden;margin:4px 0;padding:4px 10px;border-left:3px solid #51648c}
+    .premio b{color:#ffe27a}.premio small{display:block;opacity:.8}
     .fila{display:flex;gap:6px;flex-wrap:wrap}
     /* Botón del especial, grande para el pulgar. */
     #especial{position:fixed;right:16px;bottom:16px;width:92px;height:92px;border-radius:50%}
+    /* ---- Identidad: fuente del juego, marco de laca y oro ---- */
+    @font-face{font-family:Umbra;src:url(../Umbra.ttf)}
+    button,#caja h2,#gira b,.carta b,.premio b{font-family:Umbra,system-ui,sans-serif;font-weight:400}
+    #caja{border:3px solid #b98a3c;box-shadow:0 0 0 3px #3a1420,0 20px 60px #000c;background:linear-gradient(#221c36f2,#151a2cf2)}
+    button{border-color:#6d5a8c;box-shadow:inset 0 -3px 0 #0006}
+    .mejora{border-left-width:8px;padding:10px 10px;font-size:15px;animation:entra .25s ease-out both}
+    .mejora:nth-of-type(2){animation-delay:.05s}.mejora:nth-of-type(3){animation-delay:.1s}.mejora:nth-of-type(4){animation-delay:.15s}
+    .mejora .icono{width:60px;height:60px}
+    .mejora.arma{border-color:#ff9d57}.mejora.objeto{border-color:#57c8ff}.mejora.habilidad{border-color:#b98cff}
+    .mejora.evolucion{border-color:#ffd54a;background:#4a3a12;box-shadow:0 0 18px #ffd54a88}
+    .premio.barra{background:linear-gradient(90deg,#7a4fd055 var(--parte),transparent var(--parte));border-left:0;border-bottom:1px solid #51648c}
+    #especial{white-space:normal;padding:2px;line-height:1.15}
+    #barra button{min-width:44px;min-height:44px}
+    #depie{min-height:44px;opacity:.9}
+    .telefono-flecha{font-size:34px;color:#ffd56b}
     /* Aviso "gira tu celular". */
     #gira{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:radial-gradient(ellipse at center,#1b1430,#050508)}
     #gira[hidden]{display:none}
     #gira b{font-size:1.8rem;text-transform:uppercase;letter-spacing:.04em}
     #gira span{opacity:.75}
-    #depie{margin-top:18px;font-size:.85rem;opacity:.6}
-    .gira-cel{width:46px;height:80px;border:4px solid #6ee7ff;border-radius:10px;margin-bottom:14px;animation:gira 2.2s ease-in-out infinite}
+    #depie{margin-top:18px;font-size:.85rem}
+    .gira-cel{position:relative;width:52px;height:96px;border:4px solid #6ee7ff;border-radius:12px;margin-bottom:24px;background:#16324a;animation:gira 2.2s ease-in-out infinite}
+    .gira-cel::before{content:'';position:absolute;top:4px;left:50%;width:18px;height:5px;margin-left:-9px;border-radius:4px;background:#6ee7ff}
+    .gira-cel::after{content:'';position:absolute;bottom:5px;left:50%;width:22px;height:3px;margin-left:-11px;border-radius:3px;background:#6ee7ff}
     @keyframes gira{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
     /* Respeta la muesca y los bordes redondeados. */
     #barra{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
@@ -78,15 +98,18 @@
       .jugar{position:sticky;bottom:-8px;z-index:2;padding:6px}
       #especial{width:78px;height:78px;font-size:12px}
       #barra button{padding:4px 8px}
+      .mejora{font-size:13px;padding:8px}
+      .mejora .icono{width:44px;height:44px}
       #mira{display:none}
-      #volumen{width:60px}
+      #volumen,#musica{width:48px}
     }
   </style>
 </head>
 <body>
   <canvas id="mundo"></canvas>
   <div id="barra">
-    <input id="volumen" type="range" min="0" max="100" value="50" aria-label="Volumen">
+    <label title="Música">🎵<input id="musica" type="range" min="0" max="100" value="50" aria-label="Volumen de la música"></label>
+    <label title="Efectos">💥<input id="volumen" type="range" min="0" max="100" value="80" aria-label="Volumen de los efectos"></label>
     <button id="mudo" aria-label="Silenciar">🔊</button>
     <button id="mira">Mira: pasos</button>
     <button id="pausa" aria-label="Pausar">⏸</button>
@@ -95,12 +118,14 @@
   <div id="panel"><div id="caja"></div></div>
   <!-- Aviso para celular de pie: misma animación que PRO HERO. -->
   <div id="gira" hidden>
-    <i class="gira-cel"></i><b>Gira tu celular</b><span>PRO HordaBonk se juega mucho mejor acostado</span>
+    <i class="gira-cel"></i><span class="telefono-flecha">↺</span><b>Gira tu celular</b><span>PRO HordaBonk se juega mucho mejor acostado</span>
     <button id="depie">Jugar de pie igual</button>
   </div>
+  <script src="efectos.js"></script>
   <script src="datos.js"></script>
   <script src="poderes.js"></script>
   <script src="juego.js"></script>
+  <script src="variedad.js"></script>
   <script src="dibujo.js"></script>
   <script src="interfaz.js"></script>
   <script type="module" src="sonido-puente.mjs"></script>
