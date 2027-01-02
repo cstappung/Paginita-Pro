@@ -12,6 +12,7 @@ export const CONTROLES = {
   "bots-bt3": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
   "bots-cantapollo": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
   "bots-clue": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
+  "bots-duelo": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil raton teclado"},
   "bots-haxball": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
   "bots-minigolf": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "bots-mkw": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},

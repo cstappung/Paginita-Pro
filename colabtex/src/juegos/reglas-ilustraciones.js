@@ -704,6 +704,19 @@ export const pool=(nombre,bolas,trazos=[],marcas=[],troneras=[])=>{
 };
 
 /* Snake Club 3D, vista de lado: casillas de 48, la serpiente como un tubo. */
+/* Mundos Partidos: 0 el cuarto golpe, 1 la embestida, 2 los rayos parejos y 3 el que va ganando. */
+export const duelo=etapa=>{
+ const OR='#ffd21f',CE='#3ad8ff',nombre=['El Crupier da el cuarto golpe y el Payaso sale volando','El Crupier embiste por el aire y alcanza al Payaso','Los dos rayos chocan justo en el medio','El rayo del Crupier empuja al otro hacia el Payaso'][etapa];
+ const aura=(x,y,c)=>`<path d="M${x-26} ${y}C${x-40} ${y-50} ${x-20} ${y-70} ${x-14} ${y-112}C${x-4} ${y-92} ${x+4} ${y-104} ${x+10} ${y-122}C${x+22} ${y-80} ${x+42} ${y-50} ${x+26} ${y}Z" fill="${c}" opacity=".45"/>`;
+ const quien=(x,y,c,cu,m,g=0)=>`<g transform="translate(${x} ${y}) rotate(${g}) scale(${m} 1)">`+line(0,-30,-12,0,cu,8)+line(0,-30,14,-2,cu,8)+line(0,-58,0,-30,cu,15)+line(2,-54,32,-52,cu,7)+circle(2,-76,12,c,'#12051c')+'</g>';
+ const piso=rect(0,190,240,70,'#8a1f38','#c8203a')+rect(240,190,240,70,'#1c6c94','#3ad8ff')+line(240,190,232,214,'#fff',4)+line(232,214,246,258,'#fff',4);
+ const C=(x,y,g)=>aura(x,y,OR)+quien(x,y,'#f0c8a0','#a01a34',1,g),P=(x,y,g)=>aura(x,y,CE)+quien(x,y,'#ff9a3a','#e8e0f0',-1,g);
+ const rayo=(a,b,y,c)=>line(a,y,b,y,c,26)+line(a,y,b,y,'#fff',9);
+ if(etapa===0)return svg(nombre,piso+C(110,190)+`<path d="M168 124C220 70 280 60 330 78" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3 10" stroke-linecap="round"/>`+circle(156,134,15,'#fff',OR)+P(366,116,38)+txt(110,222,'golpe ×4',17,'#fff','middle'));
+ if(etapa===1)return svg(nombre,piso+line(60,150,214,104,OR,5)+line(50,128,200,88,OR,4)+C(256,136,24)+P(352,126,18)+circle(312,84,14,'#fff',OR)+txt(240,226,'embestir',17,'#fff','middle'));
+ const q=etapa===2?240:318;
+ return svg(nombre,piso+C(58,190)+P(422,190)+rayo(96,q,136,OR)+rayo(q,384,136,CE)+circle(q,136,30,'#fff',etapa===2?'#ff2a78':OR)+txt(240,226,etapa===2?'parejos':'¡golpea sin parar!',17,'#fff','middle'));
+};
 /* FILO: 0 correr por la pantalla, 1 deslizarse bajo el ducto, 2 devolver la bala (los tres de lado) y 3 el escudo desde arriba. */
 export const filo=etapa=>{
  const nombre=['Centella salta desde el tubo ámbar, corre por una pantalla gigante y cae en el tubo cian','Centella se desliza por debajo de un ducto y sale más rápido','Centella corta justo cuando llega la bala y la bala vuelve al vigía','Visto desde arriba: el escudo tapa el frente y se le corta por el lado o por detrás'][etapa];

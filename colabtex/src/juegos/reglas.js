@@ -1994,6 +1994,32 @@ const REGLAS = {
       ["Clasificación y monedas", "Una tabla para cada modo y tamaño, seis en total, por puntos (a igualdad, la partida más corta). Tu récord en cada una paga 1 moneda por cada 50 puntos. Cada partida se rehace con su semilla y sus jugadas antes de guardarse, así que solo cuenta lo que de verdad se jugó."]
     ]
   },
+  /* Mundos Partidos (juegos/duelo/): coincide con motor.js y la pantalla de controles. */
+  duelo: {
+    lema: "El Crupier contra el Payaso, en el aire y a puros poderes.",
+    secciones: [
+      ["Cómo se gana", "Gana quien se lleva <b>dos rondas</b>. Una ronda termina cuando alguien se queda sin vida o a los 99 segundos, y entonces la gana quien tenga más vida. Cada ronda es en otro lugar: la feria partida, las islas que flotan y el fin del espacio."],
+      ["Golpes", lista([
+        "<b>Golpe</b> cuatro veces seguidas: el cuarto lanza al rival por el aire. Aprieta <b>embestir</b> para alcanzarlo y seguir pegando.",
+        "<b>Golpe fuerte</b>: lento, pero manda a volar. Con arriba lo levantas y con abajo lo estrellas contra el suelo.",
+        "<b>Cubrirse</b> tapa casi todo el daño, pero gasta la guardia: si se rompe, quedas abierto un momento.",
+        "Si los dos embisten a la vez hay un <b>choque de golpes</b>: gana quien golpee más rápido."
+      ])],
+      ["Energía y poderes", lista([
+        "Un toque de <b>energía</b> dispara; mantenerla apretada la carga. Tienes tres barras.",
+        "<b>Poder</b> gasta una barra. Hay tres: solo (el rayo), con arriba y con abajo.",
+        "Si los dos lanzan el rayo, los rayos <b>chocan</b>: golpea sin parar para empujar el tuyo.",
+        "<b>Poder final</b>: gasta las tres barras y tiene que tocar al rival.",
+        "<b>Escapar</b>: mientras te golpean, embestir gasta una barra y apareces detrás del rival."
+      ])],
+      ["Despertar", "Una vez por ronda, con la mitad de la vida o menos: recuperas fuerzas y tus golpes pegan más. El Crupier despliega sus cartas y el Payaso, sus globos."],
+      ["Los dos luchadores", lista([
+        "<b>El Crupier</b> es rápido y pelea de cerca. Rayo del Siete, Castillo de Naipes y Giro de Ruleta. Su final es el Siete de la Suerte.",
+        "<b>El Payaso</b> es más lento, llega más lejos y pega más fuerte. Aliento de Fiesta, Globo Sorpresa y Brazos Locos. Su final es La Última Risa."
+      ])],
+      ["Formas de jugar", "Contra la máquina en tres niveles, dos personas en el mismo equipo (un teclado, o uno o dos mandos), práctica y «Ver pelear», donde la máquina maneja a los dos. El juego tiene destellos fuertes: se bajan en Opciones."]
+    ]
+  },
   /* FILO (juegos/club/filo/): lo que dice aquí tiene que coincidir con
      motor-*.js, control.js y solo/filo-niveles.js (medallas y monedas). */
   filo: {
@@ -2320,7 +2346,7 @@ const REGLAS = {
   }
 };
 
-const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", eclipse: "PRO HordaBonk", propac: "PRO PACMAN" };
+const NOMBRES_SOLO = { duelo: "Mundos Partidos", minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", eclipse: "PRO HordaBonk", propac: "PRO PACMAN" };
 
 export const tieneReglas = juego => Object.prototype.hasOwnProperty.call(REGLAS, juego);
 

@@ -1,4 +1,4 @@
-import {eclipse,cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, tapitas, typerace, basta, garabato, filo, saltos, trastienda, minigolf, pollo, pinta} from './reglas-ilustraciones.js';
+import {duelo, eclipse,cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, tapitas, typerace, basta, garabato, filo, saltos, trastienda, minigolf, pollo, pinta} from './reglas-ilustraciones.js';
 const p=(titulo,texto,imagen)=>({titulo,texto,imagen});
 const e=(id,titulo,...pasos)=>({id,titulo,pasos});
 const fichas=(titulo,...cs)=>cart([titulo,cs]);
@@ -330,6 +330,12 @@ pool:[e('efecto','Punto de golpe: seguir o retroceder',
  e('pulso','El pulso, las compuertas y Glitch',
   p('El pulso','Las cargas aparecen en el centro del laberinto. Con una, el pulso aturde tres segundos a los fantasmas que tienes cerca: ni persiguen ni matan, y cada uno da 100 puntos.',pacman(2)),
   p('Compuertas y Glitch','Desde el segundo laberinto, las compuertas rojas se abren y se cierran cada ocho segundos, para ti y para los fantasmas. Desde el nivel 3 llega Glitch: parpadea un segundo y aparece en otro sitio.',pacman(3)))],
+ duelo:[e('golpes','Cuatro golpes y salir a alcanzarlo',
+  p('El cuarto lo lanza','Aprieta golpe cuatro veces seguidas. Los tres primeros dejan al rival aturdido y el cuarto lo manda por el aire.',duelo(0)),
+  p('Embiste y sigue','Mientras va volando, aprieta embestir: llegas hasta él y puedes volver a pegar antes de que caiga.',duelo(1))),
+ e('rayos','Cuando los dos rayos chocan',
+  p('Los dos a la vez','Si los dos lanzan su rayo al mismo tiempo, se encuentran en el medio y nadie recibe daño todavía.',duelo(2)),
+  p('Golpea sin parar','Cada vez que aprietas golpe, tu rayo avanza un poco. El que lo empuja hasta el otro lado gana el choque.',duelo(3)))],
  filo:[e('correr','Correr por los muros y pasar por debajo',
   p('Del ámbar al cian','Salta al llegar al tubo ámbar, hacia la pantalla gigante, sin soltar el avance: correrás por ella. Salta otra vez antes de que se acabe y cae en el tubo cian.',filo(0)),
   p('Deslízate','Por debajo de un ducto se pasa deslizándose, y además sales más rápido que corriendo. Hazlo también antes de un borde para saltar más lejos.',filo(1))),

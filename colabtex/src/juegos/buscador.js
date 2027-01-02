@@ -65,6 +65,7 @@ export const APODOS = {
   heroclub: "guitar hero clone hero guitarra bajo bateria musica canciones",
   prodefender: "tower defense torres defensa bloons td estrategia reinos oleadas",
   snaketd: "snake 3d culebra serpiente viborita gusano saltos saltar isla islas locura meteoros",
+  duelo: "pelea peleas lucha dragon ball z kamehameha anime fighter fighterz crupier payaso cartas globos aura rayo combate 2d mundos partidos",
   filo: "ghostrunner espada katana ninja correr parkour saltar muros cyberpunk neon lluvia contrarreloj speedrun mirrors edge primera persona",
   eclipse: "eclipse horda bonk hordabonk supervivencia hordas heroes tesla einstein mozart wukong curie juana de arco cleopatra tomoe gozen bajas",
   propac: "pacman pac-man laberinto fantasmas arcade neon puntos comecocos",

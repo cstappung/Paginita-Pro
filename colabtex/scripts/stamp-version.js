@@ -24,6 +24,7 @@ const PAGES = [
   { html: "juegos/club/pokelike/index.html", bundle: "nube.js" },
   { html: "juegos/tapitas/index.html", bundle: "app.js" },
   { html: "juegos/trastienda/index.html", bundle: "trastienda.js", css: "estilo.css" },
+  { html: "juegos/duelo/index.html", bundle: "duelo.js", css: "estilo.css" },
   /* FILO: el juego entero (motor, niveles y pantalla) en un paquete. */
   { html: "juegos/club/filo/index.html", bundle: "filo.js" },
   /* Los motores de las herramientas .dc no pasan por esbuild, pero el

@@ -27,6 +27,11 @@ function choque() {
 module.exports = {
   heroclub: hero(false), hero: hero(true),
 
+  /* Mundos Partidos: el choque de rayos sobre la feria partida, y el Crupier que lo gana. */
+  duelo: { url: "juegos/duelo/index.html?prueba", lento: 1, vista: [960, 720], dur: 5, foto: 1.6, css: QUITA + ".md-tec,.md-pista,.md-choque,.md-rotulo,.md-centro,.md-pie{display:none!important}", guarda: { "duelo.op": { calidad: 2 } },
+    async prepara(s) { await s.p.waitForSelector("html.md-listo", { timeout: 120000 }); await s.ev(() => { const D = Duelo, { B } = D.MOT; D.para = true; D.pelea("dos", ["crupier", "payaso"], [true, true], 1); D.avanza(200, 0, 0, false); D.est.f.forEach((f, i) => { f.ki = 300; f.x = i ? 3.6 : -3.6; }); D.avanza(50, B.KI, B.KI, false); D.avanza(1, B.PODER, B.PODER); D.avanza(75, 0, 0); window.q = 0; }); },
+    cuadro: s => s.ev(() => { q++; const { B } = Duelo.MOT; Duelo.avanza(2, q % 3 ? 0 : B.GOLPE, q % 5 ? 0 : B.GOLPE); }) },
+
   filo: { url: "juegos/club/filo/index.html?nivel=techos1&c=media&dpr=1&inmune", lento: 1, vista: [960, 720], dur: 5, foto: 2, css: QUITA,
     async prepara(s) { await s.p.waitForFunction(() => window.__filo && __filo.estado === "portada", null, { timeout: 120000 }); await s.p.addScriptTag({ url: "/juegos/club/filo/robot.js" });
       await s.ev(n => { __filo.para = true; __filo.accion("juega"); const r = FiloRobot.crea(__filo.ctx.trazado); window.lee = e => r.lee(e); __filo.avanza(n, lee); }, Math.round((choque() - 2) * 120)); },

@@ -22,7 +22,7 @@ Firebase, except Pro Kingdoms online and Multicanal, which have Cloud Functions.
 - **Viajes** (`viajes.html` + `viajes-app.js`, source in `colabtex/src/viajes/`) — Splitwise-style trip expense splitting: currencies, invite links, simplified debts.
 - **Multicanal** (`multicanal.html`, source in `colabtex/src/multicanal/`, server in `functions-multicanal/`) — shared video channels.
 - **Radar Inmobiliario** (`radar.html` + `radar-app.js`, source in `colabtex/src/radar/`, Python engine in `radar/motor/`) — investment map of Santiago listings; data in Firebase Storage, refreshed in the background by `.github/workflows/radar-datos.yml`.
-- **Juegos** (`juegos.html` + `juegos-app.js`, source in `colabtex/src/juegos/`, iframe games in `juegos/`) — multiplayer room games, the Solo Club (single-player games with rankings), coins, logros, profiles, the Casino, PRODROP, Mascotas (3D pets, source in `colabtex/src/mascotas/`) and PRO HERO (`juegos/hero/`, Clone Hero–style, songs in Firebase Storage) and Pro Kingdoms (`juegos/prokingdoms/`).
+- **Juegos** (`juegos.html` + `juegos-app.js`, source in `colabtex/src/juegos/`, iframe games in `juegos/`) — multiplayer room games, the Solo Club (single-player games with rankings), coins, logros, profiles, the Casino, PRODROP, Mascotas (`colabtex/src/mascotas/`) and PRO HERO (`juegos/hero/`, Clone Hero–style, songs in Firebase Storage) and Pro Kingdoms (`juegos/prokingdoms/`).
 
 ColabTeX, ColabDraw, FiltroLab, AjusteLab, Juegos, Informes, Viajes and Radar are authored in
 **Spanish** — UI text, comments and identifiers alike. **CSV·Scope is the
@@ -64,7 +64,7 @@ before the first edit. Read only the docs the task needs.
 | PRODROP, sobres, cartas coleccionables, mercado, fútbol, plantilla, desafíos de plantilla (retos semanales, álbum de clubes) | `juegos/prodrop/CLAUDE.md` |
 | Mascotas, crianza, mascota del perfil, regalos, comida, Pueblo (plaza, vecinos, visitas, cariños) | `juegos/mascotas/CLAUDE.md` |
 | Tu año en Paginita, resumen anual, Wrapped, rewind, `#anio` | `docs/claude/juegos/tu-anio.md` |
-| Lienzo (r/place, píxeles, pintar entre todos, 5 por minuto) | `docs/claude/juegos/lienzo.md` |
+| Lienzo (r/place, píxeles, 5 por minuto) | `docs/claude/juegos/lienzo.md` |
 | Mercado (comprar, vender, intercambiar cartas y mascotas), visor 3D | `docs/claude/juegos/mercado.md` |
 | Cacerías de récords, «Fichado», fichar, mercenarios, poner precio a un récord, recompensas por superar un n.º 1 | `docs/claude/juegos/cazas.md` |
 | Casino, apuestas, el avión, el pingüino(ito), ruleta, blackjack, póker, plinko | `docs/claude/juegos/casino.md` |
@@ -102,6 +102,7 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | La Pinta (monos) | `juegos/pinta/CLAUDE.md` |
 | Trastienda (Backrooms) | `juegos/trastienda/CLAUDE.md` |
 | Budokai Tenkaichi 3 (BT3, PS2 port, ISO, online rooms) | `juegos/bt3/CLAUDE.md` |
+| Mundos Partidos (peleas) | `juegos/duelo/CLAUDE.md` |
 | Mario Kart Wii (MKW, Retro Rewind, WiiCompiled port, online rooms, VR) | `juegos/mkw/CLAUDE.md` (the port) and `juegos/mkw/docs/en-linea.md` + the header of `colabtex/src/juegos/mkw.js` (the room) |
 | Pokémon (rooms, team editor) | `colabtex/src/juegos/pokemon/CLAUDE.md` |
 | Tulones en línea (room) | `juegos/club/tulones/CLAUDE.md` |

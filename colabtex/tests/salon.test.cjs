@@ -37,7 +37,8 @@ test('cada juego de un jugador tiene adónde ir, manual y fecha',()=>{
    assert.ok(main.includes('"'+s.popular+'"'),s.id+': su clave de popularidad no está en CLUBES');
    assert.ok(S.COLOR_SOLO[s.id],s.id+' sin color');
   }else{
-   assert.equal(s.tipo,'bots');assert.ok(J[s.juego],s.id+' practica un juego que no existe');
+   assert.equal(s.tipo,'bots');assert.ok(J[s.juego]||s.juego==='duelo',s.id+' practica un juego que no existe');   // Mundos Partidos todavía no tiene sala
+   if(!J[s.juego]) assert.ok(S.COLOR_SOLO[s.id],s.id+' sin color');
    assert.ok(fs.existsSync('../'+s.url.split('?')[0]),s.id+': no existe '+s.url);
   }
  }
@@ -45,10 +46,10 @@ test('cada juego de un jugador tiene adónde ir, manual y fecha',()=>{
 
 /* Lo que está a prueba (`beta: true`) solo entra en el salón de un beta
    tester, y nunca es del invitado: ni siquiera lo ve. Hoy está
-   FILO (Pro Kingdoms salió el 2026-11-11). */
+   Mundos Partidos, la primera prueba (2027-01-02). */
 test('lo que está en beta solo lo ven los beta testers',()=>{
  const betas=S.SOLOS.filter(s=>s.beta).map(s=>s.id);
- assert.deepEqual([...betas],[],'nada espera a que se publique');
+ assert.deepEqual([...betas],['bots-duelo'],'lo que espera a que se publique');
  /* el filtro, con una entrada a prueba inventada (se quita al terminar) */
  S.SOLOS.push({id:'zz-beta',tipo:'sitio',beta:true,nombre:'A prueba',genero:'Reinos',icono:'🧪',alta:'2026-11-11',ruta:'#zz',lema:'x',modos:[]});
  try{
@@ -68,7 +69,7 @@ test('lo que está en beta solo lo ven los beta testers',()=>{
  assert.equal(S.bloqueado(pk,true),true,'Pro Kingdoms pide cuenta al invitado');
  assert.equal(S.bloqueado(pk,false),false);
  assert.doesNotMatch(main,/state\.vista === "prokingdoms"[^\n]*state\.beta/,'la ruta de Pro Kingdoms ya no mira la lista de beta testers');
- assert.match(main,/entradasSalon\(JUEGOS, orden, \{ beta: state\.beta === true \}\)/,'el salón filtra por la lista de beta testers');
+ assert.match(main,/entradasSalon\(JUEGOS, orden, \{ beta: state\.beta === true \|\| !!state\.admin \}\)/,'el salón filtra por la lista de beta testers (y los admins, como en los juegos de sala)');
  assert.match(main,/fb\.watchBeta\(user\.uid/,'cada sesión escucha su propia entrada de betaTesters');
 });
 
