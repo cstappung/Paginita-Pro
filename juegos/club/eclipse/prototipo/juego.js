@@ -131,8 +131,8 @@ function morir(e) {                                           // premio por mata
   j.bajas++;
   for (let i = 0; i < 6 && j.fx.length < 300; i++)            // chispitas de explosión
     j.fx.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 220, vy: (Math.random() - 0.5) * 220, t: 0.3 });
-  // Con 60 gemas en el suelo, la nueva experiencia se suma a una cercana: menos basura en pantalla.
-  const junta = j.gemas.find((q) => (q.x - e.x) ** 2 + (q.y - e.y) ** 2 < (j.gemas.length > 60 ? 140 ** 2 : 18 ** 2));
+  // Si dos gemas caen juntas se vuelven una sola (y con muchas en el suelo, desde más lejos).
+  const junta = j.gemas.find((q) => (q.x - e.x) ** 2 + (q.y - e.y) ** 2 < (j.gemas.length > 150 ? 45 ** 2 : 14 ** 2));
   if (junta) junta.xp += e.xp; else j.gemas.push({ x: e.x, y: e.y, xp: e.xp, atraida: false });
   if (e.jefe) j.cajas.push({ x: e.x, y: e.y });               // los jefes sueltan un cofre
   if (e.final) terminar(true);                                // matar al último = ganar
