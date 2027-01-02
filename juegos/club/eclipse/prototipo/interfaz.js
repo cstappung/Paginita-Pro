@@ -33,7 +33,9 @@ $('#volumen').oninput = (e) => { volumen = e.target.value / 100; mezcla(); };
 $('#musica').oninput = (e) => { musicaVol = e.target.value / 100; mezcla(); };
 $('#mudo').onclick = (e) => { mudo = !mudo; e.target.textContent = mudo ? '🔇' : '🔊'; mezcla(); };
 $('#pausa').onclick = (e) => { pausar(); e.target.blur(); };
-$('#especial').onclick = (e) => { especial(); e.target.blur(); };
+// El poder responde al TOCAR, no al "clic": con un dedo moviendo, el navegador no genera clic para el segundo.
+$('#especial').onpointerdown = (e) => { e.preventDefault(); especial(); };
+$('#especial').onclick = (e) => { if (!e.detail) especial(); e.target.blur(); }; // teclado (Enter sobre el botón)
 
 // ---------- Pantalla para escoger mapa y héroe ----------
 function elegirHeroe(h = j?.h ?? 0) {
