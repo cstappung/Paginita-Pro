@@ -61,3 +61,10 @@ html.club-integrado .club-volver,html.club-integrado aside>.club-ranking{display
 @media (max-width:760px){.menu{background:linear-gradient(0deg,rgba(5,18,42,.95) 55%,rgba(5,18,42,.25));justify-content:flex-end}.menu nav small{font-size:15px}}
 @media (max-height:520px){.menu{justify-content:flex-start}.menu nav{display:grid;grid-template-columns:1fr 1fr;width:min(640px,100%)}.menu h1{font-size:46px}.lema{margin:.2em 0 8px}.celu small,.menu nav small{display:none}}
 @media (prefers-reduced-motion:reduce){.cartel,.tiempo,.carga i{animation:none}}
+
+/* el selector 1 vs 1 / 2 vs 2 del menú */
+:where(#tenis) .dob{display:flex;gap:8px;margin:0 0 10px}
+#tenis .dob button{flex:1;padding:8px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.22);background:rgba(8,18,40,.55);color:#fff;cursor:pointer;font-family:inherit;line-height:1.15}
+#tenis .dob button b{display:block;font:800 22px/1 "Barlow Condensed",sans-serif}
+#tenis .dob button small{font-size:12px;opacity:.8}
+#tenis .dob button[aria-pressed="true"]{border-color:#d7f032;background:rgba(215,240,50,.18)}

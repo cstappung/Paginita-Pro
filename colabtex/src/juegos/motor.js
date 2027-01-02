@@ -8902,7 +8902,7 @@ function plEst(S, eq, listos) {
 export const TN_PISOS = { dura: "Dura", arcilla: "Arcilla", pasto: "Pasto" };
 export const TN_JUEGOS = [1, 2, 3, 6];
 export function redTenis(p, js = jugadoresDe(p), listos = true) {
-  const ids = js.map(j => j.uid), meta = TN_JUEGOS.includes(Number(p && p.juegos)) ? Number(p.juegos) : 2, piso = tiene(TN_PISOS, p && p.piso) ? p.piso : "dura";
+  const ids = js.map(j => j.uid), dobles = Number(p && p.dobles) === 1, meta = TN_JUEGOS.includes(Number(p && p.juegos)) ? Number(p.juegos) : 2, piso = tiene(TN_PISOS, p && p.piso) ? p.piso : "dura";
   const jue = [0, 0], prep = {}, fuera = {}, hist = []; let go = 0, ganador = null, motivo = "";
   for (const j of jugadasDe(p)) {
     const s = ids.indexOf(j.uid); if (s < 0 || ganador !== null || fuera[j.uid]) continue;
@@ -8911,7 +8911,7 @@ export function redTenis(p, js = jugadoresDe(p), listos = true) {
     else if (j.t === "go" && s === 0 && !go && ids.length === 2 && ids.every(u => prep[u]) && Number.isFinite(j.at) && j.at > 0) go = j.at;
     else if (j.t === "juego" && go && j.n === jue[0] + jue[1] + 1) { const g = 1 - s; jue[g]++; hist.push({ e: "juego", uid: ids[g], n: j.n }); if (jue[g] >= meta) { ganador = ids[g]; motivo = "meta"; } }
   }
-  return { fase: !listos ? "espera" : ganador !== null ? "fin" : "jugando", turno: "", meta, piso, go, preparados: prep, jue, puntos: Object.fromEntries(ids.map((u, i) => [u, jue[i] || 0])), fuera, hist, ganador, motivo };
+  return { fase: !listos ? "espera" : ganador !== null ? "fin" : "jugando", turno: "", meta, piso, dobles, go, preparados: prep, jue, puntos: Object.fromEntries(ids.map((u, i) => [u, jue[i] || 0])), fuera, hist, ganador, motivo };
 }
 
 /* ============================================================

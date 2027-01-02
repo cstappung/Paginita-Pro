@@ -13,11 +13,11 @@ import { lookVisible } from "./rock-datos.js";
      malla (`crearReloj`, como PRO HERO). */
 const PADRE = "tenis-padre", HIJO = "tenis-hijo", SRC = "juegos/club/tenis/index.html?modo=online&v=tenis-1";
 
-/* El marco del tenis (sala y Solo Club) pide su rockero: el que se viste en la Batalla de Rock. `propias` son las piezas
-   que la cuenta tiene; sin ellas se ve lo inicial. */
-let propiasDe = () => null;
+/* El marco del tenis (sala y Solo Club) pide el rockero de alguien: el que se viste en la Batalla de Rock. `propias`
+   (promesa) son las piezas que la cuenta tiene; sin ellas se ve lo inicial. */
+let propiasDe = async () => null;
 export const fijaPropiasTenis = f => { propiasDe = f; };
-export async function rockeroDe(uid) { if (!uid) return null; const crudo = await fb.leeRockLook(uid).catch(() => null); if (!crudo) return null; try { return lookVisible(crudo, propiasDe(uid) || []); } catch { return null; } }
+export async function rockeroDe(uid) { if (!uid) return null; const crudo = await fb.leeRockLook(uid).catch(() => null); if (!crudo) return null; try { return lookVisible(crudo, (await propiasDe(uid)) || []); } catch { return null; } }
 
 export function crearTenis({ uid, pid, jugar, terminar, mirando }) {
   let host, frame, redEl, muerto = false, listo = false, partida = null, est = null, malla = null, reloj = null, parado = false, borrado = false, goEnv = false, goMio = false, firma = "", roster = "", sinMalla = false;
@@ -30,7 +30,7 @@ export function crearTenis({ uid, pid, jugar, terminar, mirando }) {
 
   function reenvia() {
     if (!listo || !est || js().length < 2) return;
-    const c = { yo: mirando || asiento(uid) < 0 ? 0 : asiento(uid), mirando: !juego(), nombres: js().map(j => j.nombre || "Jugador"), listos: js().map(j => !!est.preparados?.[j.uid]), looks: js().map(j => looks[j.uid] || null), op: { semilla: (partida.semilla | 0) || 1, piso: est.piso, juegos: est.meta, ia: [null, null], saca: 0 } }, f = JSON.stringify(c);
+    const c = { yo: mirando || asiento(uid) < 0 ? 0 : asiento(uid), mirando: !juego(), nombres: js().map(j => j.nombre || "Jugador"), listos: js().map(j => !!est.preparados?.[j.uid]), looks: js().map(j => looks[j.uid] || null), op: { semilla: (partida.semilla | 0) || 1, piso: est.piso, juegos: est.meta, ia: [null, null], saca: 0, dobles: est.dobles } }, f = JSON.stringify(c);
     if (f !== firma) { firma = f; enviar("config", c); }
     if (!est.go && juego() && asiento(uid) === 0 && !goEnv && js().every(j => est.preparados?.[j.uid])) { goEnv = true; anota({ t: "go", at: Math.round(fb.ahora()) }); }
     if (est.go && !goMio) { goMio = true; mandaHora(); enviar("go", { at: est.go }); }

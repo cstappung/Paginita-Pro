@@ -60,6 +60,8 @@ export function categoriaClub(juego, categoria) {
     // FILO: una tabla por nivel, por tiempo.
     : juego === 'filo'
     ? !!nivelDeCategoriaFilo(categoria)
+    : juego === 'tenis'
+    ? /^club-tenis-(copa|dobles|peloteo)$/.test(categoria)
     : juego === 'snaketd'
     ? /^club-snaketd-(isla|locura)-(chico|mediano|grande)$/.test(categoria)
     // Ajedrez Club: una tabla por nivel del bot (por tiempo) y la de los puzles (estrellas).
@@ -148,6 +150,9 @@ export function resultadoClub(juego, dato) {
   if (juego === 'propac' && dato.puntos > 10000000) return null;
   /* Snake Club 3D: el puntaje, con el tope de su verificador (1 000 000). */
   if (juego === 'snaketd' && dato.puntos > 1000000) return null;
+  /* PRO TENIS: la Copa (100 por rival más hasta 50 de diferencia) y el peloteo (golpes). */
+  if ((dato.categoria === 'club-tenis-copa' || dato.categoria === 'club-tenis-dobles') && dato.puntos > 15000) return null;
+  if (dato.categoria === 'club-tenis-peloteo' && dato.puntos > 10000) return null;
   /* FILO: compite el tiempo; los puntos son siempre 1. */
   if (juego === 'filo' && (dato.categoria === 'club-filo-sinfin' ? dato.puntos > 99999 : dato.puntos !== 1)) return null;     // «Sin fin»: metros
   /* Ajedrez Club: contra el bot compite el tiempo (puntos = 1 fijo); los

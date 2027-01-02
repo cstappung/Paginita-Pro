@@ -7,8 +7,8 @@ const corre = (op, gs = () => [], tope = 60 * 60 * 20) => { const e = M.crea(op)
 /* una persona de mentira: le pega cerca del momento justo, con un error parejo */
 const persona = (j, err, s = 1) => { let a = s; const az = () => { a = Math.imul(a ^ a >>> 15, 2246822519) + 3266489917 | 0; return (a >>> 0) / 4294967296 - .5; }; let plan = null; return e => {
   if (e.fase === "saque" && e.sacador === j && e.t - e.tf === 40) { plan = null; return [{ t: e.t, j, v: .5, e: 0, l: 0, a: 0 }]; }
-  if (e.fase === "lanzada" && e.sacador === j) { const t = e.tf + Math.round((.93 - M.ADEL) * 60); if (!plan || plan.k !== "s" + e.tf) plan = { k: "s" + e.tf, t: t + Math.round(az() * err * 60) }; return e.t === plan.t ? [{ t: e.t, j, v: .7, e: 0, l: az(), a: 0 }] : []; }
-  const c = e.j[j].cita; if (e.fase === "juego" && c && e.ult !== j) { const k = "g" + c.t; if (!plan || plan.k !== k) plan = { k, t: c.t + Math.round((az() * err - M.ADEL) * 60) }; if (e.t === plan.t) return [{ t: e.t, j, v: .6, e: az() * .6, l: 0, a: 0 }]; } return []; }; };
+  if (e.fase === "lanzada" && e.sacador === j) { const t = e.tf + Math.round((M.CIMA - M.ADEL) * 60); if (!plan || plan.k !== "s" + e.tf) plan = { k: "s" + e.tf, t: t + Math.round(az() * err * 60) }; return e.t === plan.t ? [{ t: e.t, j, v: .7, e: 0, l: az(), a: 0 }] : []; }
+  const c = e.j[e.atiende[j]].cita; if (e.fase === "juego" && c && e.ult !== j) { const k = "g" + c.t; if (!plan || plan.k !== k) plan = { k, t: c.t + Math.round((az() * err - M.ADEL) * 60) }; if (e.t === plan.t) return [{ t: e.t, j, v: .6, e: az() * .6, l: 0, a: 0 }]; } return []; }; };
 
 test("dos corridas iguales dan exactamente lo mismo", () => { for (const piso of ["dura", "arcilla", "pasto"]) { const a = corre({ semilla: 9, piso, ia: [.5, .6], juegos: 1 }), b = corre({ semilla: 9, piso, ia: [.5, .6], juegos: 1 }); assert.deepEqual(a.e, b.e); assert.ok(a.e.gano !== null, "termina en " + piso); } });
 test("copiar a mitad y seguir no cambia el resultado", () => { const a = M.crea({ semilla: 3, ia: [.4, .4] }); for (let i = 0; i < 1500; i++) M.paso(a); const b = M.copia(a); for (let i = 0; i < 3000; i++) { M.paso(a); M.paso(b); } assert.deepEqual({ ...a, ev: 0 }, { ...b, ev: 0 }); });
@@ -35,3 +35,10 @@ test("la sala: solo quien pierde anota el juego, en orden", async () => {
   const m = await carga("juegos/motor.js"); const p = js => ({ juego: "tenis", estado: "jugando", anfitrion: "a", juegos: 2, piso: "arcilla", semilla: 1, jugadores: { a: { nombre: "A", orden: 0 }, b: { nombre: "B", orden: 1 } }, jugadas: Object.fromEntries(js.map((x, i) => [String(i).padStart(4, "0"), x])) });
   const L = [{ t: "listo", uid: "a" }, { t: "listo", uid: "b" }, { t: "go", uid: "a", at: 1000 }]; assert.equal(m.reducir(p(L.slice(0, 1).concat({ t: "go", uid: "a", at: 9 }))).go, 0); let e = m.reducir(p(L)); assert.equal(e.go, 1000); assert.equal(e.piso, "arcilla"); assert.equal(e.fase, "jugando");
   e = m.reducir(p([...L, { t: "juego", uid: "b", n: 1 }, { t: "juego", uid: "b", n: 1 }])); assert.deepEqual(e.jue, [1, 0]); e = m.reducir(p([...L, { t: "juego", uid: "b", n: 1 }, { t: "juego", uid: "a", n: 2 }, { t: "juego", uid: "a", n: 3 }])); assert.equal(e.ganador, "b"); assert.equal(e.fase, "fin"); assert.equal(m.reducir(p([...L, { t: "abandona", uid: "a" }])).ganador, "b"); });
+
+test("dobles: cuatro cuerpos, un control por equipo, y los partidos terminan", () => {
+  let largos = 0; for (let s = 1; s <= 6; s++) { const { e, ev } = corre({ semilla: s, ia: [.4, .45], juegos: 2, dobles: true }); assert.equal(e.j.length, 4); assert.equal(e.fase, "fin", "semilla " + s); const g = ev.filter(x => x.t === "golpe"); assert.ok(g.every(x => (x.k & 1) === x.j)); if (new Set(g.map(x => x.k)).size === 4) largos++; }
+  assert.ok(largos >= 5, "los cuatro le pegan"); });
+test("dobles: una persona sola mueve a los dos de su equipo y el registro lo rehace", () => {
+  const g = [], h = persona(0, .14, 3), op = { semilla: 8, ia: [null, .04], juegos: 1, dobles: true }; const { e, ev } = corre(op, x => { const q = h(x); g.push(...q); return q; });
+  assert.equal(e.fase, "fin"); assert.equal(new Set(ev.filter(x => x.t === "golpe" && x.j === 0).map(x => x.k)).size, 2); const r = M.rejuega(op, g); assert.deepEqual([r.gano, r.t], [e.gano, e.t]); });

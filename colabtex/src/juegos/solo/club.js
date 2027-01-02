@@ -1,6 +1,7 @@
 import {ambientar} from '../sonido.js';
 import {categoriaClub,resultadoClub,mejorClub} from './club-datos.js';
 import {verificaClub,DE_INVITADO,pruebaGuardable} from './verifica.js';
+import {crearMandoCelular} from '../mando-celular.js';
 
 /* El documento del juego conserva su CSS, su audio y sus animaciones.
    Solo este adaptador conoce la cuenta y escribe en Firebase.
@@ -32,8 +33,10 @@ import {verificaClub,DE_INVITADO,pruebaGuardable} from './verifica.js';
    de la fila). La fila guarda el nombre que tenía al batir el récord, y sin
    esto el ranking del juego mostraba el de Google donde el resto del sitio
    ya mostraba el apodo. Si el apodo llega después, `refresca()` repinta. */
-const PLENO=new Set(['prodefender','filo','eclipse']);
-export function crearSolo({juego,usuario,guardar,watch,volver,alResultado,partida,reportaSospecha,fantasma,logro,nombreDe,alInvitado,deInvitado,esAdmin,alTerminar}) {
+const PLENO=new Set(['prodefender','filo','eclipse','tenis']);
+export function crearSolo({juego,usuario,guardar,watch,volver,alResultado,partida,reportaSospecha,fantasma,logro,nombreDe,alInvitado,deInvitado,esAdmin,alTerminar,rockero}) {
+  /* PRO TENIS: el celular como raqueta. El marco pide el buzón y aquí se abre (mando-celular.js). */
+  const mando=juego==='tenis'?crearMandoCelular({uid:usuario&&usuario.uid,enviar:d=>enviar(d)}):null;
   let host,frame,off,temaObserver,categoria='',muerto=false,pendientes={},guardando=false,propios={};
   /* El fantasma (Metro Rush, modos «Fantasma»): la tabla ordenada que ya
      trae la escucha de cada categoría (`tablas`), quienes esperan a que
@@ -177,8 +180,11 @@ export function crearSolo({juego,usuario,guardar,watch,volver,alResultado,partid
   function mensaje(e){
     if(muerto||e.source!==frame.contentWindow||e.origin!==location.origin||e.data?.canal!=='club-child')return;
     const d=e.data;
-    if(d.tipo==='alto'&&Number.isFinite(d.alto)){if(juego==='sortem'||juego==='boxhead')return;frame.style.height=Math.min(4000,Math.max(320,d.alto))+'px';return;}
+    if(d.tipo==='alto'&&Number.isFinite(d.alto)){if(juego==='sortem'||juego==='boxhead'||juego==='tenis')return;frame.style.height=Math.min(4000,Math.max(320,d.alto))+'px';return;}
     if(d.tipo==='volver'){volver();return;}
+    if(mando&&d.tipo==='mando'){mando.atiende(d);return;}
+    /* Al abrir, PRO TENIS pide tu nombre y tu rockero de la Batalla de Rock. */
+    if(juego==='tenis'&&d.tipo==='tenis-listo'){if(!invitado)Promise.resolve(rockero&&rockero()).catch(()=>null).then(look=>enviar({tipo:'tenis-yo',nombre:nombreVisto(usuario),look:look||null}));return;}
     // Modo celular: mientras se juega, el iframe ocupa toda la ventana (como sortEm).
     if(d.tipo==='inmersivo'){document.documentElement.classList.toggle('jg-club-inm',!!d.v);return;}
     /* La pantalla completa común de conexion.js: el marco ocupa la ventana (en el iPhone es toda la pantalla completa). Los PLENO ya la tienen siempre. */
@@ -268,7 +274,7 @@ export function crearSolo({juego,usuario,guardar,watch,volver,alResultado,partid
        iframe ocupa toda la ventana, como PRO HERO, y vuelve con su botón. */
     if(PLENO.has(juego))document.documentElement.classList.add('jg-club-pleno');
     for(const id of ['btnMusica','volMusica','btnSonido']){const el=document.getElementById(id);if(el){ocultos.push([el,el.style.display]);el.style.display='none';}}
-    frame=document.createElement('iframe');frame.title=juego==='eclipse'?'PRO HordaBonk':juego==='boxhead'?'Pro BoxHead':juego==='minas'?'Mina Club — Buscaminas':juego==='tetris'?'Tetris Club':juego==='sortem'?'sortEm':juego==='bbtan'?'BBTAN':juego==='sopa'?'Sopa de letras':juego==='electro'?'Electrodle':juego==='integral'?'Integrodle':juego==='sudoku'?'Sudoku Arcade':juego==='fanal'?'FANAL':juego==='atasco'?'Atasco':juego==='aleteo'?'ALETEO':juego==='dosmil'?'2048':juego==='trigon'?'Trigon':juego==='typerace'?'Type Race':juego==='protiles'?'PRO TILES':juego==='pokelike'?'Pokelike':juego==='metrorush'?'Metro Rush':juego==='tulones'?'Tulones':juego==='prodefender'?'PRO DEFENDER':juego==='propac'?'PRO PACMAN':juego==='snaketd'?'Snake Club 3D':juego==='filo'?'FILO':juego==='ajedrez'?'Ajedrez Club':'Snake Club';
+    frame=document.createElement('iframe');frame.title=juego==='eclipse'?'PRO HordaBonk':juego==='boxhead'?'Pro BoxHead':juego==='minas'?'Mina Club — Buscaminas':juego==='tetris'?'Tetris Club':juego==='sortem'?'sortEm':juego==='bbtan'?'BBTAN':juego==='sopa'?'Sopa de letras':juego==='electro'?'Electrodle':juego==='integral'?'Integrodle':juego==='sudoku'?'Sudoku Arcade':juego==='fanal'?'FANAL':juego==='atasco'?'Atasco':juego==='aleteo'?'ALETEO':juego==='dosmil'?'2048':juego==='trigon'?'Trigon':juego==='typerace'?'Type Race':juego==='protiles'?'PRO TILES':juego==='pokelike'?'Pokelike':juego==='metrorush'?'Metro Rush':juego==='tulones'?'Tulones':juego==='prodefender'?'PRO DEFENDER':juego==='propac'?'PRO PACMAN':juego==='snaketd'?'Snake Club 3D':juego==='filo'?'FILO':juego==='ajedrez'?'Ajedrez Club':juego==='tenis'?'PRO TENIS':'Snake Club';
     frame.className='jg-solo-frame';
     frame.style.height=juego==='boxhead'?'720px':juego==='tetris'?'880px':juego==='sortem'||juego==='bbtan'||juego==='electro'||juego==='integral'||juego==='sudoku'||juego==='fanal'||juego==='atasco'||juego==='aleteo'||juego==='dosmil'||juego==='trigon'||juego==='typerace'||juego==='protiles'||juego==='pokelike'||juego==='tulones'||juego==='propac'||juego==='snaketd'||juego==='ajedrez'||juego==='metrorush'?'900px':'760px';
     const tema=()=>enviar({tipo:'tema',oscuro:document.documentElement.dataset.tema==='oscuro'});
@@ -286,6 +292,6 @@ export function crearSolo({juego,usuario,guardar,watch,volver,alResultado,partid
     frame.src=(juego==='boxhead'?'juegos/boxhead/index.html?club=1&v=club-80':'juegos/club/'+juego+'/index.html?v=club-87')+'&embed=1&cuenta='+encodeURIComponent(cuenta)+(invitado?'&invitado=1':'')+(!invitado&&deInvitado?'&deinvitado=1':'');
     host.appendChild(frame);
   }
-  function destruir(){muerto=true;document.documentElement.classList.remove('jg-club-inm','jg-club-pleno');temaObserver?.disconnect();if(off)off();window.removeEventListener('message',mensaje);for(const [el,valor]of ocultos)el.style.display=valor;frame?.remove();host.innerHTML='';ambientar('');}
+  function destruir(){muerto=true;mando&&mando.destruir();document.documentElement.classList.remove('jg-club-inm','jg-club-pleno');temaObserver?.disconnect();if(off)off();window.removeEventListener('message',mensaje);for(const [el,valor]of ocultos)el.style.display=valor;frame?.remove();host.innerHTML='';ambientar('');}
   return {montar,destruir,refresca:mandaRanking};
 }

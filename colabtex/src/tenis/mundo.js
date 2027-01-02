@@ -31,7 +31,7 @@ export async function creaMundo(lienzo, op = {}) {
   const est = await creaEstadio(op.base || "", { piso: op.piso }); E.add(est.grupo); E.environment = ambiente(R, est);
   const sol = new THREE.DirectionalLight(new THREE.Color(1, .93, .83), 4.2); sol.position.copy(SOL).multiplyScalar(40); sol.castShadow = true; Object.assign(sol.shadow.camera, { left: -8.5, right: 8.5, top: 15, bottom: -15, near: 15, far: 65 }); sol.shadow.bias = -.0003; sol.shadow.normalBias = .02; sol.shadow.radius = 2.2; E.add(sol, sol.target);
 
-  const pel = creaPelota(), jug = [null, null]; E.add(pel); pel.visible = false;
+  const pel = creaPelota(), jug = [null, null, null, null]; E.add(pel); pel.visible = false;
   // la estela: una cinta que mira a la cámara
   const NE = 14, gE = new THREE.BufferGeometry(), pE = new Float32Array(NE * 6), aE = new Float32Array(NE * 2), iE = []; for (let i = 0; i < NE - 1; i++) iE.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); for (let i = 0; i < NE; i++) aE[i * 2] = aE[i * 2 + 1] = 1 - i / (NE - 1);
   gE.setAttribute("position", new THREE.BufferAttribute(pE, 3)); gE.setAttribute("a", new THREE.BufferAttribute(aE, 1)); gE.setIndex(iE); const uE = { c: { value: new THREE.Color(.9, 1, .35) }, k: { value: 0 } };
@@ -52,22 +52,22 @@ export async function creaMundo(lienzo, op = {}) {
   function sucesos(e, rep) {   // los sucesos del tick mueven a los jugadores y al público; los sonidos los pone main.js
     const t = e.t * DT;
     for (const x of e.ev) {
-      const T = jug[x.j];
-      if (x.t === "va") { const c = e.j[x.j].cita; if (c && T) T.prepara(c.tipo === "remate" ? "remate" : c.mano < 0 ? "reves" : "drive", c.t * DT, citaV(c)); if (T) T.brinco = Math.max(T.brinco, .6); }
-      else if (x.t === "gesto" && T) { const p = e.j[x.j], g = p.gesto;
+      const T = jug[x.k ?? x.j];
+      if (x.t === "va") { const c = e.j[x.k].cita; if (c && T) T.prepara(c.tipo === "remate" ? "remate" : c.mano < 0 ? "reves" : "drive", c.t * DT, citaV(c)); if (T) T.brinco = Math.max(T.brinco, .6); }
+      else if (x.t === "gesto" && T) { const p = e.j[x.k], g = p.gesto;
         if (x.saque && g) { const b = { ...e.b }; for (let n = g.t - e.t; n > 0; n--) M.vuela(b, DT); T.pegale(g.t * DT, V(b.x, b.y, b.z), 0, "saque", 1); }
         else if (g && p.cita) T.pegale(g.t * DT, citaV(p.cita), g.e, p.cita.tipo, p.cita.mano); else T.latigazo(t, p.cita?.mano || 1); }
-      else if (x.t === "lanza" && T) { T.tLanza = t; T.prepara("saque", t + .93, V(e.b.x, 2.85, e.b.z)); }
+      else if (x.t === "lanza" && T) { T.tLanza = t; T.prepara("saque", t + M.CIMA, V(e.b.x, M.ALTO_SAQUE, e.b.z)); }
       else if (x.t === "ataja" && T) { T.tLanza = null; T.golpe = null; }
-      else if (x.t === "golpe") { if (T) { T.tLanza = null; if (T.golpe && !T.golpe.dado) T.pegale(t, V(x.x, x.y, x.z), 0, x.tipo, x.mano); T.raq.userData.golpe(); } const o = jug[1 - x.j]; if (o) { o.suelta(); o.brinco = 1; } rastro.length = 0; uE.k.value = lim((x.kmh - 60) / 90, .25, 1); uE.c.value.set(x.perfecto ? 0xffb020 : 0xe6ff59); est.anima(x.perfecto ? .3 : .14); }
+      else if (x.t === "golpe") { if (T) { T.tLanza = null; if (T.golpe && !T.golpe.dado) T.pegale(t, V(x.x, x.y, x.z), 0, x.tipo, x.mano); T.raq.userData.golpe(); } for (let k = 0; k < jug.length; k++) if ((k & 1) !== x.j && jug[k]) { jug[k].suelta(); jug[k].brinco = 1; } rastro.length = 0; uE.k.value = lim((x.kmh - 60) / 90, .25, 1); uE.c.value.set(x.perfecto ? 0xffb020 : 0xe6ff59); est.anima(x.perfecto ? .3 : .14); }
       else if (x.t === "bote") { const b = e.b; levanta(x.x, .03, x.z, e.piso === "arcilla" ? 12 : 4, e.piso === "arcilla" ? 1.6 : .8); if (x.n < 9 && !rep) est.marca(x.x, x.z, b.vx, b.vz); }
       else if (x.t === "red") est.golpeRed(x.x, x.y, lim(e.b.vz * -.9, -.14, .14) || .1);
-      else if (x.t === "punto") { est.anima(x.ace || x.golpes > 8 ? 1 : .62); for (let j = 0; j < 2; j++) jug[j]?.siente(j === x.j ? (x.golpes > 5 || x.ace || x.juego ? 1 : .6) : -.5, 2.3); }
-      else if (x.t === "fin") { est.anima(1.4); est.ola(); for (let j = 0; j < 2; j++) jug[j]?.siente(j === x.j ? 1 : -.7, 9); }
+      else if (x.t === "punto") { est.anima(x.ace || x.golpes > 8 ? 1 : .62); jug.forEach((q, k) => q?.siente((k & 1) === x.j ? (x.golpes > 5 || x.ace || x.juego ? 1 : .6) : -.5, 2.3)); }
+      else if (x.t === "fin") { est.anima(1.4); est.ola(); jug.forEach((q, k) => q?.siente((k & 1) === x.j ? 1 : -.7, 9)); }
     }
   }
   const hist = []; let cur = null, ant = null, rep = null, tiempo = 0, zoom = 0;
-  const reparte = e => { for (let j = 0; j < 2; j++) if (jug[j]) { jug[j].golpe = null; jug[j].tLanza = null; jug[j].ponte(e.j[j].x, e.j[j].z, j ? 0 : Math.PI); } rastro.length = 0; };
+  const reparte = e => { jug.forEach((q, k) => { if (!q) return; q.grupo.visible = k < e.j.length; if (k >= e.j.length) return; q.golpe = null; q.tLanza = null; q.ponte(e.j[k].x, e.j[k].z, k & 1 ? 0 : Math.PI); }); rastro.length = 0; };
   const foto = e => ({ ...M.copia(e), ev: e.ev });
 
   /* ---------- cámaras ---------- */
@@ -93,7 +93,7 @@ export async function creaMundo(lienzo, op = {}) {
     const B = b.b && (a.b || b.b);
     if (B) { const A = a.b && Math.hypot(a.b.x - b.b.x, a.b.y - b.b.y, a.b.z - b.b.z) < 2 ? a.b : b.b; _p.set(mez(A.x, b.b.x, k), mez(A.y, b.b.y, k), mez(A.z, b.b.z, k)); pel.visible = true; pel.position.copy(_p); const d = _p.distanceTo(cam[0].position); pel.scale.setScalar(lim(.8 + d * .05, 1.05, 2)); _eje.set(b.b.vz, 0, -b.b.vx).normalize(); pel.rotateOnWorldAxis(_eje, dt * (14 + 46 * b.b.ef)); rastro.unshift(_p.clone()); if (rastro.length > NE) rastro.length = NE; } else { pel.visible = false; rastro.length = 0; }
     estela.visible = rastro.length > 3 && b.fase !== "lanzada"; if (estela.visible) { const q = rastro; for (let i = 0; i < NE; i++) { const P = q[Math.min(i, q.length - 1)], S = q[Math.min(i + 1, q.length - 1)]; _n.subVectors(P, S); if (_n.lengthSq() < 1e-8) _n.set(0, 0, 1); _q.subVectors(cam[0].position, P); _n.cross(_q).normalize().multiplyScalar(.034 * pel.scale.x * (1 - i / NE)); P.toArray(pE, i * 6); pE[i * 6] += _n.x; pE[i * 6 + 1] += _n.y; pE[i * 6 + 2] += _n.z; pE[i * 6 + 3] = P.x - _n.x; pE[i * 6 + 4] = P.y - _n.y; pE[i * 6 + 5] = P.z - _n.z; } gE.attributes.position.needsUpdate = true; }
-    for (let j = 0; j < 2; j++) { const T = jug[j]; if (!T) continue; const x = mez(a.j[j].x, b.j[j].x, k), z = mez(a.j[j].z, b.j[j].z, k), lan = T.tLanza != null ? lim((t - T.tLanza) / .22, 0, 1) * (t - T.tLanza < .75 ? 1 : 0) : 0; _q.copy(pel.visible ? pel.position : jug[1 - j] ? _n.set(b.j[1 - j].x, 1.5, b.j[1 - j].z) : _n.set(0, 1, 0)); T.paso({ x, z, t, dt, mira: (T.ojos ||= V(0, 1, 0)).lerp(_q, 1 - Math.exp(-12 * dt)), lanza: lan, mando: T.mando }); }
+    for (let j = 0; j < b.j.length; j++) { const T = jug[j]; if (!T || !a.j[j]) continue; const x = mez(a.j[j].x, b.j[j].x, k), z = mez(a.j[j].z, b.j[j].z, k), lan = T.tLanza != null ? lim((t - T.tLanza) / .22, 0, 1) * (t - T.tLanza < .75 ? 1 : 0) : 0; _q.copy(pel.visible ? pel.position : jug[1 - (j & 1)] ? _n.set(b.j[1 - (j & 1)].x, 1.5, b.j[1 - (j & 1)].z) : _n.set(0, 1, 0)); T.paso({ x, z, t, dt, mira: (T.ojos ||= V(0, 1, 0)).lerp(_q, 1 - Math.exp(-12 * dt)), lanza: lan, mando: T.mando }); }
     for (let i = 0; i < NP; i++) { const q = polvo[i]; if (!q) continue; q.t += dt; const v = Math.max(0, 1 - q.t / .7); pP[i * 3] = q.x += q.vx * dt; pP[i * 3 + 1] = q.y += q.vy * dt; pP[i * 3 + 2] = q.z += q.vz * dt; q.vx *= .95; q.vz *= .95; q.vy *= .94; sP[i] = v; if (!v) polvo[i] = null; } gP.attributes.position.needsUpdate = gP.attributes.s.needsUpdate = true;
   }
   let reloj = 0;
@@ -106,7 +106,7 @@ export async function creaMundo(lienzo, op = {}) {
   const W = {
     R, E, est, cam, jug, sol, pel,
     /* pone (o cambia) al jugador j */
-    viste(j, look, colores) { if (jug[j]) { E.remove(jug[j].grupo); } jug[j] = new Tenista(look, colores); jug[j].grupo.traverse(o => { o.frustumCulled = false; for (const m of [].concat(o.material || [])) if (m.isMeshPhysicalMaterial) m.envMapIntensity = (m.userData.env0 ??= m.envMapIntensity) * 1.75; }); E.add(jug[j].grupo); if (cur) jug[j].ponte(cur.j[j].x, cur.j[j].z, j ? 0 : Math.PI); return jug[j]; },
+    viste(j, look, colores) { if (jug[j]) { E.remove(jug[j].grupo); } jug[j] = new Tenista(look, colores); jug[j].grupo.traverse(o => { o.frustumCulled = false; for (const m of [].concat(o.material || [])) if (m.isMeshPhysicalMaterial) m.envMapIntensity = (m.userData.env0 ??= m.envMapIntensity) * 1.75; }); E.add(jug[j].grupo); if (cur) { jug[j].grupo.visible = j < cur.j.length; if (cur.j[j]) jug[j].ponte(cur.j[j].x, cur.j[j].z, j & 1 ? 0 : Math.PI); } return jug[j]; },
     piso(p) { est.piso(p); uP.c.value.setRGB(...(p === "arcilla" ? [.72, .32, .17] : p === "pasto" ? [.5, .6, .3] : [.7, .76, .8])); },
     mide(w, h, d = false) { ancho = Math.max(2, w); alto = Math.max(2, h); dos = d; arma(); }, calidad(c) { if (c !== cal) { cal = c; arma(); } return cal; },
     empieza(e) { hist.length = 0; rep = null; cur = ant = foto(e); reparte(cur); for (let i = 0; i < 2; i++) camaraJuego(i, cur, 0, true); },
@@ -125,7 +125,7 @@ export async function creaMundo(lienzo, op = {}) {
     /* la portada del menú: la cámara pasea alrededor de los jugadores */
     paseo(t, dt) { if (!cur) return; escena(cur, cur, 1, t, dt); const g = Math.sin(t * .11) * .55 + .5; cam[0].position.set(-.9 + Math.sin(g - .55) * 3.5, 1.25, 8.6 + Math.cos(g - .55) * 3.5); obj.set(-1.05, 1.06, 8.6); apuntaCam(cam[0], 33); pinta(1, dt); },
     /* dónde se ve en la pantalla (px) el punto en que el jugador j le va a pegar, y cuánto falta (s) */
-    encuentro(j, e, k) { const p = e.j[j], c = p.cita; let P, t; if (e.fase === "lanzada" && e.sacador === j) { P = _n.set(e.b.x, 2.85, e.b.z); t = e.tf * DT + .93; } else if (c && e.fase === "juego" && e.ult !== j && !(p.libre > e.t)) { P = _n.set(c.x, c.y, c.z); t = c.t * DT; } else return null; const i = dos ? j : 0; P.project(cam[i]); if (P.z > 1) return null; const w = dos ? ancho / 2 : ancho; return { x: (P.x * .5 + .5) * w + (dos ? j * w : 0), y: (.5 - P.y * .5) * alto, falta: t - (e.t - 1 + k) * DT }; },
+    encuentro(j, e, k) { const p = e.j[e.atiende[j]], c = p.cita; let P, t; if (e.fase === "lanzada" && e.sacador === j) { P = _n.set(e.b.x, M.ALTO_SAQUE, e.b.z); t = e.tf * DT + M.CIMA; } else if (c && e.fase === "juego" && e.ult !== j && !(p.libre > e.t)) { P = _n.set(c.x, c.y, c.z); t = c.t * DT; } else return null; const i = dos ? j : 0; P.project(cam[i]); if (P.z > 1) return null; const w = dos ? ancho / 2 : ancho; return { x: (P.x * .5 + .5) * w + (dos ? j * w : 0), y: (.5 - P.y * .5) * alto, falta: t - (e.t - 1 + k) * DT }; },
     libera() { comp?.dispose(); R.dispose(); }, historia: hist, foto(fn) { escena(cur, cur, 1, cur.t * DT, DT); fn(cam[0], obj); cam[0].updateProjectionMatrix(); cam[0].lookAt(obj); pinta(1, DT); },
   };
   W.piso(op.piso || "dura"); return W;
