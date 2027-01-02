@@ -25,14 +25,18 @@ const REVELADO = { uniforms: { tDiffuse: { value: null }, expo: { value: 1 }, vi
 
 export async function creaMundo(lienzo, op = {}) {
   const R = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: !!op.foto });
-  R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping; R.info.autoReset = true;
+  R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NoToneMapping; R.info.autoReset = true;
   const E = new THREE.Scene(), cam = [new THREE.PerspectiveCamera(40, 1, .1, 260), new THREE.PerspectiveCamera(40, 1, .1, 260)];
   let cal = op.calidad ?? 2, comp = null, ancho = 2, alto = 2, dos = false;
   const est = await creaEstadio(op.base || "", { piso: op.piso }); E.add(est.grupo); E.environment = ambiente(R, est);
-  const sol = new THREE.DirectionalLight(new THREE.Color(1, .9, .76), 5.0); sol.position.copy(SOL).multiplyScalar(40); sol.castShadow = true; Object.assign(sol.shadow.camera, { left: -8.5, right: 8.5, top: 15, bottom: -15, near: 15, far: 65 }); sol.shadow.bias = -.0003; sol.shadow.normalBias = .04; sol.shadow.radius = 2.2; E.add(sol, sol.target);
+  const sol = new THREE.DirectionalLight(new THREE.Color(1, .9, .76), 5.0); sol.position.copy(SOL).multiplyScalar(40); sol.castShadow = true; Object.assign(sol.shadow.camera, { left: -16.5, right: 16.5, top: 11.5, bottom: -11.5, near: 15, far: 65 }); sol.shadow.bias = -.0003; sol.shadow.normalBias = .04; sol.shadow.radius = 2.2; E.add(sol, sol.target);
 
   const pel = creaPelota(), jug = [null, null, null, null]; E.add(pel); pel.visible = false;
   const sombraPel = sombraContacto(.24, .24, .7); sombraPel.visible = false; E.add(sombraPel);   // dice dónde va a picar
+  /* y una mancha chica y oscura bajo cada zapatilla: es lo que de verdad «pega» el pie al suelo.
+     Se apaga y se achica cuando el pie se levanta. */
+  const suelas = jug.map(() => [0, 1].map(() => { const s = sombraContacto(.56, .62, .9); s.material = s.material.clone(); s.visible = false; E.add(s); return s; }));
+  const _pie = new THREE.Vector3();
   const pies = jug.map(() => { const s = sombraContacto(1.15, .95, .55); s.visible = false; E.add(s); return s; });   // sombra bajo cada jugador
   // la estela: una cinta que mira a la cámara
   const NE = 9, gE = new THREE.BufferGeometry(), pE = new Float32Array(NE * 6), aE = new Float32Array(NE * 2), iE = []; for (let i = 0; i < NE - 1; i++) iE.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); for (let i = 0; i < NE; i++) aE[i * 2] = aE[i * 2 + 1] = 1 - i / (NE - 1);
@@ -44,7 +48,7 @@ export async function creaMundo(lienzo, op = {}) {
   const levanta = (x, y, z, n, f) => { for (let i = 0; i < n; i++) { polvo[pi] = { x, y, z, vx: (Math.random() - .5) * f, vy: Math.random() * f * .7, vz: (Math.random() - .5) * f, t: 0 }; pi = (pi + 1) % NP; } };
 
   function arma() {
-    const d = Math.min(devicePixelRatio || 1, cal > 1 ? 2 : cal ? 1.5 : 1) * (op.escala || 1); R.setPixelRatio(d); R.setSize(ancho, alto, false); const w = dos ? ancho / 2 : ancho, s = cal > 1 ? 4096 : cal ? 2048 : 1024; if (sol.shadow.mapSize.x !== s) { sol.shadow.mapSize.set(s, s); sol.shadow.map?.dispose(); sol.shadow.map = null; }
+    const d = Math.min(devicePixelRatio || 1, cal > 1 ? 2 : cal ? 1.5 : 1) * (op.escala || 1); R.setPixelRatio(d); R.setSize(ancho, alto, false); const w = dos ? ancho / 2 : ancho, s = cal > 1 ? 4096 : cal ? 2048 : 1024; if (sol.shadow.mapSize.x !== s) { sol.shadow.mapSize.set(s, s); sol.shadow.map?.dispose(); sol.shadow.map = null; } sol.shadow.radius = s / 900;
     comp?.dispose(); const rt = new THREE.WebGLRenderTarget(w * d, alto * d, { type: THREE.HalfFloatType, samples: cal ? 4 : 2 }); comp = new EffectComposer(R, rt); comp.setPixelRatio(d); comp.setSize(w, alto); comp.addPass(comp.rp = new RenderPass(E, cam[0])); if (cal) comp.addPass(new UnrealBloomPass(new THREE.Vector2(w, alto), .16, .5, 1.25)); comp.addPass(comp.fin = new ShaderPass(REVELADO)); comp.fin.uniforms.expo.value = op.expo || 1.8;
     for (const c of cam) { c.aspect = w / alto; c.updateProjectionMatrix(); }
   }
@@ -97,8 +101,9 @@ export async function creaMundo(lienzo, op = {}) {
     const B = b.b && (a.b || b.b);
     if (B) { const A = a.b && Math.hypot(a.b.x - b.b.x, a.b.y - b.b.y, a.b.z - b.b.z) < 2 ? a.b : b.b; _p.set(mez(A.x, b.b.x, k), mez(A.y, b.b.y, k), mez(A.z, b.b.z, k)); pel.visible = true; pel.position.copy(_p); const d = _p.distanceTo(cam[0].position); pel.scale.setScalar(lim(1 + d * .06, 1.35, 2.5)); sombraPel.position.set(_p.x, .009, _p.z); sombraPel.visible = true; _eje.set(b.b.vz, 0, -b.b.vx).normalize(); pel.rotateOnWorldAxis(_eje, dt * (14 + 46 * b.b.ef)); rastro.unshift(_p.clone()); if (rastro.length > NE) rastro.length = NE; } else { pel.visible = sombraPel.visible = false; rastro.length = 0; }
     estela.visible = rastro.length > 3 && b.fase !== "lanzada"; if (estela.visible) { const q = rastro; for (let i = 0; i < NE; i++) { const P = q[Math.min(i, q.length - 1)], S = q[Math.min(i + 1, q.length - 1)]; _n.subVectors(P, S); if (_n.lengthSq() < 1e-8) _n.set(0, 0, 1); _q.subVectors(cam[0].position, P); _n.cross(_q).normalize().multiplyScalar(.034 * pel.scale.x * (1 - i / NE)); P.toArray(pE, i * 6); pE[i * 6] += _n.x; pE[i * 6 + 1] += _n.y; pE[i * 6 + 2] += _n.z; pE[i * 6 + 3] = P.x - _n.x; pE[i * 6 + 4] = P.y - _n.y; pE[i * 6 + 5] = P.z - _n.z; } gE.attributes.position.needsUpdate = true; }
-    for (let j = 0; j < b.j.length; j++) { const T = jug[j]; if (!T || !a.j[j]) continue; const x = mez(a.j[j].x, b.j[j].x, k), z = mez(a.j[j].z, b.j[j].z, k), lan = T.tLanza != null ? lim((t - T.tLanza) / .22, 0, 1) * (t - T.tLanza < .75 ? 1 : 0) : 0; _q.copy(pel.visible ? pel.position : jug[1 - (j & 1)] ? _n.set(b.j[1 - (j & 1)].x, 1.5, b.j[1 - (j & 1)].z) : _n.set(0, 1, 0)); T.paso({ x, z, t, dt, mira: (T.ojos ||= V(0, 1, 0)).lerp(_q, 1 - Math.exp(-12 * dt)), lanza: lan, mando: T.mando }); pies[j].position.set(x, .008, z); }
-    for (let j = 0; j < 4; j++) pies[j].visible = !!jug[j] && jug[j].grupo.visible && j < b.j.length;
+    for (let j = 0; j < b.j.length; j++) { const T = jug[j]; if (!T || !a.j[j]) continue; const x = mez(a.j[j].x, b.j[j].x, k), z = mez(a.j[j].z, b.j[j].z, k), lan = T.tLanza != null ? lim((t - T.tLanza) / .22, 0, 1) * (t - T.tLanza < .75 ? 1 : 0) : 0; _q.copy(pel.visible ? pel.position : jug[1 - (j & 1)] ? _n.set(b.j[1 - (j & 1)].x, 1.5, b.j[1 - (j & 1)].z) : _n.set(0, 1, 0)); T.paso({ x, z, t, dt, mira: (T.ojos ||= V(0, 1, 0)).lerp(_q, 1 - Math.exp(-12 * dt)), lanza: lan, mando: T.mando }); pies[j].position.set(x, .008, z);
+      T.R.legs.forEach((l, i) => { l.foot.getWorldPosition(_pie); const alto = lim((_pie.y - .15) / .3, 0, 1), s = suelas[j][i]; s.position.set(_pie.x, .009, _pie.z); s.scale.set(.56 * (1 + alto * .6), 1, .62 * (1 + alto * .6)); s.material.opacity = .9 * (1 - alto); }); }
+    for (let j = 0; j < 4; j++) { pies[j].visible = !!jug[j] && jug[j].grupo.visible && j < b.j.length; suelas[j].forEach(s => { s.visible = pies[j].visible; }); }
     for (let i = 0; i < NP; i++) { const q = polvo[i]; if (!q) continue; q.t += dt; const v = Math.max(0, 1 - q.t / .7); pP[i * 3] = q.x += q.vx * dt; pP[i * 3 + 1] = q.y += q.vy * dt; pP[i * 3 + 2] = q.z += q.vz * dt; q.vx *= .95; q.vz *= .95; q.vy *= .94; sP[i] = v; if (!v) polvo[i] = null; } gP.attributes.position.needsUpdate = gP.attributes.s.needsUpdate = true;
   }
   let reloj = 0;

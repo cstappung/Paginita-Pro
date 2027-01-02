@@ -33,3 +33,10 @@ que carga esta misma página con `?modo=online`).
   (tope 6 pasos = 100 ms) para juzgar el golpe cuando se hizo y no cuando llegó.
 - La postura va en cada lectura (~60/s): mueve la raqueta entre golpes y mantiene despierto el wifi.
 - Sin conexión directa los golpes van por la base («Conectado por internet»): es lento, no hay arreglo aquí.
+
+## Sombras (dos trampas)
+
+- El juego usa three **r160** (la de PRO HERO): no existe `shadow.intensity`, se ignora en
+  silencio. Para aclarar la sombra se toca el material (`estadio.js`, piso).
+- La caja de sombras del sol se mide **vista desde el sol**: ahí el largo de la cancha cae a lo
+  ancho (`left/right` ±16,5). Con ±8,5 tres de cuatro jugadores no tenían sombra.

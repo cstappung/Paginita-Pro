@@ -114,7 +114,7 @@ export async function creaEstadio(base, op = {}) {
       .replace("#include <normal_fragment_maps>", `{ vec2 n=(gG.rg*2.-1.)*gran*(1.-gL*.55); vec3 nw=normalize(vec3(n.x,sqrt(max(1.-dot(n,n),.05)),n.y)); normal=normalize((viewMatrix*vec4(nw,0.)).xyz); }`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness,.55,gL*.5)+.12*(vn(wp.xz*2.)-.5);")
       // sol tapado por el techo y luz del cielo que dejan pasar las tribunas: las dos vienen del trazador de rayos
-      .replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replace(/getDirectionalLightInfo\(\s*directionalLight,\s*directLight\s*\);/, m => m + " directLight.color*=gZ.r;"))
+      .replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replace(/getDirectionalLightInfo\(\s*directionalLight,\s*directLight\s*\);/, m => m + " directLight.color*=gZ.r;").replace(/(getShadow\( directionalShadowMap[^;]*?\)) : 1\.0;/, "mix( 1.0, $1, 0.7 ) : 1.0;"))
       .replace("#include <lights_fragment_end>", "iblIrradiance*=gZ.g*1.12;\n#include <lights_fragment_end>\nreflectedLight.indirectSpecular*=.35+.65*gZ.g;");
   };
   const piso = new THREE.Mesh(new THREE.PlaneGeometry(2 * MX + .1, 2 * MY + .1).rotateX(-Math.PI / 2), mp); piso.receiveShadow = true; g.add(piso);
